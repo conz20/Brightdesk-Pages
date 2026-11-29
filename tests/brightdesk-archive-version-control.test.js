@@ -239,7 +239,7 @@ test('restore main reference lookup accepts only the same repository main branch
   const sha = 'c'.repeat(40);
   const ref = 'refs/archive/Brightdesk-Pages/snapshots/20261129T090000Z-run123-attempt1/heads/main';
   const result = await verifyArchivedMainRef('token', 'Brightdesk-Pages', ref, sha,
-    async (_token, path) => ({ ref, object: { type: 'commit', sha } }));
+    async (_token, path) => [{ ref, object: { type: 'commit', sha } }]);
   assert.equal(result.object.sha, sha);
   await assert.rejects(
     verifyArchivedMainRef('token', 'Brightdesk-Pages', 'refs/archive/Brightdesk-Pages/heads/development', sha,
