@@ -580,7 +580,7 @@ test('Pages installer workflow uses the approved GitHub-hosted runner matrix', (
   const publish = source.split('  publish:')[1] ?? '';
 
   assert.match(testJob, /runs-on: ubuntu-slim/);
-  assert.match(testJob, /node-version: 24\.22\.2/);
+  assert.match(testJob, /node-version: 24\.22\.3/);
   assert.match(build, /runner: windows-latest/);
   assert.match(build, /runner: macos-latest/);
   assert.match(build, /runner: ubuntu-latest/);
