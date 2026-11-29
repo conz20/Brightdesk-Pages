@@ -758,12 +758,12 @@ test('exact-head private PR request pins the five current open PRs and private d
     'utf8'
   ));
   assert.equal(request.schema, 1);
-  assert.equal(request.validation_round, 'currently-open-private-product-prs-2026-11-29-issue-diagnostics-rerun-3');
+  assert.equal(request.validation_round, 'currently-open-private-product-prs-2026-11-29-issue-diagnostics-rerun-4');
   const expected = [
     ['Brightdesk-Lists', 29, '29f6aeb5dd821f48b1cfce8f4deb441664f6a1a8', 'e51ee9135c870ab0b4707fe8aa0fbe353517fff4', 30],
     ['Brightdesk-Lists', 7, '75dd2a6825b46653cb3fa0ebb081e8fe2dbbf1ba', 'e51ee9135c870ab0b4707fe8aa0fbe353517fff4', 30],
-    ['Brightdesk-Planner', 8, 'b40ad867bcb41ccdd5d6bc35662fd08ea0d67c7b', '4abd039b0a3535e09f7a9a3d1538537b459b46b3', 28],
-    ['Brightdesk-To-Do', 7, '4075ecf2b64e2e858a3d0cb6040044282d81074a', '8da2f34b0d4636e65a473dd61e4942a55929ac78', 26],
+    ['Brightdesk-Planner', 8, '12902cf3a7c894d09dd26cdab45d1c961c185390', '4abd039b0a3535e09f7a9a3d1538537b459b46b3', 28],
+    ['Brightdesk-To-Do', 7, '2a3577ad783c05d00c44274f025403ae55963a80', '8da2f34b0d4636e65a473dd61e4942a55929ac78', 26],
     ['Brightdesk-Notes', 39, 'f790b5729cb6602735f587a949a2c0a5705fa443', '063dfe065f2404ab16cb9bbde777d8c05a89a0a3', 46]
   ];
   assert.deepEqual(
