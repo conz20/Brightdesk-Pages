@@ -107,3 +107,7 @@ The support validation regression tests require two behaviours: dependency-free 
 ### Empty-workflow and release-tool validation safeguards
 
 Changed-workflow inspection iterates over the changed-file list directly and must be safe when the list is empty. Do not expand an empty Bash array under `set -u` on macOS; use a simple read loop and apply the runner check only to paths under `.github/workflows/`. Brightdesk-Release-Tools exposes an audit CLI that requires a manifest path and artifact directory. The support validator runs its fixture-based regression suite with `npm test`; it must not invoke that CLI without arguments or invent release artifacts.
+
+### Printing Windows build verification update
+
+Brightdesk-Printing PR #5 now includes a regression test requiring the native Windows helper build script to locate the installed Visual Studio C++ toolchain via vswhere and initialise the Visual Studio developer environment itself. The exact PR head is bca771906b1a941cb525931025455959c7f2b48b. Validate both macOS and Windows against that same head before treating the support change as verified.
