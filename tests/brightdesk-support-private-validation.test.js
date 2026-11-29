@@ -133,10 +133,11 @@ test('support workflow builds the changed workflow list safely and avoids comman
 });
 
 
-test('support workflow handles an empty changed-workflow list without an unset Bash array', () => {
+test('support workflow handles an empty changed-workflow list with a direct read loop', () => {
   assert.ok(workflow.includes('while IFS= read -r workflow_file; do'));
   assert.ok(workflow.includes('case "$workflow_file" in'));
-  assert.ok(workflow.includes('grep -E'));
+  assert.ok(workflow.includes('done <<< "$changed_files"'));
+  assert.ok(workflow.includes("grep -E '^[+][^+].*runs-on:.*self-hosted'"));
   assert.ok(!workflow.includes('workflow_files=()'));
   assert.ok(!workflow.includes('workflow_files[@]'));
 });
