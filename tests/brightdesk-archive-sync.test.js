@@ -196,3 +196,141 @@ test('archive self-recovery script validates Bash syntax', () => {
   const result = spawnSync('bash', ['-n', backupPath], { encoding: 'utf8' });
   assert.equal(result.status, 0, result.stderr || 'archive self-recovery bash -n failed');
 });
+
+
+test('changed-only mode clones and snapshots only repositories whose refs changed', () => {
+  const os = require('node:os');
+  const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'brightdesk-archive-changed-'));
+  const bin = path.join(temp, 'bin');
+  fs.mkdirSync(bin);
+  const callLog = path.join(temp, 'calls.log');
+  const summary = path.join(temp, 'summary.md');
+  const mockGit = path.join(bin, 'git');
+  const mock = [
+    '#!/bin/bash',
+    'set -euo pipefail',
+    'printf "%s\\n" "$*" >> "$GIT_CALL_LOG"',
+    'if [[ "$1" == "ls-remote" ]]; then',
+    '  url="$3"',
+    '  if [[ "$url" == *Brightdesk-Archives.git ]]; then',
+    '    rest="${4#refs/archive/}"',
+    '    repository="${rest%%/*}"',
+    '    sha="aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"',
+    '    if [[ "$repository" == "Brightdesk-Sheets" ]]; then sha="bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"; fi',
+    '    printf "%s\\trefs/archive/%s/heads/main\\n" "$sha" "$repository"',
+    '  else',
+    '    repository="${url##*/}"',
+    '    repository="${repository%.git}"',
+    '    sha="aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"',
+    '    if [[ "$repository" == "Brightdesk-Sheets" ]]; then sha="bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"; fi',
+    '    printf "%s\\trefs/heads/main\\n" "$sha"',
+    '  fi',
+    '  exit 0',
+    'fi',
+    'if [[ "$1" == "clone" ]]; then',
+    '  target="${!#}"',
+    '  mkdir -p "$target"',
+    '  exit 0',
+    'fi',
+    'if [[ "$1" == "-C" ]]; then',
+    '  dir="$2"',
+    '  repository="$(basename "$dir" .git)"',
+    '  case "$3" in',
+    '    fsck) exit 0 ;;',
+    '    for-each-ref) printf "refs/heads/main\\n"; exit 0 ;;',
+    '    rev-parse)',
+    '      if [[ "$repository" == "Brightdesk-Sheets" ]]; then printf "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\\n";',
+    '      else printf "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\\n"; fi',
+    '      exit 0 ;;',
+    '    update-ref)',
+    '      printf "%s %s\\n" "$5" "$4" > "$dir/.mock-snapshot"',
+    '      exit 0 ;;',
+    '    remote|push) exit 0 ;;',
+    '    ls-remote)',
+    '      sha="aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"',
+    '      if [[ "$repository" == "Brightdesk-Sheets" ]]; then sha="bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"; fi',
+    '      printf "%s\\trefs/archive/%s/heads/main\\n" "$sha" "$repository"',
+    '      cat "$dir/.mock-snapshot"',
+    '      exit 0 ;;',
+    '  esac',
+    'fi',
+    'echo "Unexpected git command: $*" >&2',
+    'exit 99',
+  ].join('\n');
+  fs.writeFileSync(mockGit, mock);
+  fs.chmodSync(mockGit, 0o755);
+  try {
+    const result = spawnSync('bash', [path.join(root, 'scripts', 'brightdesk-archive', 'sync.sh')], {
+      encoding: 'utf8',
+      timeout: 30000,
+      env: { ...process.env, PATH: bin + path.delimiter + process.env.PATH,
+        RUNNER_TEMP: path.join(temp, 'runner'), GITHUB_STEP_SUMMARY: summary,
+        GITHUB_RUN_ID: 'changed-test', GITHUB_RUN_ATTEMPT: '1',
+        SOURCE_READ_TOKEN: 'placeholder-source', ARCHIVE_WRITE_TOKEN: 'placeholder-archive',
+        ONLY_CHANGED: 'true', GIT_CALL_LOG: callLog },
+    });
+    assert.equal(result.status, 0, result.stderr || result.stdout);
+    assert.match(result.stdout, /All 1 changed source repositories were mirrored/);
+    const calls = fs.readFileSync(callLog, 'utf8').trim().split('\n');
+    const clones = calls.filter(call => call.startsWith('clone '));
+    assert.equal(clones.length, 1, 'Only the changed source repository should be cloned');
+    assert.match(clones[0], /Brightdesk-Sheets\.git/);
+    assert.ok(!clones.some(call => /Brightdesk-(?!Sheets)/.test(call)));
+    const written = fs.readFileSync(summary, 'utf8');
+    assert.match(written, /Repositories changed: 1/);
+    assert.match(written, /Unchanged repositories skipped: 26/);
+    assert.match(written, /Repositories archived and SHA-verified: 1/);
+  } finally {
+    fs.rmSync(temp, { recursive: true, force: true });
+  }
+});
+
+test('changed-only mode fails closed before cloning when any source ref scan fails', () => {
+  const os = require('node:os');
+  const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'brightdesk-archive-scan-failure-'));
+  const bin = path.join(temp, 'bin');
+  fs.mkdirSync(bin);
+  const callLog = path.join(temp, 'calls.log');
+  const summary = path.join(temp, 'summary.md');
+  const mockGit = path.join(bin, 'git');
+  const mock = [
+    '#!/bin/bash',
+    'set -euo pipefail',
+    'printf "%s\\n" "$*" >> "$GIT_CALL_LOG"',
+    'if [[ "$1" == "ls-remote" ]]; then',
+    '  url="$3"',
+    '  if [[ "$url" != *Brightdesk-Archives.git && "$url" == *Brightdesk-Sheets.git ]]; then exit 9; fi',
+    '  if [[ "$url" == *Brightdesk-Archives.git ]]; then',
+    '    rest="${4#refs/archive/}"',
+    '    repository="${rest%%/*}"',
+    '    printf "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\\trefs/archive/%s/heads/main\\n" "$repository"',
+    '  else',
+    '    printf "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\\trefs/heads/main\\n"',
+    '  fi',
+    '  exit 0',
+    'fi',
+    'if [[ "$1" == "clone" ]]; then echo "unexpected clone" >&2; exit 99; fi',
+    'echo "Unexpected git command: $*" >&2',
+    'exit 99',
+  ].join('\n');
+  fs.writeFileSync(mockGit, mock);
+  fs.chmodSync(mockGit, 0o755);
+  try {
+    const result = spawnSync('bash', [path.join(root, 'scripts', 'brightdesk-archive', 'sync.sh')], {
+      encoding: 'utf8',
+      timeout: 30000,
+      env: { ...process.env, PATH: bin + path.delimiter + process.env.PATH,
+        RUNNER_TEMP: path.join(temp, 'runner'), GITHUB_STEP_SUMMARY: summary,
+        GITHUB_RUN_ID: 'scan-failure-test', GITHUB_RUN_ATTEMPT: '1',
+        SOURCE_READ_TOKEN: 'placeholder-source', ARCHIVE_WRITE_TOKEN: 'placeholder-archive',
+        ONLY_CHANGED: 'true', GIT_CALL_LOG: callLog },
+    });
+    assert.notEqual(result.status, 0, 'A failed ref scan must fail the changed-only job');
+    assert.match(result.stderr + result.stdout, /Could not inspect current source refs for Brightdesk-Sheets/);
+    const calls = fs.readFileSync(callLog, 'utf8').trim().split('\n');
+    assert.ok(!calls.some(call => call.startsWith('clone ')), 'No repository may be cloned after a failed scan');
+    assert.ok(!calls.some(call => call.includes('push')), 'No archive refs may be written after a failed scan');
+  } finally {
+    fs.rmSync(temp, { recursive: true, force: true });
+  }
+});
