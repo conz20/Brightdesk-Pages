@@ -35,6 +35,15 @@ Individual Pages windows use the canonical [Brightdesk Design System product-win
 
 The product stylesheet is mirrored into the Pages source so the installed product works offline. It does not load the Design System over the network at runtime. Keep `src/product-window.css` aligned with the canonical Design System file.
 
+
+### Navigation sidebar
+
+Standalone product windows use the shared Brightdesk product-window shell: 232 px expanded at 1008 px and wider, and 76 px compact from 641 px to 1007 px. Compact labels remain available to assistive technology. Inside the product workspace, the six contextual task-navigation sidebars (To Do, Lists, Forms, Planner, Database and Workspace) use a separate 192 px desktop column at 761 px and wider. At 760 px and below, those inner panes stack navigation above the content. This inner layout does not change the outer product-window rail or the Suite Home, Apps and Files rail, which is fixed at 76 px. Brightdesk is desktop-only for Windows, macOS and Linux; no mobile application or mobile navigation mode is supported.
+
+### Local product icon assets
+
+The App Centre and cross-product navigation use original Brightdesk SVG artwork bundled under `src/assets/product-icons/`. The shared `src/app-icons.js` registry maps all ten customer product IDs to their matching icons, including `slides → decks.svg` and `loop → workspace.svg`. Icons load locally from the installed application; no CDN or remote icon service is used. The larger App Centre preview illustrations remain separate.
+
 ## Cross-platform consistency
 
 The Windows, macOS and Linux editions use the same approved Brightdesk interface and supported product scope. Shared layout, typography, spacing, component states and navigation follow the [Brightdesk visual and interaction standard](https://github.com/conz20/Brightdesk-suite/blob/main/docs/BRIGHTDESK_VISUAL_STANDARD.md). This product's original icon and approved accent remain the same on every operating system. Only operating-system integrations such as window controls, native file dialogs, keyboard conventions and package formats may adapt to platform conventions.
@@ -91,7 +100,8 @@ Use `win` on Windows or `linux` on Linux instead of `mac`.
 ## Project files
 
 - `src/` — the Brightdesk Pages editor and supporting desktop code.
-- `assets/icons/pages.svg` — original Brightdesk Pages application icon.
+- `src/assets/product-icons/` — original Brightdesk SVG product icons.
+- `src/app-icons.js` — shared local product icon lookup.
 - `assets/previews/pages-workspace.svg` — workspace interface design.
 - `scripts/` — build and release verification tools.
 - `tests/` — automated checks.
