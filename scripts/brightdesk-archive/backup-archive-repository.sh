@@ -342,18 +342,13 @@ fi
 {
   echo "## Brightdesk archive self-recovery"
   echo
-  echo "- Private destination: `$RECOVERY_REPOSITORY`"
-  echo "- Recovery release tag: `$release_tag`"
-  echo "- Git refs restored and SHA-verified: $ref_count"
-  echo "- Bundle size: $bundle_bytes bytes"
-  echo "- Bundle SHA-256: `$bundle_sha256`"
-  echo "- Uploaded asset IDs: bundle $bundle_asset_id; checksum $checksum_asset_id; manifest $manifest_asset_id"
-  echo "- Bundle, checksum and recovery manifest asset read-back: **passed**"
-  echo "- Remote bundle verification and exact-ref restore: **passed**"
-  echo "- Archive manifest update and read-back: **passed** (`$manifest_commit_sha`)"
-  echo "- Release status: published as a private prerelease"
+  echo "- Private secondary copy: **created**"
+  echo "- Bundle checksum and fresh restore verification: **passed**"
+  echo "- All private release assets read back byte-for-byte: **passed**"
+  echo "- Archive recovery status manifest update and read-back: **passed**"
+  echo "- Release visibility: private prerelease"
   echo
-  echo "GitHub issues, pull requests, discussions, settings, Actions logs/artifacts and Packages remain separate backup work."
+  echo "This public workflow summary intentionally omits private refs, commit SHAs, checksums, release tags and asset identifiers."
 } >> "$GITHUB_STEP_SUMMARY"
 
 echo "Brightdesk-Archives has a verified private GitHub recovery copy in Brightdesk-Release-Tools."
