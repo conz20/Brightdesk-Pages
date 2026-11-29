@@ -788,7 +788,7 @@ test('exact-head private PR request pins unique project/PR pairs within the appr
     '75dd2a6825b46653cb3fa0ebb081e8fe2dbbf1ba',
     '0b823f0932b78f4e502f638bf270a5ddde353c64',
     'e080ab3c4441493d7570fb6efa5747a192d9c7d6',
-    '0e4afd1c634cc97d4cfa2d67e8e8db3e688a6f06'
+    'f790b5729cb6602735f587a949a2c0a5705fa443'
   ]) assert.ok(request.projects.some(item => item.head_sha === expected), expected);
 });
 
