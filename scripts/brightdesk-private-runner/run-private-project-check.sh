@@ -89,7 +89,7 @@ if ! node -e "
   const fs = require('node:fs');
   const p = JSON.parse(fs.readFileSync(process.argv[1], 'utf8'));
   const expected = p.engines?.node;
-  if (!/^24\\.[0-9]+\\.[0-9]+$/.test(expected || '') || process.versions.node !== expected) {
+  if (!/^24\.[0-9]+\.[0-9]+$/.test(expected || '') || process.versions.node !== expected) {
     console.error('The installed Node.js version does not match the product-pinned engines.node value.');
     process.exit(1);
   }
