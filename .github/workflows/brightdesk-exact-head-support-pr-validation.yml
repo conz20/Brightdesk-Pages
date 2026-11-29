@@ -219,19 +219,19 @@ jobs:
             echo "::error::$PROJECT PR #$PR_NUMBER changes non-Markdown files without a root README update."
             exit 1
           fi
-          workflow_files="$(while IFS= read -r file; do
+          workflow_files=()
+          while IFS= read -r file; do
             case "$file" in
-              .github/workflows/*.yml|.github/workflows/*.yaml) printf '%s\\n' "$file" ;;
+              .github/workflows/*.yml|.github/workflows/*.yaml) workflow_files+=("$file") ;;
             esac
-          done <<< "$changed_files")"
-          while IFS= read -r workflow_file; do
-            [[ -z "$workflow_file" ]] && continue
+          done <<< "$changed_files"
+          for workflow_file in "${workflow_files[@]}"; do
             if git -C source diff --unified=0 "$EXPECTED_BASE...$EXPECTED_HEAD" -- "$workflow_file" |
-               grep -E '^\\+[^+].*runs-on:.*self-hosted' >/dev/null; then
+               grep -E '^[+][^+].*runs-on:.*self-hosted' >/dev/null; then
               echo "::error::$PROJECT PR #$PR_NUMBER adds a self-hosted workflow runner in $workflow_file."
               exit 1
             fi
-          done <<< "$workflow_files"
+          done
           echo "Exact head, base ancestry, README freshness and hosted-runner policy verified."
 
       - name: Run private support checks without publishing source logs
