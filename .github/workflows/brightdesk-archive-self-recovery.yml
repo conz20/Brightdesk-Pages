@@ -1,8 +1,7 @@
 name: Brightdesk archive self-recovery
 
 on:
-  # Run after the 01:17 UTC six-hour mirror window (90-minute job timeout).
-  # The recovery script also rechecks live refs before publishing if any mirror overlaps.
+  # Run after the daily mirror window; this remains a GitHub-hosted job.
   schedule:
     - cron: "17 3 * * *"
   workflow_dispatch:
@@ -17,7 +16,6 @@ concurrency:
 jobs:
   backup:
     name: Create and restore-test the private archive recovery bundle
-    # Keep daily recovery disabled until both private-repository credentials are configured.
     if: github.ref == 'refs/heads/main' && vars.BRIGHTDESK_ARCHIVE_SELF_RECOVERY_ENABLED == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -26,13 +24,29 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-
-      - name: Check recovery script Bash syntax
-        run: bash -n scripts/brightdesk-archive/backup-archive-repository.sh
-
+      - name: Check Git LFS is available
+        run: git lfs version
+      - name: Create a short-lived Contents read-only token for Brightdesk Archives
+        id: archive-read-token
+        uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
+        with:
+          client-id: ${{ vars.BRIGHTDESK_APP_ID }}
+          private-key: ${{ secrets.BRIGHTDESK_APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: Brightdesk-Archives
+          permission-contents: read
+      - name: Create a short-lived Contents write token for Brightdesk Release Tools only
+        id: recovery-write-token
+        uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
+        with:
+          client-id: ${{ vars.BRIGHTDESK_APP_ID }}
+          private-key: ${{ secrets.BRIGHTDESK_APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: Brightdesk-Release-Tools
+          permission-contents: write
       - name: Create private recovery release and verify a round-trip restore
         shell: bash
         env:
-          ARCHIVE_WRITE_TOKEN: ${{ secrets.BRIGHTDESK_ARCHIVE_WRITE_TOKEN }}
-          ARCHIVE_RECOVERY_WRITE_TOKEN: ${{ secrets.BRIGHTDESK_ARCHIVE_RECOVERY_WRITE_TOKEN }}
+          ARCHIVE_WRITE_TOKEN: ${{ steps.archive-read-token.outputs.token }}
+          ARCHIVE_RECOVERY_WRITE_TOKEN: ${{ steps.recovery-write-token.outputs.token }}
         run: bash scripts/brightdesk-archive/backup-archive-repository.sh
