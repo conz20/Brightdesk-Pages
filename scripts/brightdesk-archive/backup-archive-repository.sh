@@ -6,7 +6,7 @@ set -Eeuo pipefail
 : "${GITHUB_RUN_ID:?GITHUB_RUN_ID is required}"
 : "${GITHUB_RUN_ATTEMPT:?GITHUB_RUN_ATTEMPT is required}"
 : "${ARCHIVE_READ_TOKEN:?BRIGHTDESK_ARCHIVE_READ_TOKEN is required}"
-: "${ARCHIVE_RECOVERY_WRITE_TOKEN:?BRIGHTDESK_ARCHIVE_RECOVERY_WRITE_TOKEN is required}"
+: "${RECOVERY_WRITE_TOKEN:?BRIGHTDESK_RECOVERY_WRITE_TOKEN is required}"
 
 readonly ARCHIVE_URL="https://github.com/conz20/Brightdesk-Archives.git"
 readonly RECOVERY_REPOSITORY="conz20/Brightdesk-Release-Tools"
@@ -156,7 +156,7 @@ release_payload="$(jq -n \
 echo "::group::Create a private recovery release"
 release_response="$(curl --fail-with-body --silent --show-error \
   --request POST "$API_BASE/repos/$RECOVERY_REPOSITORY/releases" \
-  --header "Authorization: Bearer $ARCHIVE_RECOVERY_WRITE_TOKEN" \
+  --header "Authorization: Bearer $RECOVERY_WRITE_TOKEN" \
   --header "Accept: application/vnd.github+json" \
   --header "X-GitHub-Api-Version: 2022-11-28" \
   --header "Content-Type: application/json" \
@@ -173,7 +173,7 @@ upload_asset() {
   encoded_name="$(jq -rn --arg name "$asset_name" '$name | @uri')"
   curl --fail-with-body --silent --show-error \
     --request POST "$upload_url?name=$encoded_name" \
-    --header "Authorization: Bearer $ARCHIVE_RECOVERY_WRITE_TOKEN" \
+    --header "Authorization: Bearer $RECOVERY_WRITE_TOKEN" \
     --header "Accept: application/vnd.github+json" \
     --header "X-GitHub-Api-Version: 2022-11-28" \
     --header "Content-Type: application/octet-stream" \
@@ -191,7 +191,7 @@ manifest_asset_id="$(jq -er '.id' <<< "$manifest_upload")"
 # Read the uploaded bundle back from the private release and prove that its
 # checksum, bundle structure, object database, refs and SHAs survived upload.
 curl --fail-with-body --silent --show-error --location \
-  --header "Authorization: Bearer $ARCHIVE_RECOVERY_WRITE_TOKEN" \
+  --header "Authorization: Bearer $RECOVERY_WRITE_TOKEN" \
   --header "Accept: application/octet-stream" \
   --header "X-GitHub-Api-Version: 2022-11-28" \
   "$API_BASE/repos/$RECOVERY_REPOSITORY/releases/assets/$bundle_asset_id" \
@@ -223,7 +223,7 @@ verify_archive_refs_unchanged "after uploaded bundle verification"
 
 release_final="$(curl --fail-with-body --silent --show-error \
   --request PATCH "$API_BASE/repos/$RECOVERY_REPOSITORY/releases/$release_id" \
-  --header "Authorization: Bearer $ARCHIVE_RECOVERY_WRITE_TOKEN" \
+  --header "Authorization: Bearer $RECOVERY_WRITE_TOKEN" \
   --header "Accept: application/vnd.github+json" \
   --header "X-GitHub-Api-Version: 2022-11-28" \
   --header "Content-Type: application/json" \
