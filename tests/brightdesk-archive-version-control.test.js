@@ -201,10 +201,13 @@ test('archive ref lookup accepts only the exact source-scoped commit ref and SHA
   const result = await verifyArchiveCommitRef('token', 'Brightdesk-Pages', ref, sha, 'Selected version',
     async (_token, path) => {
       requestedPath = path;
-      return { ref, object: { type: 'commit', sha } };
+      return [
+        { ref: 'refs/archive/Brightdesk-Pages/heads/feature/nested-preview', object: { type: 'commit', sha: 'b'.repeat(40) } },
+        { ref, object: { type: 'commit', sha } },
+      ];
     });
   assert.equal(result.object.sha, sha);
-  assert.equal(requestedPath, '/repos/conz20/Brightdesk-Archives/git/ref/archive/Brightdesk-Pages/heads/feature/nested');
+  assert.equal(requestedPath, '/repos/conz20/Brightdesk-Archives/git/matching-refs/archive/Brightdesk-Pages/heads/feature/nested');
 });
 
 test('archive ref lookup rejects a ref response for another path, another SHA or a non-commit object', async () => {
@@ -212,17 +215,17 @@ test('archive ref lookup rejects a ref response for another path, another SHA or
   const ref = 'refs/archive/Brightdesk-Pages/heads/main';
   await assert.rejects(
     verifyArchiveCommitRef('token', 'Brightdesk-Pages', ref, sha, 'Selected version',
-      async () => ({ ref: 'refs/archive/Brightdesk-Notes/heads/main', object: { type: 'commit', sha } })),
+      async () => [{ ref: 'refs/archive/Brightdesk-Notes/heads/main', object: { type: 'commit', sha } }]),
     /does not resolve/
   );
   await assert.rejects(
     verifyArchiveCommitRef('token', 'Brightdesk-Pages', ref, sha, 'Selected version',
-      async () => ({ ref, object: { type: 'commit', sha: 'b'.repeat(40) } })),
+      async () => [{ ref, object: { type: 'commit', sha: 'b'.repeat(40) } }]),
     /does not resolve/
   );
   await assert.rejects(
     verifyArchiveCommitRef('token', 'Brightdesk-Pages', ref, sha, 'Selected version',
-      async () => ({ ref, object: { type: 'tag', sha } })),
+      async () => [{ ref, object: { type: 'tag', sha } }]),
     /does not resolve/
   );
   await assert.rejects(
