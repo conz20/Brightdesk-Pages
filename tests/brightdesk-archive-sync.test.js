@@ -181,6 +181,7 @@ test('private archive self-recovery runs daily and manually on GitHub-hosted run
   assert.match(source, /cron: ["']17 1 \* \* \*["']/);
   assert.match(source, /workflow_dispatch:/);
   assert.match(source, /github\.ref == 'refs\/heads\/main'/);
+  assert.match(source, /vars\.BRIGHTDESK_ARCHIVE_SELF_RECOVERY_ENABLED == 'true'/, 'Daily/manual self-recovery must stay disabled until owner setup is complete');
   assert.match(source, /runs-on: ubuntu-latest/);
   assert.match(source, /ARCHIVE_WRITE_TOKEN:/);
   assert.match(source, /ARCHIVE_RECOVERY_WRITE_TOKEN:/);
