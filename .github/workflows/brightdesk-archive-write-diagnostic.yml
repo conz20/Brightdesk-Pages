@@ -34,4 +34,5 @@ jobs:
         shell: bash
         env:
           ARCHIVE_WRITE_TOKEN: ${{ secrets.BRIGHTDESK_ARCHIVE_WRITE_TOKEN }}
+          RECOVERY_WRITE_TOKEN: ${{ secrets.BRIGHTDESK_ARCHIVE_RECOVERY_WRITE_TOKEN }}
         run: bash scripts/brightdesk-archive/diagnose-write-access.sh
