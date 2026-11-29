@@ -43,7 +43,7 @@ Official Brightdesk packages must pass the applicable release gates for tests, l
 
 Private product validation must install the exact Node.js 24 patch declared by the selected product's `engines.node` field and verify that the active runtime matches before tests or packaging. The Pages controller itself is pinned independently to Node.js 24.22.3; it must not override a product's runtime pin.
 
-The exact-head private product matrix is triggered only by the owner-approved validation request file or the separate owner-only validation push. Workflow maintenance and README-only changes must not start unrelated product validation matrices.
+The exact-head private product matrix runs only on an owner-only push to `main` with `[validate-exact-head-private-prs]` in the commit title, after the owner-approved request has been merged. A request-file pull request does not run private product checks before approval. Workflow maintenance and README-only changes must not start unrelated product validation matrices.
 
 The separate Brightdesk-Archives recovery workflow must wait until after the six-hour mirror window, compare live Archive refs with the cloned and restored ref set, and refuse to publish a recovery point if refs move or cannot be rechecked. This controller remains inactive until the owner has configured its dedicated credentials and enable variable.
 
