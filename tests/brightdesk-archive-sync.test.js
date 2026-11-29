@@ -179,7 +179,7 @@ test('private archive self-recovery runs daily and manually on GitHub-hosted run
   const workflowPath = path.join(root, '.github', 'workflows', 'brightdesk-archive-self-recovery.yml');
   assert.ok(fs.existsSync(workflowPath), 'The private archive self-recovery workflow must exist');
   const source = fs.readFileSync(workflowPath, 'utf8');
-  assert.match(source, /cron: ["']17 1 \* \* \*["']/);
+  assert.ok(source.includes('cron: "17 3 * * *"'));
   assert.match(source, /workflow_dispatch:/);
   assert.match(source, /github\.ref == 'refs\/heads\/main'/);
   assert.match(source, /vars\.BRIGHTDESK_ARCHIVE_SELF_RECOVERY_ENABLED == 'true'/, 'Daily/manual self-recovery must stay disabled until owner setup is complete');
@@ -346,8 +346,8 @@ test('daily Archive self-recovery is staggered after the six-hour mirror timeout
   );
   assert.ok(syncWorkflow.includes('cron: "17 */6 * * *"'));
   assert.match(syncWorkflow, /timeout-minutes: 90/);
-  assert.match(recoveryWorkflow, /cron: "17 3 \\* \\* \\*"/);
-  assert.doesNotMatch(recoveryWorkflow, /cron: "17 1 \\* \\* \\*"/);
+  assert.ok(recoveryWorkflow.includes('cron: "17 3 * * *"'));
+  assert.ok(!recoveryWorkflow.includes('cron: "17 1 * * *"'));
 });
 
 test('Archive self-recovery fails closed when live refs move during bundle creation or remote verification', () => {
@@ -356,7 +356,7 @@ test('Archive self-recovery fails closed when live refs move during bundle creat
   assert.match(backup, /verify_archive_refs_unchanged/);
   assert.match(backup, /verify_archive_refs_unchanged "after source clone"/);
   assert.match(backup, /verify_archive_refs_unchanged "after uploaded bundle verification"/);
-  assert.match(backup, /git ls-remote --refs "\\$ARCHIVE_URL"/);
+  assert.ok(backup.includes('git ls-remote --refs "$ARCHIVE_URL"'));
   assert.match(backup, /Archive refs changed during self-recovery/);
   const afterCloneCheck = backup.indexOf('verify_archive_refs_unchanged "after source clone"');
   const bundleCreation = backup.indexOf('git -C "$archive_dir" bundle create');
