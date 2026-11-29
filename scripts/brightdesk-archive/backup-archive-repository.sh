@@ -5,8 +5,9 @@ set -Eeuo pipefail
 : "${GITHUB_STEP_SUMMARY:?GITHUB_STEP_SUMMARY is required}"
 : "${GITHUB_RUN_ID:?GITHUB_RUN_ID is required}"
 : "${GITHUB_RUN_ATTEMPT:?GITHUB_RUN_ATTEMPT is required}"
-: "${ARCHIVE_READ_TOKEN:?BRIGHTDESK_ARCHIVE_READ_TOKEN is required}"
-: "${RECOVERY_WRITE_TOKEN:?BRIGHTDESK_RECOVERY_WRITE_TOKEN is required}"
+: "${ARCHIVE_READ_TOKEN:?The scoped Archive Contents: read App token is required}"
+: "${ARCHIVE_MANIFEST_WRITE_TOKEN:?The scoped Archive manifest Contents: write App token is required}"
+: "${RECOVERY_WRITE_TOKEN:?The scoped Release-Tools Contents: write App token is required}"
 
 readonly ARCHIVE_URL="https://github.com/conz20/Brightdesk-Archives.git"
 readonly RECOVERY_REPOSITORY="conz20/Brightdesk-Release-Tools"
@@ -35,6 +36,8 @@ bundle="$work/Brightdesk-Archives.bundle"
 checksum="$work/Brightdesk-Archives.bundle.sha256"
 manifest="$work/Brightdesk-Archives.recovery.json"
 restore_bundle="$work/Brightdesk-Archives.roundtrip.bundle"
+checksum_restore="$work/Brightdesk-Archives.bundle.sha256.readback"
+manifest_restore="$work/Brightdesk-Archives.recovery.json.readback"
 archive_dir="$work/archive.git"
 restore_dir="$work/restore.git"
 
@@ -188,6 +191,29 @@ bundle_asset_id="$(jq -er '.id' <<< "$bundle_upload")"
 checksum_asset_id="$(jq -er '.id' <<< "$checksum_upload")"
 manifest_asset_id="$(jq -er '.id' <<< "$manifest_upload")"
 
+# Read all release assets back, not only the Git bundle. This catches a
+# truncated checksum or recovery manifest before the release is published.
+curl --fail-with-body --silent --show-error --location \
+  --header "Authorization: Bearer $RECOVERY_WRITE_TOKEN" \
+  --header "Accept: application/octet-stream" \
+  --header "X-GitHub-Api-Version: 2022-11-28" \
+  "$API_BASE/repos/$RECOVERY_REPOSITORY/releases/assets/$checksum_asset_id" \
+  --output "$checksum_restore"
+if ! cmp -s "$checksum" "$checksum_restore"; then
+  echo "::error::Private recovery release checksum asset read-back did not match the original."
+  exit 1
+fi
+curl --fail-with-body --silent --show-error --location \
+  --header "Authorization: Bearer $RECOVERY_WRITE_TOKEN" \
+  --header "Accept: application/octet-stream" \
+  --header "X-GitHub-Api-Version: 2022-11-28" \
+  "$API_BASE/repos/$RECOVERY_REPOSITORY/releases/assets/$manifest_asset_id" \
+  --output "$manifest_restore"
+if ! cmp -s "$manifest" "$manifest_restore"; then
+  echo "::error::Private recovery release manifest asset read-back did not match the original."
+  exit 1
+fi
+
 # Read the uploaded bundle back from the private release and prove that its
 # checksum, bundle structure, object database, refs and SHAs survived upload.
 curl --fail-with-body --silent --show-error --location \
@@ -235,6 +261,84 @@ if [[ "$(jq -r '.draft' <<< "$release_final")" != "false" ]]; then
 fi
 echo "::endgroup::"
 
+# Record the successful second-copy round trip in the Archive manifest. The
+# read token cannot write; this separate App token is scoped to Archives only.
+manifest_api_url="$API_BASE/repos/conz20/Brightdesk-Archives/contents/ARCHIVE-MANIFEST.json"
+curl --fail-with-body --silent --show-error \
+  --header "Authorization: Bearer $ARCHIVE_READ_TOKEN" \
+  --header "Accept: application/vnd.github+json" \
+  --header "X-GitHub-Api-Version: 2022-11-28" \
+  "$manifest_api_url?ref=main" \
+  --output "$work/archive-manifest-current.json"
+manifest_blob_sha="$(jq -er '.sha' "$work/archive-manifest-current.json")"
+if [[ ! "$manifest_blob_sha" =~ ^[0-9a-f]{40}$ ]]; then
+  echo "::error::GitHub did not return a valid Archive manifest blob SHA."
+  exit 1
+fi
+jq -r '.content' "$work/archive-manifest-current.json" | tr -d '\n' | base64 --decode > "$work/archive-manifest-current.decoded.json"
+if ! jq -e '.repository_count == 28 and (.repositories | length == 28) and (.archive_self_recovery | type == "object")' "$work/archive-manifest-current.decoded.json" >/dev/null; then
+  echo "::error::The Archive manifest is not valid for a self-recovery status update."
+  exit 1
+fi
+recovery_verified_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+release_url="$(jq -r '.html_url // empty' <<< "$release_final")"
+jq \
+  --arg timestamp "$recovery_verified_at" \
+  --arg run_id "$GITHUB_RUN_ID" \
+  --arg attempt "$GITHUB_RUN_ATTEMPT" \
+  --arg destination "$RECOVERY_REPOSITORY" \
+  --arg release_tag "$release_tag" \
+  --arg release_url "$release_url" \
+  --arg bundle_sha256 "$bundle_sha256" \
+  --argjson release_id "$release_id" \
+  --argjson bundle_bytes "$bundle_bytes" \
+  --argjson refs "$ref_count" \
+  '.archive_self_recovery.status = "verified"
+   | .archive_self_recovery.last_verified_recovery = {
+       timestamp_utc:$timestamp,
+       workflow_run_id:$run_id,
+       workflow_run_attempt:$attempt,
+       destination_repository:$destination,
+       release_id:$release_id,
+       release_tag:$release_tag,
+       release_url:$release_url,
+       bundle_bytes:$bundle_bytes,
+       bundle_sha256:$bundle_sha256,
+       git_ref_count:$refs,
+       verification:"all_release_assets_read_back_and_fresh_restore_passed"
+     }' \
+  "$work/archive-manifest-current.decoded.json" > "$work/archive-manifest-updated.json"
+manifest_content="$(base64 -w0 "$work/archive-manifest-updated.json")"
+manifest_payload="$(jq -cn \
+  --arg message "backup(archive): record verified self-recovery $release_tag" \
+  --arg content "$manifest_content" \
+  --arg sha "$manifest_blob_sha" \
+  '{message:$message,content:$content,sha:$sha,branch:"main"}')"
+curl --fail-with-body --silent --show-error \
+  --request PUT "$manifest_api_url" \
+  --header "Authorization: Bearer $ARCHIVE_MANIFEST_WRITE_TOKEN" \
+  --header "Accept: application/vnd.github+json" \
+  --header "X-GitHub-Api-Version: 2022-11-28" \
+  --header "Content-Type: application/json" \
+  --data "$manifest_payload" \
+  --output "$work/archive-manifest-write.json"
+manifest_commit_sha="$(jq -er '.commit.sha' "$work/archive-manifest-write.json")"
+if [[ ! "$manifest_commit_sha" =~ ^[0-9a-f]{40}$ ]]; then
+  echo "::error::The Archive manifest update did not return a valid commit SHA."
+  exit 1
+fi
+curl --fail-with-body --silent --show-error \
+  --header "Authorization: Bearer $ARCHIVE_READ_TOKEN" \
+  --header "Accept: application/vnd.github+json" \
+  --header "X-GitHub-Api-Version: 2022-11-28" \
+  "$manifest_api_url?ref=main" \
+  --output "$work/archive-manifest-readback.json"
+jq -r '.content' "$work/archive-manifest-readback.json" | tr -d '\n' | base64 --decode > "$work/archive-manifest-readback.decoded.json"
+if ! cmp -s "$work/archive-manifest-updated.json" "$work/archive-manifest-readback.decoded.json"; then
+  echo "::error::The Archive self-recovery manifest update failed exact read-back verification."
+  exit 1
+fi
+
 {
   echo "## Brightdesk archive self-recovery"
   echo
@@ -244,11 +348,12 @@ echo "::endgroup::"
   echo "- Bundle size: $bundle_bytes bytes"
   echo "- Bundle SHA-256: `$bundle_sha256`"
   echo "- Uploaded asset IDs: bundle $bundle_asset_id; checksum $checksum_asset_id; manifest $manifest_asset_id"
-  echo "- Uploaded bundle read-back: **passed**"
+  echo "- Bundle, checksum and recovery manifest asset read-back: **passed**"
   echo "- Remote bundle verification and exact-ref restore: **passed**"
+  echo "- Archive manifest update and read-back: **passed** (`$manifest_commit_sha`)"
   echo "- Release status: published as a private prerelease"
   echo
-  echo "Git LFS objects and GitHub metadata remain separate backup work."
+  echo "GitHub issues, pull requests, discussions, settings, Actions logs/artifacts and Packages remain separate backup work."
 } >> "$GITHUB_STEP_SUMMARY"
 
 echo "Brightdesk-Archives has a verified private GitHub recovery copy in Brightdesk-Release-Tools."
