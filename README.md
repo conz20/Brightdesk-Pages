@@ -123,15 +123,12 @@ The workflows remain gated by owner-controlled Actions variables, including BRIG
 
 ## Archive version controls
 
-Brightdesk Pages contains a proposed owner-only GitHub Actions workflow for the private Brightdesk-Archives repository. The current proposal has two archive-side operations:
+Version History and Safe-designation controls are managed by a separate owner-only workflow inside the private [Brightdesk-Archives repository](https://github.com/conz20/Brightdesk-Archives), not by the public Pages controller. This keeps manual repository selections, commit SHAs, archive refs and workflow logs inside the private archive.
 
-- **Save a Safe version:** create a new, uniquely named archive tag for an exact commit after the owner confirms the required tests and review evidence. The register keeps one current Safe designation; earlier tags and approval events remain in history.
-- **Prepare a restore:** verify the selected checkpoint and current archived main commit, preserve the current source commit in the archive, and create a separate staging branch at the selected checkpoint.
+The workflow in [Brightdesk-Archives PR #26](https://github.com/conz20/Brightdesk-Archives/pull/26) uses the private repository's own `GITHUB_TOKEN`, with Contents write permission limited to that repository. It is restricted to the owner, runs from `main` and remains disabled unless `BRIGHTDESK_ARCHIVE_VERSION_CONTROL_ENABLED=true` is set in the **Brightdesk-Archives** repository's Actions variables.
 
-The wider Brightdesk Archives operating model uses one chronological Version History per repository and one owner-protected Safe designation. A complete restore must preview and compare the selected point, require explicit owner confirmation, preserve the current working state as a pre-restore point, and then apply the selected checkpoint as the active working version.
+The current owner-only operations are:
+- **Save a Safe version:** record a new owner-approved Safe designation and create-only tag for an exact, verified archive commit.
+- **Prepare a restore:** preserve the current source commit inside Archives and create an archive-side staging branch for the selected checkpoint.
 
-The workflow is limited to the repository owner, runs from main, uses GitHub-hosted runners and is gated by BRIGHTDESK_ARCHIVE_VERSION_CONTROL_ENABLED. It mints a short-lived Contents: write GitHub App token scoped only to Brightdesk-Archives; it does not use a source-read token or a long-lived personal access token.
-
-**Current status:** this capability is proposed in [PR #129](https://github.com/conz20/Brightdesk-Pages/pull/129) and is not yet merged or activated. Restore preparation creates references inside Brightdesk-Archives only; it does not modify a source repository or replace main. The full preview, comparison, confirmation and source-replacement flow is not implemented by this proposal. The archive credential must pass its live diagnostic before any version operation can run. Safe-version evidence URLs are recorded as owner-supplied references and still require owner verification.
-
-Each operation requires the exact archive branch or saved branch-snapshot reference that resolves to the supplied commit SHA inside the selected repository's own archive namespace. Restore preparation also requires the archived main reference and its matching current SHA. This prevents a commit from another Brightdesk repository, or an unrelated archive reference, from being accepted as the selected version. The workflow uses GitHub's matching-reference endpoint and selects only the exact returned ref; it does not accept a near-match prefix. See the [GitHub REST documentation for matching references](https://docs.github.com/en/rest/git/refs#list-matching-references).
+**Restore limitation:** restore preparation does not modify a working repository or replace its `main`. The complete preview, comparison, explicit confirmation, pre-restore preservation, authorised source replacement and post-restore verification flow is not implemented yet. Keep the version-control variable unset or false until that full restore flow is implemented and reviewed.
