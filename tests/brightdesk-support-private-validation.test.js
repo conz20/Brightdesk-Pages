@@ -78,7 +78,7 @@ test('support workflow pins and verifies exact private PR heads before running c
   assert.match(workflow, /persist-credentials:\s*false/);
   assert.match(workflow, /git -C source diff --unified=0/);
   assert.match(workflow, /while IFS= read -r workflow_file/);
-  assert.match(workflow, /case "\\$workflow_file" in/);
+  assert.ok(workflow.includes('case "$workflow_file" in'));
   assert.match(workflow, /runs-on:.*self-hosted/);
 });
 
