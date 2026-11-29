@@ -216,8 +216,16 @@ async function verifyArchiveCommitRef(token, repository, ref, sha, purpose, requ
     throw new Error(purpose + ' reference is outside the selected repository archive namespace.');
   }
   const suffix = ref.replace(/^refs\//, '').split('/').map(encodeURIComponent).join('/');
-  const result = await request(token, '/repos/' + ARCHIVE + '/git/ref/' + suffix);
-  if (result.ref !== ref || result.object?.type !== 'commit' ||
+  const matches = await request(token, '/repos/' + ARCHIVE + '/git/matching-refs/' + suffix);
+  if (!Array.isArray(matches)) {
+    throw new Error(purpose + ' archive reference lookup returned an invalid response.');
+  }
+  const exactMatches = matches.filter(item => item?.ref === ref);
+  if (exactMatches.length !== 1) {
+    throw new Error(purpose + ' archive reference does not resolve to exactly one matching ref.');
+  }
+  const result = exactMatches[0];
+  if (result.object?.type !== 'commit' ||
       String(result.object?.sha || '').toLowerCase() !== sha.toLowerCase()) {
     throw new Error(purpose + ' archive reference does not resolve to the supplied commit SHA.');
   }
