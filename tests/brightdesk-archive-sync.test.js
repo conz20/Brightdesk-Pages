@@ -54,7 +54,7 @@ test('separate least-privilege credentials are used for source reads and archive
 
 
 test('mirror fetches and publishes Git LFS objects instead of backing up pointer files only', () => {
-  assert.match(script, /git lfs ls-files --all/);
+  assert.match(script, /git -C "\\$dir" lfs ls-files --all/);
   assert.match(script, /git lfs fetch --all origin/);
   assert.match(script, /git lfs push --all archive/);
   assert.match(script, /LFS/);
@@ -77,7 +77,7 @@ test('the archive manifest is promoted only after a complete 27-repository full 
   assert.match(script, /repository_count == 28/);
   assert.match(script, /baseline_status = "verified"/);
   assert.match(script, /last_verified_backup_snapshot_namespace/);
-  assert.match(script, /manifest_readback/);
+  assert.match(script, /manifest-readback/);
   assert.match(script, /cmp -s "\$work\/manifest-updated\.json"/);
 });
 
