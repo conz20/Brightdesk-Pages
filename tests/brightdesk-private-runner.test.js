@@ -703,25 +703,21 @@ test('manual reviewed-product PR batch is owner-triggered, exact-head pinned and
   assert.ok(job.includes('node-version: ${{ steps.product-node-version.outputs.value }}'));
   assert.doesNotMatch(job, /permission-contents:\s*write|permission-pull-requests:\s*write|upload-artifact|npm run dist:/);
 
-  for (const project of [
-    'Brightdesk-Notes',
-    'Brightdesk-Lists',
-    'Brightdesk-Planner',
-    'Brightdesk-To-Do'
-  ]) assert.ok(job.includes(project), project + ' must be covered by the current open PR batch');
-
-  for (const prNumber of [7, 8, 29, 39]) {
-    assert.match(job, new RegExp('pr_number: ' + prNumber + '\\b'));
-  }
-  assert.equal((job.match(/^\\s+- project:/gm) || []).length, 5);
-  assert.equal((job.match(/^\\s+- project: Brightdesk-Lists$/gm) || []).length, 2);
-  for (const sha of [
-    '29f6aeb5dd821f48b1cfce8f4deb441664f6a1a8',
-    '75dd2a6825b46653cb3fa0ebb081e8fe2dbbf1ba',
-    '0b823f0932b78f4e502f638bf270a5ddde353c64',
-    'e080ab3c4441493d7570fb6efa5747a192d9c7d6',
-    'f790b5729cb6602735f587a949a2c0a5705fa443'
-  ]) assert.ok(job.includes('expected_head_sha: ' + sha), sha + ' must stay pinned');
+  const expected = [
+    ['Brightdesk-Lists', 29, '29f6aeb5dd821f48b1cfce8f4deb441664f6a1a8'],
+    ['Brightdesk-Lists', 7, '75dd2a6825b46653cb3fa0ebb081e8fe2dbbf1ba'],
+    ['Brightdesk-Planner', 8, '0b823f0932b78f4e502f638bf270a5ddde353c64'],
+    ['Brightdesk-To-Do', 7, 'e080ab3c4441493d7570fb6efa5747a192d9c7d6'],
+    ['Brightdesk-Notes', 39, 'f790b5729cb6602735f587a949a2c0a5705fa443']
+  ];
+  const entries = job.split('\n').filter(line => line.startsWith('          - project: '));
+  assert.equal(entries.length, expected.length);
+  expected.forEach(([project, prNumber, sha]) => {
+    assert.ok(job.includes('project: ' + project));
+    assert.ok(job.includes('pr_number: ' + prNumber));
+    assert.ok(job.includes('expected_head_sha: ' + sha));
+  });
+  assert.equal((job.match(/^          - project: Brightdesk-Lists$/gm) || []).length, 2);
 
   const dailyJob = source.split('  daily-private-tests:')[1]?.split('  daily-private-foundation-tests:')[0] ?? '';
   assert.match(dailyJob, /inputs\.run_reviewed_product_pr_matrix != true/);
@@ -794,6 +790,7 @@ test('private PR diagnostic reporter keeps the raw log on the ephemeral runner',
   const reporter = fs.readFileSync(path.join(__dirname, '..', 'scripts', 'brightdesk-private-runner', 'report-private-pr-test-failure.js'), 'utf8');
   assert.match(reporter, /parseTapFailureNames/);
   assert.match(reporter, /upsertPrivatePrDiagnostic/);
-  assert.match(reporter, /issues\/\$\{prNumber\}\/comments/);
+  assert.ok(reporter.includes('issues/${diagnosticIssueNumber}/comments'));
+  assert.doesNotMatch(reporter, /issues\/\$\{prNumber\}\/comments/);
   assert.doesNotMatch(reporter, /console\.log\(tapOutput|process\.stdout\.write\(tapOutput/);
 });
