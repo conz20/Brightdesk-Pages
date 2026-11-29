@@ -69,6 +69,10 @@ fi
 
 issues_json="$(gh api "repos/$GITHUB_REPOSITORY/issues?state=open&per_page=100")"
 issue_number="$(jq -r --arg title "$ISSUE_TITLE" '[.[] | select(.title == $title and .pull_request == null) | .number] | first // empty' <<< "$issues_json")"
+issue_body=""
+if [[ -n "$issue_number" ]]; then
+  issue_body="$(jq -r --argjson number "$issue_number" '.[] | select(.number == $number) | .body // ""' <<< "$issues_json")"
+fi
 
 if (( ${#alerts[@]} > 0 )); then
   body="## Archive automation alert
@@ -82,8 +86,12 @@ $(printf -- '- %s\n' "${alerts[@]}")
 
 This alert intentionally contains no private repository list, commit IDs, credentials or backup contents. Open Brightdesk-Pages → Actions to inspect the latest workflow runs."
   if [[ -n "$issue_number" ]]; then
-    gh api --method PATCH "repos/$GITHUB_REPOSITORY/issues/$issue_number" -f body="$body" >/dev/null
-    issue_action="updated existing alert issue #$issue_number"
+    if [[ "$issue_body" != "$body" ]]; then
+      gh api --method PATCH "repos/$GITHUB_REPOSITORY/issues/$issue_number" -f body="$body" >/dev/null
+      issue_action="updated existing alert issue #$issue_number"
+    else
+      issue_action="existing alert issue #$issue_number is unchanged"
+    fi
   else
     created="$(gh api --method POST "repos/$GITHUB_REPOSITORY/issues" -f title="$ISSUE_TITLE" -f body="$body")"
     issue_number="$(jq -r '.number' <<< "$created")"
