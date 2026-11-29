@@ -173,7 +173,7 @@ The current five-entry exact-head validation request is labelled `currently-open
 
 ## Private PR test diagnostics
 
-When a private product PR fails its automated tests in the public exact-head validation workflow, the controller keeps the raw TAP log only on the temporary GitHub-hosted runner. It extracts failing test names, redacts absolute paths and URLs, and updates a single marked diagnostic comment on the matching **private** product PR using a short-lived GitHub App token with **Issues: write** permission for that one repository only. Assertion details, source text, stack traces, raw logs and artifacts are not published to this public Pages repository. If issue-scoped permission is unavailable, the diagnostic step is best-effort and the test job remains failed without exposing its output.
+When a private product PR fails its automated tests in the public exact-head validation workflow, the controller keeps the raw TAP log only on the temporary GitHub-hosted runner. It extracts failing test names, redacts absolute paths and URLs, and updates a single marked diagnostic comment on the matching **private** product PR using a short-lived GitHub App token with **Issues: write** permission for that one repository only. Assertion details, source text, stack traces, raw logs and artifacts are not published to this public Pages repository. If delivery fails, the reporter emits only a fixed safe reason code (for example, an issue-comment HTTP status); it never prints API response bodies, private content or credentials. If issue-scoped permission is unavailable, the diagnostic step is best-effort and the test job remains failed without exposing its output.
 
 
 ## Private exact-head product PR validation
