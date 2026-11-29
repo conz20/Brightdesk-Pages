@@ -72,7 +72,7 @@ Installers are published here after the release checks have passed and a release
 
 ## Run from source
 
-Use Node.js **24.22.3**.
+Use Node.js **24.22.3**. The exact-head support validation workflow uses the same version as its fallback when a checked-out source manifest does not declare an engine.
 
 ```sh
 npm ci
