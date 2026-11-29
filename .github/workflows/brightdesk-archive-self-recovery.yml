@@ -47,6 +47,6 @@ jobs:
       - name: Create private recovery release and verify a round-trip restore
         shell: bash
         env:
-          ARCHIVE_WRITE_TOKEN: ${{ steps.archive-read-token.outputs.token }}
+          ARCHIVE_READ_TOKEN: ${{ steps.archive-read-token.outputs.token }}
           ARCHIVE_RECOVERY_WRITE_TOKEN: ${{ steps.recovery-write-token.outputs.token }}
         run: bash scripts/brightdesk-archive/backup-archive-repository.sh
