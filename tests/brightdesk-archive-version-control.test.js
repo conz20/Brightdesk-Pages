@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const { applyVersionOperation, validateInput, verifyArchiveCommitRef, verifyArchivedMainRef } = require('../scripts/brightdesk-archive/version-control');
 
 const baseRegister = {
-  schema_version: 1,
+  schema_version: 2,
   status: 'not_configured',
   repositories: [{
     name: 'Brightdesk-Pages',
