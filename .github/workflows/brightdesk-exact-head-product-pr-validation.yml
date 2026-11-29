@@ -201,7 +201,7 @@ jobs:
         run: |
           bash controller/scripts/brightdesk-private-runner/run-private-project-check.sh test source "${{ matrix.project }}"
 
-      - name: Create a short-lived issue-only token for private test diagnostics
+      - name: Create a short-lived token for private PR diagnostics
         id: private-test-issue-token
         if: failure() && steps.run-private-check.outputs.failure_log_file != ''
         continue-on-error: true
@@ -212,6 +212,7 @@ jobs:
           owner: conz20
           repositories: ${{ matrix.project }}
           permission-issues: write
+          permission-pull-requests: write
 
       - name: Save names-only diagnostic to the private product PR
         if: always()
