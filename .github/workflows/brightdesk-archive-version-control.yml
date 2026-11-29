@@ -47,6 +47,10 @@ on:
         description: Exact 40-character commit SHA to save, prefer or restore
         required: true
         type: string
+      archive_ref:
+        description: Exact refs/archive/<repository>/heads/... or refs/archive/<repository>/snapshots/.../heads/... reference for commit_sha
+        required: true
+        type: string
       version_id:
         description: New unique ID for this safe version, preferred selection or restore
         required: true
@@ -68,6 +72,10 @@ on:
           - yes
       preserve_current_sha:
         description: Current source main SHA to preserve first (required for prepare-restore)
+        required: false
+        type: string
+      preserve_current_ref:
+        description: Matching archived main ref for preserve_current_sha (required for prepare-restore)
         required: false
         type: string
 
@@ -108,4 +116,6 @@ jobs:
           INPUT_EVIDENCE_URL: ${{ inputs.evidence_url }}
           INPUT_OWNER_CONFIRMATION: ${{ inputs.owner_confirmation }}
           INPUT_PRESERVE_CURRENT_SHA: ${{ inputs.preserve_current_sha }}
+          INPUT_ARCHIVE_REF: ${{ inputs.archive_ref }}
+          INPUT_PRESERVE_CURRENT_REF: ${{ inputs.preserve_current_ref }}
         run: node scripts/brightdesk-archive/version-control.js
