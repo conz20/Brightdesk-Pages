@@ -445,6 +445,28 @@ test('exact-head private PR matrix is not triggered by README-only changes', () 
 });
 
 
+test('public archive workflow logs omit private repository names, refs and checksums', () => {
+  const sync = fs.readFileSync(path.join(root, 'scripts', 'brightdesk-archive', 'sync.sh'), 'utf8');
+  const diagnostic = fs.readFileSync(path.join(root, 'scripts', 'brightdesk-archive', 'diagnose-write-access.sh'), 'utf8');
+  const recovery = fs.readFileSync(path.join(root, 'scripts', 'brightdesk-archive', 'backup-archive-repository.sh'), 'utf8');
+  const versionControl = fs.readFileSync(path.join(root, 'scripts', 'brightdesk-archive', 'version-control.js'), 'utf8');
+  const syncOutput = sync.split('\n').filter(line =>
+    (line.includes('echo ') || line.includes('printf ')) &&
+    (line.includes('GITHUB_STEP_SUMMARY') || line.includes('::error::') || line.includes('::group::'))
+  ).join('\n');
+  assert.match(sync, /repo_label/);
+  assert.match(sync, /display_repo/);
+  assert.doesNotMatch(syncOutput, /\$repo|\$expected_ref/);
+  const diagnosticOutput = diagnostic.split('\n').filter(line => line.includes('echo ')).join('\n');
+  assert.doesNotMatch(diagnosticOutput, /\$repository/);
+  assert.match(diagnostic, /Private source %02d/);
+  assert.match(recovery, /This public workflow summary intentionally omits private refs, commit SHAs, checksums, release tags and asset identifiers/);
+  assert.doesNotMatch(recovery, /echo .*bundle_sha256|echo .*release_tag|echo .*manifest_commit_sha/);
+  assert.match(versionControl, /private identifier omitted/);
+  assert.match(versionControl, /private SHA omitted/);
+  assert.doesNotMatch(versionControl, /console\.log\('Repository:|console\.log\('Commit SHA:|console\.log\('Reference:|console\.log\('Register commit:/);
+});
+
 test('backup and recovery workflows have identifiable run names for the watchdog', () => {
   assert.match(workflow, /run-name: Brightdesk archive/);
   const recovery = fs.readFileSync(
