@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "round": "readme-security-separation-support-prs-2026-11-29-current-heads",
+  "round": "readme-security-separation-support-prs-2026-11-29-printing-windows-vsdevcmd",
   "purpose": "Validate exact current heads for the open Brightdesk supporting-repository documentation PRs using a public GitHub-hosted controller and short-lived single-repository Contents read-only tokens. Do not mutate target PRs or expose raw source logs.",
   "projects": [
     {
@@ -76,14 +76,14 @@
     {
       "project": "Brightdesk-Printing",
       "pr": 5,
-      "head_sha": "f9c3230b80b2fd3ceddf881bff7d5f6979fa5d40",
+      "head_sha": "bca771906b1a941cb525931025455959c7f2b48b",
       "base_sha": "028dd21adbc85b8f441a03158363426107058923",
       "platform": "mac"
     },
     {
       "project": "Brightdesk-Printing",
       "pr": 5,
-      "head_sha": "f9c3230b80b2fd3ceddf881bff7d5f6979fa5d40",
+      "head_sha": "bca771906b1a941cb525931025455959c7f2b48b",
       "base_sha": "028dd21adbc85b8f441a03158363426107058923",
       "platform": "win"
     },
