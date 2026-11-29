@@ -504,8 +504,8 @@ if (( succeeded > 0 )) && [[ "$only_changed" != "true" ]]; then
       | .last_backup_update_run_id = $run_id
       | if $full_run == "true" then
           .baseline_status = "verified"
-          | .continuous_backup_status = "active"
-          | .backup_automation_proposal.status = "active"
+          | .continuous_backup_status = "primary_mirror_active"
+          | .backup_automation_proposal.status = "primary_mirror_active"
           | .backup_automation_proposal.last_verified_portfolio_backup = $timestamp
         else . end
     ' "$work/manifest-current.decoded.json" > "$work/manifest-updated.json"
