@@ -422,6 +422,17 @@ test('archive write diagnostic verifies token identity, REST write access and Gi
 });
 
 
+test('archive credential diagnostic checks the token effective private repository list', () => {
+  const diagnostic = fs.readFileSync(
+    path.join(root, 'scripts', 'brightdesk-archive', 'diagnose-write-access.sh'),
+    'utf8'
+  );
+  assert.match(diagnostic, /GET '\/user\/repos\?visibility=private&affiliation=owner&per_page=100'/);
+  assert.match(diagnostic, /any\(\.\[\]; \.full_name == "conz20\/Brightdesk-Archives"\)/);
+  assert.match(diagnostic, /archive_in_visible_list/);
+  assert.match(diagnostic, /absent from the private repositories GitHub lists/);
+});
+
 test('archive credential diagnostics continue when the separate recovery secret is invalid', () => {
   const diagnostic = fs.readFileSync(
     path.join(root, 'scripts', 'brightdesk-archive', 'diagnose-write-access.sh'),
