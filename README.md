@@ -103,4 +103,4 @@ Use `win` on Windows or `linux` on Linux instead of `mac`.
 
 ## Maintainer documentation
 
-Engineering validation, private-project maintenance, archive operations and workflow details are maintained separately in the [Brightdesk Pages maintainer operations guide](docs/MAINTAINER-OPERATIONS.md).
+The [Brightdesk Pages maintainer operations guide](docs/MAINTAINER-OPERATIONS.md) records the exact-head validation process, source-pinned runtimes and archive procedures.
