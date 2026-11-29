@@ -1,9 +1,10 @@
 name: Brightdesk archive self-recovery
 
 on:
-  # Store a second private recovery copy after the six-hour portfolio mirror.
+  # Run after the 01:17 UTC six-hour mirror window (90-minute job timeout).
+  # The recovery script also rechecks live refs before publishing if any mirror overlaps.
   schedule:
-    - cron: "17 1 * * *"
+    - cron: "17 3 * * *"
   workflow_dispatch:
 
 permissions:
