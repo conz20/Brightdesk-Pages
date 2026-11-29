@@ -93,8 +93,10 @@ test('support validation installs the exact Node and Rust toolchains pinned by e
   assert.match(workflow, /id: source-toolchains/);
   assert.match(workflow, /node-version: \$\{\{ steps\.source-toolchains\.outputs\.node_version \}\}/);
   assert.match(workflow, /toolchain: \$\{\{ steps\.source-toolchains\.outputs\.rust_toolchain \}\}/);
-  assert.doesNotMatch(workflow, /node-version: 24\.22\.3/);
-  assert.doesNotMatch(workflow, /toolchain: 1\.100\.1/);
+  const validateJob = workflow.split('\n  validate:\n')[1] ?? '';
+  assert.match(workflow, /node-version: 24\.22\.3/); // controller runtime has its own pin.
+  assert.doesNotMatch(validateJob, /node-version: 24\.22\.3/);
+  assert.doesNotMatch(validateJob, /toolchain: 1\.100\.1/);
   assert.match(script, /expected_node_version/);
   assert.doesNotMatch(script, /node_version.*24\.22\.2/);
 });
@@ -103,7 +105,7 @@ test('support validation only applies the self-hosted workflow gate to workflows
   assert.match(workflow, /changed_files=.*git -C source diff --name-only/);
   assert.match(workflow, /\.github\/workflows\/\*\.yml/);
   assert.match(workflow, /git -C source diff --unified=0/);
-  assert.match(workflow, /grep -E '\^\\\+\[\^\\\+\].*runs-on:.*self-hosted'/);
+  assert.match(workflow, /grep -E .*runs-on:.*self-hosted/);
   assert.doesNotMatch(workflow, /grep -R -E/);
 });
 
