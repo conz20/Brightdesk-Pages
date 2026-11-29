@@ -342,6 +342,54 @@ for repo in "${repos[@]}"; do
     continue
   fi
 
+  # Fetch the exact refs into a fresh bare repository so object integrity is
+  # verified from Archive, not only from the source clone that performed push.
+  verify_dir="$work/$repo.archive-readback.git"
+  rm -rf "$verify_dir"
+  if ! git init --bare --quiet "$verify_dir"; then
+    echo "::error::Could not initialise a fresh Archive read-back repository for $repo."
+    printf -- '- FAILED: %s (remote object verification setup)\n' "$repo" >> "$GITHUB_STEP_SUMMARY"
+    failures=$((failures + 1))
+    echo "::endgroup::"
+    continue
+  fi
+  git -C "$verify_dir" remote add archive "$archive_url"
+  verify_refspecs=()
+  while read -r expected_sha expected_ref; do
+    [[ -n "$expected_ref" ]] || continue
+    verify_suffix="${expected_ref#refs/archive/$repo/}"
+    verify_refspecs+=("+$expected_ref:refs/verify/$verify_suffix")
+  done < "$expected"
+  if ! GIT_ASKPASS="$work/archive-askpass.sh" GIT_TERMINAL_PROMPT=0 git -C "$verify_dir" fetch --no-tags --quiet archive "${verify_refspecs[@]}"; then
+    echo "::error::Could not fetch the newly written Archive objects for $repo."
+    printf -- '- FAILED: %s (remote object read-back)\n' "$repo" >> "$GITHUB_STEP_SUMMARY"
+    failures=$((failures + 1))
+    echo "::endgroup::"
+    continue
+  fi
+  if ! git -C "$verify_dir" fsck --full --no-reflogs > "$work/archive-readback-fsck-$repo.log" 2>&1; then
+    echo "::error::Fresh Archive read-back object integrity failed for $repo."
+    printf -- '- FAILED: %s (remote object integrity)\n' "$repo" >> "$GITHUB_STEP_SUMMARY"
+    failures=$((failures + 1))
+    echo "::endgroup::"
+    continue
+  fi
+  while read -r expected_sha expected_ref; do
+    [[ -n "$expected_ref" ]] || continue
+    verify_suffix="${expected_ref#refs/archive/$repo/}"
+    verify_sha="$(git -C "$verify_dir" rev-parse "refs/verify/$verify_suffix" 2>/dev/null || true)"
+    if [[ "$verify_sha" != "$expected_sha" ]]; then
+      echo "::error::Fresh Archive object read-back SHA mismatch for $repo: $expected_ref"
+      verify_failed=1
+    fi
+  done < "$expected"
+  if (( verify_failed > 0 )); then
+    printf -- '- FAILED: %s (fresh remote object SHA mismatch)\n' "$repo" >> "$GITHUB_STEP_SUMMARY"
+    failures=$((failures + 1))
+    echo "::endgroup::"
+    continue
+  fi
+
   main_sha="$(git -C "$dir" rev-parse refs/heads/main 2>/dev/null || true)"
   if [[ ! "$main_sha" =~ ^[0-9a-f]{40}$ ]]; then
     echo "::error::The source main branch SHA could not be verified for $repo."
