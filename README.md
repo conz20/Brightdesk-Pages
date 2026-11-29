@@ -72,7 +72,7 @@ Installers are published here after the release checks have passed and a release
 
 ## Run from source
 
-Use Node.js **24.22.3**.
+Use Node.js **24.22.3**. The exact-head support validation workflow uses the same version as its fallback when a checked-out source manifest does not declare an engine.
 
 ```sh
 npm ci
@@ -91,7 +91,8 @@ Use `win` on Windows or `linux` on Linux instead of `mac`.
 ## Project files
 
 - `src/` — the Brightdesk Pages editor and supporting desktop code.
-- `assets/icons/pages.svg` — original Brightdesk Pages application icon.
+- `src/assets/product-icons/` — original Brightdesk SVG product icons.
+- `src/app-icons.js` — shared local product icon lookup.
 - `assets/previews/pages-workspace.svg` — workspace interface design.
 - `scripts/` — build and release verification tools.
 - `tests/` — automated checks.
@@ -105,9 +106,10 @@ Use `win` on Windows or `linux` on Linux instead of `mac`.
 
 The [Brightdesk Pages maintainer operations guide](docs/MAINTAINER-OPERATIONS.md) records exact-head validation, source-pinned runtimes, dependency-free package handling and automatic native Windows toolchain setup.
 
+## Navigation sidebar
+
+Brightdesk is a desktop product for Windows, macOS and Linux. Its navigation uses a slim 192 px desktop rail. Navigation entries keep their original product icon, readable text label and explanatory caption visible together; captions wrap within the rail.
 
 ## Local product icon assets
 
-The App Centre and product navigation use the original Brightdesk SVG icons bundled under `src/assets/product-icons/`. The shared lookup in `src/app-icons.js` maps all ten customer products to their approved artwork, including the Decks and Workspace icons used by the internal `slides` and `loop` app IDs. Icons are loaded from the installed application; no remote icon requests or external asset service are required.
-
-The icon files are included by the existing `src/**/*` desktop packaging rule and are covered by the product-icon regression tests.
+The App Centre and cross-product navigation use original Brightdesk SVG artwork bundled under `src/assets/product-icons/`. The shared `src/app-icons.js` registry maps all ten customer product IDs to their matching icons, including `slides → decks.svg` and `loop → workspace.svg`. Icons load locally from the installed application; no CDN or remote icon service is used. The larger App Centre preview illustrations remain separate.
