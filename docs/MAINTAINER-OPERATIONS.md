@@ -111,3 +111,7 @@ Changed-workflow inspection iterates over the changed-file list directly and mus
 ### Printing Windows build verification update
 
 Brightdesk-Printing PR #5 now includes a regression test requiring the native Windows helper build script to locate the installed Visual Studio C++ toolchain via vswhere and initialise the Visual Studio developer environment itself. The exact PR head is bca771906b1a941cb525931025455959c7f2b48b. Validate both macOS and Windows against that same head before treating the support change as verified.
+
+### Printing Windows toolchain bootstrap
+
+Brightdesk-Printing PR #5 currently tests exact head `a9417acf83f297aab9dcd9ab415571b74172f823` on both macOS and Windows. The Windows helper build discovers the installed Visual Studio C++ toolchain with `vswhere`, starts `VsDevCmd.bat` for x64 and imports its environment into the PowerShell process before invoking `cl.exe`. This removes the requirement to start an interactive Developer PowerShell but does not bypass or skip the native C++ compilation.
