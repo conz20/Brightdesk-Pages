@@ -420,3 +420,16 @@ test('archive write diagnostic verifies token identity, REST write access and Gi
   assert.ok(diagnostic.includes('same credential'));
   assert.ok(source.includes('RECOVERY_WRITE_TOKEN: ${{ secrets.BRIGHTDESK_ARCHIVE_RECOVERY_WRITE_TOKEN }}'));
 });
+
+
+test('archive credential diagnostics continue when the separate recovery secret is invalid', () => {
+  const diagnostic = fs.readFileSync(
+    path.join(root, 'scripts', 'brightdesk-archive', 'diagnose-write-access.sh'),
+    'utf8'
+  );
+  assert.ok(diagnostic.includes('recovery_token_valid=false'));
+  assert.ok(diagnostic.includes('The archive repository check will continue'));
+  assert.ok(diagnostic.includes('if [[ "$recovery_token_valid" == "true" ]]'));
+  assert.ok(diagnostic.includes('api_request "$ARCHIVE_WRITE_TOKEN" GET /repos/conz20/Brightdesk-Release-Tools'));
+  assert.ok(diagnostic.includes('api_request "$ARCHIVE_WRITE_TOKEN" GET /repos/conz20/Brightdesk-Archives'));
+});
