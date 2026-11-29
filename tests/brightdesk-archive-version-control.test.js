@@ -1,0 +1,105 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { applyVersionOperation, validateInput } = require('../scripts/brightdesk-archive/version-control');
+
+const baseRegister = {
+  schema_version: 1,
+  status: 'not_configured',
+  repositories: [{
+    name: 'Brightdesk-Pages',
+    full_name: 'conz20/Brightdesk-Pages',
+    safe_versions: [],
+    preferred_version_id: null,
+    history: [],
+    last_verified_restore: null,
+    status: 'not_configured',
+  }],
+};
+
+function input(overrides = {}) {
+  return {
+    operation: 'save-safe',
+    repository: 'Brightdesk-Pages',
+    commit_sha: 'a'.repeat(40),
+    version_id: 'safe-2026-11-29-01',
+    reason: 'Known-working checkpoint after reviewed tests.',
+    evidence_url: 'https://github.com/conz20/Brightdesk-Pages/actions/runs/123456',
+    preserve_current_sha: '',
+    run_id: '123456',
+    run_attempt: '1',
+    now: '2026-11-29T10:00:00.000Z',
+    ...overrides,
+  };
+}
+
+test('safe checkpoints require a valid repository, commit, evidence and reason', () => {
+  assert.equal(validateInput(input()).ok, true);
+  assert.equal(validateInput(input({ commit_sha: 'not-a-sha' })).ok, false);
+  assert.equal(validateInput(input({ evidence_url: 'https://example.com/run' })).ok, false);
+  assert.equal(validateInput(input({ reason: '' })).ok, false);
+  assert.equal(validateInput(input({ repository: 'Brightdesk-Archives' })).ok, false);
+});
+
+test('safe checkpoint creates a create-only tag and records evidence', () => {
+  const result = applyVersionOperation(baseRegister, input());
+  const repo = result.register.repositories[0];
+  assert.equal(result.ref.ref, 'refs/tags/brightdesk-safe/Brightdesk-Pages/safe-2026-11-29-01');
+  assert.equal(result.ref.sha, 'a'.repeat(40));
+  assert.equal(repo.safe_versions.length, 1);
+  assert.equal(repo.safe_versions[0].commit_sha, 'a'.repeat(40));
+  assert.equal(repo.safe_versions[0].evidence_url, 'https://github.com/conz20/Brightdesk-Pages/actions/runs/123456');
+  assert.equal(repo.history.length, 1);
+  assert.equal(repo.history[0].event_type, 'safe_version_saved');
+});
+
+test('safe checkpoints cannot be overwritten or reused', () => {
+  const first = applyVersionOperation(baseRegister, input());
+  assert.throws(
+    () => applyVersionOperation(first.register, input({ commit_sha: 'b'.repeat(40) })),
+    /already exists/
+  );
+});
+
+test('preferred selection is independent and never changes the safe-version list', () => {
+  const safe = applyVersionOperation(baseRegister, input());
+  const preferred = applyVersionOperation(safe.register, input({
+    operation: 'set-preferred',
+    version_id: 'preferred-2026-11-29-01',
+    commit_sha: 'b'.repeat(40),
+    evidence_url: '',
+    reason: 'This is the version I prefer.',
+  }));
+  const repo = preferred.register.repositories[0];
+  assert.equal(repo.safe_versions.length, 1);
+  assert.equal(repo.safe_versions[0].commit_sha, 'a'.repeat(40));
+  assert.equal(repo.preferred_version_id, 'preferred-2026-11-29-01');
+  assert.equal(repo.history.length, 2);
+  assert.equal(repo.history[1].event_type, 'preferred_version_selected');
+  assert.equal(preferred.ref.ref, 'refs/tags/brightdesk-preferred/Brightdesk-Pages/preferred-2026-11-29-01');
+});
+
+test('restore preparation preserves current work and creates a separate restore branch', () => {
+  const result = applyVersionOperation(baseRegister, input({
+    operation: 'prepare-restore',
+    version_id: 'restore-2026-11-29-01',
+    commit_sha: 'b'.repeat(40),
+    preserve_current_sha: 'c'.repeat(40),
+    evidence_url: '',
+    reason: 'Prepare a non-destructive restore.',
+  }));
+  assert.equal(result.preserve_ref.ref, 'refs/tags/brightdesk-pre-restore/Brightdesk-Pages/restore-2026-11-29-01');
+  assert.equal(result.preserve_ref.sha, 'c'.repeat(40));
+  assert.equal(result.ref.ref, 'refs/heads/brightdesk-restore/Brightdesk-Pages/restore-2026-11-29-01');
+  assert.equal(result.ref.sha, 'b'.repeat(40));
+  assert.equal(result.register.repositories[0].safe_versions.length, 0);
+  assert.equal(result.register.repositories[0].last_verified_restore, null);
+  assert.equal(result.register.repositories[0].history[0].event_type, 'restore_prepared');
+  assert.equal(result.register.repositories[0].history[0].status, 'prepared_not_applied_to_source');
+});
+
+test('restore preparation requires a separate current-state SHA', () => {
+  assert.equal(validateInput(input({
+    operation: 'prepare-restore',
+    preserve_current_sha: '',
+  })).ok, false);
+});
