@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { applyVersionOperation, validateInput } = require('../scripts/brightdesk-archive/version-control');
+const { applyVersionOperation, validateInput, verifyArchiveCommitRef, verifyArchivedMainRef } = require('../scripts/brightdesk-archive/version-control');
 
 const baseRegister = {
   schema_version: 1,
@@ -186,4 +186,55 @@ test('restore preparation requires the archived current main ref from the same r
     ...restore,
     preserve_current_ref: '',
   })).ok, false);
+});
+
+test('archive ref lookup accepts only the exact source-scoped commit ref and SHA', async () => {
+  const sha = 'a'.repeat(40);
+  const ref = 'refs/archive/Brightdesk-Pages/heads/feature/nested';
+  let requestedPath = null;
+  const result = await verifyArchiveCommitRef('token', 'Brightdesk-Pages', ref, sha, 'Selected version',
+    async (_token, path) => {
+      requestedPath = path;
+      return { ref, object: { type: 'commit', sha } };
+    });
+  assert.equal(result.object.sha, sha);
+  assert.equal(requestedPath, '/repos/conz20/Brightdesk-Archives/git/ref/archive/Brightdesk-Pages/heads/feature/nested');
+});
+
+test('archive ref lookup rejects a ref response for another path, another SHA or a non-commit object', async () => {
+  const sha = 'a'.repeat(40);
+  const ref = 'refs/archive/Brightdesk-Pages/heads/main';
+  await assert.rejects(
+    verifyArchiveCommitRef('token', 'Brightdesk-Pages', ref, sha, 'Selected version',
+      async () => ({ ref: 'refs/archive/Brightdesk-Notes/heads/main', object: { type: 'commit', sha } })),
+    /does not resolve/
+  );
+  await assert.rejects(
+    verifyArchiveCommitRef('token', 'Brightdesk-Pages', ref, sha, 'Selected version',
+      async () => ({ ref, object: { type: 'commit', sha: 'b'.repeat(40) } })),
+    /does not resolve/
+  );
+  await assert.rejects(
+    verifyArchiveCommitRef('token', 'Brightdesk-Pages', ref, sha, 'Selected version',
+      async () => ({ ref, object: { type: 'tag', sha } })),
+    /does not resolve/
+  );
+  await assert.rejects(
+    verifyArchiveCommitRef('token', 'Brightdesk-Pages', 'refs/archive/Brightdesk-Notes/heads/main', sha, 'Selected version',
+      async () => { throw new Error('must not request a foreign reference'); }),
+    /outside the selected repository/
+  );
+});
+
+test('restore main reference lookup accepts only the same repository main branch or its snapshot', async () => {
+  const sha = 'c'.repeat(40);
+  const ref = 'refs/archive/Brightdesk-Pages/snapshots/20261129T090000Z-run123-attempt1/heads/main';
+  const result = await verifyArchivedMainRef('token', 'Brightdesk-Pages', ref, sha,
+    async (_token, path) => ({ ref, object: { type: 'commit', sha } }));
+  assert.equal(result.object.sha, sha);
+  await assert.rejects(
+    verifyArchivedMainRef('token', 'Brightdesk-Pages', 'refs/archive/Brightdesk-Pages/heads/development', sha,
+      async () => { throw new Error('must not request a non-main ref'); }),
+    /must be the selected repository main branch/
+  );
 });
