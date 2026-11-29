@@ -767,13 +767,22 @@ test('exact-head private PR validation supports owner-approved pushes without ex
   assert.doesNotMatch(source, /self-hosted|permission-contents:\s*write|upload-artifact/);
 });
 
-test('exact-head private PR request pins unique project/PR pairs within the approved limit', () => {
+test('exact-head private PR request contains only current open runner-migration PRs with exact pins', () => {
   const request = JSON.parse(fs.readFileSync(
     path.join(__dirname, '..', '.github', 'requests', 'brightdesk-product-pr-validation.json'),
     'utf8'
   ));
   assert.equal(request.schema, 1);
-  assert.ok(request.projects.length >= 1 && request.projects.length <= 20);
+  assert.equal(request.validation_round, 'runner-migration-open-prs-2026-11-29-permission-recheck');
+  assert.equal(request.projects.length, 4);
+
+  const expected = new Map([
+    ['Brightdesk-Notes#39', '0e4afd1c634cc97d4cfa2d67e8e8db3e688a6f06'],
+    ['Brightdesk-Lists#7', '75dd2a6825b46653cb3fa0ebb081e8fe2dbbf1ba'],
+    ['Brightdesk-Planner#8', '0b823f0932b78f4e502f638bf270a5ddde353c64'],
+    ['Brightdesk-To-Do#7', 'e080ab3c4441493d7570fb6efa5747a192d9c7d6']
+  ]);
+
   const seen = new Set();
   for (const item of request.projects) {
     const key = item.project + '#' + item.pr;
@@ -781,15 +790,9 @@ test('exact-head private PR request pins unique project/PR pairs within the appr
     seen.add(key);
     assert.match(item.head_sha, /^[a-f0-9]{40}$/);
     assert.match(item.base_sha, /^[a-f0-9]{40}$/);
+    assert.equal(expected.get(key), item.head_sha, key + ' must retain its reviewed head');
   }
-  assert.equal(request.projects.length, 9);
-  for (const expected of [
-    'd5cf0d95758809378ecb379e5d917fe696d9477e',
-    '30261c8efc145f8b33e1540d64298bb5c86be225',
-    'f3fd2e2b2848cea57cefc448a02be01d30e26e6a',
-    '89425d726d7518c173886af8027cad3ee3bb9710',
-    '18a515bc0da867a0bf632b7821dd7f0e31435921'
-  ]) assert.ok(request.projects.some(item => item.head_sha === expected), expected);
+  assert.deepEqual(seen, new Set(expected.keys()));
 });
 
 
