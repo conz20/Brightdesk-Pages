@@ -222,12 +222,12 @@ jobs:
           - project: Brightdesk-Planner
             pr_number: 8
             project_ref: maintenance/use-private-runner-for-quality-2026-11-07
-            expected_head_sha: b40ad867bcb41ccdd5d6bc35662fd08ea0d67c7b
+            expected_head_sha: 9052153baa112cd516a112daa0619263510425b7
             base_sha: 4abd039b0a3535e09f7a9a3d1538537b459b46b3
           - project: Brightdesk-To-Do
             pr_number: 7
             project_ref: maintenance/use-private-runner-for-quality-2026-11-07
-            expected_head_sha: 4075ecf2b64e2e858a3d0cb6040044282d81074a
+            expected_head_sha: 70f251b01304c2ba8170af7db77f0bdd932cce41
             base_sha: 8da2f34b0d4636e65a473dd61e4942a55929ac78
           - project: Brightdesk-Notes
             pr_number: 39
