@@ -1,4 +1,5 @@
 name: Brightdesk archive self-recovery
+run-name: Brightdesk archive self-recovery
 
 on:
   # Run after the daily mirror window; this remains a GitHub-hosted job.
