@@ -50,8 +50,8 @@ case "$PROJECT_NAME:$PLATFORM" in
 esac
 
 if [[ "$PROJECT_NAME" != "Brightdesk-Engine" ]]; then
-  if [[ ! -f "$PROJECT_DIR/package.json" || ! -f "$PROJECT_DIR/package-lock.json" ]]; then
-    STAGE="project package files"
+  if [[ ! -f "$PROJECT_DIR/package.json" ]]; then
+    STAGE="project package manifest"
     fail_validation 2
   fi
   expected_node_version="$(node -e "const p=require(process.argv[1]); process.stdout.write(p.engines?.node ?? '')" "$PROJECT_DIR/package.json")"
@@ -59,7 +59,16 @@ if [[ "$PROJECT_NAME" != "Brightdesk-Engine" ]]; then
     STAGE="product-pinned Node.js version"
     fail_validation 2
   fi
-  run_safely "locked dependency installation" npm ci --no-audit --no-fund
+  if [[ -f "$PROJECT_DIR/package-lock.json" ]]; then
+    run_safely "locked dependency installation" npm ci --no-audit --no-fund
+  else
+    has_dependencies="$(node -e "const p=require(process.argv[1]); const keys=['dependencies','devDependencies','optionalDependencies','peerDependencies']; process.stdout.write(keys.some(k => Object.keys(p[k] ?? {}).length) ? 'yes' : 'no')" "$PROJECT_DIR/package.json")"
+    if [[ "$has_dependencies" != "no" ]]; then
+      STAGE="dependency manifest without lock file"
+      fail_validation 2
+    fi
+    echo "Skipped dependency installation: this project declares no package dependencies and has no lockfile."
+  fi
 else
   if [[ ! -f "$PROJECT_DIR/Cargo.toml" || ! -f "$PROJECT_DIR/rust-toolchain.toml" ]]; then
     STAGE="Rust workspace files"
