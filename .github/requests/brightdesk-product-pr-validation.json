@@ -4,9 +4,9 @@
   "projects": [
     {
       "project": "Brightdesk-Lists",
-      "pr": 26,
-      "head_sha": "ea94a8acee1331321100c707151955698831c74c",
-      "base_sha": "960bf3b99988842e44111b08a2194315d6c947e2"
+      "pr": 29,
+      "head_sha": "29f6aeb5dd821f48b1cfce8f4deb441664f6a1a8",
+      "base_sha": "e51ee9135c870ab0b4707fe8aa0fbe353517fff4"
     },
     {
       "project": "Brightdesk-Lists",
