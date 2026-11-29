@@ -8,8 +8,7 @@ const baseRegister = {
   repositories: [{
     name: 'Brightdesk-Pages',
     full_name: 'conz20/Brightdesk-Pages',
-    safe_versions: [],
-    preferred_version_id: null,
+    safe_version: null,
     history: [],
     last_verified_restore: null,
     status: 'not_configured',
@@ -51,10 +50,10 @@ test('safe checkpoint creates a create-only tag and records evidence', () => {
   const repo = result.register.repositories[0];
   assert.equal(result.ref.ref, 'refs/tags/brightdesk-safe/Brightdesk-Pages/safe-2026-11-29-01');
   assert.equal(result.ref.sha, 'a'.repeat(40));
-  assert.equal(repo.safe_versions.length, 1);
-  assert.equal(repo.safe_versions[0].commit_sha, 'a'.repeat(40));
-  assert.equal(repo.safe_versions[0].source_archive_ref, 'refs/archive/Brightdesk-Pages/heads/main');
-  assert.equal(repo.safe_versions[0].evidence_url, 'https://github.com/conz20/Brightdesk-Pages/actions/runs/123456');
+  assert.equal(repo.safe_version.id, 'safe-2026-11-29-01');
+  assert.equal(repo.safe_version.commit_sha, 'a'.repeat(40));
+  assert.equal(repo.safe_version.source_archive_ref, 'refs/archive/Brightdesk-Pages/heads/main');
+  assert.equal(repo.safe_version.evidence_url, 'https://github.com/conz20/Brightdesk-Pages/actions/runs/123456');
   assert.equal(repo.history.length, 1);
   assert.equal(repo.history[0].event_type, 'safe_version_saved');
 });
@@ -67,23 +66,24 @@ test('safe checkpoints cannot be overwritten or reused', () => {
   );
 });
 
-test('preferred selection is independent and never changes the safe-version list', () => {
-  const safe = applyVersionOperation(baseRegister, input());
-  const preferred = applyVersionOperation(safe.register, input({
-    operation: 'set-preferred',
-    version_id: 'preferred-2026-11-29-01',
+test('a new owner-approved Safe checkpoint updates the designation but preserves earlier history and refs', () => {
+  const first = applyVersionOperation(baseRegister, input());
+  const second = applyVersionOperation(first.register, input({
+    version_id: 'safe-2026-11-29-02',
     commit_sha: 'b'.repeat(40),
-    evidence_url: '',
-    reason: 'This is the version I prefer.',
+    reason: 'Newly reviewed working checkpoint.',
   }));
-  const repo = preferred.register.repositories[0];
-  assert.equal(repo.safe_versions.length, 1);
-  assert.equal(repo.safe_versions[0].commit_sha, 'a'.repeat(40));
-  assert.equal(repo.preferred_version_id, 'preferred-2026-11-29-01');
-  assert.equal(repo.preferred_version_archive_ref, 'refs/archive/Brightdesk-Pages/heads/main');
+  const repo = second.register.repositories[0];
+  assert.equal(repo.safe_version.id, 'safe-2026-11-29-02');
+  assert.equal(repo.safe_version.commit_sha, 'b'.repeat(40));
   assert.equal(repo.history.length, 2);
-  assert.equal(repo.history[1].event_type, 'preferred_version_selected');
-  assert.equal(preferred.ref.ref, 'refs/tags/brightdesk-preferred/Brightdesk-Pages/preferred-2026-11-29-01');
+  assert.equal(repo.history[0].version_id, 'safe-2026-11-29-01');
+  assert.equal(repo.history[0].ref, first.ref.ref);
+  assert.equal(repo.history[0].commit_sha, 'a'.repeat(40));
+  assert.equal(repo.history[1].previous_safe_version_id, 'safe-2026-11-29-01');
+  assert.equal(repo.history[1].previous_safe_version_sha, 'a'.repeat(40));
+  assert.equal(repo.history[1].previous_safe_version_ref, first.ref.ref);
+  assert.equal(second.ref.ref, 'refs/tags/brightdesk-safe/Brightdesk-Pages/safe-2026-11-29-02');
 });
 
 test('restore preparation preserves current work and creates a separate restore branch', () => {
@@ -100,7 +100,7 @@ test('restore preparation preserves current work and creates a separate restore 
   assert.equal(result.preserve_ref.sha, 'c'.repeat(40));
   assert.equal(result.ref.ref, 'refs/heads/brightdesk-restore/Brightdesk-Pages/restore-2026-11-29-01');
   assert.equal(result.ref.sha, 'b'.repeat(40));
-  assert.equal(result.register.repositories[0].safe_versions.length, 0);
+  assert.equal(result.register.repositories[0].safe_version, null);
   assert.equal(result.register.repositories[0].last_verified_restore, null);
   assert.equal(result.register.repositories[0].history[0].event_type, 'restore_prepared');
   assert.equal(result.register.repositories[0].history[0].status, 'prepared_not_applied_to_source');
@@ -119,9 +119,11 @@ test('version IDs cannot be reused for a different event', () => {
   const saved = applyVersionOperation(baseRegister, input());
   assert.throws(
     () => applyVersionOperation(saved.register, input({
-      operation: 'set-preferred',
+      operation: 'prepare-restore',
       commit_sha: 'b'.repeat(40),
       version_id: 'safe-2026-11-29-01',
+      preserve_current_sha: 'c'.repeat(40),
+      preserve_current_ref: 'refs/archive/Brightdesk-Pages/heads/main',
     })),
     /version ID already exists/
   );
