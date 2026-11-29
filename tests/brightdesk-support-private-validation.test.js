@@ -80,9 +80,9 @@ test('support workflow pins and verifies exact private PR heads before running c
   assert.ok(workflow.includes('self-hosted'));
 });
 
-test('Pages README documents the support validation trust and privacy boundary', () => {
-  const readme = fs.readFileSync('README.md', 'utf8');
-  assert.match(readme, /exact-head private support PR validation/i);
-  assert.match(readme, /Contents: read-only/i);
-  assert.match(readme, /raw private logs/i);
+test('Pages maintainer guide documents the support validation trust and privacy boundary', () => {
+  const guide = fs.readFileSync('docs/MAINTAINER-OPERATIONS.md', 'utf8');
+  assert.match(guide, /exact-head private support PR validation/i);
+  assert.match(guide, /Contents: read-only/i);
+  assert.match(guide, /raw private logs/i);
 });
