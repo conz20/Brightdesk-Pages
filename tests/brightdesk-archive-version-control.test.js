@@ -86,6 +86,14 @@ test('a new owner-approved Safe checkpoint updates the designation but preserves
   assert.equal(second.ref.ref, 'refs/tags/brightdesk-safe/Brightdesk-Pages/safe-2026-11-29-02');
 });
 
+test('version-control workflow output omits private repository names, refs and SHAs', () => {
+  assert.match(script, /private identifier omitted/);
+  assert.match(script, /private reference omitted/);
+  assert.match(script, /private SHA omitted/);
+  assert.doesNotMatch(script, /console\.log\('Repository:|console\.log\('Reference:|console\.log\('Commit SHA:|console\.log\('Register commit:/);
+  assert.match(script, /Private repository names, refs and commit SHAs are intentionally omitted from public logs/);
+});
+
 test('restore preparation preserves current work and creates a separate restore branch', () => {
   const result = applyVersionOperation(baseRegister, input({
     operation: 'prepare-restore',
