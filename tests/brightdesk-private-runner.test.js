@@ -799,6 +799,7 @@ test('private exact-head tests save only names-only failure diagnostics to the m
   assert.match(runner, /failure_log_file=/);
   assert.match(workflow, /id: run-private-check/);
   assert.match(workflow, /permission-issues: write/);
+  assert.match(workflow, /permission-pull-requests: write/);
   assert.match(workflow, /repositories: \$\{\{ matrix\.project \}\}/);
   assert.match(workflow, /BRIGHTDESK_FAILURE_LOG_FILE/);
   assert.match(workflow, /BRIGHTDESK_PR_NUMBER/);
