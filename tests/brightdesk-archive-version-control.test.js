@@ -158,6 +158,12 @@ test('version operations require a source-specific archived branch or snapshot r
     archive_ref: 'refs/archive/Brightdesk-Pages/heads/../Brightdesk-Notes/main',
   })).ok, false);
   assert.equal(validateInput(input({
+    archive_ref: 'refs/archive/Brightdesk-Pages/heads/feature\\\\untrusted',
+  })).ok, false);
+  assert.equal(validateInput(input({
+    archive_ref: 'refs/archive/Brightdesk-Pages/heads/feature?query',
+  })).ok, false);
+  assert.equal(validateInput(input({
     archive_ref: '',
   })).ok, false);
 });
