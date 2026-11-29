@@ -445,6 +445,43 @@ test('exact-head private PR matrix is not triggered by README-only changes', () 
 });
 
 
+test('backup and recovery workflows have identifiable run names for the watchdog', () => {
+  assert.match(workflow, /run-name: Brightdesk archive/);
+  const recovery = fs.readFileSync(
+    path.join(root, '.github', 'workflows', 'brightdesk-archive-self-recovery.yml'),
+    'utf8'
+  );
+  assert.match(recovery, /run-name: Brightdesk archive self-recovery/);
+});
+
+test('GitHub-hosted watchdog checks full-mirror and self-recovery freshness without exposing private details', () => {
+  const scriptPath = path.join(root, 'scripts', 'brightdesk-archive', 'watchdog.sh');
+  const workflowPath = path.join(root, '.github', 'workflows', 'brightdesk-archive-watchdog.yml');
+  assert.ok(fs.existsSync(scriptPath), 'The archive watchdog script must exist');
+  assert.ok(fs.existsSync(workflowPath), 'The archive watchdog workflow must exist');
+  const watchdog = fs.readFileSync(scriptPath, 'utf8');
+  const source = fs.readFileSync(workflowPath, 'utf8');
+  const syntax = spawnSync('bash', ['-n', scriptPath], { encoding: 'utf8' });
+  assert.equal(syntax.status, 0, syntax.stderr || 'archive watchdog Bash syntax failed');
+  assert.match(watchdog, /FULL_MIRROR_MAX_AGE_SECONDS=28800/);
+  assert.match(watchdog, /SELF_RECOVERY_MAX_AGE_SECONDS=108000/);
+  assert.match(watchdog, /display_title/);
+  assert.match(watchdog, /EVENT_CONCLUSION/);
+  assert.match(watchdog, /Brightdesk archive automation needs attention/);
+  assert.match(watchdog, /gh api --method POST/);
+  assert.match(watchdog, /gh api --method PATCH/);
+  assert.doesNotMatch(watchdog, /Brightdesk-Notes|Brightdesk-AI|Brightdesk-Database|SOURCE_READ_TOKEN|ARCHIVE_WRITE_TOKEN/);
+  assert.doesNotMatch(watchdog, /set -x|echo .*GH_TOKEN/);
+  assert.ok(source.includes('cron: "37 * * * *"'));
+  assert.match(source, /workflow_run:/);
+  assert.match(source, /actions: read/);
+  assert.match(source, /issues: write/);
+  assert.match(source, /GH_TOKEN: \$\{\{ secrets\.GITHUB_TOKEN \}\}/);
+  assert.match(source, /vars\.BRIGHTDESK_ARCHIVE_WATCHDOG_ENABLED == 'true'/);
+  assert.doesNotMatch(source, /pull_request:/);
+  assert.doesNotMatch(source, /self-hosted/);
+});
+
 test('archive App-token diagnostic verifies scoped repository access and both write paths', () => {
   const scriptPath = path.join(root, 'scripts', 'brightdesk-archive', 'diagnose-write-access.sh');
   const workflowPath = path.join(root, '.github', 'workflows', 'brightdesk-archive-write-diagnostic.yml');
