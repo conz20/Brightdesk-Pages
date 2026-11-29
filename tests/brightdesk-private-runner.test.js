@@ -736,10 +736,16 @@ test('manual reviewed-product PR batch is owner-triggered, exact-head pinned and
 
   const dailyJob = source.split('  daily-private-tests:')[1]?.split('  daily-private-foundation-tests:')[0] ?? '';
   assert.match(dailyJob, /inputs\.run_reviewed_product_pr_matrix != true/);
+  assert.ok(dailyJob.includes('node-version: ${{ steps.product-node-version.outputs.value }}'));
   const foundationJob = source.split('  daily-private-foundation-tests:')[1]?.split('  suite-one-time-installer-smoke-tests:')[0] ?? '';
   assert.match(foundationJob, /inputs\.run_reviewed_product_pr_matrix != true/);
+  assert.ok(foundationJob.includes('node-version: ${{ steps.node-version.outputs.value }}'));
+  const suiteInstallerJob = source.split('  suite-one-time-installer-smoke-tests:')[1]?.split('  weekly-private-installer-builds:')[0] ?? '';
+  assert.ok(suiteInstallerJob.includes('node-version: ${{ steps.product-node-version.outputs.value }}'));
   const weeklyJob = source.split('  weekly-private-installer-builds:')[1] ?? '';
   assert.match(weeklyJob, /inputs\.run_reviewed_product_pr_matrix != true/);
+  assert.ok(weeklyJob.includes('node-version: ${{ steps.product-node-version.outputs.value }}'));
+  assert.ok(source.includes('node-version: 24.22.3'), 'The controller itself must use the current Node.js 24 LTS patch.');
 });
 
 
