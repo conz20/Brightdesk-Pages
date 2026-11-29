@@ -67,6 +67,14 @@ test('each current-run archive ref is checked by exact name and SHA, not total c
   assert.doesNotMatch(script, /actual_refs=/);
 });
 
+test('required archive validation status is present for every pull request', () => {
+  assert.match(workflow, /pull_request:\s*\n\s*branches: \[main\]/);
+  const pullRequestEvent = workflow.split('  pull_request:')[1]?.split('  schedule:')[0] ?? '';
+  assert.doesNotMatch(pullRequestEvent, /paths:/);
+  assert.match(workflow, /name: Validate archive sync workflow and script/);
+  assert.match(workflow, /if: github\.event_name == 'pull_request'/);
+});
+
 test('mirror secrets are available only to the main-branch mirror job', () => {
   assert.match(workflow, /github\.event_name == 'pull_request'/);
   assert.match(workflow, /github\.ref == 'refs\/heads\/main'/);
