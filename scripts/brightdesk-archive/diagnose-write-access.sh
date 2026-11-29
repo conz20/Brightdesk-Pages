@@ -147,13 +147,14 @@ echo "Both private destinations are visible and their main refs are readable."
 echo "::endgroup::"
 
 echo "::group::Probe Archive Contents write and custom Git ref writes"
-api_probe_ref="brightdesk-archive-api-probe-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
-api_payload="$(jq -cn --arg ref "refs/heads/$api_probe_ref" --arg sha "$archive_main_sha" '{ref:$ref,sha:$sha}')"
+api_probe_name="brightdesk-archive-api-probe-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+api_payload="$(jq -cn --arg ref "refs/heads/$api_probe_name" --arg sha "$archive_main_sha" '{ref:$ref,sha:$sha}')"
 api_create_status="$(api_request "$ARCHIVE_WRITE_TOKEN" POST "/repos/$ARCHIVE_REPOSITORY/git/refs" "$work/archive-create.json" "$api_payload")"
 if [[ "$api_create_status" != "201" ]]; then
   echo "::error::Archive App token cannot create a temporary branch (HTTP $api_create_status)."
   exit 1
 fi
+api_probe_ref="$api_probe_name"
 api_delete_status="$(api_request "$ARCHIVE_WRITE_TOKEN" DELETE "/repos/$ARCHIVE_REPOSITORY/git/refs/heads/$api_probe_ref" "$work/archive-delete.json")"
 if [[ "$api_delete_status" != "204" ]]; then
   echo "::error::Archive API probe branch was created but cleanup failed (HTTP $api_delete_status)."
@@ -166,11 +167,12 @@ if ! GIT_ASKPASS="$work/archive-askpass.sh" GIT_TERMINAL_PROMPT=0 git clone --ba
   exit 1
 fi
 git -C "$work/archive.git" remote add archive "$ARCHIVE_URL"
-git_probe_ref="refs/archive/__diagnostics__/probe-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
-if ! GIT_ASKPASS="$work/archive-askpass.sh" GIT_TERMINAL_PROMPT=0 git -C "$work/archive.git" push --quiet archive "$archive_main_sha:$git_probe_ref"; then
+git_probe_name="refs/archive/__diagnostics__/probe-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+if ! GIT_ASKPASS="$work/archive-askpass.sh" GIT_TERMINAL_PROMPT=0 git -C "$work/archive.git" push --quiet archive "$archive_main_sha:$git_probe_name"; then
   echo "::error::The Archive App token cannot write to the refs/archive namespace."
   exit 1
 fi
+git_probe_ref="$git_probe_name"
 if ! GIT_ASKPASS="$work/archive-askpass.sh" GIT_TERMINAL_PROMPT=0 git -C "$work/archive.git" push --quiet archive ":$git_probe_ref"; then
   echo "::error::The Archive custom diagnostic ref was created but cleanup failed."
   exit 1
@@ -180,13 +182,14 @@ echo "Archive Contents API write and custom Git ref write/read cleanup passed."
 echo "::endgroup::"
 
 echo "::group::Probe Release-Tools Contents write"
-recovery_probe_ref="brightdesk-archive-recovery-probe-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
-recovery_payload="$(jq -cn --arg ref "refs/heads/$recovery_probe_ref" --arg sha "$recovery_main_sha" '{ref:$ref,sha:$sha}')"
+recovery_probe_name="brightdesk-archive-recovery-probe-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+recovery_payload="$(jq -cn --arg ref "refs/heads/$recovery_probe_name" --arg sha "$recovery_main_sha" '{ref:$ref,sha:$sha}')"
 recovery_create_status="$(api_request "$RECOVERY_WRITE_TOKEN" POST "/repos/$RECOVERY_REPOSITORY/git/refs" "$work/recovery-create.json" "$recovery_payload")"
 if [[ "$recovery_create_status" != "201" ]]; then
   echo "::error::Recovery App token cannot create a temporary Release-Tools branch (HTTP $recovery_create_status)."
   exit 1
 fi
+recovery_probe_ref="$recovery_probe_name"
 recovery_delete_status="$(api_request "$RECOVERY_WRITE_TOKEN" DELETE "/repos/$RECOVERY_REPOSITORY/git/refs/heads/$recovery_probe_ref" "$work/recovery-delete.json")"
 if [[ "$recovery_delete_status" != "204" ]]; then
   echo "::error::Recovery App token created a probe branch but cleanup failed (HTTP $recovery_delete_status)."
