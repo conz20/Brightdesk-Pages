@@ -27,6 +27,8 @@ function input(overrides = {}) {
     actor: 'conz20',
     evidence_url: 'https://github.com/conz20/Brightdesk-Pages/actions/runs/123456',
     preserve_current_sha: '',
+    preserve_current_ref: 'refs/archive/Brightdesk-Pages/heads/main',
+    archive_ref: 'refs/archive/Brightdesk-Pages/heads/main',
     run_id: '123456',
     run_attempt: '1',
     now: '2026-11-29T10:00:00.000Z',
@@ -51,6 +53,7 @@ test('safe checkpoint creates a create-only tag and records evidence', () => {
   assert.equal(result.ref.sha, 'a'.repeat(40));
   assert.equal(repo.safe_versions.length, 1);
   assert.equal(repo.safe_versions[0].commit_sha, 'a'.repeat(40));
+  assert.equal(repo.safe_versions[0].source_archive_ref, 'refs/archive/Brightdesk-Pages/heads/main');
   assert.equal(repo.safe_versions[0].evidence_url, 'https://github.com/conz20/Brightdesk-Pages/actions/runs/123456');
   assert.equal(repo.history.length, 1);
   assert.equal(repo.history[0].event_type, 'safe_version_saved');
@@ -77,6 +80,7 @@ test('preferred selection is independent and never changes the safe-version list
   assert.equal(repo.safe_versions.length, 1);
   assert.equal(repo.safe_versions[0].commit_sha, 'a'.repeat(40));
   assert.equal(repo.preferred_version_id, 'preferred-2026-11-29-01');
+  assert.equal(repo.preferred_version_archive_ref, 'refs/archive/Brightdesk-Pages/heads/main');
   assert.equal(repo.history.length, 2);
   assert.equal(repo.history[1].event_type, 'preferred_version_selected');
   assert.equal(preferred.ref.ref, 'refs/tags/brightdesk-preferred/Brightdesk-Pages/preferred-2026-11-29-01');
@@ -88,6 +92,7 @@ test('restore preparation preserves current work and creates a separate restore 
     version_id: 'restore-2026-11-29-01',
     commit_sha: 'b'.repeat(40),
     preserve_current_sha: 'c'.repeat(40),
+    preserve_current_ref: 'refs/archive/Brightdesk-Pages/heads/main',
     evidence_url: '',
     reason: 'Prepare a non-destructive restore.',
   }));
@@ -99,6 +104,8 @@ test('restore preparation preserves current work and creates a separate restore 
   assert.equal(result.register.repositories[0].last_verified_restore, null);
   assert.equal(result.register.repositories[0].history[0].event_type, 'restore_prepared');
   assert.equal(result.register.repositories[0].history[0].status, 'prepared_not_applied_to_source');
+  assert.equal(result.register.repositories[0].history[0].source_archive_ref, 'refs/archive/Brightdesk-Pages/heads/main');
+  assert.equal(result.register.repositories[0].history[0].preserved_current_ref, 'refs/archive/Brightdesk-Pages/heads/main');
 });
 
 test('restore preparation requires a separate current-state SHA', () => {
@@ -130,6 +137,8 @@ test('owner-only version workflow is gated and never receives a source write tok
   assert.doesNotMatch(workflow, /SOURCE_WRITE_TOKEN|BRIGHTDESK_ARCHIVE_SOURCE_READ_TOKEN/);
   assert.match(workflow, /prepare-restore/);
   assert.match(workflow, /INPUT_PRESERVE_CURRENT_SHA/);
+  assert.match(workflow, /INPUT_ARCHIVE_REF/);
+  assert.match(workflow, /INPUT_PRESERVE_CURRENT_REF/);
 });
 
 test('version operations require a source-specific archived branch or snapshot ref', () => {
