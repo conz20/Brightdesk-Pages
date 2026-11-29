@@ -53,7 +53,7 @@ on:
         required: true
         default: false
       run_reviewed_product_pr_matrix:
-        description: Test the ten currently reviewed product PR heads on Linux using read-only tokens (no installer builds)
+        description: Test the eleven currently reviewed product PR heads on Linux using read-only tokens (no installer builds)
         type: boolean
         required: true
         default: false
