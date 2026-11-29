@@ -106,18 +106,18 @@ if [[ "$only_changed" == "true" ]]; then
     archive_refs="$work/$repo.archive-stable-refs"
 
     if is_private_repo "$repo"; then
-      if ! GIT_ASKPASS="$work/source-askpass.sh" GIT_TERMINAL_PROMPT=0 git ls-remote --refs "$source_url" 'refs/heads/*' 'refs/tags/*' > "$source_refs"; then
+      if ! GIT_ASKPASS="$work/source-askpass.sh" GIT_TERMINAL_PROMPT=0 git ls-remote --refs "$source_url" 'refs/heads/*' 'refs/tags/*' > "$source_refs" 2> "$work/source-ls-remote-$repo.err"; then
         echo "::error::Could not inspect current source refs for $display_repo."
         scan_failures=$((scan_failures + 1))
         continue
       fi
-    elif ! GIT_TERMINAL_PROMPT=0 git ls-remote --refs "$source_url" 'refs/heads/*' 'refs/tags/*' > "$source_refs"; then
+    elif ! GIT_TERMINAL_PROMPT=0 git ls-remote --refs "$source_url" 'refs/heads/*' 'refs/tags/*' > "$source_refs" 2> "$work/source-ls-remote-$repo.err"; then
       echo "::error::Could not inspect current source refs for $display_repo."
       scan_failures=$((scan_failures + 1))
       continue
     fi
 
-    if ! GIT_ASKPASS="$work/archive-askpass.sh" GIT_TERMINAL_PROMPT=0 git ls-remote --refs "$archive_url" "refs/archive/$repo/heads/*" "refs/archive/$repo/tags/*" > "$archive_refs"; then
+    if ! GIT_ASKPASS="$work/archive-askpass.sh" GIT_TERMINAL_PROMPT=0 git ls-remote --refs "$archive_url" "refs/archive/$repo/heads/*" "refs/archive/$repo/tags/*" > "$archive_refs" 2> "$work/archive-ls-remote-$repo.err"; then
       echo "::error::Could not inspect stable archive refs for $display_repo."
       scan_failures=$((scan_failures + 1))
       continue
@@ -196,14 +196,14 @@ for repo in "${repos[@]}"; do
   fi
 
   if is_private_repo "$repo"; then
-    if ! GIT_ASKPASS="$work/source-askpass.sh" GIT_TERMINAL_PROMPT=0 git clone --bare --quiet "$source_base/$repo.git" "$dir"; then
+    if ! GIT_ASKPASS="$work/source-askpass.sh" GIT_TERMINAL_PROMPT=0 git clone --bare --quiet "$source_base/$repo.git" "$dir" 2> "$work/clone-$repo.err"; then
       echo "::error::Could not clone $display_repo. Existing archive refs were not intentionally deleted."
       printf -- '- FAILED: %s (clone)\n' "$display_repo" >> "$GITHUB_STEP_SUMMARY"
       failures=$((failures + 1))
       echo "::endgroup::"
       continue
     fi
-  elif ! GIT_TERMINAL_PROMPT=0 git clone --bare --quiet "$source_base/$repo.git" "$dir"; then
+  elif ! GIT_TERMINAL_PROMPT=0 git clone --bare --quiet "$source_base/$repo.git" "$dir" 2> "$work/clone-$repo.err"; then
     echo "::error::Could not clone $display_repo. Existing archive refs were not intentionally deleted."
     printf -- '- FAILED: %s (clone)\n' "$display_repo" >> "$GITHUB_STEP_SUMMARY"
     failures=$((failures + 1))
@@ -215,14 +215,14 @@ for repo in "${repos[@]}"; do
   # Git pointer files alone is not a complete backup.
   lfs_list="$work/$repo.lfs-files"
   if is_private_repo "$repo"; then
-    if ! GIT_ASKPASS="$work/source-askpass.sh" GIT_TERMINAL_PROMPT=0 git -C "$dir" lfs ls-files --all > "$lfs_list"; then
+    if ! GIT_ASKPASS="$work/source-askpass.sh" GIT_TERMINAL_PROMPT=0 git -C "$dir" lfs ls-files --all > "$lfs_list" 2> "$work/lfs-list-$repo.err"; then
       echo "::error::Could not enumerate Git LFS files for $display_repo."
       printf -- '- FAILED: %s (LFS inventory)\n' "$display_repo" >> "$GITHUB_STEP_SUMMARY"
       failures=$((failures + 1))
       echo "::endgroup::"
       continue
     fi
-  elif ! git -C "$dir" lfs ls-files --all > "$lfs_list"; then
+  elif ! git -C "$dir" lfs ls-files --all > "$lfs_list" 2> "$work/lfs-list-$repo.err"; then
     echo "::error::Could not enumerate Git LFS files for $display_repo."
     printf -- '- FAILED: %s (LFS inventory)\n' "$display_repo" >> "$GITHUB_STEP_SUMMARY"
     failures=$((failures + 1))
@@ -232,21 +232,21 @@ for repo in "${repos[@]}"; do
   lfs_count="$(wc -l < "$lfs_list" | tr -d '[:space:]')"
   if (( lfs_count > 0 )); then
     if is_private_repo "$repo"; then
-      if ! GIT_ASKPASS="$work/source-askpass.sh" GIT_TERMINAL_PROMPT=0 git -C "$dir" lfs fetch --all origin; then
+      if ! GIT_ASKPASS="$work/source-askpass.sh" GIT_TERMINAL_PROMPT=0 git -C "$dir" lfs fetch --all origin 2> "$work/lfs-fetch-source-$repo.err"; then
         echo "::error::Could not fetch all source Git LFS payloads for $display_repo."
         printf -- '- FAILED: %s (LFS source fetch)\n' "$display_repo" >> "$GITHUB_STEP_SUMMARY"
         failures=$((failures + 1))
         echo "::endgroup::"
         continue
       fi
-    elif ! git -C "$dir" lfs fetch --all origin; then
+    elif ! git -C "$dir" lfs fetch --all origin 2> "$work/lfs-fetch-source-$repo.err"; then
       echo "::error::Could not fetch all source Git LFS payloads for $display_repo."
       printf -- '- FAILED: %s (LFS source fetch)\n' "$display_repo" >> "$GITHUB_STEP_SUMMARY"
       failures=$((failures + 1))
       echo "::endgroup::"
       continue
     fi
-    if ! git -C "$dir" lfs fsck --objects; then
+    if ! git -C "$dir" lfs fsck --objects > "$work/lfs-fsck-$repo.log" 2>&1; then
       echo "::error::A source Git LFS payload failed its object check for $display_repo."
       printf -- '- FAILED: %s (LFS source integrity)\n' "$display_repo" >> "$GITHUB_STEP_SUMMARY"
       failures=$((failures + 1))
@@ -269,7 +269,7 @@ for repo in "${repos[@]}"; do
   while IFS= read -r ref; do
     [[ -n "$ref" ]] || continue
     short="${ref#refs/}"
-    sha="$(git -C "$dir" rev-parse "$ref")"
+    sha="$(git -C "$dir" rev-parse "$ref" 2> "$work/rev-parse-$repo.err")"
     snapshot_ref="refs/archive/$repo/snapshots/$stamp/$short"
     if [[ "$ref" == refs/heads/* ]]; then
       stable_ref="refs/archive/$repo/heads/${ref#refs/heads/}"
@@ -295,7 +295,7 @@ for repo in "${repos[@]}"; do
   # Stable refs may advance; timestamped snapshots are never force-pushed.
   # Deleted source refs are not pruned from the recovery archive.
   git -C "$dir" remote add archive "$archive_url"
-  if ! GIT_ASKPASS="$work/archive-askpass.sh" GIT_TERMINAL_PROMPT=0 git -C "$dir" push --quiet archive "+refs/heads/*:refs/archive/$repo/heads/*" "+refs/tags/*:refs/archive/$repo/tags/*" "refs/archive/$repo/snapshots/$stamp/*:refs/archive/$repo/snapshots/$stamp/*"; then
+  if ! GIT_ASKPASS="$work/archive-askpass.sh" GIT_TERMINAL_PROMPT=0 git -C "$dir" push --quiet archive "+refs/heads/*:refs/archive/$repo/heads/*" "+refs/tags/*:refs/archive/$repo/tags/*" "refs/archive/$repo/snapshots/$stamp/*:refs/archive/$repo/snapshots/$stamp/*" 2> "$work/archive-push-$repo.err"; then
     echo "::error::Archive push failed for $display_repo. Existing archive refs were not intentionally deleted."
     printf -- '- FAILED: %s (push)\n' "$display_repo" >> "$GITHUB_STEP_SUMMARY"
     failures=$((failures + 1))
@@ -306,7 +306,7 @@ for repo in "${repos[@]}"; do
   # Upload every LFS object to the private Archive repository, then discard
   # the local cache and fetch the objects back from Archive to prove read-back.
   if (( lfs_count > 0 )); then
-    if ! GIT_ASKPASS="$work/archive-askpass.sh" GIT_TERMINAL_PROMPT=0 git -C "$dir" lfs push --all archive; then
+    if ! GIT_ASKPASS="$work/archive-askpass.sh" GIT_TERMINAL_PROMPT=0 git -C "$dir" lfs push --all archive 2> "$work/lfs-push-archive-$repo.err"; then
       echo "::error::Could not upload all Git LFS payloads for $display_repo to Brightdesk-Archives."
       printf -- '- FAILED: %s (LFS archive push)\n' "$display_repo" >> "$GITHUB_STEP_SUMMARY"
       failures=$((failures + 1))
@@ -316,14 +316,14 @@ for repo in "${repos[@]}"; do
     lfs_objects="$(git -C "$dir" rev-parse --git-path lfs/objects)"
     rm -rf "$lfs_objects"
     mkdir -p "$lfs_objects"
-    if ! GIT_ASKPASS="$work/archive-askpass.sh" GIT_TERMINAL_PROMPT=0 git -C "$dir" lfs fetch --all archive; then
+    if ! GIT_ASKPASS="$work/archive-askpass.sh" GIT_TERMINAL_PROMPT=0 git -C "$dir" lfs fetch --all archive 2> "$work/lfs-fetch-archive-$repo.err"; then
       echo "::error::Could not read back all archived Git LFS payloads for $display_repo."
       printf -- '- FAILED: %s (LFS archive read-back)\n' "$display_repo" >> "$GITHUB_STEP_SUMMARY"
       failures=$((failures + 1))
       echo "::endgroup::"
       continue
     fi
-    if ! git -C "$dir" lfs fsck --objects; then
+    if ! git -C "$dir" lfs fsck --objects > "$work/lfs-fsck-$repo.log" 2>&1; then
       echo "::error::An archived Git LFS payload failed its read-back integrity check for $display_repo."
       printf -- '- FAILED: %s (LFS archive integrity)\n' "$display_repo" >> "$GITHUB_STEP_SUMMARY"
       failures=$((failures + 1))
@@ -334,7 +334,7 @@ for repo in "${repos[@]}"; do
 
   # Verify every ref written by this run by exact name and object SHA.
   actual="$work/$repo.actual-refs"
-  if ! GIT_ASKPASS="$work/archive-askpass.sh" GIT_TERMINAL_PROMPT=0 git -C "$dir" ls-remote --refs archive "refs/archive/$repo/*" > "$actual"; then
+  if ! GIT_ASKPASS="$work/archive-askpass.sh" GIT_TERMINAL_PROMPT=0 git -C "$dir" ls-remote --refs archive "refs/archive/$repo/*" > "$actual" 2> "$work/archive-verify-ls-remote-$repo.err"; then
     echo "::error::Could not read back archived refs for $display_repo."
     printf -- '- FAILED: %s (remote verification read)\n' "$display_repo" >> "$GITHUB_STEP_SUMMARY"
     failures=$((failures + 1))
@@ -377,7 +377,7 @@ for repo in "${repos[@]}"; do
     verify_suffix="${expected_ref#refs/archive/$repo/}"
     verify_refspecs+=("+$expected_ref:refs/verify/$verify_suffix")
   done < "$expected"
-  if ! GIT_ASKPASS="$work/archive-askpass.sh" GIT_TERMINAL_PROMPT=0 git -C "$verify_dir" fetch --no-tags --quiet archive "${verify_refspecs[@]}"; then
+  if ! GIT_ASKPASS="$work/archive-askpass.sh" GIT_TERMINAL_PROMPT=0 git -C "$verify_dir" fetch --no-tags --quiet archive "${verify_refspecs[@]}" 2> "$work/archive-readback-fetch-$repo.err"; then
     echo "::error::Could not fetch the newly written Archive objects for $display_repo."
     printf -- '- FAILED: %s (remote object read-back)\n' "$display_repo" >> "$GITHUB_STEP_SUMMARY"
     failures=$((failures + 1))
