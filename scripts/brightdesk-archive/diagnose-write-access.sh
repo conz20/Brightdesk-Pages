@@ -6,6 +6,7 @@ set -Eeuo pipefail
 : "${GITHUB_RUN_ID:?GITHUB_RUN_ID is required}"
 : "${GITHUB_RUN_ATTEMPT:?GITHUB_RUN_ATTEMPT is required}"
 : "${ARCHIVE_WRITE_TOKEN:?ARCHIVE_WRITE_TOKEN is required}"
+: "${RECOVERY_WRITE_TOKEN:?RECOVERY_WRITE_TOKEN is required}"
 
 work="$RUNNER_TEMP/brightdesk-archive-write-diagnostic"
 rm -rf "$work"
@@ -17,17 +18,18 @@ repo_api="$api_base/repos/conz20/Brightdesk-Archives"
 archive_url="https://github.com/conz20/Brightdesk-Archives.git"
 
 api_request() {
-  local method="$1"
-  local path="$2"
-  local output="$3"
-  local data="${4:-}"
+  local token="$1"
+  local method="$2"
+  local path="$3"
+  local output="$4"
+  local data="${5:-}"
   local args=(
     --silent --show-error
     --output "$output"
     --write-out '%{http_code}'
     --request "$method"
     --header "Accept: application/vnd.github+json"
-    --header "Authorization: Bearer $ARCHIVE_WRITE_TOKEN"
+    --header "Authorization: Bearer $token"
     --header "X-GitHub-Api-Version: 2022-11-28"
   )
   if [[ -n "$data" ]]; then
@@ -45,7 +47,7 @@ api_error() {
 }
 
 echo "::group::Check archive token identity"
-if ! user_status="$(api_request GET /user "$work/user.json")"; then
+if ! user_status="$(api_request "$ARCHIVE_WRITE_TOKEN" GET /user "$work/user.json")"; then
   echo "::error::GitHub API request failed while checking the archive token identity."
   exit 1
 fi
@@ -61,13 +63,79 @@ fi
 echo "Archive token authenticated as conz20."
 echo "::endgroup::"
 
+echo "::group::Compare archive and recovery credentials using read-only repository checks"
+if [[ "$ARCHIVE_WRITE_TOKEN" == "$RECOVERY_WRITE_TOKEN" ]]; then
+  ARCHIVE_AND_RECOVERY_TOKENS_MATCH=true
+  echo "The archive and recovery Actions secrets contain the same credential."
+else
+  ARCHIVE_AND_RECOVERY_TOKENS_MATCH=false
+  echo "The archive and recovery Actions secrets contain different credentials."
+fi
+
+if ! recovery_user_status="$(api_request "$RECOVERY_WRITE_TOKEN" GET /user "$work/recovery-user.json")"; then
+  echo "::error::GitHub API request failed while checking the recovery token identity."
+  exit 1
+fi
+if [[ "$recovery_user_status" != "200" ]]; then
+  echo "::error::The recovery token identity check returned HTTP $recovery_user_status: $(api_error "$work/recovery-user.json" 'No response message')."
+  exit 1
+fi
+recovery_login="$(jq -r '.login // empty' "$work/recovery-user.json")"
+if [[ "$recovery_login" != "conz20" ]]; then
+  echo "::error::The recovery token authenticated as '$recovery_login', not the repository owner 'conz20'."
+  exit 1
+fi
+
+if ! recovery_release_tools_status="$(api_request "$RECOVERY_WRITE_TOKEN" GET /repos/conz20/Brightdesk-Release-Tools "$work/recovery-release-tools.json")"; then
+  echo "::error::GitHub API request failed while checking the recovery token's intended repository."
+  exit 1
+fi
+if [[ "$recovery_release_tools_status" != "200" ]]; then
+  echo "::error::The recovery token cannot read Brightdesk-Release-Tools metadata (HTTP $recovery_release_tools_status): $(api_error "$work/recovery-release-tools.json" 'No response message')."
+  exit 1
+fi
+echo "The recovery token can see its intended private repository: Brightdesk-Release-Tools."
+
+if ! archive_release_tools_status="$(api_request "$ARCHIVE_WRITE_TOKEN" GET /repos/conz20/Brightdesk-Release-Tools "$work/archive-release-tools.json")"; then
+  echo "::error::GitHub API request failed while comparing archive-token repository access."
+  exit 1
+fi
+if [[ "$archive_release_tools_status" == "200" ]]; then
+  echo "The archive-write secret can also see Brightdesk-Release-Tools."
+elif [[ "$archive_release_tools_status" == "404" ]]; then
+  echo "The archive-write secret cannot see Brightdesk-Release-Tools, as expected for an archive-only token."
+else
+  echo "::warning::The archive-write token's Brightdesk-Release-Tools metadata check returned HTTP $archive_release_tools_status."
+fi
+
+if ! recovery_archive_status="$(api_request "$RECOVERY_WRITE_TOKEN" GET /repos/conz20/Brightdesk-Archives "$work/recovery-archive.json")"; then
+  echo "::error::GitHub API request failed while checking whether the recovery token can see Brightdesk-Archives."
+  exit 1
+fi
+if [[ "$recovery_archive_status" == "200" ]]; then
+  echo "::warning::The recovery token can also see Brightdesk-Archives; its repository scope is broader than the intended recovery-only scope."
+elif [[ "$recovery_archive_status" == "404" ]]; then
+  echo "The recovery token cannot see Brightdesk-Archives, as expected for a Release-Tools-only token."
+else
+  echo "::warning::The recovery token's Brightdesk-Archives metadata check returned HTTP $recovery_archive_status."
+fi
+echo "::endgroup::"
+
 echo "::group::Check whether the archive repository is visible to this token"
-if ! repository_status="$(api_request GET /repos/conz20/Brightdesk-Archives "$work/repository.json")"; then
+if ! repository_status="$(api_request "$ARCHIVE_WRITE_TOKEN" GET /repos/conz20/Brightdesk-Archives "$work/repository.json")"; then
   echo "::error::GitHub API request failed while checking archive repository visibility."
   exit 1
 fi
 if [[ "$repository_status" != "200" ]]; then
-  echo "::error::The token authenticated as conz20, but GitHub returned HTTP $repository_status for Brightdesk-Archives metadata: $(api_error "$work/repository.json" 'No response message'). The token cannot currently see this private repository."
+  if [[ "$repository_status" == "404" && "$ARCHIVE_AND_RECOVERY_TOKENS_MATCH" == "true" ]]; then
+    echo "::error::BRIGHTDESK_ARCHIVE_WRITE_TOKEN and BRIGHTDESK_ARCHIVE_RECOVERY_WRITE_TOKEN contain the same credential. That credential is scoped to the recovery repository, not Brightdesk-Archives."
+  elif [[ "$repository_status" == "404" && "$archive_release_tools_status" == "200" ]]; then
+    echo "::error::The configured archive-write credential can see Brightdesk-Release-Tools but not Brightdesk-Archives. It is scoped to the wrong private repository for this backup."
+  elif [[ "$repository_status" == "404" ]]; then
+    echo "::error::The configured archive-write credential cannot see Brightdesk-Archives or the recovery control repository. It is not the expected archive-only credential, or its effective repository access does not match its displayed settings."
+  else
+    echo "::error::The token authenticated as conz20, but GitHub returned HTTP $repository_status for Brightdesk-Archives metadata: $(api_error "$work/repository.json" 'No response message')."
+  fi
   exit 1
 fi
 repository_private="$(jq -r '.private // false' "$work/repository.json")"
@@ -79,7 +147,7 @@ echo "Brightdesk-Archives is visible to the archive token."
 echo "::endgroup::"
 
 echo "::group::Check archive Contents write permission through the GitHub API"
-if ! branch_status="$(api_request GET /repos/conz20/Brightdesk-Archives/branches/main "$work/main-branch.json")"; then
+if ! branch_status="$(api_request "$ARCHIVE_WRITE_TOKEN" GET /repos/conz20/Brightdesk-Archives/branches/main "$work/main-branch.json")"; then
   echo "::error::GitHub API request failed while reading the archive main branch."
   exit 1
 fi
@@ -96,7 +164,7 @@ fi
 api_probe_branch="brightdesk-archive-api-probe-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
 api_probe_ref="refs/heads/$api_probe_branch"
 api_payload="$(jq -cn --arg ref "$api_probe_ref" --arg sha "$main_sha" '{ref:$ref,sha:$sha}')"
-if ! create_status="$(api_request POST /repos/conz20/Brightdesk-Archives/git/refs "$work/api-create.json" "$api_payload")"; then
+if ! create_status="$(api_request "$ARCHIVE_WRITE_TOKEN" POST /repos/conz20/Brightdesk-Archives/git/refs "$work/api-create.json" "$api_payload")"; then
   echo "::error::GitHub API request failed while testing archive Contents write permission."
   exit 1
 fi
@@ -104,7 +172,7 @@ if [[ "$create_status" != "201" ]]; then
   echo "::error::Archive token could not create a temporary test ref through the GitHub API (HTTP $create_status): $(api_error "$work/api-create.json" 'No response message')."
   exit 1
 fi
-if ! delete_status="$(api_request DELETE "/repos/conz20/Brightdesk-Archives/git/refs/heads/$api_probe_branch" "$work/api-delete.json")"; then
+if ! delete_status="$(api_request "$ARCHIVE_WRITE_TOKEN" DELETE "/repos/conz20/Brightdesk-Archives/git/refs/heads/$api_probe_branch" "$work/api-delete.json")"; then
   echo "::error::The API test ref was created but its cleanup request failed. Remove refs/heads/$api_probe_branch from Brightdesk-Archives."
   exit 1
 fi
