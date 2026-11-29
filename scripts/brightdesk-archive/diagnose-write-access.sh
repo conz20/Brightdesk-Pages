@@ -247,11 +247,40 @@ if ! GIT_ASKPASS="$work/archive-askpass.sh" GIT_TERMINAL_PROMPT=0 git -C "$work/
   echo "::error::Git-over-HTTPS branch writes work, but GitHub rejected the custom refs/archive namespace."
   exit 1
 fi
+
+# The mirror relies on Git-over-HTTPS to advertise and read back custom refs.
+# Verify the exact temporary ref and object SHA before considering this probe passed.
+if ! custom_readback="$(GIT_ASKPASS="$work/archive-askpass.sh" GIT_TERMINAL_PROMPT=0 git -C "$work/archive.git" ls-remote --refs archive "$custom_ref")"; then
+  if ! GIT_ASKPASS="$work/archive-askpass.sh" GIT_TERMINAL_PROMPT=0 git -C "$work/archive.git" push --quiet archive ":$custom_ref"; then
+    echo "::error::Custom refs/archive read-back failed and cleanup failed. Remove $custom_ref from Brightdesk-Archives."
+    exit 1
+  fi
+  echo "::error::GitHub accepted the custom refs/archive write but Git-over-HTTPS could not read it back."
+  exit 1
+fi
+custom_readback_sha="$(awk -v target="$custom_ref" '$2 == target { print $1; exit }' <<< "$custom_readback")"
+if [[ "$custom_readback_sha" != "$main_sha" ]]; then
+  if ! GIT_ASKPASS="$work/archive-askpass.sh" GIT_TERMINAL_PROMPT=0 git -C "$work/archive.git" push --quiet archive ":$custom_ref"; then
+    echo "::error::Custom refs/archive SHA verification failed and cleanup failed. Remove $custom_ref from Brightdesk-Archives."
+    exit 1
+  fi
+  echo "::error::GitHub did not return the exact custom refs/archive probe and commit SHA."
+  exit 1
+fi
+
 if ! GIT_ASKPASS="$work/archive-askpass.sh" GIT_TERMINAL_PROMPT=0 git -C "$work/archive.git" push --quiet archive ":$custom_ref"; then
   echo "::error::GitHub accepted the test refs/archive write but could not remove it. Remove $custom_ref from Brightdesk-Archives."
   exit 1
 fi
-echo "Git-over-HTTPS successfully created and removed a temporary refs/archive ref."
+if ! custom_remaining="$(GIT_ASKPASS="$work/archive-askpass.sh" GIT_TERMINAL_PROMPT=0 git -C "$work/archive.git" ls-remote --refs archive "$custom_ref")"; then
+  echo "::error::The custom refs/archive probe was deleted, but its removal could not be verified. Check $custom_ref in Brightdesk-Archives."
+  exit 1
+fi
+if [[ -n "$custom_remaining" ]]; then
+  echo "::error::The custom refs/archive probe is still visible after cleanup. Remove $custom_ref from Brightdesk-Archives."
+  exit 1
+fi
+echo "Git-over-HTTPS successfully created, read back by exact SHA and removed a temporary refs/archive ref."
 echo "::endgroup::"
 
 {
