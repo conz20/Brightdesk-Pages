@@ -86,3 +86,27 @@ test('Pages maintainer guide documents the support validation trust and privacy 
   assert.match(guide, /Contents: read-only/i);
   assert.match(guide, /raw private logs/i);
 });
+
+
+test('support validation installs the exact Node and Rust toolchains pinned by each source repository', () => {
+  assert.match(workflow, /id: source-toolchains/);
+  assert.match(workflow, /node-version: \$\{\{ steps\.source-toolchains\.outputs\.node_version \}\}/);
+  assert.match(workflow, /toolchain: \$\{\{ steps\.source-toolchains\.outputs\.rust_toolchain \}\}/);
+  assert.doesNotMatch(workflow, /node-version: 24\.22\.3/);
+  assert.doesNotMatch(workflow, /toolchain: 1\.100\.1/);
+  assert.match(script, /expected_node_version/);
+  assert.doesNotMatch(script, /node_version.*24\.22\.2/);
+});
+
+test('support validation only applies the self-hosted workflow gate to workflows changed by the PR', () => {
+  assert.match(workflow, /git -C source diff --name-only .*\.github\/workflows/);
+  assert.match(workflow, /workflow_files/);
+  assert.match(workflow, /self-hosted/);
+  assert.doesNotMatch(workflow, /grep -R -E/);
+});
+
+test('AI ecosystem audit is explicitly skipped when the broad read-only credential is unavailable', () => {
+  assert.match(script, /BRIGHTDESK_ECOSYSTEM_READ/);
+  assert.match(script, /cross-repository audit was not run/);
+  assert.match(script, /npm run audit/);
+});
