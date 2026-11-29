@@ -60,6 +60,19 @@ test('mirror fetches and publishes Git LFS objects instead of backing up pointer
   assert.match(script, /LFS/);
 });
 
+test('the archive manifest is promoted only after a complete 27-repository full mirror', () => {
+  const failureGate = script.indexOf('if (( failures > 0 )); then');
+  const manifestUpdate = script.indexOf('manifest_write_url=');
+  assert.ok(failureGate >= 0 && manifestUpdate > failureGate, 'The failure gate must precede manifest updates');
+  assert.match(script, /if \(\( succeeded > 0 \)\) && \[\[ "\$only_changed" != "true" \]\]/);
+  assert.match(script, /"\$succeeded" -ne 27/);
+  assert.match(script, /repository_count == 28/);
+  assert.match(script, /baseline_status = "verified"/);
+  assert.match(script, /last_verified_backup_snapshot_namespace/);
+  assert.match(script, /manifest_readback/);
+  assert.match(script, /cmp -s "\$work\/manifest-updated\.json"/);
+});
+
 test('archive sync shell script passes Bash syntax validation', () => {
   const scriptPath = path.join(root, 'scripts', 'brightdesk-archive', 'sync.sh');
   const result = spawnSync('bash', ['-n', scriptPath], { encoding: 'utf8' });
