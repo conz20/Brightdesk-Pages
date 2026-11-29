@@ -344,7 +344,7 @@ test('daily Archive self-recovery is staggered after the six-hour mirror timeout
     path.join(root, '.github', 'workflows', 'brightdesk-archive-self-recovery.yml'),
     'utf8'
   );
-  assert.match(syncWorkflow, /cron: "17 \\*\\/6 \\* \\* \\*"/);
+  assert.ok(syncWorkflow.includes('cron: "17 */6 * * *"'));
   assert.match(syncWorkflow, /timeout-minutes: 90/);
   assert.match(recoveryWorkflow, /cron: "17 3 \\* \\* \\*"/);
   assert.doesNotMatch(recoveryWorkflow, /cron: "17 1 \\* \\* \\*"/);
