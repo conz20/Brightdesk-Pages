@@ -1,0 +1,111 @@
+name: Brightdesk archive version control
+
+on:
+  workflow_dispatch:
+    inputs:
+      operation:
+        description: Version operation
+        required: true
+        type: choice
+        options:
+          - save-safe
+          - set-preferred
+          - prepare-restore
+      repository:
+        description: Brightdesk working repository
+        required: true
+        type: choice
+        options:
+          - Brightdesk-suite
+          - Brightdesk-Pages
+          - Brightdesk-Sheets
+          - Brightdesk-Decks
+          - Brightdesk-Notes
+          - Brightdesk-Database
+          - Brightdesk-Forms
+          - Brightdesk-AI
+          - Brightdesk-Lists
+          - Brightdesk-Planner
+          - Brightdesk-To-Do
+          - Brightdesk-Workspace
+          - Brightdesk-Fonts
+          - Brightdesk-Localization
+          - Brightdesk-Engine
+          - Brightdesk-Design-System
+          - Brightdesk-Common-Libs
+          - Brightdesk-Common-Actions
+          - Brightdesk-Developer-Tools
+          - Brightdesk-Extensions
+          - Brightdesk-Wiki
+          - Brightdesk-Release-Tools
+          - Brightdesk-Services
+          - Brightdesk-Type-Preview
+          - Brightdesk-Assets
+          - Brightdesk-Printing
+          - Brightdesk-Voice
+      commit_sha:
+        description: Exact 40-character commit SHA to save, prefer or restore
+        required: true
+        type: string
+      version_id:
+        description: New unique ID for this safe version, preferred selection or restore
+        required: true
+        type: string
+      reason:
+        description: Why this version is being saved or selected
+        required: true
+        type: string
+      evidence_url:
+        description: GitHub test/review evidence URL (required for save-safe)
+        required: false
+        type: string
+      owner_confirmation:
+        description: Confirm this exact commit passed tests and review (required for save-safe)
+        required: false
+        type: choice
+        options:
+          - no
+          - yes
+      preserve_current_sha:
+        description: Current source main SHA to preserve first (required for prepare-restore)
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: brightdesk-archive-version-control
+  cancel-in-progress: false
+
+jobs:
+  manage-version:
+    name: Save or prepare a Brightdesk version
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      github.actor == 'conz20' &&
+      vars.BRIGHTDESK_ARCHIVE_VERSION_CONTROL_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out Brightdesk Pages
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check version-control script syntax
+        run: node --check scripts/brightdesk-archive/version-control.js
+
+      - name: Apply owner-authorised archive version operation
+        shell: bash
+        env:
+          ARCHIVE_WRITE_TOKEN: ${{ secrets.BRIGHTDESK_ARCHIVE_WRITE_TOKEN }}
+          INPUT_OPERATION: ${{ inputs.operation }}
+          INPUT_REPOSITORY: ${{ inputs.repository }}
+          INPUT_COMMIT_SHA: ${{ inputs.commit_sha }}
+          INPUT_VERSION_ID: ${{ inputs.version_id }}
+          INPUT_REASON: ${{ inputs.reason }}
+          INPUT_EVIDENCE_URL: ${{ inputs.evidence_url }}
+          INPUT_OWNER_CONFIRMATION: ${{ inputs.owner_confirmation }}
+          INPUT_PRESERVE_CURRENT_SHA: ${{ inputs.preserve_current_sha }}
+        run: node scripts/brightdesk-archive/version-control.js
