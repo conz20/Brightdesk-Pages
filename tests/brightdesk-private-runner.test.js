@@ -816,3 +816,10 @@ test('exact-head private product PR checks use the Node runtime pinned by each r
   assert.ok(checker.includes('process.versions.node'), 'the checker must compare the running runtime with the manifest');
   assert.ok(checker.includes('p.engines?.node'), 'the checker must retain the exact package engine check');
 });
+test('daily private project checks use each checked-out project's declared Node runtime', () => {
+  const maintenance = fs.readFileSync(workflow, 'utf8');
+  const daily = maintenance.split('  daily-private-tests:')[1] ?? '';
+  assert.ok(daily.includes('id: node-version'), 'the project runtime must be discovered after checkout');
+  assert.ok(daily.includes('manifest.engines?.node'), 'the project manifest must supply the runtime');
+  assert.ok(daily.includes('node-version: ${{ steps.node-version.outputs.value }}'), 'setup-node must use the declared version');
+});
