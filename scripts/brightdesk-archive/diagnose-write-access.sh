@@ -127,7 +127,7 @@ else
 fi
 echo "::endgroup::"
 
-echo "::group::Check whether the archive repository is visible to this token"echo "::group::Check whether the archive repository is visible to this token"
+echo "::group::Check whether the archive repository is visible to this token"
 if ! repository_status="$(api_request "$ARCHIVE_WRITE_TOKEN" GET /repos/conz20/Brightdesk-Archives "$work/repository.json")"; then
   echo "::error::GitHub API request failed while checking archive repository visibility."
   exit 1
