@@ -389,8 +389,8 @@ fi
 
 # Record only a completely verified run. A partial run must never promote the
 # manifest or make the portfolio baseline appear complete.
-if (( succeeded > 0 )); then
-  if [[ "$only_changed" != "true" && "$succeeded" -ne 27 ]]; then
+if (( succeeded > 0 )) && [[ "$only_changed" != "true" ]]; then
+  if [[ "$succeeded" -ne 27 ]]; then
     echo "::error::The full baseline did not verify all 27 repositories; the archive manifest will not be promoted."
     exit 1
   fi
@@ -408,6 +408,7 @@ if (( succeeded > 0 )); then
   fi
 
   manifest_url="https://api.github.com/repos/conz20/Brightdesk-Archives/contents/ARCHIVE-MANIFEST.json?ref=main"
+  manifest_write_url="https://api.github.com/repos/conz20/Brightdesk-Archives/contents/ARCHIVE-MANIFEST.json"
   manifest_status="$(curl --silent --show-error --output "$work/manifest-current.json" --write-out '%{http_code}' \
     --header "Accept: application/vnd.github+json" \
     --header "Authorization: Bearer $ARCHIVE_WRITE_TOKEN" \
@@ -433,8 +434,7 @@ if (( succeeded > 0 )); then
     exit 1
   fi
 
-  full_portfolio_run=false
-  if [[ "$only_changed" != "true" ]]; then full_portfolio_run=true; fi
+  full_portfolio_run=true
   jq --slurpfile results "$work/results.json" \
     --arg timestamp "$backup_time_utc" \
     --arg run_id "$GITHUB_RUN_ID" \
@@ -473,7 +473,7 @@ if (( succeeded > 0 )); then
     --arg sha "$manifest_blob_sha" \
     '{message:$message,content:$content,sha:$sha,branch:"main"}')"
   manifest_write_status="$(curl --silent --show-error --output "$work/manifest-write.json" --write-out '%{http_code}' \
-    --request PUT "$manifest_url" \
+    --request PUT "$manifest_write_url" \
     --header "Accept: application/vnd.github+json" \
     --header "Authorization: Bearer $ARCHIVE_WRITE_TOKEN" \
     --header "X-GitHub-Api-Version: 2022-11-28" \
