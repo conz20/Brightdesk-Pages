@@ -1,0 +1,38 @@
+name: Brightdesk archive write credential diagnostic
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/brightdesk-archive-write-diagnostic.yml
+      - scripts/brightdesk-archive/diagnose-write-access.sh
+
+permissions:
+  contents: read
+
+concurrency:
+  group: brightdesk-archive-write-credential-diagnostic
+  cancel-in-progress: false
+
+jobs:
+  diagnose:
+    name: Verify Brightdesk Archives write credential
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      vars.BRIGHTDESK_ARCHIVE_BACKUP_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out Brightdesk Pages
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check diagnostic script syntax
+        run: bash -n scripts/brightdesk-archive/diagnose-write-access.sh
+      - name: Diagnose archive write credential without creating a backup
+        shell: bash
+        env:
+          ARCHIVE_WRITE_TOKEN: ${{ secrets.BRIGHTDESK_ARCHIVE_WRITE_TOKEN }}
+          RECOVERY_WRITE_TOKEN: ${{ secrets.BRIGHTDESK_ARCHIVE_RECOVERY_WRITE_TOKEN }}
+        run: bash scripts/brightdesk-archive/diagnose-write-access.sh

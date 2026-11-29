@@ -31,9 +31,18 @@ The stylesheet is packaged with the desktop product and does not load from GitHu
 
 ## Product navigation
 
-Individual Pages windows use the canonical [Brightdesk Design System product-window shell](https://github.com/conz20/Brightdesk-Design-System/blob/main/css/product-window.css). Navigation expands to 232 px at 1008 px and wider, and starts compact at 76 px between 641 px and 1007 px. Compact labels remain available to assistive technology. Brightdesk is desktop-only for Windows, macOS and Linux; no mobile application, mobile edition or mobile navigation mode is built or supported. The Brightdesk Suite uses its own navigation shell and does not receive the individual-product window class; its Home, Apps and Files rail is documented separately in the Suite README.
+Individual Pages windows use the canonical [Brightdesk Design System product-window shell](https://github.com/conz20/Brightdesk-Design-System/blob/main/css/product-window.css). Navigation expands to 232 px at 1008 px and wider, and starts compact at 76 px between 641 px and 1007 px. Compact labels remain available to assistive technology. Brightdesk is desktop-only for Windows, macOS and Linux; no mobile application, mobile edition or mobile navigation mode is built or supported. The Suite keeps its fixed 192 px labelled rail and does not receive the individual-product window class.
 
 The product stylesheet is mirrored into the Pages source so the installed product works offline. It does not load the Design System over the network at runtime. Keep `src/product-window.css` aligned with the canonical Design System file.
+
+
+### Navigation sidebar
+
+Standalone product windows use the shared Brightdesk product-window shell: 232 px expanded at 1008 px and wider, and 76 px compact from 641 px to 1007 px. Compact labels remain available to assistive technology. Inside the product workspace, the six contextual task-navigation sidebars (To Do, Lists, Forms, Planner, Database and Workspace) use a separate 192 px desktop column at 761 px and wider. At 760 px and below, those inner panes stack navigation above the content. This inner layout does not change the outer product-window rail or the Suite Home, Apps and Files rail, which is fixed at 76 px. Brightdesk is desktop-only for Windows, macOS and Linux; no mobile application or mobile navigation mode is supported.
+
+### Local product icon assets
+
+The App Centre and cross-product navigation use original Brightdesk SVG artwork bundled under `src/assets/product-icons/`. The shared `src/app-icons.js` registry maps all ten customer product IDs to their matching icons, including `slides → decks.svg` and `loop → workspace.svg`. Icons load locally from the installed application; no CDN or remote icon service is used. The larger App Centre preview illustrations remain separate.
 
 ## Cross-platform consistency
 
@@ -106,10 +115,4 @@ Use `win` on Windows or `linux` on Linux instead of `mac`.
 
 The [Brightdesk Pages maintainer operations guide](docs/MAINTAINER-OPERATIONS.md) records exact-head validation, source-pinned runtimes, dependency-free package handling and automatic native Windows toolchain setup.
 
-## Navigation sidebar
-
-Standalone product windows use the shared Brightdesk product-window shell: 232 px expanded at 1008 px and wider, and 76 px compact from 641 px to 1007 px. Compact labels remain available to assistive technology. Inside the product workspace, the six contextual task-navigation sidebars (To Do, Lists, Forms, Planner, Database and Workspace) use a separate 192 px desktop column at 761 px and wider. At 760 px and below, those inner panes stack navigation above the content. This inner layout does not change the outer product-window rail or the Suite Home, Apps and Files rail, which is fixed at 76 px. Brightdesk is desktop-only for Windows, macOS and Linux; no mobile application or mobile navigation mode is supported.
-
-## Local product icon assets
-
-The App Centre and cross-product navigation use original Brightdesk SVG artwork bundled under `src/assets/product-icons/`. The shared `src/app-icons.js` registry maps all ten customer product IDs to their matching icons, including `slides → decks.svg` and `loop → workspace.svg`. Icons load locally from the installed application; no CDN or remote icon service is used. The larger App Centre preview illustrations remain separate.
+The archive write-credential diagnostic is a maintainer-only GitHub Actions workflow. It checks the configured archive-write and archive-recovery credentials without printing either value, compares whether the two secrets contain the same credential, and checks the token's effective private-repository list through `GET /user/repos`, then checks read-only visibility of Brightdesk-Archives and Brightdesk-Release-Tools. A rejected or missing recovery credential is reported but does not stop the archive-token checks. API write permission and Git-over-HTTPS access are tested only after the archive token proves it can see Brightdesk-Archives. The diagnostic creates and removes temporary test refs only after that visibility check; it does not run a portfolio backup or change the archive manifest. A successful diagnostic is not evidence that a portfolio backup or restore has completed.
