@@ -97,3 +97,8 @@ The support validation controller reads a reviewed pull request's exact current 
 ### Validation batch — 29 November 2026
 
 The current support-validation request contains **13 platform jobs across 12 supporting repositories**: Brightdesk-AI #39 (read-only), Fonts #8, Localization #11, Engine #14, Common-Libs #9, Common-Actions #9, Developer-Tools #11, Release-Tools #6, Services #7, Type-Preview #7, Printing #5 (macOS and Windows), and Voice #33. The request pins each PR's current head and base SHA. Refresh those references before every run; stale or closed PRs must not be included.
+
+
+### Support validation regression coverage
+
+The support validation regression tests require two behaviours: dependency-free Node repositories may be checked without a lockfile, but a package that declares dependencies must have its lockfile before installation; and changed workflow files are collected with a Bash array, avoiding command-substitution parsing errors on Linux, macOS and Windows Git Bash. Runner rejection applies only to newly added self-hosted `runs-on` lines in the PR's changed workflow files.
