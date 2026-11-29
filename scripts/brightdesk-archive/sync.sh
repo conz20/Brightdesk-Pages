@@ -193,7 +193,51 @@ for repo in "${repos[@]}"; do
     continue
   fi
 
-  # Verify the complete cloned object database before publishing refs.
+  # Fetch every Git LFS payload referenced by every source ref. A mirror of
+  # Git pointer files alone is not a complete backup.
+  lfs_list="$work/$repo.lfs-files"
+  if is_private_repo "$repo"; then
+    if ! GIT_ASKPASS="$work/source-askpass.sh" GIT_TERMINAL_PROMPT=0 git -C "$dir" lfs ls-files --all > "$lfs_list"; then
+      echo "::error::Could not enumerate Git LFS files for $repo."
+      printf -- '- FAILED: %s (LFS inventory)\n' "$repo" >> "$GITHUB_STEP_SUMMARY"
+      failures=$((failures + 1))
+      echo "::endgroup::"
+      continue
+    fi
+  elif ! git -C "$dir" lfs ls-files --all > "$lfs_list"; then
+    echo "::error::Could not enumerate Git LFS files for $repo."
+    printf -- '- FAILED: %s (LFS inventory)\n' "$repo" >> "$GITHUB_STEP_SUMMARY"
+    failures=$((failures + 1))
+    echo "::endgroup::"
+    continue
+  fi
+  lfs_count="$(wc -l < "$lfs_list" | tr -d '[:space:]')"
+  if (( lfs_count > 0 )); then
+    if is_private_repo "$repo"; then
+      if ! GIT_ASKPASS="$work/source-askpass.sh" GIT_TERMINAL_PROMPT=0 git -C "$dir" lfs fetch --all origin; then
+        echo "::error::Could not fetch all source Git LFS payloads for $repo."
+        printf -- '- FAILED: %s (LFS source fetch)\n' "$repo" >> "$GITHUB_STEP_SUMMARY"
+        failures=$((failures + 1))
+        echo "::endgroup::"
+        continue
+      fi
+    elif ! git -C "$dir" lfs fetch --all origin; then
+      echo "::error::Could not fetch all source Git LFS payloads for $repo."
+      printf -- '- FAILED: %s (LFS source fetch)\n' "$repo" >> "$GITHUB_STEP_SUMMARY"
+      failures=$((failures + 1))
+      echo "::endgroup::"
+      continue
+    fi
+    if ! git -C "$dir" lfs fsck --objects; then
+      echo "::error::A source Git LFS payload failed its object check for $repo."
+      printf -- '- FAILED: %s (LFS source integrity)\n' "$repo" >> "$GITHUB_STEP_SUMMARY"
+      failures=$((failures + 1))
+      echo "::endgroup::"
+      continue
+    fi
+  fi
+
+  # Verify the complete cloned Git object database before publishing refs.
   if ! git -C "$dir" fsck --full --no-reflogs > "$work/fsck-$repo.log" 2>&1; then
     echo "::error::Git object integrity check failed for $repo. No refs were pushed."
     printf -- '- FAILED: %s (git fsck)\n' "$repo" >> "$GITHUB_STEP_SUMMARY"
@@ -241,6 +285,35 @@ for repo in "${repos[@]}"; do
     continue
   fi
 
+  # Upload every LFS object to the private Archive repository, then discard
+  # the local cache and fetch the objects back from Archive to prove read-back.
+  if (( lfs_count > 0 )); then
+    if ! GIT_ASKPASS="$work/archive-askpass.sh" GIT_TERMINAL_PROMPT=0 git -C "$dir" lfs push --all archive; then
+      echo "::error::Could not upload all Git LFS payloads for $repo to Brightdesk-Archives."
+      printf -- '- FAILED: %s (LFS archive push)\n' "$repo" >> "$GITHUB_STEP_SUMMARY"
+      failures=$((failures + 1))
+      echo "::endgroup::"
+      continue
+    fi
+    lfs_objects="$(git -C "$dir" rev-parse --git-path lfs/objects)"
+    rm -rf "$lfs_objects"
+    mkdir -p "$lfs_objects"
+    if ! GIT_ASKPASS="$work/archive-askpass.sh" GIT_TERMINAL_PROMPT=0 git -C "$dir" lfs fetch --all archive; then
+      echo "::error::Could not read back all archived Git LFS payloads for $repo."
+      printf -- '- FAILED: %s (LFS archive read-back)\n' "$repo" >> "$GITHUB_STEP_SUMMARY"
+      failures=$((failures + 1))
+      echo "::endgroup::"
+      continue
+    fi
+    if ! git -C "$dir" lfs fsck --objects; then
+      echo "::error::An archived Git LFS payload failed its read-back integrity check for $repo."
+      printf -- '- FAILED: %s (LFS archive integrity)\n' "$repo" >> "$GITHUB_STEP_SUMMARY"
+      failures=$((failures + 1))
+      echo "::endgroup::"
+      continue
+    fi
+  fi
+
   # Verify every ref written by this run by exact name and object SHA.
   actual="$work/$repo.actual-refs"
   if ! GIT_ASKPASS="$work/archive-askpass.sh" GIT_TERMINAL_PROMPT=0 git -C "$dir" ls-remote --refs archive "refs/archive/$repo/*" > "$actual"; then
@@ -268,7 +341,7 @@ for repo in "${repos[@]}"; do
     continue
   fi
 
-  printf -- '- OK: %s (%s refs verified by exact SHA)\n' "$repo" "$expected_count" >> "$GITHUB_STEP_SUMMARY"
+  printf -- '- OK: %s (%s refs verified by exact SHA; %s Git LFS files verified)\n' "$repo" "$expected_count" "$lfs_count" >> "$GITHUB_STEP_SUMMARY"
   succeeded=$((succeeded + 1))
   echo "::endgroup::"
 done
