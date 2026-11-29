@@ -62,7 +62,7 @@ verify_archive_refs_unchanged() {
 
 echo "::group::Clone and validate the complete private archive"
 if ! GIT_ASKPASS="$work/archive-askpass.sh" GIT_TERMINAL_PROMPT=0 \
-  git clone --mirror --quiet "$ARCHIVE_URL" "$archive_dir"; then
+  git clone --mirror --quiet "$ARCHIVE_URL" "$archive_dir" 2> "$work/archive-clone.err"; then
   echo "::error::Could not read Brightdesk-Archives. No recovery asset was created."
   exit 1
 fi
@@ -81,7 +81,7 @@ fi
 
 verify_archive_refs_unchanged "after source clone"
 
-if ! git -C "$archive_dir" bundle create "$bundle" --all; then
+if ! git -C "$archive_dir" bundle create "$bundle" --all > "$work/bundle-create.log" 2>&1; then
   echo "::error::Could not create the complete Git bundle for Brightdesk-Archives."
   exit 1
 fi
@@ -99,7 +99,7 @@ fi
 bundle_sha256="$(sha256sum "$bundle" | awk '{print $1}')"
 printf '%s  %s\n' "$bundle_sha256" "Brightdesk-Archives.bundle" > "$checksum"
 
-git clone --mirror --quiet "$bundle" "$restore_dir"
+git clone --mirror --quiet "$bundle" "$restore_dir" > "$work/bundle-restore-clone.log" 2>&1
 if ! git -C "$restore_dir" fsck --full --no-reflogs > "$work/local-restore-fsck.log" 2>&1; then
   echo "::error::A local round-trip restore from the generated bundle failed git fsck."
   exit 1
