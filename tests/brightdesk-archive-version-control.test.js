@@ -135,8 +135,13 @@ test('owner-only version workflow is gated and never receives a source write tok
   const workflow = fs.readFileSync(path.join(__dirname, '..', '.github', 'workflows', 'brightdesk-archive-version-control.yml'), 'utf8');
   assert.match(workflow, /github\.actor == 'conz20'/);
   assert.match(workflow, /vars\.BRIGHTDESK_ARCHIVE_VERSION_CONTROL_ENABLED == 'true'/);
-  assert.match(workflow, /secrets\.BRIGHTDESK_ARCHIVE_WRITE_TOKEN/);
-  assert.doesNotMatch(workflow, /SOURCE_WRITE_TOKEN|BRIGHTDESK_ARCHIVE_SOURCE_READ_TOKEN/);
+  assert.match(workflow, /actions\/create-github-app-token@[0-9a-f]{40}/);
+  assert.match(workflow, /client-id: \$\{\{ vars\.BRIGHTDESK_APP_ID \}\}/);
+  assert.match(workflow, /private-key: \$\{\{ secrets\.BRIGHTDESK_APP_PRIVATE_KEY \}\}/);
+  assert.match(workflow, /repositories: Brightdesk-Archives/);
+  assert.match(workflow, /permission-contents: write/);
+  assert.match(workflow, /ARCHIVE_WRITE_TOKEN: \$\{\{ steps\.archive-token\.outputs\.token \}\}/);
+  assert.doesNotMatch(workflow, /BRIGHTDESK_ARCHIVE_WRITE_TOKEN|SOURCE_WRITE_TOKEN|BRIGHTDESK_ARCHIVE_SOURCE_READ_TOKEN/);
   assert.match(workflow, /prepare-restore/);
   assert.match(workflow, /INPUT_PRESERVE_CURRENT_SHA/);
   assert.match(workflow, /INPUT_ARCHIVE_REF/);
