@@ -219,20 +219,50 @@ jobs:
             project_ref: maintenance/use-private-runner-for-quality-2026-11-07
             expected_head_sha: 75dd2a6825b46653cb3fa0ebb081e8fe2dbbf1ba
             base_sha: e51ee9135c870ab0b4707fe8aa0fbe353517fff4
-          - project: Brightdesk-Planner
-            pr_number: 8
-            project_ref: maintenance/use-private-runner-for-quality-2026-11-07
-            expected_head_sha: 0b823f0932b78f4e502f638bf270a5ddde353c64
-            base_sha: 4abd039b0a3535e09f7a9a3d1538537b459b46b3
-          - project: Brightdesk-To-Do
-            pr_number: 7
-            project_ref: maintenance/use-private-runner-for-quality-2026-11-07
-            expected_head_sha: e080ab3c4441493d7570fb6efa5747a192d9c7d6
-            base_sha: 8da2f34b0d4636e65a473dd61e4942a55929ac78
           - project: Brightdesk-Notes
             pr_number: 39
             project_ref: ci/github-hosted-runners-independent-of-macbook
-            expected_head_sha: f790b5729cb6602735f587a949a2c0a5705fa443
+            expected_head_sha: 21fd3eb3ebbef5c0f655b8ed421ae3faac4484fd
+            base_sha: 063dfe065f2404ab16cb9bbde777d8c05a89a0a3
+          - project: Brightdesk-Sheets
+            pr_number: 52
+            project_ref: fix/linux-installer-architecture-verification-2026-11-29
+            expected_head_sha: e6889a96ad00f1589259a88ff5893dfa4ad84691
+            base_sha: 88282950b368b8fbeb921f1b47ed5dd7162b1023
+          - project: Brightdesk-Forms
+            pr_number: 48
+            project_ref: fix/linux-installer-architecture-verification-2026-11-29
+            expected_head_sha: d20c616883cf2c1fb8f87c9b46c37d5aa6cec319
+            base_sha: 9e4327d1a5b9147619f468874427a360ddf03d51
+          - project: Brightdesk-Database
+            pr_number: 48
+            project_ref: fix/linux-installer-architecture-verification-2026-11-29
+            expected_head_sha: 45189f118d76fcc7cbcc98cfacefb7dacb68863e
+            base_sha: 6ebb6f53a8bbcfbc75f885793b8190d5de118f8c
+          - project: Brightdesk-Decks
+            pr_number: 52
+            project_ref: fix/linux-installer-architecture-verification-2026-11-29
+            expected_head_sha: 88e6a8d61f8b162d468451aaab9619735cc427f0
+            base_sha: 40864c9d44e6482b78cbdb2544fb6f8a7c6b94dd
+          - project: Brightdesk-Lists
+            pr_number: 28
+            project_ref: maintenance/node-24.22.3-current-main-2026-11-29
+            expected_head_sha: 8efd6affbd0d9613af81c81703bacf2bb2296a33
+            base_sha: e51ee9135c870ab0b4707fe8aa0fbe353517fff4
+          - project: Brightdesk-Planner
+            pr_number: 27
+            project_ref: maintenance/node-24.22.3-current-main-2026-11-29
+            expected_head_sha: c0f2ab85834daafeedec96fdec6830babb42d93b
+            base_sha: 4abd039b0a3535e09f7a9a3d1538537b459b46b3
+          - project: Brightdesk-To-Do
+            pr_number: 25
+            project_ref: maintenance/node-24.22.3-current-main-2026-11-29
+            expected_head_sha: b7ca4de8565aec97ec811a584c70a8f67c9a827f
+            base_sha: 8da2f34b0d4636e65a473dd61e4942a55929ac78
+          - project: Brightdesk-Notes
+            pr_number: 45
+            project_ref: maintenance/node-24.22.3-current-main-2026-11-29
+            expected_head_sha: d72dd4629f1293e4e33405d6945fe228472b0223
             base_sha: 063dfe065f2404ab16cb9bbde777d8c05a89a0a3
     steps:
       - name: Check out the Brightdesk Pages controller
