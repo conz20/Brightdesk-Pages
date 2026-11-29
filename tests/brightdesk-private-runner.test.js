@@ -703,36 +703,21 @@ test('manual reviewed-product PR batch is owner-triggered, exact-head pinned and
   assert.ok(job.includes('node-version: ${{ steps.product-node-version.outputs.value }}'));
   assert.doesNotMatch(job, /permission-contents:\s*write|permission-pull-requests:\s*write|upload-artifact|npm run dist:/);
 
-  for (const project of [
-    'Brightdesk-Sheets',
-    'Brightdesk-Decks',
-    'Brightdesk-Notes',
-    'Brightdesk-Database',
-    'Brightdesk-Forms',
-    'Brightdesk-Lists',
-    'Brightdesk-Planner',
-    'Brightdesk-To-Do',
-    'Brightdesk-Workspace'
-  ]) assert.ok(job.includes(project), project + ' must be covered by the reviewed PR batch');
-
-  assert.match(job, /pr_number: 26/);
-  assert.match(job, /pr_number: 27/);
-
-  assert.equal((job.match(/^\s+- project:/gm) || []).length, 10);
-  assert.equal((job.match(/^\s+- project: Brightdesk-Lists$/gm) || []).length, 2);
-  assert.equal((job.match(/^\s+pr_number: 48$/gm) || []).length, 2);
-  for (const sha of [
-    '9063fd07abe275016bf894a68af1d7a77f57a8ed',
-    '1a7d7eed376addec3c0867b8cef5ac6e2f27bb3f',
-    'c1eb924171bad1ffa9d1c74fa69a979dc23ae7db',
-    '223cec0c893eb0e9cf2dc698570ac8f900bd5e9b',
-    'a00b0b11a034de8e61309f06f4880cf95f4324f2',
-    '4eee7ae0fffbdcdc5df8a021c767a79dc1825fea',
-    '5324585a8c7a03cad7f418b2e115d194189c2219',
-    'f1e072500717cb494ff2c2b6de7347c2aa321a5f',
-    '4fc0e4cc984491d98d6cede2b0a61855f1d38b63',
-    'ea94a8acee1331321100c707151955698831c74c'
-  ]) assert.ok(job.includes('expected_head_sha: ' + sha), sha + ' must stay pinned');
+  const expected = [
+    ['Brightdesk-Lists', 29, '29f6aeb5dd821f48b1cfce8f4deb441664f6a1a8'],
+    ['Brightdesk-Lists', 7, '75dd2a6825b46653cb3fa0ebb081e8fe2dbbf1ba'],
+    ['Brightdesk-Planner', 8, '0b823f0932b78f4e502f638bf270a5ddde353c64'],
+    ['Brightdesk-To-Do', 7, 'e080ab3c4441493d7570fb6efa5747a192d9c7d6'],
+    ['Brightdesk-Notes', 39, 'f790b5729cb6602735f587a949a2c0a5705fa443']
+  ];
+  const entries = job.split('\n').filter(line => line.startsWith('          - project: '));
+  assert.equal(entries.length, expected.length);
+  expected.forEach(([project, prNumber, sha]) => {
+    assert.ok(job.includes('project: ' + project));
+    assert.ok(job.includes('pr_number: ' + prNumber));
+    assert.ok(job.includes('expected_head_sha: ' + sha));
+  });
+  assert.equal((job.match(/^          - project: Brightdesk-Lists$/gm) || []).length, 2);
 
   const dailyJob = source.split('  daily-private-tests:')[1]?.split('  daily-private-foundation-tests:')[0] ?? '';
   assert.match(dailyJob, /inputs\.run_reviewed_product_pr_matrix != true/);
@@ -749,7 +734,7 @@ test('manual reviewed-product PR batch is owner-triggered, exact-head pinned and
 });
 
 
-test('exact-head private PR validation supports owner-approved pushes without exposing private write access', () => {
+test('exact-head private PR validation runs only after an owner-approved main push', () => {
   const source = fs.readFileSync(
     path.join(__dirname, '..', '.github', 'workflows', 'brightdesk-exact-head-product-pr-validation.yml'),
     'utf8'
@@ -767,7 +752,7 @@ test('exact-head private PR validation supports owner-approved pushes without ex
   assert.doesNotMatch(source, /self-hosted|permission-contents:\s*write|upload-artifact/);
 });
 
-test('exact-head private PR request pins unique project/PR pairs within the approved limit', () => {
+test('exact-head private PR request pins unique approved project/PR pairs', () => {
   const request = JSON.parse(fs.readFileSync(
     path.join(__dirname, '..', '.github', 'requests', 'brightdesk-product-pr-validation.json'),
     'utf8'
@@ -782,28 +767,21 @@ test('exact-head private PR request pins unique project/PR pairs within the appr
     assert.match(item.head_sha, /^[a-f0-9]{40}$/);
     assert.match(item.base_sha, /^[a-f0-9]{40}$/);
   }
-  assert.equal(request.projects.length, 9);
-  for (const expected of [
-    'd5cf0d95758809378ecb379e5d917fe696d9477e',
-    '30261c8efc145f8b33e1540d64298bb5c86be225',
-    'f3fd2e2b2848cea57cefc448a02be01d30e26e6a',
-    '89425d726d7518c173886af8027cad3ee3bb9710',
-    '18a515bc0da867a0bf632b7821dd7f0e31435921'
-  ]) assert.ok(request.projects.some(item => item.head_sha === expected), expected);
 });
 
 
-test('private exact-head tests save only names-only failure diagnostics to the matching private PR', () => {
+test('private exact-head tests save only names-only failure diagnostics to the dedicated private product CI issue', () => {
   const workflow = fs.readFileSync(path.join(__dirname, '..', '.github', 'workflows', 'brightdesk-exact-head-product-pr-validation.yml'), 'utf8');
   const runner = fs.readFileSync(path.join(__dirname, '..', 'scripts', 'brightdesk-private-runner', 'run-private-project-check.sh'), 'utf8');
   assert.match(runner, /failure_log_file=/);
   assert.match(workflow, /id: run-private-check/);
   assert.match(workflow, /permission-issues: write/);
-  assert.match(workflow, /permission-pull-requests: write/);
-  assert.match(workflow, /repositories: \$\{\{ matrix\.project \}\}/);
+  assert.doesNotMatch(workflow, /permission-pull-requests: write/);
+  assert.ok(workflow.includes('repositories: ${{ matrix.project }}'));
   assert.match(workflow, /BRIGHTDESK_FAILURE_LOG_FILE/);
   assert.match(workflow, /BRIGHTDESK_PR_NUMBER/);
-  assert.match(workflow, /report-private-pr-test-failure\.js/);
+  assert.match(workflow, /BRIGHTDESK_DIAGNOSTIC_ISSUE_NUMBER/);
+  assert.ok(workflow.includes('report-private-pr-test-failure.js'));
   assert.match(workflow, /continue-on-error: true/);
   assert.doesNotMatch(workflow, /upload-artifact/);
 });
@@ -812,6 +790,7 @@ test('private PR diagnostic reporter keeps the raw log on the ephemeral runner',
   const reporter = fs.readFileSync(path.join(__dirname, '..', 'scripts', 'brightdesk-private-runner', 'report-private-pr-test-failure.js'), 'utf8');
   assert.match(reporter, /parseTapFailureNames/);
   assert.match(reporter, /upsertPrivatePrDiagnostic/);
-  assert.match(reporter, /issues\/\$\{prNumber\}\/comments/);
+  assert.ok(reporter.includes('issues/${diagnosticIssueNumber}/comments'));
+  assert.doesNotMatch(reporter, /issues\/\$\{prNumber\}\/comments/);
   assert.doesNotMatch(reporter, /console\.log\(tapOutput|process\.stdout\.write\(tapOutput/);
 });

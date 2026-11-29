@@ -1,14 +1,11 @@
 name: Brightdesk portfolio archive sync
 
 on:
+  # This is a required PR status check, so it must be present on every PR.
+  # The validation job only runs Bash syntax and local tests; mirror secrets remain
+  # restricted to the separately gated main-branch schedule/manual job.
   pull_request:
     branches: [main]
-    paths:
-      - '.github/workflows/brightdesk-archive-sync.yml'
-      - 'scripts/brightdesk-archive/sync.sh'
-      - 'tests/brightdesk-archive-sync.test.js'
-      - '.github/workflows/brightdesk-archive-self-recovery.yml'
-      - 'scripts/brightdesk-archive/backup-archive-repository.sh'
   schedule:
     # Detect source ref changes every five minutes; this job skips unchanged repositories.
     - cron: "3/5 * * * *"

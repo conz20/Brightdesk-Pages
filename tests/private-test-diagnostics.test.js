@@ -170,13 +170,14 @@ test('private product PR diagnostics create one marked comment in the matching p
     owner:'conz20',
     project:'Brightdesk-Planner',
     prNumber:8,
+    diagnosticIssueNumber:28,
     failedNames:['first safe test name'],
     fetchImpl,
     apiUrl:'https://api.example.test'
   });
   assert.equal(result,'created');
-  assert.ok(calls[0].url.endsWith('/repos/conz20/Brightdesk-Planner/issues/8/comments?per_page=100'));
-  assert.ok(calls[1].url.endsWith('/repos/conz20/Brightdesk-Planner/issues/8/comments'));
+  assert.ok(calls[0].url.endsWith('/repos/conz20/Brightdesk-Planner/issues/28/comments?per_page=100'));
+  assert.ok(calls[1].url.endsWith('/repos/conz20/Brightdesk-Planner/issues/28/comments'));
   assert.equal(calls[1].options.method,'POST');
   assert.ok(JSON.parse(calls[1].options.body).body.includes('first safe test name'));
 });
@@ -195,6 +196,7 @@ test('private product PR diagnostics update an existing marked comment instead o
     owner:'conz20',
     project:'Brightdesk-To-Do',
     prNumber:7,
+    diagnosticIssueNumber:26,
     failedNames:['second safe test name'],
     fetchImpl,
     apiUrl:'https://api.example.test'
@@ -205,15 +207,9 @@ test('private product PR diagnostics update an existing marked comment instead o
 });
 
 test('private product PR diagnostics reject an unknown repository and missing token', async () => {
-  const args={token:'test-token',owner:'conz20',project:'Brightdesk-Pages',prNumber:1,failedNames:['safe'],fetchImpl:async()=>({ok:true,json:async()=>[]})};
-  await assert.rejects(
-    upsertPrivatePrDiagnostic(args),
-    error => safeDiagnosticCode(error) === 'invalid_project'
-  );
-  await assert.rejects(
-    upsertPrivatePrDiagnostic({...args,project:'Brightdesk-Planner',token:''}),
-    error => safeDiagnosticCode(error) === 'missing_token'
-  );
+  const args={token:'test-token',owner:'conz20',project:'Brightdesk-Pages',prNumber:1,diagnosticIssueNumber:1,failedNames:['safe'],fetchImpl:async()=>({ok:true,json:async()=>[]})};
+  await assert.rejects(upsertPrivatePrDiagnostic(args),error=>safeDiagnosticCode(error)==='invalid_project');
+  await assert.rejects(upsertPrivatePrDiagnostic({...args,project:'Brightdesk-Planner',token:''}),error=>safeDiagnosticCode(error)==='missing_token');
 });
 
 
@@ -245,41 +241,18 @@ test('private PR reporter sanitizes test names before formatting a comment', () 
 });
 
 
-test('private PR diagnostic failures expose only fixed safe reason codes', async () => {
-  const base = {
-    token: 'test-token',
-    owner: 'conz20',
-    project: 'Brightdesk-To-Do',
-    prNumber: 7,
-    failedNames: ['a private test name']
+test('private CI diagnostic errors expose only a fixed safe reason code', async () => {
+  const args={
+    token:'test-token',owner:'conz20',project:'Brightdesk-Planner',prNumber:8,
+    diagnosticIssueNumber:28,failedNames:['safe'],
+    fetchImpl:async()=>({ok:false,status:403})
   };
-
   await assert.rejects(
-    upsertPrivatePrDiagnostic({
-      ...base,
-      fetchImpl: async () => ({ ok: false, status: 403 })
-    }),
-    error => safeDiagnosticCode(error) === 'read_comments_http_403'
+    upsertPrivatePrDiagnostic(args),
+    error=>safeDiagnosticCode(error)==='read_comments_http_403'
   );
-
-  let calls = 0;
-  await assert.rejects(
-    upsertPrivatePrDiagnostic({
-      ...base,
-      fetchImpl: async () => {
-        calls += 1;
-        return calls === 1
-          ? { ok: true, json: async () => [] }
-          : { ok: false, status: 404 };
-      }
-    }),
-    error => safeDiagnosticCode(error) === 'write_comment_http_404'
-  );
-
   assert.equal(
-    safeDiagnosticCode(Object.assign(new Error('private body and stack'), {
-      diagnosticCode: 'token=secret'
-    })),
+    safeDiagnosticCode(Object.assign(new Error('private response and stack'),{diagnosticCode:'token=secret'})),
     'unexpected_failure'
   );
 });

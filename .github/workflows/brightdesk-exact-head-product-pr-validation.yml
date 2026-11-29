@@ -21,10 +21,10 @@ jobs:
   prepare:
     name: Validate approved private product request
     if: >-
-      (github.event_name == 'pull_request_target' && github.event.pull_request.head.repo.full_name == github.repository) ||
-      (github.event_name == 'push' && github.ref == 'refs/heads/main' &&
-       github.actor == github.repository_owner &&
-       contains(github.event.head_commit.message, '[validate-exact-head-private-prs]'))
+      github.event_name == 'push' &&
+      github.ref == 'refs/heads/main' &&
+      github.actor == github.repository_owner &&
+      contains(github.event.head_commit.message, '[validate-exact-head-private-prs]')
     runs-on: ubuntu-slim
     outputs:
       matrix: ${{ steps.request.outputs.matrix }}
@@ -67,6 +67,7 @@ jobs:
               throw new Error('The request contains an unknown or duplicate project/PR pair.');
             }
             if (!Number.isSafeInteger(item.pr) || item.pr < 1 ||
+                !Number.isSafeInteger(item.diagnostic_issue_number) || item.diagnostic_issue_number < 1 ||
                 !/^[a-f0-9]{40}$/.test(item.head_sha || '') ||
                 !/^[a-f0-9]{40}$/.test(item.base_sha || '')) {
               throw new Error('Every entry must contain a valid PR number and exact 40-character base/head commit SHA.');
@@ -81,10 +82,10 @@ jobs:
     name: Test ${{ matrix.project }} PR #${{ matrix.pr }}
     needs: prepare
     if: >-
-      (github.event_name == 'pull_request_target' && github.event.pull_request.head.repo.full_name == github.repository) ||
-      (github.event_name == 'push' && github.ref == 'refs/heads/main' &&
-       github.actor == github.repository_owner &&
-       contains(github.event.head_commit.message, '[validate-exact-head-private-prs]'))
+      github.event_name == 'push' &&
+      github.ref == 'refs/heads/main' &&
+      github.actor == github.repository_owner &&
+      contains(github.event.head_commit.message, '[validate-exact-head-private-prs]')
     runs-on: ubuntu-latest
     timeout-minutes: 45
     strategy:
@@ -212,9 +213,8 @@ jobs:
           owner: conz20
           repositories: ${{ matrix.project }}
           permission-issues: write
-          permission-pull-requests: write
 
-      - name: Save names-only diagnostic to the private product PR
+      - name: Save names-only diagnostic to the private product CI issue
         if: always()
         continue-on-error: true
         env:
@@ -222,11 +222,12 @@ jobs:
           BRIGHTDESK_FAILURE_LOG_FILE: ${{ steps.run-private-check.outputs.failure_log_file }}
           BRIGHTDESK_PROJECT: ${{ matrix.project }}
           BRIGHTDESK_PR_NUMBER: ${{ matrix.pr }}
+          BRIGHTDESK_DIAGNOSTIC_ISSUE_NUMBER: ${{ matrix.diagnostic_issue_number }}
           GITHUB_REPOSITORY_OWNER: ${{ github.repository_owner }}
         shell: bash
         run: |
-          if [[ -n "$GITHUB_TOKEN" && -s "$BRIGHTDESK_FAILURE_LOG_FILE" ]]; then
+          if [[ -n "$GITHUB_TOKEN" && -s "$BRIGHTDESK_FAILURE_LOG_FILE" && -n "$BRIGHTDESK_DIAGNOSTIC_ISSUE_NUMBER" ]]; then
             node controller/scripts/brightdesk-private-runner/report-private-pr-test-failure.js
           else
-            echo "No private test diagnostic needs to be saved."
+            echo "No configured private CI diagnostic issue needs an update."
           fi
