@@ -278,7 +278,7 @@ for repo in "${repos[@]}"; do
     else
       continue
     fi
-    git -C "$dir" update-ref "$snapshot_ref" "$sha"
+    git -C "$dir" update-ref "$snapshot_ref" "$sha" 2> "$work/update-ref-$repo.err"
     printf '%s %s\n' "$sha" "$stable_ref" >> "$expected"
     printf '%s %s\n' "$sha" "$snapshot_ref" >> "$expected"
   done < <(git -C "$dir" for-each-ref --format='%(refname)' refs/heads refs/tags)
