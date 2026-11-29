@@ -13,7 +13,7 @@ fi
 
 work="$RUNNER_TEMP/brightdesk-archive"
 rm -rf "$work"
-mkdir -p "$work"
+mkdir -p "$work/results"
 trap 'rm -rf "$work"' EXIT
 
 # Askpass reads credentials from the process environment. Tokens are never
@@ -69,6 +69,7 @@ is_private_repo() {
 # Include the workflow run and retry number so concurrent/manual reruns never
 # reuse a snapshot namespace. Earlier snapshots remain immutable.
 stamp="$(date -u +%Y%m%dT%H%M%SZ)-run${GITHUB_RUN_ID}-attempt${GITHUB_RUN_ATTEMPT}"
+backup_time_utc="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 printf '## Brightdesk archive sync %s\n\n' "$stamp" >> "$GITHUB_STEP_SUMMARY"
 
 source_base="https://github.com/conz20"
@@ -341,6 +342,27 @@ for repo in "${repos[@]}"; do
     continue
   fi
 
+  main_sha="$(git -C "$dir" rev-parse refs/heads/main 2>/dev/null || true)"
+  if [[ ! "$main_sha" =~ ^[0-9a-f]{40}$ ]]; then
+    echo "::error::The source main branch SHA could not be verified for $repo."
+    printf -- '- FAILED: %s (main SHA missing)\n' "$repo" >> "$GITHUB_STEP_SUMMARY"
+    failures=$((failures + 1))
+    echo "::endgroup::"
+    continue
+  fi
+
+  jq -n \
+    --arg name "$repo" \
+    --arg main_sha "$main_sha" \
+    --arg timestamp "$backup_time_utc" \
+    --arg run_id "$GITHUB_RUN_ID" \
+    --arg attempt "$GITHUB_RUN_ATTEMPT" \
+    --arg snapshot_namespace "$stamp" \
+    --argjson ref_count "$expected_count" \
+    --argjson lfs_count "$lfs_count" \
+    '{name:$name,main_sha:$main_sha,timestamp:$timestamp,run_id:$run_id,attempt:$attempt,snapshot_namespace:$snapshot_namespace,ref_count:$ref_count,lfs_count:$lfs_count}' \
+    > "$work/results/$repo.json"
+
   printf -- '- OK: %s (%s refs verified by exact SHA; %s Git LFS files verified)\n' "$repo" "$expected_count" "$lfs_count" >> "$GITHUB_STEP_SUMMARY"
   succeeded=$((succeeded + 1))
   echo "::endgroup::"
@@ -363,6 +385,130 @@ done
 if (( failures > 0 )); then
   echo "::error::$failures repository backup(s) failed. This run is not a complete portfolio backup."
   exit 1
+fi
+
+# Record only a completely verified run. A partial run must never promote the
+# manifest or make the portfolio baseline appear complete.
+if (( succeeded > 0 )); then
+  if [[ "$only_changed" != "true" && "$succeeded" -ne 27 ]]; then
+    echo "::error::The full baseline did not verify all 27 repositories; the archive manifest will not be promoted."
+    exit 1
+  fi
+
+  result_files=("$work/results/"*.json)
+  if [[ ! -f "${result_files[0]}" ]]; then
+    echo "::error::No per-repository verification records were produced."
+    exit 1
+  fi
+  jq -s '.' "${result_files[@]}" > "$work/results.json"
+  result_count="$(jq 'length' "$work/results.json")"
+  if [[ "$result_count" -ne "$succeeded" ]] || ! jq -e 'all(.[]; .name != "Brightdesk-Archives")' "$work/results.json" >/dev/null; then
+    echo "::error::The verified repository result set is incomplete or includes the archive itself."
+    exit 1
+  fi
+
+  manifest_url="https://api.github.com/repos/conz20/Brightdesk-Archives/contents/ARCHIVE-MANIFEST.json?ref=main"
+  manifest_status="$(curl --silent --show-error --output "$work/manifest-current.json" --write-out '%{http_code}' \
+    --header "Accept: application/vnd.github+json" \
+    --header "Authorization: Bearer $ARCHIVE_WRITE_TOKEN" \
+    --header "X-GitHub-Api-Version: 2022-11-28" "$manifest_url")"
+  if [[ "$manifest_status" != "200" ]]; then
+    echo "::error::Could not read the current Archive manifest (HTTP $manifest_status)."
+    exit 1
+  fi
+  manifest_blob_sha="$(jq -r '.sha // empty' "$work/manifest-current.json")"
+  if [[ ! "$manifest_blob_sha" =~ ^[0-9a-f]{40}$ ]]; then
+    echo "::error::GitHub did not return a valid Archive manifest blob SHA."
+    exit 1
+  fi
+  jq -r '.content' "$work/manifest-current.json" | tr -d '\n' | base64 --decode > "$work/manifest-current.decoded.json"
+  if ! jq -e '.repository_count == 28 and (.repositories | length == 28) and any(.repositories[]; .name == "Brightdesk-Archives")' "$work/manifest-current.decoded.json" >/dev/null; then
+    echo "::error::The Archive manifest does not contain the expected 28-repository portfolio. No manifest update was made."
+    exit 1
+  fi
+
+  result_names="$(jq -c '[.[].name]' "$work/results.json")"
+  if ! jq -e --argjson names "$result_names" '(.repositories) as $repos | all($names[]; . as $name | any($repos[]; .name == $name))' "$work/manifest-current.decoded.json" >/dev/null; then
+    echo "::error::A verified source repository is missing from the Archive manifest. No manifest update was made."
+    exit 1
+  fi
+
+  full_portfolio_run=false
+  if [[ "$only_changed" != "true" ]]; then full_portfolio_run=true; fi
+  jq --slurpfile results "$work/results.json" \
+    --arg timestamp "$backup_time_utc" \
+    --arg run_id "$GITHUB_RUN_ID" \
+    --arg full_run "$full_portfolio_run" '
+      reduce $results[0][] as $r (.;
+        (.repositories[] | select(.name == $r.name)) |= (
+          .baseline_commit = (.baseline_commit // $r.main_sha)
+          | .last_verified_backup = $r.timestamp
+          | .backup_status = "verified"
+          | .last_verified_backup_commit = $r.main_sha
+          | .last_verified_backup_run_id = $r.run_id
+          | .last_verified_backup_attempt = $r.attempt
+          | .last_verified_backup_snapshot_namespace = $r.snapshot_namespace
+          | .last_verified_backup_ref_count = $r.ref_count
+          | .last_verified_backup_lfs_file_count = $r.lfs_count
+        )
+      )
+      | .last_backup_update_utc = $timestamp
+      | .last_backup_update_run_id = $run_id
+      | if $full_run == "true" then
+          .baseline_status = "verified"
+          | .continuous_backup_status = "active"
+          | .backup_automation_proposal.status = "active"
+          | .backup_automation_proposal.last_verified_portfolio_backup = $timestamp
+        else . end
+    ' "$work/manifest-current.decoded.json" > "$work/manifest-updated.json"
+
+  if ! jq -e '.repository_count == 28 and (.repositories | length == 28)' "$work/manifest-updated.json" >/dev/null; then
+    echo "::error::The updated Archive manifest failed structural validation."
+    exit 1
+  fi
+  manifest_content="$(base64 -w0 "$work/manifest-updated.json")"
+  manifest_payload="$(jq -cn \
+    --arg message "backup(archive): record verified repository snapshots $stamp" \
+    --arg content "$manifest_content" \
+    --arg sha "$manifest_blob_sha" \
+    '{message:$message,content:$content,sha:$sha,branch:"main"}')"
+  manifest_write_status="$(curl --silent --show-error --output "$work/manifest-write.json" --write-out '%{http_code}' \
+    --request PUT "$manifest_url" \
+    --header "Accept: application/vnd.github+json" \
+    --header "Authorization: Bearer $ARCHIVE_WRITE_TOKEN" \
+    --header "X-GitHub-Api-Version: 2022-11-28" \
+    --header "Content-Type: application/json" \
+    --data "$manifest_payload")"
+  if [[ "$manifest_write_status" != "200" && "$manifest_write_status" != "201" ]]; then
+    echo "::error::The verified refs were written, but the Archive manifest update failed (HTTP $manifest_write_status). The run is not complete."
+    exit 1
+  fi
+  manifest_commit_sha="$(jq -r '.commit.sha // empty' "$work/manifest-write.json")"
+  if [[ ! "$manifest_commit_sha" =~ ^[0-9a-f]{40}$ ]]; then
+    echo "::error::GitHub did not return a valid commit SHA for the Archive manifest update."
+    exit 1
+  fi
+
+  readback_status="$(curl --silent --show-error --output "$work/manifest-readback.json" --write-out '%{http_code}' \
+    --header "Accept: application/vnd.github+json" \
+    --header "Authorization: Bearer $ARCHIVE_WRITE_TOKEN" \
+    --header "X-GitHub-Api-Version: 2022-11-28" "$manifest_url")"
+  if [[ "$readback_status" != "200" ]]; then
+    echo "::error::Could not read back the updated Archive manifest (HTTP $readback_status)."
+    exit 1
+  fi
+  jq -r '.content' "$work/manifest-readback.json" | tr -d '\n' | base64 --decode > "$work/manifest-readback.decoded.json"
+  if ! cmp -s "$work/manifest-updated.json" "$work/manifest-readback.decoded.json"; then
+    echo "::error::The Archive manifest read-back did not match the verified update."
+    exit 1
+  fi
+  {
+    echo
+    echo "- Archive manifest update: **passed**"
+    echo "- Manifest commit: $manifest_commit_sha"
+    echo "- Repositories recorded as verified in this run: $succeeded"
+    echo "- Baseline status: $(jq -r '.baseline_status' "$work/manifest-readback.decoded.json")"
+  } >> "$GITHUB_STEP_SUMMARY"
 fi
 
 if [[ "$only_changed" == "true" ]]; then
