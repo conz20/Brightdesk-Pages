@@ -358,4 +358,10 @@ test('Archive self-recovery fails closed when live refs move during bundle creat
   assert.match(backup, /verify_archive_refs_unchanged "after uploaded bundle verification"/);
   assert.match(backup, /git ls-remote --refs "\\$ARCHIVE_URL"/);
   assert.match(backup, /Archive refs changed during self-recovery/);
+  const afterCloneCheck = backup.indexOf('verify_archive_refs_unchanged "after source clone"');
+  const bundleCreation = backup.indexOf('git -C "$archive_dir" bundle create');
+  const afterReadBackCheck = backup.indexOf('verify_archive_refs_unchanged "after uploaded bundle verification"');
+  const releasePublication = backup.indexOf('release_final="$(curl');
+  assert.ok(afterCloneCheck >= 0 && afterCloneCheck < bundleCreation);
+  assert.ok(afterReadBackCheck >= 0 && afterReadBackCheck < releasePublication);
 });
