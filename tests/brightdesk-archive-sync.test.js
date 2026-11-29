@@ -444,7 +444,7 @@ test('archive App-token diagnostics validate private source access before enabli
   );
   assert.match(diagnostic, /private_repos=/);
   assert.match(diagnostic, /git ls-remote --refs/);
-  assert.match(diagnostic, /Could not inspect current source refs/);
+  assert.match(diagnostic, /source-read App token cannot inspect/);
   assert.match(diagnostic, /Brightdesk-Archives/);
   assert.match(diagnostic, /Brightdesk-Release-Tools/);
 });
