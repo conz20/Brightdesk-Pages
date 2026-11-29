@@ -458,6 +458,7 @@ test('archive App-token diagnostic verifies scoped repository access and both wr
   assert.doesNotMatch(diagnostic, /echo [^\\n]*TOKEN/);
   assert.match(source, /workflow_dispatch:/);
   assert.match(source, /github\.ref == 'refs\/heads\/main'/);
+  assert.match(source, /github\.actor == 'conz20'/);
   assert.match(source, /actions\/create-github-app-token@[0-9a-f]{40}/);
   assert.match(source, /client-id: \$\{\{ vars\.BRIGHTDESK_APP_ID \}\}/);
   assert.match(source, /permission-contents: read/);
