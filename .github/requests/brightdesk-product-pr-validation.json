@@ -1,61 +1,42 @@
 {
   "schema": 1,
-  "purpose": "Exact-head validation of current-main product licensing/security PRs and GitHub-hosted runner migration PRs.",
+  "purpose": "Exact-head validation of the five currently open private product PRs. Sanitised test-name diagnostics are written to each product's private CI diagnostics issue using Issues: write only.",
   "projects": [
     {
-      "project": "Brightdesk-Sheets",
-      "pr": 50,
-      "head_sha": "d5cf0d95758809378ecb379e5d917fe696d9477e",
-      "base_sha": "c04793bb08beba660906e752add856a967131bf1"
-    },
-    {
-      "project": "Brightdesk-Decks",
-      "pr": 50,
-      "head_sha": "30261c8efc145f8b33e1540d64298bb5c86be225",
-      "base_sha": "e3313bddaeeacc25ebd1c6d97b85d5a7da2ce92f"
-    },
-    {
-      "project": "Brightdesk-Database",
-      "pr": 46,
-      "head_sha": "f3fd2e2b2848cea57cefc448a02be01d30e26e6a",
-      "base_sha": "ce7c023b8b8d5a1c577e9c0eea2772f8c33bcfab"
-    },
-    {
-      "project": "Brightdesk-Forms",
-      "pr": 46,
-      "head_sha": "89425d726d7518c173886af8027cad3ee3bb9710",
-      "base_sha": "2913b9e8c37de3b65c8f145d9dc3499cdb454790"
-    },
-    {
-      "project": "Brightdesk-Workspace",
-      "pr": 26,
-      "head_sha": "18a515bc0da867a0bf632b7821dd7f0e31435921",
-      "base_sha": "491e3893fb1aa05222ddb8872d08666581d18a58"
-    },
-    {
-      "project": "Brightdesk-Notes",
-      "pr": 39,
-      "head_sha": "0e4afd1c634cc97d4cfa2d67e8e8db3e688a6f06",
-      "base_sha": "063dfe065f2404ab16cb9bbde777d8c05a89a0a3"
+      "project": "Brightdesk-Lists",
+      "pr": 29,
+      "head_sha": "29f6aeb5dd821f48b1cfce8f4deb441664f6a1a8",
+      "base_sha": "e51ee9135c870ab0b4707fe8aa0fbe353517fff4",
+      "diagnostic_issue_number": 30
     },
     {
       "project": "Brightdesk-Lists",
       "pr": 7,
       "head_sha": "75dd2a6825b46653cb3fa0ebb081e8fe2dbbf1ba",
-      "base_sha": "e51ee9135c870ab0b4707fe8aa0fbe353517fff4"
+      "base_sha": "e51ee9135c870ab0b4707fe8aa0fbe353517fff4",
+      "diagnostic_issue_number": 30
     },
     {
       "project": "Brightdesk-Planner",
       "pr": 8,
-      "head_sha": "0b823f0932b78f4e502f638bf270a5ddde353c64",
-      "base_sha": "4abd039b0a3535e09f7a9a3d1538537b459b46b3"
+      "head_sha": "12902cf3a7c894d09dd26cdab45d1c961c185390",
+      "base_sha": "4abd039b0a3535e09f7a9a3d1538537b459b46b3",
+      "diagnostic_issue_number": 28
     },
     {
       "project": "Brightdesk-To-Do",
       "pr": 7,
-      "head_sha": "e080ab3c4441493d7570fb6efa5747a192d9c7d6",
-      "base_sha": "8da2f34b0d4636e65a473dd61e4942a55929ac78"
+      "head_sha": "2a3577ad783c05d00c44274f025403ae55963a80",
+      "base_sha": "8da2f34b0d4636e65a473dd61e4942a55929ac78",
+      "diagnostic_issue_number": 26
+    },
+    {
+      "project": "Brightdesk-Notes",
+      "pr": 39,
+      "head_sha": "f790b5729cb6602735f587a949a2c0a5705fa443",
+      "base_sha": "063dfe065f2404ab16cb9bbde777d8c05a89a0a3",
+      "diagnostic_issue_number": 46
     }
   ],
-  "validation_round": "private-names-only-diagnostics-2026-11-29-rerun-2"
+  "validation_round": "currently-open-private-product-prs-2026-11-29-issue-diagnostics-rerun-3"
 }
