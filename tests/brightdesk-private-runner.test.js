@@ -810,9 +810,9 @@ test('exact-head private product PR checks use the Node runtime pinned by each r
 
   assert.ok(validation.includes('id: node-version'), 'the source runtime must be discovered after exact-head checkout');
   assert.ok(validation.includes('manifest.engines?.node'), 'the pinned source manifest must supply the runtime');
-  assert.ok(validation.includes(String.raw\`24\\.22\\.[23]\`), 'only approved Node 24 patch versions may be selected');
-  assert.ok(validation.includes('node-version: \${{ steps.node-version.outputs.value }}'), 'setup-node must use the exact source pin');
-  assert.doesNotMatch(validation, /node-version: 24\\.22\\.3/);
+  assert.ok(validation.includes('24\\.22\\.[23]'), 'only approved Node 24 patch versions may be selected');
+  assert.ok(validation.includes('node-version: ${{ steps.node-version.outputs.value }}'), 'setup-node must use the exact source pin');
+  assert.doesNotMatch(validation, /node-version: 24\.22\.3/);
   assert.ok(checker.includes('process.versions.node'), 'the checker must compare the running runtime with the manifest');
   assert.ok(checker.includes('p.engines?.node'), 'the checker must retain the exact package engine check');
-});\n
+});
