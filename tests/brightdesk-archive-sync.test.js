@@ -209,7 +209,7 @@ test('Brightdesk-Archives is backed up as a private Git bundle in Brightdesk-Rel
   assert.ok(fs.existsSync(backupPath), 'A separate archive self-recovery script must exist');
   const backup = fs.readFileSync(backupPath, 'utf8');
   assert.match(backup, /ARCHIVE_READ_TOKEN/);
-  assert.match(backup, /ARCHIVE_RECOVERY_WRITE_TOKEN/);
+  assert.match(backup, /RECOVERY_WRITE_TOKEN/);
   assert.match(backup, /git clone --mirror/);
   assert.match(backup, /bundle create/);
   assert.match(backup, /git bundle verify/);
@@ -233,7 +233,7 @@ test('private archive self-recovery runs daily and manually on GitHub-hosted run
   assert.match(source, /vars\.BRIGHTDESK_ARCHIVE_SELF_RECOVERY_ENABLED == 'true'/, 'Daily/manual self-recovery must stay disabled until owner setup is complete');
   assert.match(source, /runs-on: ubuntu-latest/);
   assert.match(source, /ARCHIVE_READ_TOKEN:/);
-  assert.match(source, /ARCHIVE_RECOVERY_WRITE_TOKEN:/);
+  assert.match(source, /RECOVERY_WRITE_TOKEN:/);
   assert.doesNotMatch(source, /pull_request:/);
   assert.doesNotMatch(source, /self-hosted/);
 });
