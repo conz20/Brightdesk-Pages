@@ -3,17 +3,96 @@
   "round": "readme-security-separation-support-prs-2026-11-29-current-heads",
   "purpose": "Validate exact current heads for the open Brightdesk supporting-repository documentation PRs using a public GitHub-hosted controller and short-lived single-repository Contents read-only tokens. Do not mutate target PRs or expose raw source logs.",
   "projects": [
-    {"project":"Brightdesk-AI","pr":39,"head_sha":"54f35ef4a7d72a1873d0970f0731decc131e1fc6","base_sha":"328a0c410eb72e847b0aaa68a548dae824c0a469","platform":"mac"},
-    {"project":"Brightdesk-Fonts","pr":8,"head_sha":"d255617e21f8a7aa46ca7ed09eb20836651101fd","base_sha":"65da4be9c44d5a60139f6f6ce5eba7eef972b8c6","platform":"linux"},
-    {"project":"Brightdesk-Localization","pr":11,"head_sha":"530fa04b04ef69e482fea9f68cccefd72d938ec6","base_sha":"d03aad60ad1258740b1a6649bd9cbadfb7d75b1c","platform":"linux"},
-    {"project":"Brightdesk-Engine","pr":14,"head_sha":"89b59a13477913c35adb90414c008ee6665f7584","base_sha":"d004442a176ce4bb8debbcebb71cf81554d8e7e2","platform":"mac"},
-    {"project":"Brightdesk-Common-Actions","pr":9,"head_sha":"919f546a668ebf93c74bec4769b3ab57abfcee7e","base_sha":"21740f0007d92fd644735043835fe764fb3cf8d9","platform":"linux"},
-    {"project":"Brightdesk-Developer-Tools","pr":11,"head_sha":"44f653c31e1f5b0423391db2809780631a557653","base_sha":"e5b4acdbda7f90f16a1a299544406b2da672faa8","platform":"linux"},
-    {"project":"Brightdesk-Release-Tools","pr":6,"head_sha":"048fe65081b70ab5d5a7e23f528909d47fb4ede0","base_sha":"535d3c3e8aa038af08142060f0974e4c0a22c243","platform":"linux"},
-    {"project":"Brightdesk-Services","pr":7,"head_sha":"7b6659946a23bf3dd0fbb8b8918353d9b5baa5e7","base_sha":"3e3d9f68072dab85813db5cdb6c5c6d75dea4109","platform":"linux"},
-    {"project":"Brightdesk-Type-Preview","pr":7,"head_sha":"6750e247f12a41b3b8d4b6346671df82cee9ff7e","base_sha":"65423f9ad65ac32979c3bd984cb5a04ad03c3d53","platform":"mac"},
-    {"project":"Brightdesk-Printing","pr":5,"head_sha":"f9c3230b80b2fd3ceddf881bff7d5f6979fa5d40","base_sha":"028dd21adbc85b8f441a03158363426107058923","platform":"mac"},
-    {"project":"Brightdesk-Printing","pr":5,"head_sha":"f9c3230b80b2fd3ceddf881bff7d5f6979fa5d40","base_sha":"028dd21adbc85b8f441a03158363426107058923","platform":"win"},
-    {"project":"Brightdesk-Voice","pr":33,"head_sha":"2ff6492b82204e1a599489e17a3da06c2de37d1b","base_sha":"1d64905736f9f7cc63429de6049c7f8019b5fba4","platform":"mac"}
+    {
+      "project": "Brightdesk-AI",
+      "pr": 39,
+      "head_sha": "54f35ef4a7d72a1873d0970f0731decc131e1fc6",
+      "base_sha": "328a0c410eb72e847b0aaa68a548dae824c0a469",
+      "platform": "mac"
+    },
+    {
+      "project": "Brightdesk-Fonts",
+      "pr": 8,
+      "head_sha": "d255617e21f8a7aa46ca7ed09eb20836651101fd",
+      "base_sha": "65da4be9c44d5a60139f6f6ce5eba7eef972b8c6",
+      "platform": "linux"
+    },
+    {
+      "project": "Brightdesk-Localization",
+      "pr": 11,
+      "head_sha": "530fa04b04ef69e482fea9f68cccefd72d938ec6",
+      "base_sha": "d03aad60ad1258740b1a6649bd9cbadfb7d75b1c",
+      "platform": "linux"
+    },
+    {
+      "project": "Brightdesk-Engine",
+      "pr": 14,
+      "head_sha": "89b59a13477913c35adb90414c008ee6665f7584",
+      "base_sha": "d004442a176ce4bb8debbcebb71cf81554d8e7e2",
+      "platform": "mac"
+    },
+    {
+      "project": "Brightdesk-Common-Libs",
+      "pr": 9,
+      "head_sha": "a8171288e4a0cb5e6d07013317463993e2d130e1",
+      "base_sha": "480ba7fb1593f2c7f261636dbf83bc2f0a0eb2f5",
+      "platform": "linux"
+    },
+    {
+      "project": "Brightdesk-Common-Actions",
+      "pr": 9,
+      "head_sha": "919f546a668ebf93c74bec4769b3ab57abfcee7e",
+      "base_sha": "21740f0007d92fd644735043835fe764fb3cf8d9",
+      "platform": "linux"
+    },
+    {
+      "project": "Brightdesk-Developer-Tools",
+      "pr": 11,
+      "head_sha": "44f653c31e1f5b0423391db2809780631a557653",
+      "base_sha": "e5b4acdbda7f90f16a1a299544406b2da672faa8",
+      "platform": "linux"
+    },
+    {
+      "project": "Brightdesk-Release-Tools",
+      "pr": 6,
+      "head_sha": "048fe65081b70ab5d5a7e23f528909d47fb4ede0",
+      "base_sha": "535d3c3e8aa038af08142060f0974e4c0a22c243",
+      "platform": "linux"
+    },
+    {
+      "project": "Brightdesk-Services",
+      "pr": 7,
+      "head_sha": "7b6659946a23bf3dd0fbb8b8918353d9b5baa5e7",
+      "base_sha": "3e3d9f68072dab85813db5cdb6c5c6d75dea4109",
+      "platform": "linux"
+    },
+    {
+      "project": "Brightdesk-Type-Preview",
+      "pr": 7,
+      "head_sha": "6750e247f12a41b3b8d4b6346671df82cee9ff7e",
+      "base_sha": "65423f9ad65ac32979c3bd984cb5a04ad03c3d53",
+      "platform": "mac"
+    },
+    {
+      "project": "Brightdesk-Printing",
+      "pr": 5,
+      "head_sha": "f9c3230b80b2fd3ceddf881bff7d5f6979fa5d40",
+      "base_sha": "028dd21adbc85b8f441a03158363426107058923",
+      "platform": "mac"
+    },
+    {
+      "project": "Brightdesk-Printing",
+      "pr": 5,
+      "head_sha": "f9c3230b80b2fd3ceddf881bff7d5f6979fa5d40",
+      "base_sha": "028dd21adbc85b8f441a03158363426107058923",
+      "platform": "win"
+    },
+    {
+      "project": "Brightdesk-Voice",
+      "pr": 33,
+      "head_sha": "2ff6492b82204e1a599489e17a3da06c2de37d1b",
+      "base_sha": "1d64905736f9f7cc63429de6049c7f8019b5fba4",
+      "platform": "mac"
+    }
   ]
 }
