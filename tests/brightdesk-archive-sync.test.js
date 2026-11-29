@@ -422,6 +422,23 @@ test('archive write diagnostic verifies token identity, REST write access and Gi
 });
 
 
+test('archive write diagnostic verifies custom refs/archive read-back by exact SHA before cleanup', () => {
+  const diagnostic = fs.readFileSync(
+    path.join(root, 'scripts', 'brightdesk-archive', 'diagnose-write-access.sh'),
+    'utf8'
+  );
+  const create = diagnostic.indexOf('push --quiet archive "$main_sha:$custom_ref"');
+  const readBack = diagnostic.indexOf('ls-remote --refs archive "$custom_ref"', create);
+  const compareSha = diagnostic.indexOf('custom_readback_sha', readBack);
+  const delete = diagnostic.indexOf('push --quiet archive ":$custom_ref"', compareSha);
+  const verifyDelete = diagnostic.indexOf('custom_remaining', delete);
+  assert.ok(create >= 0, 'The custom archive ref probe must be created');
+  assert.ok(readBack > create, 'The custom ref must be read back before deletion');
+  assert.ok(compareSha > readBack, 'The read-back must be checked against the exact expected SHA');
+  assert.ok(delete > compareSha, 'The probe must be deleted after exact-SHA verification');
+  assert.ok(verifyDelete > delete, 'The diagnostic must verify that cleanup removed the custom ref');
+});
+
 test('archive credential diagnostic checks the token effective private repository list', () => {
   const diagnostic = fs.readFileSync(
     path.join(root, 'scripts', 'brightdesk-archive', 'diagnose-write-access.sh'),
