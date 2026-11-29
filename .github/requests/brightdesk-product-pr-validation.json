@@ -1,42 +1,12 @@
 {
   "schema": 1,
-  "purpose": "Exact-head validation of current-main product licensing/security PRs and GitHub-hosted runner migration PRs.",
+  "purpose": "Exact-head validation of currently open private product security and GitHub-hosted runner migration PRs.",
   "projects": [
     {
-      "project": "Brightdesk-Sheets",
-      "pr": 50,
-      "head_sha": "d5cf0d95758809378ecb379e5d917fe696d9477e",
-      "base_sha": "c04793bb08beba660906e752add856a967131bf1"
-    },
-    {
-      "project": "Brightdesk-Decks",
-      "pr": 50,
-      "head_sha": "30261c8efc145f8b33e1540d64298bb5c86be225",
-      "base_sha": "e3313bddaeeacc25ebd1c6d97b85d5a7da2ce92f"
-    },
-    {
-      "project": "Brightdesk-Database",
-      "pr": 46,
-      "head_sha": "f3fd2e2b2848cea57cefc448a02be01d30e26e6a",
-      "base_sha": "ce7c023b8b8d5a1c577e9c0eea2772f8c33bcfab"
-    },
-    {
-      "project": "Brightdesk-Forms",
-      "pr": 46,
-      "head_sha": "89425d726d7518c173886af8027cad3ee3bb9710",
-      "base_sha": "2913b9e8c37de3b65c8f145d9dc3499cdb454790"
-    },
-    {
-      "project": "Brightdesk-Workspace",
-      "pr": 26,
-      "head_sha": "18a515bc0da867a0bf632b7821dd7f0e31435921",
-      "base_sha": "491e3893fb1aa05222ddb8872d08666581d18a58"
-    },
-    {
-      "project": "Brightdesk-Notes",
-      "pr": 39,
-      "head_sha": "0e4afd1c634cc97d4cfa2d67e8e8db3e688a6f06",
-      "base_sha": "063dfe065f2404ab16cb9bbde777d8c05a89a0a3"
+      "project": "Brightdesk-Lists",
+      "pr": 29,
+      "head_sha": "29f6aeb5dd821f48b1cfce8f4deb441664f6a1a8",
+      "base_sha": "e51ee9135c870ab0b4707fe8aa0fbe353517fff4"
     },
     {
       "project": "Brightdesk-Lists",
@@ -55,7 +25,13 @@
       "pr": 7,
       "head_sha": "e080ab3c4441493d7570fb6efa5747a192d9c7d6",
       "base_sha": "8da2f34b0d4636e65a473dd61e4942a55929ac78"
+    },
+    {
+      "project": "Brightdesk-Notes",
+      "pr": 39,
+      "head_sha": "f790b5729cb6602735f587a949a2c0a5705fa443",
+      "base_sha": "063dfe065f2404ab16cb9bbde777d8c05a89a0a3"
     }
   ],
-  "validation_round": "private-names-only-diagnostics-2026-11-29-rerun-2"
+  "validation_round": "currently-open-private-product-prs-2026-11-29-rerun-3"
 }
