@@ -88,7 +88,7 @@ function validateInput(input) {
 function applyVersionOperation(register, input) {
   const validation = validateInput(input);
   if (!validation.ok) throw new Error(validation.errors.join(' '));
-  if (!register || register.schema_version !== 1 || !Array.isArray(register.repositories)) {
+  if (!register || register.schema_version !== 2 || !Array.isArray(register.repositories)) {
     throw new Error('The archive version register has an unsupported or invalid schema.');
   }
 
