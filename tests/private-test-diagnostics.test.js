@@ -206,8 +206,14 @@ test('private product PR diagnostics update an existing marked comment instead o
 
 test('private product PR diagnostics reject an unknown repository and missing token', async () => {
   const args={token:'test-token',owner:'conz20',project:'Brightdesk-Pages',prNumber:1,failedNames:['safe'],fetchImpl:async()=>({ok:true,json:async()=>[]})};
-  await assert.rejects(upsertPrivatePrDiagnostic(args),/approved private product/);
-  await assert.rejects(upsertPrivatePrDiagnostic({...args,project:'Brightdesk-Planner',token:''}),/short-lived issue-scoped token/);
+  await assert.rejects(
+    upsertPrivatePrDiagnostic(args),
+    error => safeDiagnosticCode(error) === 'invalid_project'
+  );
+  await assert.rejects(
+    upsertPrivatePrDiagnostic({...args,project:'Brightdesk-Planner',token:''}),
+    error => safeDiagnosticCode(error) === 'missing_token'
+  );
 });
 
 
