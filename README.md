@@ -187,3 +187,5 @@ Brightdesk Pages validates approved supporting-repository security-policy PRs on
 ## Verified support validation snapshot — 29 November 2026
 
 The owner-approved support validation request currently covers twelve supporting repositories across thirteen platform-specific checks. Every entry in `.github/requests/brightdesk-support-pr-validation.json` was checked against the live pull request immediately before this snapshot: each PR is open and its exact head and base commit IDs match the recorded values. The workflow uses one short-lived Contents: read-only token per source repository, checks out the exact reviewed commits, and retains raw logs only on the temporary GitHub-hosted runner. This snapshot records request freshness; it does not claim the platform tests have passed.
+
+The private-product and support PR validators read Node.js and Rust pins from each exact checked-out PR commit. They accept only the approved Brightdesk patch versions, verify any `.node-version` and `.nvmrc` selectors, and run the checks with those exact versions rather than forcing a newer controller runtime onto older reviewed source.
