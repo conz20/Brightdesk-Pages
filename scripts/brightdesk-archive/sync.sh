@@ -7,7 +7,7 @@ set -Eeuo pipefail
 : "${GITHUB_RUN_ATTEMPT:?GITHUB_RUN_ATTEMPT is required}"
 
 if [[ -z "${SOURCE_READ_TOKEN:-}" || -z "${ARCHIVE_WRITE_TOKEN:-}" ]]; then
-  echo "::error::Configure BRIGHTDESK_ARCHIVE_SOURCE_READ_TOKEN and BRIGHTDESK_ARCHIVE_WRITE_TOKEN in Brightdesk-Pages Actions secrets."
+  echo "::error::The scoped GitHub App source-read or Archive-write token was not created. Check BRIGHTDESK_APP_ID, BRIGHTDESK_APP_PRIVATE_KEY, App installation access and Contents permissions."
   exit 1
 fi
 
