@@ -61,6 +61,23 @@ fi
 echo "Archive token authenticated as conz20."
 echo "::endgroup::"
 
+echo "::group::Check whether the archive repository is visible to this token"
+if ! repository_status="$(api_request GET /repos/conz20/Brightdesk-Archives "$work/repository.json")"; then
+  echo "::error::GitHub API request failed while checking archive repository visibility."
+  exit 1
+fi
+if [[ "$repository_status" != "200" ]]; then
+  echo "::error::The token authenticated as conz20, but GitHub returned HTTP $repository_status for Brightdesk-Archives metadata: $(api_error "$work/repository.json" 'No response message'). The token cannot currently see this private repository."
+  exit 1
+fi
+repository_private="$(jq -r '.private // false' "$work/repository.json")"
+if [[ "$repository_private" != "true" ]]; then
+  echo "::error::Brightdesk-Archives was unexpectedly reported as non-private."
+  exit 1
+fi
+echo "Brightdesk-Archives is visible to the archive token."
+echo "::endgroup::"
+
 echo "::group::Check archive Contents write permission through the GitHub API"
 if ! branch_status="$(api_request GET /repos/conz20/Brightdesk-Archives/branches/main "$work/main-branch.json")"; then
   echo "::error::GitHub API request failed while reading the archive main branch."
