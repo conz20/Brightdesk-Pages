@@ -38,6 +38,25 @@ restore_bundle="$work/Brightdesk-Archives.roundtrip.bundle"
 archive_dir="$work/archive.git"
 restore_dir="$work/restore.git"
 
+verify_archive_refs_unchanged() {
+  local stage="$1"
+  local live_refs="$work/live-archive-refs.txt"
+
+  if ! GIT_ASKPASS="$work/archive-askpass.sh" GIT_TERMINAL_PROMPT=0 \
+    git ls-remote --refs "$ARCHIVE_URL" > "$live_refs"; then
+    echo "::error::Could not re-read Brightdesk-Archives refs during self-recovery ($stage). Refusing to publish."
+    return 1
+  fi
+
+  LC_ALL=C sort -o "$live_refs" "$live_refs"
+  if ! diff -u "$work/expected-refs.txt" "$live_refs" > "$work/archive-ref-drift.diff"; then
+    echo "::error::Archive refs changed during self-recovery ($stage). No recovery release will be published."
+    return 1
+  fi
+
+  echo "Brightdesk-Archives refs remained unchanged ($stage)."
+}
+
 echo "::group::Clone and validate the complete private archive"
 if ! GIT_ASKPASS="$work/archive-askpass.sh" GIT_TERMINAL_PROMPT=0 \
   git clone --mirror --quiet "$ARCHIVE_URL" "$archive_dir"; then
@@ -50,12 +69,14 @@ if ! git -C "$archive_dir" fsck --full --no-reflogs > "$work/archive-fsck.log" 2
   exit 1
 fi
 
-git -C "$archive_dir" for-each-ref --format='%(objectname) %(refname)' | sort > "$work/expected-refs.txt"
+git -C "$archive_dir" for-each-ref --format='%(objectname)%09%(refname)' | LC_ALL=C sort > "$work/expected-refs.txt"
 ref_count="$(wc -l < "$work/expected-refs.txt" | tr -d '[:space:]')"
 if (( ref_count == 0 )); then
   echo "::error::Brightdesk-Archives has no refs. No recovery asset was created."
   exit 1
 fi
+
+verify_archive_refs_unchanged "after source clone"
 
 if ! git -C "$archive_dir" bundle create "$bundle" --all; then
   echo "::error::Could not create the complete Git bundle for Brightdesk-Archives."
@@ -80,7 +101,7 @@ if ! git -C "$restore_dir" fsck --full --no-reflogs > "$work/local-restore-fsck.
   echo "::error::A local round-trip restore from the generated bundle failed git fsck."
   exit 1
 fi
-git -C "$restore_dir" for-each-ref --format='%(objectname) %(refname)' | sort > "$work/local-restore-refs.txt"
+git -C "$restore_dir" for-each-ref --format='%(objectname)%09%(refname)' | LC_ALL=C sort > "$work/local-restore-refs.txt"
 if ! diff -u "$work/expected-refs.txt" "$work/local-restore-refs.txt" > "$work/local-restore-refs.diff"; then
   echo "::error::The generated bundle did not restore every archive ref at its exact object SHA."
   exit 1
@@ -192,11 +213,13 @@ if ! git -C "$restore_dir" fsck --full --no-reflogs > "$work/remote-restore-fsck
   echo "::error::The Git bundle downloaded from the private recovery release failed git fsck."
   exit 1
 fi
-git -C "$restore_dir" for-each-ref --format='%(objectname) %(refname)' | sort > "$work/remote-restore-refs.txt"
+git -C "$restore_dir" for-each-ref --format='%(objectname)%09%(refname)' | LC_ALL=C sort > "$work/remote-restore-refs.txt"
 if ! diff -u "$work/expected-refs.txt" "$work/remote-restore-refs.txt" > "$work/remote-restore-refs.diff"; then
   echo "::error::The private release asset did not restore every archive ref at its exact object SHA."
   exit 1
 fi
+
+verify_archive_refs_unchanged "after uploaded bundle verification"
 
 release_final="$(curl --fail-with-body --silent --show-error \
   --request PATCH "$API_BASE/repos/$RECOVERY_REPOSITORY/releases/$release_id" \
