@@ -128,7 +128,7 @@ if ! repository_status="$(api_request "$ARCHIVE_WRITE_TOKEN" GET /repos/conz20/B
 fi
 if [[ "$repository_status" != "200" ]]; then
   if [[ "$repository_status" == "404" && "$ARCHIVE_AND_RECOVERY_TOKENS_MATCH" == "true" ]]; then
-    echo "::error::BRIGHTDESK_ARCHIVE_WRITE_TOKEN and BRIGHTDESK_ARCHIVE_RECOVERY_WRITE_TOKEN contain the same credential. That credential is scoped to the recovery repository, not Brightdesk-Archives."
+    echo "::error::The two configured Actions secrets contain the same credential. That credential is scoped to the recovery repository, not Brightdesk-Archives."
   elif [[ "$repository_status" == "404" && "$archive_release_tools_status" == "200" ]]; then
     echo "::error::The configured archive-write credential can see Brightdesk-Release-Tools but not Brightdesk-Archives. It is scoped to the wrong private repository for this backup."
   elif [[ "$repository_status" == "404" ]]; then
