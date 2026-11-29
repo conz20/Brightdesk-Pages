@@ -27,11 +27,11 @@ function validArchiveCommitRef(value, repository) {
   const snapshotBranch = /^snapshots\/[^/]+\/heads\/.+$/.test(relative);
   if (!stableBranch && !snapshotBranch) return false;
 
-  const forbidden = ['~', '^', ':', '?', '*', '[', '\\\\'];
+  const forbidden = ['~', '^', ':', '?', '*', '['];
   if (value.includes('..') || value.includes('@{') || value.includes('//') ||
       value.endsWith('/') || value.endsWith('.') ||
       Array.from(value).some(character => character.charCodeAt(0) < 0x21 ||
-        character.charCodeAt(0) === 0x7f || forbidden.includes(character))) return false;
+        character.charCodeAt(0) === 0x7f || character === String.fromCharCode(92) || forbidden.includes(character))) return false;
   const segments = value.split('/');
   if (segments.some(segment => !segment || segment === '.' || segment === '..' || segment.endsWith('.lock'))) {
     return false;
