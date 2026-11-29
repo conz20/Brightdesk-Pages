@@ -413,4 +413,10 @@ test('archive write diagnostic verifies token identity, REST write access and Gi
   assert.match(source, /secrets\.BRIGHTDESK_ARCHIVE_WRITE_TOKEN/);
   assert.doesNotMatch(source, /pull_request:/);
   assert.match(source, /runs-on: ubuntu-latest/);
+  assert.match(diagnostic, /RECOVERY_WRITE_TOKEN/);
+  assert.match(diagnostic, /api_request "\$RECOVERY_WRITE_TOKEN" GET \/repos\/conz20\/Brightdesk-Release-Tools/);
+  assert.match(diagnostic, /api_request "\$ARCHIVE_WRITE_TOKEN" GET \/repos\/conz20\/Brightdesk-Release-Tools/);
+  assert.match(diagnostic, /ARCHIVE_AND_RECOVERY_TOKENS_MATCH/);
+  assert.match(diagnostic, /same credential/);
+  assert.match(source, /RECOVERY_WRITE_TOKEN: \$\{\{ secrets\.BRIGHTDESK_ARCHIVE_RECOVERY_WRITE_TOKEN \}\}/);
 });
