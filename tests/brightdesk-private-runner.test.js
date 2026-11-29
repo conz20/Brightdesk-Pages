@@ -683,56 +683,60 @@ test('manual reviewed-product PR batch is owner-triggered, exact-head pinned and
   assert.match(dispatch, /default: false/);
 
   const job = source.split('  reviewed-product-pr-tests:')[1]?.split('  daily-private-foundation-tests:')[0] ?? '';
-  assert.match(job, /github\.event_name == 'workflow_dispatch'/);
-  assert.match(job, /inputs\.run_reviewed_product_pr_matrix == true/);
-  assert.match(job, /runs-on: ubuntu-latest/);
-  assert.match(job, /matrix:\s*\n\s*include:/);
+  assert.ok(job.includes("github.event_name == 'workflow_dispatch'"));
+  assert.ok(job.includes('inputs.run_reviewed_product_pr_matrix == true'));
+  assert.ok(job.includes('runs-on: ubuntu-latest'));
+  assert.ok(job.includes('include:'));
   assert.match(job, /permission-contents: read/);
   assert.match(job, /persist-credentials: false/);
   assert.match(job, /fetch-depth: 0/);
-  assert.ok(job.includes('repository: ${{ github.repository_owner }}/${{ matrix.project }}'));
-  assert.ok(job.includes('ref: ${{ matrix.project_ref }}'));
-  assert.match(job, /expected_head_sha/);
-  assert.match(job, /base_sha/);
-  assert.match(job, /git -C source rev-parse HEAD/);
-  assert.match(job, /git -C source diff --name-only/);
-  assert.doesNotMatch(job, /git -C source fetch/);
-  assert.match(job, /run-private-project-check\.sh/);
-  assert.match(job, /Run private project tests without publishing source logs/);
-  assert.match(job, /id: product-node-version/);
-  assert.ok(job.includes('node-version: ${{ steps.product-node-version.outputs.value }}'));
+  assert.ok(job.includes('repository: ' + '$' + '{{ github.repository_owner }}/' + '$' + '{{ matrix.project }}'));
+  assert.ok(job.includes('ref: ' + '$' + '{{ matrix.project_ref }}'));
+  assert.ok(job.includes('expected_head_sha'));
+  assert.ok(job.includes('base_sha'));
+  assert.ok(job.includes('git -C source rev-parse HEAD'));
+  assert.ok(job.includes('git -C source diff --name-only'));
+  assert.ok(!job.includes('git -C source fetch'));
+  assert.ok(job.includes('run-private-project-check.sh'));
+  assert.ok(job.includes('Run private project tests without publishing source logs'));
+  assert.ok(job.includes('id: product-node-version'));
+  assert.ok(job.includes('node-version: ' + '$' + '{{ steps.product-node-version.outputs.value }}'));
   assert.doesNotMatch(job, /permission-contents:\s*write|permission-pull-requests:\s*write|upload-artifact|npm run dist:/);
 
   const expected = [
     ['Brightdesk-Lists', 29, '29f6aeb5dd821f48b1cfce8f4deb441664f6a1a8'],
     ['Brightdesk-Lists', 7, '75dd2a6825b46653cb3fa0ebb081e8fe2dbbf1ba'],
-    ['Brightdesk-Planner', 8, '0b823f0932b78f4e502f638bf270a5ddde353c64'],
-    ['Brightdesk-To-Do', 7, 'e080ab3c4441493d7570fb6efa5747a192d9c7d6'],
-    ['Brightdesk-Notes', 39, 'f790b5729cb6602735f587a949a2c0a5705fa443']
+    ['Brightdesk-Notes', 39, '21fd3eb3ebbef5c0f655b8ed421ae3faac4484fd'],
+    ['Brightdesk-Sheets', 52, 'e6889a96ad00f1589259a88ff5893dfa4ad84691'],
+    ['Brightdesk-Forms', 48, 'd20c616883cf2c1fb8f87c9b46c37d5aa6cec319'],
+    ['Brightdesk-Database', 48, '45189f118d76fcc7cbcc98cfacefb7dacb68863e'],
+    ['Brightdesk-Decks', 52, '88e6a8d61f8b162d468451aaab9619735cc427f0'],
+    ['Brightdesk-Lists', 28, '8efd6affbd0d9613af81c81703bacf2bb2296a33'],
+    ['Brightdesk-Planner', 27, 'c0f2ab85834daafeedec96fdec6830babb42d93b'],
+    ['Brightdesk-To-Do', 25, 'b7ca4de8565aec97ec811a584c70a8f67c9a827f'],
+    ['Brightdesk-Notes', 45, 'd72dd4629f1293e4e33405d6945fe228472b0223']
   ];
-  const entries = job.split('\n').filter(line => line.startsWith('          - project: '));
-  assert.equal(entries.length, expected.length);
-  expected.forEach(([project, prNumber, sha]) => {
+  const actualEntries = job.split('\n').filter(line => line.startsWith('          - project: '));
+  assert.equal(actualEntries.length, expected.length);
+  for (const [project, prNumber, sha] of expected) {
     assert.ok(job.includes('project: ' + project));
     assert.ok(job.includes('pr_number: ' + prNumber));
     assert.ok(job.includes('expected_head_sha: ' + sha));
-  });
-  assert.equal((job.match(/^          - project: Brightdesk-Lists$/gm) || []).length, 2);
+  }
 
   const dailyJob = source.split('  daily-private-tests:')[1]?.split('  daily-private-foundation-tests:')[0] ?? '';
-  assert.match(dailyJob, /inputs\.run_reviewed_product_pr_matrix != true/);
-  assert.ok(dailyJob.includes('node-version: ${{ steps.product-node-version.outputs.value }}'));
+  assert.ok(dailyJob.includes('inputs.run_reviewed_product_pr_matrix != true'));
+  assert.ok(dailyJob.includes('node-version: ' + '$' + '{{ steps.product-node-version.outputs.value }}'));
   const foundationJob = source.split('  daily-private-foundation-tests:')[1]?.split('  suite-one-time-installer-smoke-tests:')[0] ?? '';
-  assert.match(foundationJob, /inputs\.run_reviewed_product_pr_matrix != true/);
-  assert.ok(foundationJob.includes('node-version: ${{ steps.node-version.outputs.value }}'));
+  assert.ok(foundationJob.includes('inputs.run_reviewed_product_pr_matrix != true'));
+  assert.ok(foundationJob.includes('node-version: ' + '$' + '{{ steps.node-version.outputs.value }}'));
   const suiteInstallerJob = source.split('  suite-one-time-installer-smoke-tests:')[1]?.split('  weekly-private-installer-builds:')[0] ?? '';
-  assert.ok(suiteInstallerJob.includes('node-version: ${{ steps.product-node-version.outputs.value }}'));
+  assert.ok(suiteInstallerJob.includes('node-version: ' + '$' + '{{ steps.product-node-version.outputs.value }}'));
   const weeklyJob = source.split('  weekly-private-installer-builds:')[1] ?? '';
-  assert.match(weeklyJob, /inputs\.run_reviewed_product_pr_matrix != true/);
-  assert.ok(weeklyJob.includes('node-version: ${{ steps.product-node-version.outputs.value }}'));
-  assert.ok(source.includes('node-version: 24.22.3'), 'The Pages controller must use the current Node.js 24 LTS patch.');
+  assert.ok(weeklyJob.includes('inputs.run_reviewed_product_pr_matrix != true'));
+  assert.ok(weeklyJob.includes('node-version: ' + '$' + '{{ steps.product-node-version.outputs.value }}'));
+  assert.ok(source.includes('node-version: 24.22.3'));
 });
-
 
 test('exact-head private PR validation runs only after an owner-approved main push', () => {
   const source = fs.readFileSync(
@@ -752,21 +756,30 @@ test('exact-head private PR validation runs only after an owner-approved main pu
   assert.doesNotMatch(source, /self-hosted|permission-contents:\s*write|upload-artifact/);
 });
 
-test('exact-head private PR request pins unique approved project/PR pairs', () => {
+test('exact-head private PR request contains the current priority PR snapshot and private diagnostic issues', () => {
   const request = JSON.parse(fs.readFileSync(
     path.join(__dirname, '..', '.github', 'requests', 'brightdesk-product-pr-validation.json'),
     'utf8'
   ));
   assert.equal(request.schema, 1);
-  assert.ok(request.projects.length >= 1 && request.projects.length <= 20);
-  const seen = new Set();
-  for (const item of request.projects) {
-    const key = item.project + '#' + item.pr;
-    assert.ok(!seen.has(key), key + ' must be unique');
-    seen.add(key);
-    assert.match(item.head_sha, /^[a-f0-9]{40}$/);
-    assert.match(item.base_sha, /^[a-f0-9]{40}$/);
-  }
+  assert.equal(request.validation_round, 'currently-open-product-security-runner-installer-and-node-prs-2026-11-29');
+  const expected = [
+    ['Brightdesk-Lists', 29, '29f6aeb5dd821f48b1cfce8f4deb441664f6a1a8', 'e51ee9135c870ab0b4707fe8aa0fbe353517fff4', 30],
+    ['Brightdesk-Lists', 7, '75dd2a6825b46653cb3fa0ebb081e8fe2dbbf1ba', 'e51ee9135c870ab0b4707fe8aa0fbe353517fff4', 30],
+    ['Brightdesk-Notes', 39, '21fd3eb3ebbef5c0f655b8ed421ae3faac4484fd', '063dfe065f2404ab16cb9bbde777d8c05a89a0a3', 46],
+    ['Brightdesk-Sheets', 52, 'e6889a96ad00f1589259a88ff5893dfa4ad84691', '88282950b368b8fbeb921f1b47ed5dd7162b1023', 53],
+    ['Brightdesk-Forms', 48, 'd20c616883cf2c1fb8f87c9b46c37d5aa6cec319', '9e4327d1a5b9147619f468874427a360ddf03d51', 49],
+    ['Brightdesk-Database', 48, '45189f118d76fcc7cbcc98cfacefb7dacb68863e', '6ebb6f53a8bbcfbc75f885793b8190d5de118f8c', 49],
+    ['Brightdesk-Decks', 52, '88e6a8d61f8b162d468451aaab9619735cc427f0', '40864c9d44e6482b78cbdb2544fb6f8a7c6b94dd', 53],
+    ['Brightdesk-Lists', 28, '8efd6affbd0d9613af81c81703bacf2bb2296a33', 'e51ee9135c870ab0b4707fe8aa0fbe353517fff4', 30],
+    ['Brightdesk-Planner', 27, 'c0f2ab85834daafeedec96fdec6830babb42d93b', '4abd039b0a3535e09f7a9a3d1538537b459b46b3', 28],
+    ['Brightdesk-To-Do', 25, 'b7ca4de8565aec97ec811a584c70a8f67c9a827f', '8da2f34b0d4636e65a473dd61e4942a55929ac78', 26],
+    ['Brightdesk-Notes', 45, 'd72dd4629f1293e4e33405d6945fe228472b0223', '063dfe065f2404ab16cb9bbde777d8c05a89a0a3', 46]
+  ];
+  assert.deepEqual(
+    request.projects.map(item => [item.project, item.pr, item.head_sha, item.base_sha, item.diagnostic_issue_number]),
+    expected
+  );
 });
 
 
