@@ -9,7 +9,6 @@ on:
         type: choice
         options:
           - save-safe
-          - set-preferred
           - prepare-restore
       repository:
         description: Brightdesk working repository
@@ -44,7 +43,7 @@ on:
           - Brightdesk-Printing
           - Brightdesk-Voice
       commit_sha:
-        description: Exact 40-character commit SHA to save, prefer or restore
+        description: Exact 40-character commit SHA to save as Safe or prepare for restore
         required: true
         type: string
       archive_ref:
@@ -52,11 +51,11 @@ on:
         required: true
         type: string
       version_id:
-        description: New unique ID for this safe version, preferred selection or restore
+        description: New unique ID for this Safe checkpoint or restore preparation
         required: true
         type: string
       reason:
-        description: Why this version is being saved or selected
+        description: Why this checkpoint is being saved or this restore is being prepared
         required: true
         type: string
       evidence_url:
