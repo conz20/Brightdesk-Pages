@@ -17,6 +17,35 @@ function validId(value) {
   return typeof value === 'string' && /^[a-z0-9][a-z0-9.-]{0,63}$/i.test(value);
 }
 
+function validArchiveCommitRef(value, repository) {
+  if (typeof value !== 'string' || typeof repository !== 'string') return false;
+  const prefix = `refs/archive/${repository}/`;
+  if (!value.startsWith(prefix)) return false;
+
+  const relative = value.slice(prefix.length);
+  const stableBranch = relative.startsWith('heads/') && relative.length > 'heads/'.length;
+  const snapshotBranch = /^snapshots\/[^/]+\/heads\/.+$/.test(relative);
+  if (!stableBranch && !snapshotBranch) return false;
+
+  const forbidden = ['~', '^', ':', '?', '*', '[', '\\\\'];
+  if (value.includes('..') || value.includes('@{') || value.includes('//') ||
+      value.endsWith('/') || value.endsWith('.') ||
+      Array.from(value).some(character => character.charCodeAt(0) < 0x21 ||
+        character.charCodeAt(0) === 0x7f || forbidden.includes(character))) return false;
+  const segments = value.split('/');
+  if (segments.some(segment => !segment || segment === '.' || segment === '..' || segment.endsWith('.lock'))) {
+    return false;
+  }
+  return true;
+}
+
+function validArchivedMainRef(value, repository) {
+  if (!validArchiveCommitRef(value, repository)) return false;
+  const prefix = `refs/archive/${repository}/`;
+  const relative = value.slice(prefix.length);
+  return relative === 'heads/main' || /^snapshots\/[^/]+\/heads\/main$/.test(relative);
+}
+
 function validateInput(input) {
   const errors = [];
   const allowedOperations = ['save-safe', 'set-preferred', 'prepare-restore'];
@@ -30,6 +59,9 @@ function validateInput(input) {
   if (!/^\d+$/.test(String(input.run_id || ''))) errors.push('A GitHub Actions run ID is required.');
   if (!/^\d+$/.test(String(input.run_attempt || ''))) errors.push('A GitHub Actions run attempt is required.');
   if (!input.now || Number.isNaN(Date.parse(input.now))) errors.push('A valid timestamp is required.');
+  if (!validArchiveCommitRef(input.archive_ref, input.repository)) {
+    errors.push('archive_ref must be a branch or saved branch snapshot inside the selected repository archive namespace.');
+  }
 
   if (input.operation === 'save-safe') {
     if (input.owner_confirmation !== 'yes') errors.push('Owner must explicitly confirm that this exact commit passed tests and review.');
@@ -46,6 +78,9 @@ function validateInput(input) {
 
   if (input.operation === 'prepare-restore' && !validSha(input.preserve_current_sha)) {
     errors.push('prepare-restore requires the exact current source SHA to preserve before restoring.');
+  }
+  if (input.operation === 'prepare-restore' && !validArchivedMainRef(input.preserve_current_ref, input.repository)) {
+    errors.push('prepare-restore requires the matching archived main reference for the current source SHA.');
   }
 
   return { ok: errors.length === 0, errors };
@@ -74,7 +109,7 @@ function applyVersionOperation(register, input) {
   }
 
   const sha = input.commit_sha.toLowerCase();
-  const result = { register: next, ref: null, preserve_ref: null };
+  const result = { register: next, ref: null, preserve_ref: null, source_archive_ref: input.archive_ref };
 
   if (input.operation === 'save-safe') {
     if (repository.safe_versions.some(item => item.id === versionId)) {
@@ -85,6 +120,7 @@ function applyVersionOperation(register, input) {
     repository.safe_versions.push({
       id: versionId,
       commit_sha: sha,
+      source_archive_ref: input.archive_ref,
       ref,
       approved_at_utc: input.now,
       approval_reason: String(input.reason).trim(),
@@ -99,6 +135,7 @@ function applyVersionOperation(register, input) {
       timestamp_utc: input.now,
       version_id: versionId,
       commit_sha: sha,
+      source_archive_ref: input.archive_ref,
       ref,
       reason: String(input.reason).trim(),
       evidence_url: input.evidence_url,
@@ -112,6 +149,7 @@ function applyVersionOperation(register, input) {
     repository.preferred_version_id = versionId;
     repository.preferred_version_sha = sha;
     repository.preferred_version_ref = ref;
+    repository.preferred_version_archive_ref = input.archive_ref;
     repository.preferred_selected_at_utc = input.now;
     repository.status = 'version_control_started';
     repository.history.push({
@@ -121,6 +159,7 @@ function applyVersionOperation(register, input) {
       previous_preferred_version_id: previous,
       version_id: versionId,
       commit_sha: sha,
+      source_archive_ref: input.archive_ref,
       ref,
       reason: String(input.reason).trim(),
       status: 'saved_to_archive_ref',
@@ -136,8 +175,10 @@ function applyVersionOperation(register, input) {
       timestamp_utc: input.now,
       version_id: versionId,
       commit_sha: sha,
+      source_archive_ref: input.archive_ref,
       restore_ref: restoreRef,
       preserved_current_sha: input.preserve_current_sha.toLowerCase(),
+      preserved_current_ref: input.preserve_current_ref,
       preserve_ref: preserveRef,
       reason: String(input.reason).trim(),
       status: 'prepared_not_applied_to_source',
@@ -168,6 +209,26 @@ async function apiRequest(token, path, options = {}) {
     throw error;
   }
   return payload;
+}
+
+async function verifyArchiveCommitRef(token, repository, ref, sha, purpose) {
+  if (!validArchiveCommitRef(ref, repository)) {
+    throw new Error(purpose + ' reference is outside the selected repository archive namespace.');
+  }
+  const suffix = ref.replace(/^refs\//, '').split('/').map(encodeURIComponent).join('/');
+  const result = await apiRequest(token, '/repos/' + ARCHIVE + '/git/ref/' + suffix);
+  if (result.ref !== ref || result.object?.type !== 'commit' ||
+      String(result.object?.sha || '').toLowerCase() !== sha.toLowerCase()) {
+    throw new Error(purpose + ' archive reference does not resolve to the supplied commit SHA.');
+  }
+  return result;
+}
+
+async function verifyArchivedMainRef(token, repository, ref, sha) {
+  if (!validArchivedMainRef(ref, repository)) {
+    throw new Error('The pre-restore reference must be the selected repository main branch or a saved main-branch snapshot.');
+  }
+  return verifyArchiveCommitRef(token, repository, ref, sha, 'Pre-restore main');
 }
 
 async function ensureRef(token, ref, sha) {
@@ -233,6 +294,8 @@ async function main() {
     reason: process.env.INPUT_REASON,
     evidence_url: process.env.INPUT_EVIDENCE_URL || '',
     preserve_current_sha: process.env.INPUT_PRESERVE_CURRENT_SHA || '',
+    preserve_current_ref: process.env.INPUT_PRESERVE_CURRENT_REF || '',
+    archive_ref: process.env.INPUT_ARCHIVE_REF || '',
     run_id: process.env.GITHUB_RUN_ID,
     run_attempt: process.env.GITHUB_RUN_ATTEMPT,
     owner_confirmation: process.env.INPUT_OWNER_CONFIRMATION || '',
@@ -243,15 +306,9 @@ async function main() {
   const validation = validateInput(input);
   if (!validation.ok) throw new Error(validation.errors.join(' '));
 
-  const commit = await apiRequest(token, '/repos/' + ARCHIVE + '/git/commits/' + input.commit_sha);
-  if (String(commit.sha || '').toLowerCase() !== input.commit_sha.toLowerCase()) {
-    throw new Error('The selected commit SHA is not present in Brightdesk-Archives.');
-  }
+  await verifyArchiveCommitRef(token, input.repository, input.archive_ref, input.commit_sha, 'Selected version');
   if (input.operation === 'prepare-restore') {
-    const preserved = await apiRequest(token, '/repos/' + ARCHIVE + '/git/commits/' + input.preserve_current_sha);
-    if (String(preserved.sha || '').toLowerCase() !== input.preserve_current_sha.toLowerCase()) {
-      throw new Error('The current source commit to preserve is not present in Brightdesk-Archives. Restore preparation stopped.');
-    }
+    await verifyArchivedMainRef(token, input.repository, input.preserve_current_ref, input.preserve_current_sha);
   }
 
   const { register, blobSha } = await readRegister(token);
