@@ -32,6 +32,8 @@ function validateInput(input) {
   if (!input.now || Number.isNaN(Date.parse(input.now))) errors.push('A valid timestamp is required.');
 
   if (input.operation === 'save-safe') {
+    if (input.owner_confirmation !== 'yes') errors.push('Owner must explicitly confirm that this exact commit passed tests and review.');
+    if (!input.actor || input.actor !== 'conz20') errors.push('Only the repository owner may approve a protected safe checkpoint.');
     try {
       const url = new URL(input.evidence_url);
       if (url.protocol !== 'https:' || url.hostname !== 'github.com' || !url.pathname.startsWith('/conz20/' + input.repository + '/')) {
@@ -85,6 +87,7 @@ function applyVersionOperation(register, input) {
       approval_reason: String(input.reason).trim(),
       evidence_url: input.evidence_url,
       evidence_status: 'owner_supplied_reference_not_independently_audited',
+      owner_approved_by: input.actor,
     });
     repository.status = 'version_control_started';
     repository.history.push({
@@ -96,7 +99,8 @@ function applyVersionOperation(register, input) {
       ref,
       reason: String(input.reason).trim(),
       evidence_url: input.evidence_url,
-      status: 'saved_to_archive_ref',
+      owner_approved_by: input.actor,
+      status: 'saved_to_archive_ref_evidence_reference_not_independently_audited',
     });
   } else if (input.operation === 'set-preferred') {
     const ref = PREFERRED_PREFIX + '/' + input.repository + '/' + versionId;
@@ -217,6 +221,7 @@ async function writeRegister(token, register, blobSha, input) {
 async function main() {
   const token = process.env.ARCHIVE_WRITE_TOKEN;
   if (!token) throw new Error('ARCHIVE_WRITE_TOKEN is required. No operation was performed.');
+  if (process.env.GITHUB_ACTOR !== 'conz20') throw new Error('Only conz20 may run archive version-control operations. No operation was performed.');
   const input = {
     operation: process.env.INPUT_OPERATION,
     repository: process.env.INPUT_REPOSITORY,
@@ -227,6 +232,8 @@ async function main() {
     preserve_current_sha: process.env.INPUT_PRESERVE_CURRENT_SHA || '',
     run_id: process.env.GITHUB_RUN_ID,
     run_attempt: process.env.GITHUB_RUN_ATTEMPT,
+    owner_confirmation: process.env.INPUT_OWNER_CONFIRMATION || '',
+    actor: process.env.GITHUB_ACTOR || '',
     now: new Date().toISOString(),
   };
 
