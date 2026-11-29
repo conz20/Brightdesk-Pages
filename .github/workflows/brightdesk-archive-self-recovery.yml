@@ -35,6 +35,15 @@ jobs:
           owner: ${{ github.repository_owner }}
           repositories: Brightdesk-Archives
           permission-contents: read
+      - name: Create a short-lived Contents write token for the Archive manifest only
+        id: archive-manifest-token
+        uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
+        with:
+          client-id: ${{ vars.BRIGHTDESK_APP_ID }}
+          private-key: ${{ secrets.BRIGHTDESK_APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: Brightdesk-Archives
+          permission-contents: write
       - name: Create a short-lived Contents write token for Brightdesk Release Tools only
         id: recovery-write-token
         uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
@@ -48,5 +57,6 @@ jobs:
         shell: bash
         env:
           ARCHIVE_READ_TOKEN: ${{ steps.archive-read-token.outputs.token }}
+          ARCHIVE_MANIFEST_WRITE_TOKEN: ${{ steps.archive-manifest-token.outputs.token }}
           RECOVERY_WRITE_TOKEN: ${{ steps.recovery-write-token.outputs.token }}
         run: bash scripts/brightdesk-archive/backup-archive-repository.sh
