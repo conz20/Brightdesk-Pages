@@ -103,4 +103,4 @@ Use `win` on Windows or `linux` on Linux instead of `mac`.
 
 ## Maintainer documentation
 
-The [Brightdesk Pages maintainer operations guide](docs/MAINTAINER-OPERATIONS.md) records exact-head validation, source-pinned runtimes, dependency-free package handling and native Windows toolchain checks.
+The [Brightdesk Pages maintainer operations guide](docs/MAINTAINER-OPERATIONS.md) records exact-head validation, source-pinned runtimes, dependency-free package handling and automatic native Windows toolchain setup.
