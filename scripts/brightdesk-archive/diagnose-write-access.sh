@@ -94,12 +94,12 @@ chmod 700 "$work/source-askpass.sh" "$work/archive-askpass.sh"
 echo "::group::Verify the 14 private source repositories are readable"
 for repository in "${private_repos[@]}"; do
   if ! GIT_ASKPASS="$work/source-askpass.sh" GIT_TERMINAL_PROMPT=0 \
-    git ls-remote --refs "https://github.com/conz20/$repository.git" refs/heads/main > "$work/$repository.refs"; then
-    echo "::error::The source-read App token cannot inspect $repository."
+    git ls-remote --refs "https://github.com/conz20/$private_label.git" refs/heads/main > "$work/$private_label.refs"; then
+    echo "::error::The source-read App token cannot inspect $private_label."
     exit 1
   fi
-  if [[ ! -s "$work/$repository.refs" ]]; then
-    echo "::error::No main branch ref was returned for private source repository $repository."
+  if [[ ! -s "$work/$private_label.refs" ]]; then
+    echo "::error::No main branch ref was returned for private source repository $private_label."
     exit 1
   fi
 done
