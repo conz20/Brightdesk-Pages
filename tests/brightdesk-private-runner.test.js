@@ -814,6 +814,6 @@ test('exact-head support validation defaults to the current Node.js LTS patch', 
     path.join(__dirname, '..', '.github', 'workflows', 'brightdesk-exact-head-support-pr-validation.yml'),
     'utf8'
   );
-  assert.match(source, /node_version="24\\.22\\.3"/);
-  assert.match(source, /node-version: 24\\.22\\.3/);
+  assert.ok(source.includes('node_version="24.22.3"'));
+  assert.ok(source.includes('node-version: 24.22.3'));
 });
