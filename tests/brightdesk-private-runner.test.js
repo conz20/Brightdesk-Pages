@@ -706,8 +706,8 @@ test('manual reviewed-product PR batch is owner-triggered, exact-head pinned and
   const expected = [
     ['Brightdesk-Lists', 29, '29f6aeb5dd821f48b1cfce8f4deb441664f6a1a8'],
     ['Brightdesk-Lists', 7, '75dd2a6825b46653cb3fa0ebb081e8fe2dbbf1ba'],
-    ['Brightdesk-Planner', 8, '0b823f0932b78f4e502f638bf270a5ddde353c64'],
-    ['Brightdesk-To-Do', 7, 'e080ab3c4441493d7570fb6efa5747a192d9c7d6'],
+    ['Brightdesk-Planner', 8, 'b40ad867bcb41ccdd5d6bc35662fd08ea0d67c7b'],
+    ['Brightdesk-To-Do', 7, '4075ecf2b64e2e858a3d0cb6040044282d81074a'],
     ['Brightdesk-Notes', 39, 'f790b5729cb6602735f587a949a2c0a5705fa443']
   ];
   const entries = job.split('\n').filter(line => line.startsWith('          - project: '));
@@ -752,21 +752,24 @@ test('exact-head private PR validation runs only after an owner-approved main pu
   assert.doesNotMatch(source, /self-hosted|permission-contents:\s*write|upload-artifact/);
 });
 
-test('exact-head private PR request pins unique approved project/PR pairs', () => {
+test('exact-head private PR request pins the five current open PRs and private diagnostic issues', () => {
   const request = JSON.parse(fs.readFileSync(
     path.join(__dirname, '..', '.github', 'requests', 'brightdesk-product-pr-validation.json'),
     'utf8'
   ));
   assert.equal(request.schema, 1);
-  assert.ok(request.projects.length >= 1 && request.projects.length <= 20);
-  const seen = new Set();
-  for (const item of request.projects) {
-    const key = item.project + '#' + item.pr;
-    assert.ok(!seen.has(key), key + ' must be unique');
-    seen.add(key);
-    assert.match(item.head_sha, /^[a-f0-9]{40}$/);
-    assert.match(item.base_sha, /^[a-f0-9]{40}$/);
-  }
+  assert.equal(request.validation_round, 'currently-open-private-product-prs-2026-11-29-issue-diagnostics-rerun-1');
+  const expected = [
+    ['Brightdesk-Lists', 29, '29f6aeb5dd821f48b1cfce8f4deb441664f6a1a8', 'e51ee9135c870ab0b4707fe8aa0fbe353517fff4', 30],
+    ['Brightdesk-Lists', 7, '75dd2a6825b46653cb3fa0ebb081e8fe2dbbf1ba', 'e51ee9135c870ab0b4707fe8aa0fbe353517fff4', 30],
+    ['Brightdesk-Planner', 8, 'b40ad867bcb41ccdd5d6bc35662fd08ea0d67c7b', '4abd039b0a3535e09f7a9a3d1538537b459b46b3', 28],
+    ['Brightdesk-To-Do', 7, '4075ecf2b64e2e858a3d0cb6040044282d81074a', '8da2f34b0d4636e65a473dd61e4942a55929ac78', 26],
+    ['Brightdesk-Notes', 39, 'f790b5729cb6602735f587a949a2c0a5705fa443', '063dfe065f2404ab16cb9bbde777d8c05a89a0a3', 46]
+  ];
+  assert.deepEqual(
+    request.projects.map(item => [item.project, item.pr, item.head_sha, item.base_sha, item.diagnostic_issue_number]),
+    expected
+  );
 });
 
 
