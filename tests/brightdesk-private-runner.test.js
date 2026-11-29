@@ -731,7 +731,7 @@ test('manual reviewed-product PR batch is owner-triggered, exact-head pinned and
     '5324585a8c7a03cad7f418b2e115d194189c2219',
     'f1e072500717cb494ff2c2b6de7347c2aa321a5f',
     '4fc0e4cc984491d98d6cede2b0a61855f1d38b63',
-    'ea94a8acee1331321100c707151955698831c74c'
+    '29f6aeb5dd821f48b1cfce8f4deb441664f6a1a8'
   ]) assert.ok(job.includes('expected_head_sha: ' + sha), sha + ' must stay pinned');
 
   const dailyJob = source.split('  daily-private-tests:')[1]?.split('  daily-private-foundation-tests:')[0] ?? '';
