@@ -45,6 +45,7 @@ jobs:
     # Never expose backup secrets to pull requests or non-main branches.
     if: >-
       github.ref == 'refs/heads/main' &&
+      vars.BRIGHTDESK_ARCHIVE_BACKUP_ENABLED == 'true' &&
       (
         github.event_name == 'workflow_dispatch' ||
         (
