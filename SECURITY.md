@@ -39,3 +39,10 @@ A report, issue, pull request, fork or contribution does not grant repository ac
 ## Release security
 
 Official Brightdesk packages must pass the applicable release gates for tests, licence review, dependency review, checksums and provenance, plus signature verification where signing is enabled. A checksum is not a digital signature. Do not describe signing or customer-side verification as active until signed releases and verification steps have actually been implemented and tested.
+
+
+Private product validation must install the exact Node.js 24 patch declared by the selected product's `engines.node` field and verify that the active runtime matches before tests or packaging. The Pages controller itself is pinned independently to Node.js 24.22.3; it must not override a product's runtime pin.
+
+The exact-head private product matrix is triggered only by the owner-approved validation request file or the separate owner-only validation push. Workflow maintenance and README-only changes must not start unrelated product validation matrices.
+
+The separate Brightdesk-Archives recovery workflow must wait until after the six-hour mirror window, compare live Archive refs with the cloned and restored ref set, and refuse to publish a recovery point if refs move or cannot be rechecked. This controller remains inactive until the owner has configured its dedicated credentials and enable variable.
