@@ -445,12 +445,12 @@ test('archive App-token diagnostic verifies scoped repository access and both wr
   const source = fs.readFileSync(workflowPath, 'utf8');
   const syntax = spawnSync('bash', ['-n', scriptPath], { encoding: 'utf8' });
   assert.equal(syntax.status, 0, syntax.stderr || 'archive App-token diagnostic Bash syntax failed');
-  assert.match(diagnostic, /ARCHIVE_REPOSITORY="conz20\\/Brightdesk-Archives"/);
-  assert.match(diagnostic, /api_request "\\$ARCHIVE_WRITE_TOKEN" GET "\\/repos\\/\\$ARCHIVE_REPOSITORY"/);
-  assert.match(diagnostic, /RECOVERY_REPOSITORY="conz20\\/Brightdesk-Release-Tools"/);
+  assert.match(diagnostic, /ARCHIVE_REPOSITORY="conz20\/Brightdesk-Archives"/);
+  assert.match(diagnostic, /api_request "\\$ARCHIVE_WRITE_TOKEN" GET "\/repos\/\\$ARCHIVE_REPOSITORY"/);
+  assert.match(diagnostic, /RECOVERY_REPOSITORY="conz20\/Brightdesk-Release-Tools"/);
   assert.match(diagnostic, /api_probe_ref=/);
   assert.match(diagnostic, /git_probe_ref=/);
-  assert.match(diagnostic, /git_probe_ref="refs\\/archive\\/__diagnostics__\\//);
+  assert.match(diagnostic, /git_probe_ref="refs\/archive\/__diagnostics__\//);
   assert.match(diagnostic, /GIT_ASKPASS/);
   assert.match(diagnostic, /cleanup/);
   assert.match(diagnostic, /SOURCE_READ_TOKEN/);
