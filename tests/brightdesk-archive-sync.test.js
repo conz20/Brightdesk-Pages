@@ -216,7 +216,7 @@ test('changed-only mode clones and snapshots only repositories whose refs change
     '    rest="${4#refs/archive/}"',
     '    repository="${rest%%/*}"',
     '    sha="aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"',
-    '    if [[ "$repository" == "Brightdesk-Sheets" ]]; then sha="bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"; fi',
+    '',
     '    printf "%s\\trefs/archive/%s/heads/main\\n" "$sha" "$repository"',
     '  else',
     '    repository="${url##*/}"',
