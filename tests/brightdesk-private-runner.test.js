@@ -784,7 +784,7 @@ test('exact-head private PR request pins unique project/PR pairs within the appr
   }
   assert.equal(request.projects.length, 5);
   for (const expected of [
-    'ea94a8acee1331321100c707151955698831c74c',
+    '29f6aeb5dd821f48b1cfce8f4deb441664f6a1a8',
     '75dd2a6825b46653cb3fa0ebb081e8fe2dbbf1ba',
     '0b823f0932b78f4e502f638bf270a5ddde353c64',
     'e080ab3c4441493d7570fb6efa5747a192d9c7d6',
