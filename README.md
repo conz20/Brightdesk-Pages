@@ -31,7 +31,7 @@ The stylesheet is packaged with the desktop product and does not load from GitHu
 
 ## Product navigation
 
-Individual Pages windows use the canonical [Brightdesk Design System product-window shell](https://github.com/conz20/Brightdesk-Design-System/blob/main/css/product-window.css). Navigation expands to 232 px at 1008 px and wider, and starts compact at 76 px between 641 px and 1007 px. Compact labels remain available to assistive technology. Brightdesk is desktop-only for Windows, macOS and Linux; no mobile application, mobile edition or mobile navigation mode is built or supported. The Suite keeps its fixed 192 px labelled rail and does not receive the individual-product window class.
+Individual Pages windows use the canonical [Brightdesk Design System product-window shell](https://github.com/conz20/Brightdesk-Design-System/blob/main/css/product-window.css). Navigation expands to 232 px at 1008 px and wider, and starts compact at 76 px between 641 px and 1007 px. Compact labels remain available to assistive technology. Brightdesk is desktop-only for Windows, macOS and Linux; no mobile application, mobile edition or mobile navigation mode is built or supported. The Brightdesk Suite uses its own navigation shell and does not receive the individual-product window class; its Home, Apps and Files rail is documented separately in the Suite README.
 
 The product stylesheet is mirrored into the Pages source so the installed product works offline. It does not load the Design System over the network at runtime. Keep `src/product-window.css` aligned with the canonical Design System file.
 
@@ -108,7 +108,7 @@ The [Brightdesk Pages maintainer operations guide](docs/MAINTAINER-OPERATIONS.md
 
 ## Navigation sidebar
 
-Brightdesk is a desktop product for Windows, macOS and Linux. Its navigation uses a slim 192 px desktop rail. Navigation entries keep their original product icon, readable text label and explanatory caption visible together; captions wrap within the rail.
+Individual Pages windows use the shared Brightdesk product-window shell: 232 px expanded at 1008 px and wider, and 76 px compact from 641 px to 1007 px. Compact labels remain available to assistive technology. This is the outer navigation rail; any navigation inside an individual product workspace is a separate layout. Brightdesk is desktop-only for Windows, macOS and Linux; no mobile application or mobile navigation mode is supported.
 
 ## Local product icon assets
 
