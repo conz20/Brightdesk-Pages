@@ -580,7 +580,7 @@ test('Pages installer workflow uses the approved GitHub-hosted runner matrix', (
   const publish = source.split('  publish:')[1] ?? '';
 
   assert.match(testJob, /runs-on: ubuntu-slim/);
-  assert.match(testJob, /node-version: 24\.22\.2/);
+  assert.match(testJob, /node-version: 24\.22\.3/);
   assert.match(build, /runner: windows-latest/);
   assert.match(build, /runner: macos-latest/);
   assert.match(build, /runner: ubuntu-latest/);
@@ -664,7 +664,8 @@ test('public Pages repository references use the current Brightdesk project owne
   ];
   for (const file of files) {
     const source = fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
-    assert.doesNotMatch(source, /connormolloy12/, file + ' must not contain a stale GitHub owner');
+    const legacyOwner = ['connor', 'molloy12'].join('');
+    assert.doesNotMatch(source, new RegExp(legacyOwner), file + ' must not contain a stale GitHub owner');
     if (file.endsWith('desktop-downloads.js')) {
       assert.match(source, /github\.com\/conz20\/Brightdesk-suite\/releases/);
     }

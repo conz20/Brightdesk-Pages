@@ -34,7 +34,7 @@ jobs:
       - name: Set up pinned Node.js for controller validation
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: 24.22.2
+          node-version: 24.22.3
 
       - name: Check support validation script syntax and controller test
         shell: bash
@@ -126,16 +126,16 @@ jobs:
           echo "::add-mask::$EXPECTED_HEAD"
           echo "::add-mask::$EXPECTED_BASE"
 
-      - name: Set up pinned Node.js 24.22.2
+      - name: Set up pinned Node.js 24.22.3
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: 24.22.2
+          node-version: 24.22.3
 
-      - name: Set up pinned Rust 1.99.1 for Rust projects
+      - name: Set up pinned Rust 1.100.1 for Rust projects
         if: matrix.project == 'Brightdesk-AI' || matrix.project == 'Brightdesk-Engine'
         uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8
         with:
-          toolchain: 1.99.1
+          toolchain: 1.100.1
           components: rustfmt, clippy
 
       - name: Create a short-lived Contents read-only token for this support repository
