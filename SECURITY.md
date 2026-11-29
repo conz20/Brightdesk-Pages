@@ -48,3 +48,5 @@ The exact-head private product matrix is triggered only by the owner-approved va
 The separate Brightdesk-Archives recovery workflow must wait until after the six-hour mirror window, compare live Archive refs with the cloned and restored ref set, and refuse to publish a recovery point if refs move or cannot be rechecked. This controller remains inactive until the owner has configured its dedicated credentials and enable variable.
 
 The private PR diagnostic reporter may output only allowlisted failure codes such as a comment-read or comment-write HTTP status, or a bounded delivery-stage code. It must not echo raw API responses, private test output, URLs, assertion text, environment values or stack traces.
+
+The exact-head private product matrix is intentionally owner-push-only. It reads the approved request file from the exact pushed `main` commit, so a `pull_request_target` event would read the old main request and repeat stale validation work. The push job must require the repository owner, the main branch, and the `[validate-exact-head-private-prs]` commit-title marker.
