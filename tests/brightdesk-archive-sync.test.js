@@ -372,5 +372,6 @@ test('exact-head private PR matrix is not triggered by README-only changes', () 
   const triggerBlock = workflow.slice(0, workflow.indexOf('\npermissions:'));
   assert.ok(triggerBlock.includes("brightdesk-product-pr-validation.json"));
   assert.ok(!triggerBlock.includes("README.md"));
+  assert.ok(!triggerBlock.includes("brightdesk-exact-head-product-pr-validation.yml"));
   assert.ok(workflow.includes("permission-contents: read"));
 });
