@@ -664,7 +664,8 @@ test('public Pages repository references use the current Brightdesk project owne
   ];
   for (const file of files) {
     const source = fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
-    assert.doesNotMatch(source, /connormolloy12/, file + ' must not contain a stale GitHub owner');
+    const legacyOwner = ['connor', 'molloy12'].join('');
+    assert.doesNotMatch(source, new RegExp(legacyOwner), file + ' must not contain a stale GitHub owner');
     if (file.endsWith('desktop-downloads.js')) {
       assert.match(source, /github\.com\/conz20\/Brightdesk-suite\/releases/);
     }
