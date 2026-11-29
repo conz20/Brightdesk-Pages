@@ -6,13 +6,11 @@ on:
     paths:
       - '.github/workflows/brightdesk-exact-head-product-pr-validation.yml'
       - '.github/requests/brightdesk-product-pr-validation.json'
-      - 'README.md'
   push:
     branches: [main]
     paths:
       - '.github/workflows/brightdesk-exact-head-product-pr-validation.yml'
       - '.github/requests/brightdesk-product-pr-validation.json'
-      - 'README.md'
 
 permissions:
   contents: read
