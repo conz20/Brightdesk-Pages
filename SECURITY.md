@@ -42,3 +42,5 @@ Official Brightdesk packages must pass the applicable release gates for tests, l
 
 
 Private product PR validation is triggered only by the owner-approved request file. Workflow maintenance and README-only edits are checked by their dedicated regression and freshness workflows and must not start unrelated private product test matrices.
+
+The Pages private maintenance controller runs on the current Node.js 24 LTS patch. Each product validation job must read the selected product's exact `engines.node` value, install that version, and verify the active Node runtime matches before running tests or installer checks. A controller runtime must not override or invalidate a product's separately pinned Node 24 patch version.
