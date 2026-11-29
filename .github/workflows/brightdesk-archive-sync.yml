@@ -44,6 +44,7 @@ jobs:
     # Secrets are used only on the protected default branch, never for pull requests.
     if: >-
       github.ref == 'refs/heads/main' &&
+      github.actor == 'conz20' &&
       vars.BRIGHTDESK_ARCHIVE_BACKUP_ENABLED == 'true' &&
       (
         github.event_name == 'workflow_dispatch' ||
