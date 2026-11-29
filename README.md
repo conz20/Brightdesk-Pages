@@ -104,3 +104,5 @@ Use `win` on Windows or `linux` on Linux instead of `mac`.
 ## Maintainer documentation
 
 The [Brightdesk Pages maintainer operations guide](docs/MAINTAINER-OPERATIONS.md) records exact-head validation, source-pinned runtimes, dependency-free package handling and automatic native Windows toolchain setup.
+
+The archive write-credential diagnostic is a maintainer-only GitHub Actions workflow. It checks the configured archive token's GitHub account identity, API write permission and Git-over-HTTPS access to the archive ref namespaces. It creates and removes temporary test refs only; it does not run a portfolio backup or change the archive manifest. A successful diagnostic is not evidence that a portfolio backup or restore has completed.

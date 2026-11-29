@@ -1,0 +1,154 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+: "${RUNNER_TEMP:?RUNNER_TEMP is required}"
+: "${GITHUB_STEP_SUMMARY:?GITHUB_STEP_SUMMARY is required}"
+: "${GITHUB_RUN_ID:?GITHUB_RUN_ID is required}"
+: "${GITHUB_RUN_ATTEMPT:?GITHUB_RUN_ATTEMPT is required}"
+: "${ARCHIVE_WRITE_TOKEN:?ARCHIVE_WRITE_TOKEN is required}"
+
+work="$RUNNER_TEMP/brightdesk-archive-write-diagnostic"
+rm -rf "$work"
+mkdir -p "$work"
+trap 'rm -rf "$work"' EXIT
+
+api_base="https://api.github.com"
+repo_api="$api_base/repos/conz20/Brightdesk-Archives"
+archive_url="https://github.com/conz20/Brightdesk-Archives.git"
+
+api_request() {
+  local method="$1"
+  local path="$2"
+  local output="$3"
+  local data="${4:-}"
+  local args=(
+    --silent --show-error
+    --output "$output"
+    --write-out '%{http_code}'
+    --request "$method"
+    --header "Accept: application/vnd.github+json"
+    --header "Authorization: Bearer $ARCHIVE_WRITE_TOKEN"
+    --header "X-GitHub-Api-Version: 2022-11-28"
+  )
+  if [[ -n "$data" ]]; then
+    args+=(--header "Content-Type: application/json" --data "$data")
+  fi
+  curl "${args[@]}" "$api_base$path"
+}
+
+api_error() {
+  local file="$1"
+  local fallback="$2"
+  local message
+  message="$(jq -r '.message // empty' "$file" 2>/dev/null || true)"
+  printf '%s' "${message:-$fallback}"
+}
+
+echo "::group::Check archive token identity"
+if ! user_status="$(api_request GET /user "$work/user.json")"; then
+  echo "::error::GitHub API request failed while checking the archive token identity."
+  exit 1
+fi
+if [[ "$user_status" != "200" ]]; then
+  echo "::error::Archive token identity check returned HTTP $user_status: $(api_error "$work/user.json" 'No response message')."
+  exit 1
+fi
+token_login="$(jq -r '.login // empty' "$work/user.json")"
+if [[ "$token_login" != "conz20" ]]; then
+  echo "::error::The archive token authenticated as '$token_login', not the repository owner 'conz20'."
+  exit 1
+fi
+echo "Archive token authenticated as conz20."
+echo "::endgroup::"
+
+echo "::group::Check archive Contents write permission through the GitHub API"
+if ! branch_status="$(api_request GET /repos/conz20/Brightdesk-Archives/branches/main "$work/main-branch.json")"; then
+  echo "::error::GitHub API request failed while reading the archive main branch."
+  exit 1
+fi
+if [[ "$branch_status" != "200" ]]; then
+  echo "::error::Could not read Brightdesk-Archives/main (HTTP $branch_status): $(api_error "$work/main-branch.json" 'No response message')."
+  exit 1
+fi
+main_sha="$(jq -r '.commit.sha // empty' "$work/main-branch.json")"
+if [[ ! "$main_sha" =~ ^[0-9a-f]{40}$ ]]; then
+  echo "::error::GitHub did not return a valid archive main commit SHA."
+  exit 1
+fi
+
+api_probe_branch="brightdesk-archive-api-probe-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+api_probe_ref="refs/heads/$api_probe_branch"
+api_payload="$(jq -cn --arg ref "$api_probe_ref" --arg sha "$main_sha" '{ref:$ref,sha:$sha}')"
+if ! create_status="$(api_request POST /repos/conz20/Brightdesk-Archives/git/refs "$work/api-create.json" "$api_payload")"; then
+  echo "::error::GitHub API request failed while testing archive Contents write permission."
+  exit 1
+fi
+if [[ "$create_status" != "201" ]]; then
+  echo "::error::Archive token could not create a temporary test ref through the GitHub API (HTTP $create_status): $(api_error "$work/api-create.json" 'No response message')."
+  exit 1
+fi
+if ! delete_status="$(api_request DELETE "/repos/conz20/Brightdesk-Archives/git/refs/heads/$api_probe_branch" "$work/api-delete.json")"; then
+  echo "::error::The API test ref was created but its cleanup request failed. Remove refs/heads/$api_probe_branch from Brightdesk-Archives."
+  exit 1
+fi
+if [[ "$delete_status" != "204" ]]; then
+  echo "::error::The API test ref was created but GitHub did not remove it (HTTP $delete_status). Remove refs/heads/$api_probe_branch from Brightdesk-Archives."
+  exit 1
+fi
+echo "GitHub API accepted and removed a temporary ref. Contents write permission is working."
+echo "::endgroup::"
+
+cat > "$work/archive-askpass.sh" <<'ASKPASS'
+#!/bin/sh
+case "$1" in
+  *Username*) printf '%s\n' 'x-access-token' ;;
+  *Password*) printf '%s\n' "$ARCHIVE_WRITE_TOKEN" ;;
+  *) exit 1 ;;
+esac
+ASKPASS
+chmod 700 "$work/archive-askpass.sh"
+
+echo "::group::Check Git-over-HTTPS branch writes"
+if ! GIT_ASKPASS="$work/archive-askpass.sh" GIT_TERMINAL_PROMPT=0 git clone --bare --quiet "$archive_url" "$work/archive.git"; then
+  echo "::error::Archive token could not clone Brightdesk-Archives over Git HTTPS."
+  exit 1
+fi
+git -C "$work/archive.git" remote add archive "$archive_url"
+
+git_probe_branch="brightdesk-archive-git-probe-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+git_probe_ref="refs/heads/$git_probe_branch"
+if ! GIT_ASKPASS="$work/archive-askpass.sh" GIT_TERMINAL_PROMPT=0 git -C "$work/archive.git" push --quiet archive "$main_sha:$git_probe_ref"; then
+  echo "::error::GitHub API write permission passed, but Git-over-HTTPS could not create a temporary branch."
+  exit 1
+fi
+if ! GIT_ASKPASS="$work/archive-askpass.sh" GIT_TERMINAL_PROMPT=0 git -C "$work/archive.git" push --quiet archive ":$git_probe_ref"; then
+  echo "::error::Git-over-HTTPS created the test branch but could not remove it. Remove $git_probe_ref from Brightdesk-Archives."
+  exit 1
+fi
+echo "Git-over-HTTPS successfully created and removed a temporary branch."
+echo "::endgroup::"
+
+echo "::group::Check custom refs/archive namespace writes"
+custom_ref="refs/archive/__diagnostics__/probe-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+if ! GIT_ASKPASS="$work/archive-askpass.sh" GIT_TERMINAL_PROMPT=0 git -C "$work/archive.git" push --quiet archive "$main_sha:$custom_ref"; then
+  echo "::error::Git-over-HTTPS branch writes work, but GitHub rejected the custom refs/archive namespace."
+  exit 1
+fi
+if ! GIT_ASKPASS="$work/archive-askpass.sh" GIT_TERMINAL_PROMPT=0 git -C "$work/archive.git" push --quiet archive ":$custom_ref"; then
+  echo "::error::GitHub accepted the test refs/archive write but could not remove it. Remove $custom_ref from Brightdesk-Archives."
+  exit 1
+fi
+echo "Git-over-HTTPS successfully created and removed a temporary refs/archive ref."
+echo "::endgroup::"
+
+{
+  echo "## Archive write credential diagnostic"
+  echo
+  echo "- Authenticated account: conz20"
+  echo "- GitHub API Contents write: passed"
+  echo "- Git-over-HTTPS branch write: passed"
+  echo "- Git-over-HTTPS refs/archive write: passed"
+  echo "- All temporary refs were removed."
+} >> "$GITHUB_STEP_SUMMARY"
+
+echo "Archive token identity, Contents write permission and both Git push namespaces passed. No backup was created."
