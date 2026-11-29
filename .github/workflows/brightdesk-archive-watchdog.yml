@@ -42,5 +42,4 @@ jobs:
           EVENT_WORKFLOW_NAME: ${{ github.event.workflow_run.name || '' }}
           EVENT_CONCLUSION: ${{ github.event.workflow_run.conclusion || '' }}
           EVENT_RUN_URL: ${{ github.event.workflow_run.html_url || '' }}
-          GITHUB_STEP_SUMMARY: ${{ github.step_summary }}
         run: bash scripts/brightdesk-archive/watchdog.sh
