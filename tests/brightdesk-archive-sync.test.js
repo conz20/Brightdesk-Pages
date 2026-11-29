@@ -380,7 +380,7 @@ test('exact-head private PR matrix is not triggered by README-only changes', () 
 test('owner-approved exact-head PR validation reads the request only after it reaches main', () => {
   const pathToWorkflow = path.join(root, '.github', 'workflows', 'brightdesk-exact-head-product-pr-validation.yml');
   const source = fs.readFileSync(pathToWorkflow, 'utf8');
-  const triggerBlock = source.slice(0, source.indexOf("\\npermissions:"));
+  const triggerBlock = source.slice(0, source.indexOf("\npermissions:"));
 
   assert.ok(!triggerBlock.includes("pull_request_target"));
   assert.ok(triggerBlock.includes("push:"));
