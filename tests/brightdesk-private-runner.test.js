@@ -807,3 +807,13 @@ test('private PR diagnostic reporter keeps the raw log on the ephemeral runner',
   assert.doesNotMatch(reporter, /issues\/\$\{prNumber\}\/comments/);
   assert.doesNotMatch(reporter, /console\.log\(tapOutput|process\.stdout\.write\(tapOutput/);
 });
+
+
+test('exact-head support validation defaults to the current Node.js LTS patch', () => {
+  const source = fs.readFileSync(
+    path.join(__dirname, '..', '.github', 'workflows', 'brightdesk-exact-head-support-pr-validation.yml'),
+    'utf8'
+  );
+  assert.match(source, /node_version="24\\.22\\.3"/);
+  assert.match(source, /node-version: 24\\.22\\.3/);
+});
