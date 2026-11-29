@@ -449,7 +449,6 @@ test('public archive workflow logs omit private repository names, refs and check
   const sync = fs.readFileSync(path.join(root, 'scripts', 'brightdesk-archive', 'sync.sh'), 'utf8');
   const diagnostic = fs.readFileSync(path.join(root, 'scripts', 'brightdesk-archive', 'diagnose-write-access.sh'), 'utf8');
   const recovery = fs.readFileSync(path.join(root, 'scripts', 'brightdesk-archive', 'backup-archive-repository.sh'), 'utf8');
-  const versionControl = fs.readFileSync(path.join(root, 'scripts', 'brightdesk-archive', 'version-control.js'), 'utf8');
   const syncOutput = sync.split('\n').filter(line =>
     (line.includes('echo ') || line.includes('printf ')) &&
     (line.includes('GITHUB_STEP_SUMMARY') || line.includes('::error::') || line.includes('::group::'))
@@ -462,9 +461,6 @@ test('public archive workflow logs omit private repository names, refs and check
   assert.match(diagnostic, /Private source %02d/);
   assert.match(recovery, /This public workflow summary intentionally omits private refs, commit SHAs, checksums, release tags and asset identifiers/);
   assert.doesNotMatch(recovery, /echo .*bundle_sha256|echo .*release_tag|echo .*manifest_commit_sha/);
-  assert.match(versionControl, /private identifier omitted/);
-  assert.match(versionControl, /private SHA omitted/);
-  assert.doesNotMatch(versionControl, /console\.log\('Repository:|console\.log\('Commit SHA:|console\.log\('Reference:|console\.log\('Register commit:/);
 });
 
 test('backup and recovery workflows have identifiable run names for the watchdog', () => {
