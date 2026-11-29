@@ -677,31 +677,31 @@ test('public Pages repository references use the current Brightdesk project owne
 
 test('manual reviewed-product PR batch is owner-triggered, exact-head pinned and read-only', () => {
   const source = fs.readFileSync(workflow, 'utf8');
-  const dispatch = source.split('  workflow_dispatch:')[1]?.split('\\n\\npermissions:')[0] ?? '';
+  const dispatch = source.split('  workflow_dispatch:')[1]?.split('\n\npermissions:')[0] ?? '';
   assert.match(dispatch, /run_reviewed_product_pr_matrix:/);
   assert.match(dispatch, /type: boolean/);
   assert.match(dispatch, /default: false/);
 
   const job = source.split('  reviewed-product-pr-tests:')[1]?.split('  daily-private-foundation-tests:')[0] ?? '';
-  assert.match(job, /github\\.event_name == 'workflow_dispatch'/);
-  assert.match(job, /inputs\\.run_reviewed_product_pr_matrix == true/);
-  assert.match(job, /runs-on: ubuntu-latest/);
-  assert.match(job, /matrix:\\s*\\n\\s*include:/);
+  assert.ok(job.includes("github.event_name == 'workflow_dispatch'"));
+  assert.ok(job.includes('inputs.run_reviewed_product_pr_matrix == true'));
+  assert.ok(job.includes('runs-on: ubuntu-latest'));
+  assert.ok(job.includes('include:'));
   assert.match(job, /permission-contents: read/);
   assert.match(job, /persist-credentials: false/);
   assert.match(job, /fetch-depth: 0/);
-  assert.ok(job.includes('repository: ${{ github.repository_owner }}/${{ matrix.project }}'));
-  assert.ok(job.includes('ref: ${{ matrix.project_ref }}'));
-  assert.match(job, /expected_head_sha/);
-  assert.match(job, /base_sha/);
-  assert.match(job, /git -C source rev-parse HEAD/);
-  assert.match(job, /git -C source diff --name-only/);
-  assert.doesNotMatch(job, /git -C source fetch/);
-  assert.match(job, /run-private-project-check\\.sh/);
-  assert.match(job, /Run private project tests without publishing source logs/);
-  assert.match(job, /id: product-node-version/);
-  assert.ok(job.includes('node-version: ${{ steps.product-node-version.outputs.value }}'));
-  assert.doesNotMatch(job, /permission-contents:\\s*write|permission-pull-requests:\\s*write|upload-artifact|npm run dist:/);
+  assert.ok(job.includes('repository: ' + '$' + '{{ github.repository_owner }}/' + '$' + '{{ matrix.project }}'));
+  assert.ok(job.includes('ref: ' + '$' + '{{ matrix.project_ref }}'));
+  assert.ok(job.includes('expected_head_sha'));
+  assert.ok(job.includes('base_sha'));
+  assert.ok(job.includes('git -C source rev-parse HEAD'));
+  assert.ok(job.includes('git -C source diff --name-only'));
+  assert.ok(!job.includes('git -C source fetch'));
+  assert.ok(job.includes('run-private-project-check.sh'));
+  assert.ok(job.includes('Run private project tests without publishing source logs'));
+  assert.ok(job.includes('id: product-node-version'));
+  assert.ok(job.includes('node-version: ' + '$' + '{{ steps.product-node-version.outputs.value }}'));
+  assert.doesNotMatch(job, /permission-contents:\s*write|permission-pull-requests:\s*write|upload-artifact|npm run dist:/);
 
   const expected = [
     ['Brightdesk-Lists', 29, '29f6aeb5dd821f48b1cfce8f4deb441664f6a1a8'],
@@ -716,7 +716,7 @@ test('manual reviewed-product PR batch is owner-triggered, exact-head pinned and
     ['Brightdesk-To-Do', 25, 'b7ca4de8565aec97ec811a584c70a8f67c9a827f'],
     ['Brightdesk-Notes', 45, 'd72dd4629f1293e4e33405d6945fe228472b0223']
   ];
-  const actualEntries = job.split('\\n').filter(line => line.startsWith('          - project: '));
+  const actualEntries = job.split('\n').filter(line => line.startsWith('          - project: '));
   assert.equal(actualEntries.length, expected.length);
   for (const [project, prNumber, sha] of expected) {
     assert.ok(job.includes('project: ' + project));
@@ -725,17 +725,17 @@ test('manual reviewed-product PR batch is owner-triggered, exact-head pinned and
   }
 
   const dailyJob = source.split('  daily-private-tests:')[1]?.split('  daily-private-foundation-tests:')[0] ?? '';
-  assert.match(dailyJob, /inputs\\.run_reviewed_product_pr_matrix != true/);
-  assert.ok(dailyJob.includes('node-version: ${{ steps.product-node-version.outputs.value }}'));
+  assert.ok(dailyJob.includes('inputs.run_reviewed_product_pr_matrix != true'));
+  assert.ok(dailyJob.includes('node-version: ' + '$' + '{{ steps.product-node-version.outputs.value }}'));
   const foundationJob = source.split('  daily-private-foundation-tests:')[1]?.split('  suite-one-time-installer-smoke-tests:')[0] ?? '';
-  assert.match(foundationJob, /inputs\\.run_reviewed_product_pr_matrix != true/);
-  assert.ok(foundationJob.includes('node-version: ${{ steps.node-version.outputs.value }}'));
+  assert.ok(foundationJob.includes('inputs.run_reviewed_product_pr_matrix != true'));
+  assert.ok(foundationJob.includes('node-version: ' + '$' + '{{ steps.node-version.outputs.value }}'));
   const suiteInstallerJob = source.split('  suite-one-time-installer-smoke-tests:')[1]?.split('  weekly-private-installer-builds:')[0] ?? '';
-  assert.ok(suiteInstallerJob.includes('node-version: ${{ steps.product-node-version.outputs.value }}'));
+  assert.ok(suiteInstallerJob.includes('node-version: ' + '$' + '{{ steps.product-node-version.outputs.value }}'));
   const weeklyJob = source.split('  weekly-private-installer-builds:')[1] ?? '';
-  assert.match(weeklyJob, /inputs\\.run_reviewed_product_pr_matrix != true/);
-  assert.ok(weeklyJob.includes('node-version: ${{ steps.product-node-version.outputs.value }}'));
-  assert.ok(source.includes('node-version: 24.22.3'), 'The Pages controller must use the current Node.js 24 LTS patch.');
+  assert.ok(weeklyJob.includes('inputs.run_reviewed_product_pr_matrix != true'));
+  assert.ok(weeklyJob.includes('node-version: ' + '$' + '{{ steps.product-node-version.outputs.value }}'));
+  assert.ok(source.includes('node-version: 24.22.3'));
 });
 
 test('exact-head private PR validation runs only after an owner-approved main push', () => {
