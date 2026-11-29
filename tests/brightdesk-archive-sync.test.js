@@ -277,7 +277,7 @@ test('changed-only mode clones and snapshots only repositories whose refs change
     assert.match(clones[0], /Brightdesk-Sheets\.git/);
     assert.ok(!clones.some(call => /Brightdesk-(?!Sheets)/.test(call)));
     const written = fs.readFileSync(summary, 'utf8');
-    assert.match(written, /Repositories changed: 1/);
+    assert.match(written, /Repositories changed and archived: 1/);
     assert.match(written, /Unchanged repositories skipped: 26/);
     assert.match(written, /Repositories archived and SHA-verified: 1/);
   } finally {
