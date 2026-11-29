@@ -56,7 +56,7 @@ test('separate least-privilege credentials are used for source reads and archive
 test('mirror fetches and publishes Git LFS objects instead of backing up pointer files only', () => {
   assert.match(script, /lfs ls-files --all/);
   assert.match(script, /lfs fetch --all origin/);
-  assert.match(script, /git lfs push --all archive/);
+  assert.match(script, /lfs push --all archive/);
   assert.match(script, /LFS/);
 });
 
