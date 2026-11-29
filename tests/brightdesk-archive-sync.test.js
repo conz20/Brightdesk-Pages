@@ -47,7 +47,7 @@ test('mirror workflow mints short-lived GitHub App tokens with separate least-pr
 
 test('separate least-privilege credentials are used for source reads and archive writes', () => {
   assert.match(script, /SOURCE_READ_TOKEN/);
-  assert.match(script, /ARCHIVE_WRITE_TOKEN/);
+  assert.match(script, /ARCHIVE_READ_TOKEN/);
   assert.match(script, /GIT_ASKPASS/);
   assert.doesNotMatch(script, /x-access-token:[^\s@]+@github\.com/);
 });
@@ -120,7 +120,7 @@ test('mirror secrets are available only to the main-branch mirror job', () => {
   assert.match(workflow, /github\.ref == 'refs\/heads\/main'/);
   assert.ok(workflow.includes("vars.BRIGHTDESK_ARCHIVE_BACKUP_ENABLED == 'true'"), 'Scheduled/manual mirror stays disabled until owner setup is complete');
   assert.match(workflow, /SOURCE_READ_TOKEN:/);
-  assert.match(workflow, /ARCHIVE_WRITE_TOKEN:/);
+  assert.match(workflow, /ARCHIVE_READ_TOKEN:/);
   assert.match(workflow, /persist-credentials: false/);
 });
 
@@ -188,7 +188,7 @@ test('unchanged five-minute check exits before cloning any repository', () => {
       timeout: 30000,
       env: { ...process.env, PATH: bin + path.delimiter + process.env.PATH, RUNNER_TEMP: path.join(temp, 'runner'),
         GITHUB_STEP_SUMMARY: summary, GITHUB_RUN_ID: 'test-1', GITHUB_RUN_ATTEMPT: '1',
-        SOURCE_READ_TOKEN: 'placeholder-source', ARCHIVE_WRITE_TOKEN: 'placeholder-archive',
+        SOURCE_READ_TOKEN: 'placeholder-source', ARCHIVE_READ_TOKEN: 'placeholder-archive',
         ONLY_CHANGED: 'true', GIT_TEST_SHA: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', GIT_CALL_LOG: callLog },
     });
     assert.equal(result.status, 0, result.stderr || result.stdout);
@@ -208,7 +208,7 @@ test('Brightdesk-Archives is backed up as a private Git bundle in Brightdesk-Rel
   const backupPath = path.join(root, 'scripts', 'brightdesk-archive', 'backup-archive-repository.sh');
   assert.ok(fs.existsSync(backupPath), 'A separate archive self-recovery script must exist');
   const backup = fs.readFileSync(backupPath, 'utf8');
-  assert.match(backup, /ARCHIVE_WRITE_TOKEN/);
+  assert.match(backup, /ARCHIVE_READ_TOKEN/);
   assert.match(backup, /ARCHIVE_RECOVERY_WRITE_TOKEN/);
   assert.match(backup, /git clone --mirror/);
   assert.match(backup, /bundle create/);
@@ -232,7 +232,7 @@ test('private archive self-recovery runs daily and manually on GitHub-hosted run
   assert.match(source, /github\.ref == 'refs\/heads\/main'/);
   assert.match(source, /vars\.BRIGHTDESK_ARCHIVE_SELF_RECOVERY_ENABLED == 'true'/, 'Daily/manual self-recovery must stay disabled until owner setup is complete');
   assert.match(source, /runs-on: ubuntu-latest/);
-  assert.match(source, /ARCHIVE_WRITE_TOKEN:/);
+  assert.match(source, /ARCHIVE_READ_TOKEN:/);
   assert.match(source, /ARCHIVE_RECOVERY_WRITE_TOKEN:/);
   assert.doesNotMatch(source, /pull_request:/);
   assert.doesNotMatch(source, /self-hosted/);
@@ -323,7 +323,7 @@ test('changed-only mode clones and snapshots only repositories whose refs change
       env: { ...process.env, PATH: bin + path.delimiter + process.env.PATH,
         RUNNER_TEMP: path.join(temp, 'runner'), GITHUB_STEP_SUMMARY: summary,
         GITHUB_RUN_ID: 'changed-test', GITHUB_RUN_ATTEMPT: '1',
-        SOURCE_READ_TOKEN: 'placeholder-source', ARCHIVE_WRITE_TOKEN: 'placeholder-archive',
+        SOURCE_READ_TOKEN: 'placeholder-source', ARCHIVE_READ_TOKEN: 'placeholder-archive',
         ONLY_CHANGED: 'true', GIT_CALL_LOG: callLog },
     });
     assert.equal(result.status, 0, result.stderr || result.stdout);
@@ -379,7 +379,7 @@ test('changed-only mode fails closed before cloning when any source ref scan fai
       env: { ...process.env, PATH: bin + path.delimiter + process.env.PATH,
         RUNNER_TEMP: path.join(temp, 'runner'), GITHUB_STEP_SUMMARY: summary,
         GITHUB_RUN_ID: 'scan-failure-test', GITHUB_RUN_ATTEMPT: '1',
-        SOURCE_READ_TOKEN: 'placeholder-source', ARCHIVE_WRITE_TOKEN: 'placeholder-archive',
+        SOURCE_READ_TOKEN: 'placeholder-source', ARCHIVE_READ_TOKEN: 'placeholder-archive',
         ONLY_CHANGED: 'true', GIT_CALL_LOG: callLog },
     });
     assert.notEqual(result.status, 0, 'A failed ref scan must fail the changed-only job');
