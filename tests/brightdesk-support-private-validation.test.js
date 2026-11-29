@@ -76,8 +76,9 @@ test('support workflow pins and verifies exact private PR heads before running c
   assert.match(workflow, /git -C source rev-parse HEAD/);
   assert.match(workflow, /merge-base --is-ancestor/);
   assert.match(workflow, /persist-credentials:\s*false/);
-  assert.ok(workflow.includes("grep -R -E '^[[:space:]]*runs-on:"));
-  assert.ok(workflow.includes('self-hosted'));
+  assert.match(workflow, /git -C source diff --unified=0/);
+  assert.match(workflow, /workflow_files/);
+  assert.match(workflow, /runs-on:.*self-hosted/);
 });
 
 test('Pages maintainer guide documents the support validation trust and privacy boundary', () => {
@@ -85,4 +86,31 @@ test('Pages maintainer guide documents the support validation trust and privacy 
   assert.match(guide, /exact-head private support PR validation/i);
   assert.match(guide, /Contents: read-only/i);
   assert.match(guide, /raw private logs/i);
+});
+
+
+test('support validation installs the exact Node and Rust toolchains pinned by each source repository', () => {
+  assert.match(workflow, /id: source-toolchains/);
+  assert.match(workflow, /node-version: \$\{\{ steps\.source-toolchains\.outputs\.node_version \}\}/);
+  assert.match(workflow, /toolchain: \$\{\{ steps\.source-toolchains\.outputs\.rust_toolchain \}\}/);
+  const validateJob = workflow.split('\n  validate:\n')[1] ?? '';
+  assert.match(workflow, /node-version: 24\.22\.3/); // controller runtime has its own pin.
+  assert.doesNotMatch(validateJob, /node-version: 24\.22\.3/);
+  assert.doesNotMatch(validateJob, /toolchain: 1\.100\.1/);
+  assert.match(script, /expected_node_version/);
+  assert.doesNotMatch(script, /node_version.*24\.22\.2/);
+});
+
+test('support validation only applies the self-hosted workflow gate to workflows changed by the PR', () => {
+  assert.match(workflow, /changed_files=.*git -C source diff --name-only/);
+  assert.match(workflow, /\.github\/workflows\/\*\.yml/);
+  assert.match(workflow, /git -C source diff --unified=0/);
+  assert.match(workflow, /grep -E .*runs-on:.*self-hosted/);
+  assert.doesNotMatch(workflow, /grep -R -E/);
+});
+
+test('AI ecosystem audit is explicitly skipped when the broad read-only credential is unavailable', () => {
+  assert.match(script, /BRIGHTDESK_ECOSYSTEM_READ/);
+  assert.match(script, /cross-repository audit was not run/);
+  assert.match(script, /npm run audit/);
 });

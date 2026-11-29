@@ -54,9 +54,9 @@ if [[ "$PROJECT_NAME" != "Brightdesk-Engine" ]]; then
     STAGE="project package files"
     fail_validation 2
   fi
-  node_version="$(node -e "const p=require(process.argv[1]); process.stdout.write(p.engines?.node ?? '')" "$PROJECT_DIR/package.json")"
-  if [[ "$node_version" != "24.22.2" ]]; then
-    STAGE="required Node.js version"
+  expected_node_version="$(node -e "const p=require(process.argv[1]); process.stdout.write(p.engines?.node ?? '')" "$PROJECT_DIR/package.json")"
+  if [[ ! "$expected_node_version" =~ ^24\.[0-9]+\.[0-9]+$ || "$(node --version)" != "v$expected_node_version" ]]; then
+    STAGE="product-pinned Node.js version"
     fail_validation 2
   fi
   run_safely "locked dependency installation" npm ci --no-audit --no-fund
@@ -75,7 +75,12 @@ case "$PROJECT_NAME" in
     run_safely "Rust Clippy" cargo clippy --manifest-path rust/Cargo.toml --workspace --all-targets -- -D warnings
     run_safely "Rust unit tests" cargo test --manifest-path rust/Cargo.toml --workspace --locked
     run_safely "native Node-API build" npm run native:build
-    run_safely "private engineering audit" npm run audit
+    if [[ -n "${BRIGHTDESK_ECOSYSTEM_READ:-}" ]]; then
+      run_safely "private engineering audit" npm run audit
+    else
+      echo "Skipped: cross-repository audit was not run because the separate broad read-only credential is unavailable."
+      echo "- Cross-repository ecosystem audit: **not run**; the separate broad read-only credential was not supplied to this single-repository validation." >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
+    fi
     ;;
   Brightdesk-Fonts)
     run_safely "Node runtime check" npm run check:node
