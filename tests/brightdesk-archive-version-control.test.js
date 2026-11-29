@@ -131,3 +131,50 @@ test('owner-only version workflow is gated and never receives a source write tok
   assert.match(workflow, /prepare-restore/);
   assert.match(workflow, /INPUT_PRESERVE_CURRENT_SHA/);
 });
+
+test('version operations require a source-specific archived branch or snapshot ref', () => {
+  assert.equal(validateInput(input({
+    archive_ref: 'refs/archive/Brightdesk-Pages/heads/main',
+  })).ok, true);
+  assert.equal(validateInput(input({
+    archive_ref: 'refs/archive/Brightdesk-Pages/snapshots/20261129T090000Z-run123-attempt1/heads/main',
+  })).ok, true);
+  assert.equal(validateInput(input({
+    archive_ref: 'refs/archive/Brightdesk-Notes/heads/main',
+  })).ok, false);
+  assert.equal(validateInput(input({
+    archive_ref: 'refs/archive/Brightdesk-Pages/tags/v0.1.0',
+  })).ok, false);
+  assert.equal(validateInput(input({
+    archive_ref: 'refs/archive/Brightdesk-Pages/heads/../Brightdesk-Notes/main',
+  })).ok, false);
+  assert.equal(validateInput(input({
+    archive_ref: '',
+  })).ok, false);
+});
+
+test('restore preparation requires the archived current main ref from the same repository', () => {
+  const restore = {
+    operation: 'prepare-restore',
+    version_id: 'restore-2026-11-29-02',
+    commit_sha: 'b'.repeat(40),
+    archive_ref: 'refs/archive/Brightdesk-Pages/snapshots/20261129T090000Z-run123-attempt1/heads/release',
+    preserve_current_sha: 'c'.repeat(40),
+    preserve_current_ref: 'refs/archive/Brightdesk-Pages/heads/main',
+    evidence_url: '',
+    reason: 'Prepare a non-destructive restore.',
+  };
+  assert.equal(validateInput(input(restore)).ok, true);
+  assert.equal(validateInput(input({
+    ...restore,
+    preserve_current_ref: 'refs/archive/Brightdesk-Notes/heads/main',
+  })).ok, false);
+  assert.equal(validateInput(input({
+    ...restore,
+    preserve_current_ref: 'refs/archive/Brightdesk-Pages/heads/development',
+  })).ok, false);
+  assert.equal(validateInput(input({
+    ...restore,
+    preserve_current_ref: '',
+  })).ok, false);
+});
