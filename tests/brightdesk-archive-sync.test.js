@@ -496,7 +496,7 @@ test('archive App-token diagnostic verifies scoped repository access and both wr
   assert.match(diagnostic, /RECOVERY_REPOSITORY="conz20\/Brightdesk-Release-Tools"/);
   assert.match(diagnostic, /api_probe_ref=/);
   assert.match(diagnostic, /git_probe_ref=/);
-  assert.match(diagnostic, /git_probe_ref="refs\/archive\/__diagnostics__\//);
+  assert.match(diagnostic, /git_probe_name="refs\/archive\/__diagnostics__\//);
   assert.match(diagnostic, /GIT_ASKPASS/);
   assert.match(diagnostic, /cleanup/);
   assert.match(diagnostic, /SOURCE_READ_TOKEN/);
