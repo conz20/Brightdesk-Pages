@@ -5,7 +5,7 @@ set -Eeuo pipefail
 : "${GITHUB_STEP_SUMMARY:?GITHUB_STEP_SUMMARY is required}"
 : "${GITHUB_RUN_ID:?GITHUB_RUN_ID is required}"
 : "${GITHUB_RUN_ATTEMPT:?GITHUB_RUN_ATTEMPT is required}"
-: "${ARCHIVE_WRITE_TOKEN:?BRIGHTDESK_ARCHIVE_WRITE_TOKEN is required}"
+: "${ARCHIVE_READ_TOKEN:?BRIGHTDESK_ARCHIVE_READ_TOKEN is required}"
 : "${ARCHIVE_RECOVERY_WRITE_TOKEN:?BRIGHTDESK_ARCHIVE_RECOVERY_WRITE_TOKEN is required}"
 
 readonly ARCHIVE_URL="https://github.com/conz20/Brightdesk-Archives.git"
@@ -24,7 +24,7 @@ cat > "$work/archive-askpass.sh" <<'ASKPASS'
 #!/bin/sh
 case "$1" in
   *Username*) printf '%s\n' 'x-access-token' ;;
-  *Password*) printf '%s\n' "$ARCHIVE_WRITE_TOKEN" ;;
+  *Password*) printf '%s\n' "$ARCHIVE_READ_TOKEN" ;;
   *) exit 1 ;;
 esac
 ASKPASS
