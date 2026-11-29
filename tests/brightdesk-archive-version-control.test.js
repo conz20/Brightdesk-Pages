@@ -135,7 +135,7 @@ test('owner-only version workflow is gated and never receives a source write tok
   const workflow = fs.readFileSync(path.join(__dirname, '..', '.github', 'workflows', 'brightdesk-archive-version-control.yml'), 'utf8');
   assert.match(workflow, /github\.actor == 'conz20'/);
   assert.match(workflow, /vars\.BRIGHTDESK_ARCHIVE_VERSION_CONTROL_ENABLED == 'true'/);
-  assert.match(workflow, /actions\/create-github-app-token@[0-9a-f]{40}/);
+  assert.match(workflow, /actions\/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3\.3\.0/);
   assert.match(workflow, /client-id: \$\{\{ vars\.BRIGHTDESK_APP_ID \}\}/);
   assert.match(workflow, /private-key: \$\{\{ secrets\.BRIGHTDESK_APP_PRIVATE_KEY \}\}/);
   assert.match(workflow, /repositories: Brightdesk-Archives/);
