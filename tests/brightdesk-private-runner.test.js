@@ -706,8 +706,8 @@ test('manual reviewed-product PR batch is owner-triggered, exact-head pinned and
   const expected = [
     ['Brightdesk-Lists', 29, '29f6aeb5dd821f48b1cfce8f4deb441664f6a1a8'],
     ['Brightdesk-Lists', 7, '75dd2a6825b46653cb3fa0ebb081e8fe2dbbf1ba'],
-    ['Brightdesk-Planner', 8, '9052153baa112cd516a112daa0619263510425b7'],
-    ['Brightdesk-To-Do', 7, '70f251b01304c2ba8170af7db77f0bdd932cce41'],
+    ['Brightdesk-Planner', 8, '12902cf3a7c894d09dd26cdab45d1c961c185390'],
+    ['Brightdesk-To-Do', 7, '2a3577ad783c05d00c44274f025403ae55963a80'],
     ['Brightdesk-Notes', 39, 'f790b5729cb6602735f587a949a2c0a5705fa443']
   ];
   const entries = job.split('\n').filter(line => line.startsWith('          - project: '));
@@ -758,7 +758,7 @@ test('exact-head private PR request pins the five current open PRs and private d
     'utf8'
   ));
   assert.equal(request.schema, 1);
-  assert.equal(request.validation_round, 'currently-open-private-product-prs-2026-11-29-issue-diagnostics-rerun-2');
+  assert.equal(request.validation_round, 'currently-open-private-product-prs-2026-11-29-issue-diagnostics-rerun-3');
   const expected = [
     ['Brightdesk-Lists', 29, '29f6aeb5dd821f48b1cfce8f4deb441664f6a1a8', 'e51ee9135c870ab0b4707fe8aa0fbe353517fff4', 30],
     ['Brightdesk-Lists', 7, '75dd2a6825b46653cb3fa0ebb081e8fe2dbbf1ba', 'e51ee9135c870ab0b4707fe8aa0fbe353517fff4', 30],
