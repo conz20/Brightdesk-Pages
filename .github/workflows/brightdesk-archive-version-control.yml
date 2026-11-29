@@ -22,11 +22,11 @@ on:
           - Brightdesk-Notes
           - Brightdesk-Database
           - Brightdesk-Forms
-          - Brightdesk-AI
           - Brightdesk-Lists
           - Brightdesk-Planner
           - Brightdesk-To-Do
           - Brightdesk-Workspace
+          - Brightdesk-AI
           - Brightdesk-Fonts
           - Brightdesk-Localization
           - Brightdesk-Engine
@@ -99,14 +99,21 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-
+      - name: Create a short-lived Contents write token for Brightdesk Archives only
+        id: archive-token
+        uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
+        with:
+          client-id: ${{ vars.BRIGHTDESK_APP_ID }}
+          private-key: ${{ secrets.BRIGHTDESK_APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: Brightdesk-Archives
+          permission-contents: write
       - name: Check version-control script syntax
         run: node --check scripts/brightdesk-archive/version-control.js
-
       - name: Apply owner-authorised archive version operation
         shell: bash
         env:
-          ARCHIVE_WRITE_TOKEN: ${{ secrets.BRIGHTDESK_ARCHIVE_WRITE_TOKEN }}
+          ARCHIVE_WRITE_TOKEN: ${{ steps.archive-token.outputs.token }}
           INPUT_OPERATION: ${{ inputs.operation }}
           INPUT_REPOSITORY: ${{ inputs.repository }}
           INPUT_COMMIT_SHA: ${{ inputs.commit_sha }}
