@@ -19,14 +19,14 @@
     {
       "project": "Brightdesk-Planner",
       "pr": 8,
-      "head_sha": "b40ad867bcb41ccdd5d6bc35662fd08ea0d67c7b",
+      "head_sha": "9052153baa112cd516a112daa0619263510425b7",
       "base_sha": "4abd039b0a3535e09f7a9a3d1538537b459b46b3",
       "diagnostic_issue_number": 28
     },
     {
       "project": "Brightdesk-To-Do",
       "pr": 7,
-      "head_sha": "4075ecf2b64e2e858a3d0cb6040044282d81074a",
+      "head_sha": "70f251b01304c2ba8170af7db77f0bdd932cce41",
       "base_sha": "8da2f34b0d4636e65a473dd61e4942a55929ac78",
       "diagnostic_issue_number": 26
     },
@@ -38,5 +38,5 @@
       "diagnostic_issue_number": 46
     }
   ],
-  "validation_round": "currently-open-private-product-prs-2026-11-29-issue-diagnostics-rerun-1"
+  "validation_round": "currently-open-private-product-prs-2026-11-29-issue-diagnostics-rerun-2"
 }
