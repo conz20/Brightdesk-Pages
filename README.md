@@ -106,3 +106,8 @@ Use `win` on Windows or `linux` on Linux instead of `mac`.
 The [Brightdesk Pages maintainer operations guide](docs/MAINTAINER-OPERATIONS.md) records exact-head validation, source-pinned runtimes, dependency-free package handling and automatic native Windows toolchain setup.
 
 The archive write-credential diagnostic is a maintainer-only GitHub Actions workflow. It checks the configured archive-write and archive-recovery credentials without printing either value, compares whether the two secrets contain the same credential, and checks the token's effective private-repository list through `GET /user/repos`, then checks read-only visibility of Brightdesk-Archives and Brightdesk-Release-Tools. A rejected or missing recovery credential is reported but does not stop the archive-token checks. API write permission and Git-over-HTTPS access are tested only after the archive token proves it can see Brightdesk-Archives. The diagnostic creates and removes temporary test refs only after that visibility check; it does not run a portfolio backup or change the archive manifest. A successful diagnostic is not evidence that a portfolio backup or restore has completed.
+
+
+## Local image preview fallbacks
+
+App Centre preview cards now use a shared Brightdesk placeholder when a local preview image cannot be loaded. The browser component, stylesheet and eight original SVG placeholder files are bundled locally under `src/vendor/brightdesk-design-system/`; they do not use a CDN, remote image service or runtime network request. The `UPSTREAM.json` file records the exact Design System source commit and file hashes. The fallback is for unavailable preview media and is not a verified product screenshot.
