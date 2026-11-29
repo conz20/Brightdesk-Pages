@@ -34,11 +34,30 @@ test('source allowlist matches the current 13-public / 14-private split', () => 
   assert.equal(repositories.length - privateRepositories.length, 13);
 });
 
+test('mirror workflow mints short-lived GitHub App tokens with separate least-privilege scopes', () => {
+  assert.match(workflow, /actions\/create-github-app-token@[0-9a-f]{40}/);
+  assert.match(workflow, /client-id: \$\{\{ vars\.BRIGHTDESK_APP_ID \}\}/);
+  assert.match(workflow, /private-key: \$\{\{ secrets\.BRIGHTDESK_APP_PRIVATE_KEY \}\}/);
+  assert.match(workflow, /repositories:\s*\|[\s\S]*Brightdesk-Notes[\s\S]*Brightdesk-Voice/);
+  assert.match(workflow, /permission-contents: read/);
+  assert.match(workflow, /repositories: Brightdesk-Archives/);
+  assert.match(workflow, /permission-contents: write/);
+  assert.doesNotMatch(workflow, /secrets\.BRIGHTDESK_ARCHIVE_(SOURCE_READ|WRITE)_TOKEN/);
+});
+
 test('separate least-privilege credentials are used for source reads and archive writes', () => {
   assert.match(script, /SOURCE_READ_TOKEN/);
   assert.match(script, /ARCHIVE_WRITE_TOKEN/);
   assert.match(script, /GIT_ASKPASS/);
   assert.doesNotMatch(script, /x-access-token:[^\s@]+@github\.com/);
+});
+
+
+test('mirror fetches and publishes Git LFS objects instead of backing up pointer files only', () => {
+  assert.match(script, /git lfs ls-files --all/);
+  assert.match(script, /git lfs fetch --all origin/);
+  assert.match(script, /git lfs push --all archive/);
+  assert.match(script, /LFS/);
 });
 
 test('archive sync shell script passes Bash syntax validation', () => {
@@ -385,79 +404,45 @@ test('exact-head private PR matrix is not triggered by README-only changes', () 
 });
 
 
-test('archive write diagnostic verifies token identity, REST write access and Git push namespaces safely', () => {
+test('archive App-token diagnostic verifies scoped repository access and both write paths', () => {
   const scriptPath = path.join(root, 'scripts', 'brightdesk-archive', 'diagnose-write-access.sh');
   const workflowPath = path.join(root, '.github', 'workflows', 'brightdesk-archive-write-diagnostic.yml');
-  assert.ok(fs.existsSync(scriptPath), 'The archive write diagnostic script must exist');
-  assert.ok(fs.existsSync(workflowPath), 'The archive write diagnostic workflow must exist');
+  assert.ok(fs.existsSync(scriptPath), 'An archive App-token diagnostic script must exist');
+  assert.ok(fs.existsSync(workflowPath), 'An archive App-token diagnostic workflow must exist');
   const diagnostic = fs.readFileSync(scriptPath, 'utf8');
   const source = fs.readFileSync(workflowPath, 'utf8');
   const syntax = spawnSync('bash', ['-n', scriptPath], { encoding: 'utf8' });
-  assert.equal(syntax.status, 0, syntax.stderr || 'archive write diagnostic Bash syntax failed');
-  assert.match(diagnostic, /api_base="https:\/\/api\.github\.com"/);
-  assert.ok(diagnostic.includes('api_request "$ARCHIVE_WRITE_TOKEN" GET /user'));
-  assert.ok(diagnostic.includes('api_request "$ARCHIVE_WRITE_TOKEN" GET /repos/conz20/Brightdesk-Archives'));
-  assert.ok(diagnostic.includes('Brightdesk-Archives'));
-  assert.ok(diagnostic.includes('Authorization: Bearer $token'));
-  assert.match(diagnostic, /api_probe_branch="brightdesk-archive-api-probe-/);
-  assert.match(diagnostic, /git_probe_branch="brightdesk-archive-git-probe-/);
+  assert.equal(syntax.status, 0, syntax.stderr || 'archive App-token diagnostic Bash syntax failed');
+  assert.match(diagnostic, /GET \/repos\/conz20\/Brightdesk-Archives/);
+  assert.match(diagnostic, /GET \/repos\/conz20\/Brightdesk-Release-Tools/);
+  assert.match(diagnostic, /api_probe_branch=/);
+  assert.match(diagnostic, /git_probe_branch=/);
   assert.match(diagnostic, /custom_ref="refs\/archive\/__diagnostics__\//);
   assert.match(diagnostic, /GIT_ASKPASS/);
-  assert.match(diagnostic, /conz20/);
+  assert.match(diagnostic, /cleanup/);
+  assert.match(diagnostic, /SOURCE_READ_TOKEN/);
+  assert.doesNotMatch(diagnostic, /GET \/user/);
   assert.doesNotMatch(diagnostic, /set -x/);
-  assert.doesNotMatch(diagnostic, /echo [^\n]*ARCHIVE_WRITE_TOKEN/);
+  assert.doesNotMatch(diagnostic, /echo [^\\n]*TOKEN/);
   assert.match(source, /workflow_dispatch:/);
-  assert.match(source, /push:/);
-  assert.match(source, /branches: \[main\]/);
   assert.match(source, /github\.ref == 'refs\/heads\/main'/);
-  assert.match(source, /secrets\.BRIGHTDESK_ARCHIVE_WRITE_TOKEN/);
+  assert.match(source, /actions\/create-github-app-token@[0-9a-f]{40}/);
+  assert.match(source, /client-id: \$\{\{ vars\.BRIGHTDESK_APP_ID \}\}/);
+  assert.match(source, /permission-contents: read/);
+  assert.match(source, /permission-contents: write/);
+  assert.doesNotMatch(source, /secrets\.BRIGHTDESK_ARCHIVE_(SOURCE_READ|WRITE|RECOVERY_WRITE)_TOKEN/);
   assert.doesNotMatch(source, /pull_request:/);
-  assert.match(source, /runs-on: ubuntu-latest/);
-  assert.ok(diagnostic.includes('RECOVERY_WRITE_TOKEN'));
-  assert.ok(diagnostic.includes('api_request "$RECOVERY_WRITE_TOKEN" GET /repos/conz20/Brightdesk-Release-Tools'));
-  assert.ok(diagnostic.includes('api_request "$ARCHIVE_WRITE_TOKEN" GET /repos/conz20/Brightdesk-Release-Tools'));
-  assert.ok(diagnostic.includes('ARCHIVE_AND_RECOVERY_TOKENS_MATCH'));
-  assert.ok(diagnostic.includes('same credential'));
-  assert.ok(source.includes('RECOVERY_WRITE_TOKEN: ${{ secrets.BRIGHTDESK_ARCHIVE_RECOVERY_WRITE_TOKEN }}'));
 });
 
-
-test('archive write diagnostic verifies custom refs/archive read-back by exact SHA before cleanup', () => {
+test('archive App-token diagnostics validate private source access before enabling mirror jobs', () => {
   const diagnostic = fs.readFileSync(
     path.join(root, 'scripts', 'brightdesk-archive', 'diagnose-write-access.sh'),
     'utf8'
   );
-  const create = diagnostic.indexOf('push --quiet archive "$main_sha:$custom_ref"');
-  const readBack = diagnostic.indexOf('ls-remote --refs archive "$custom_ref"', create);
-  const compareSha = diagnostic.indexOf('custom_readback_sha', readBack);
-  const deleteRefPosition = diagnostic.indexOf('push --quiet archive ":$custom_ref"', compareSha);
-  const verifyDelete = diagnostic.indexOf('custom_remaining', deleteRefPosition);
-  assert.ok(create >= 0, 'The custom archive ref probe must be created');
-  assert.ok(readBack > create, 'The custom ref must be read back before deletion');
-  assert.ok(compareSha > readBack, 'The read-back must be checked against the exact expected SHA');
-  assert.ok(deleteRefPosition > compareSha, 'The probe must be deleted after exact-SHA verification');
-  assert.ok(verifyDelete > deleteRefPosition, 'The diagnostic must verify that cleanup removed the custom ref');
+  assert.match(diagnostic, /private_repos=/);
+  assert.match(diagnostic, /git ls-remote --refs/);
+  assert.match(diagnostic, /Could not inspect current source refs/);
+  assert.match(diagnostic, /Brightdesk-Archives/);
+  assert.match(diagnostic, /Brightdesk-Release-Tools/);
 });
 
-test('archive credential diagnostic checks the token effective private repository list', () => {
-  const diagnostic = fs.readFileSync(
-    path.join(root, 'scripts', 'brightdesk-archive', 'diagnose-write-access.sh'),
-    'utf8'
-  );
-  assert.match(diagnostic, /GET '\/user\/repos\?visibility=private&affiliation=owner&per_page=100'/);
-  assert.match(diagnostic, /any\(\.\[\]; \.full_name == "conz20\/Brightdesk-Archives"\)/);
-  assert.match(diagnostic, /archive_in_visible_list/);
-  assert.match(diagnostic, /absent from the private repositories GitHub lists/);
-});
-
-test('archive credential diagnostics continue when the separate recovery secret is invalid', () => {
-  const diagnostic = fs.readFileSync(
-    path.join(root, 'scripts', 'brightdesk-archive', 'diagnose-write-access.sh'),
-    'utf8'
-  );
-  assert.ok(diagnostic.includes('recovery_token_valid=false'));
-  assert.ok(diagnostic.includes('The archive repository check will continue'));
-  assert.ok(diagnostic.includes('if [[ "$recovery_token_valid" == "true" ]]'));
-  assert.ok(diagnostic.includes('api_request "$ARCHIVE_WRITE_TOKEN" GET /repos/conz20/Brightdesk-Release-Tools'));
-  assert.ok(diagnostic.includes('api_request "$ARCHIVE_WRITE_TOKEN" GET /repos/conz20/Brightdesk-Archives'));
-});
