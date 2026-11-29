@@ -365,3 +365,13 @@ test('Archive self-recovery fails closed when live refs move during bundle creat
   assert.ok(afterCloneCheck >= 0 && afterCloneCheck < bundleCreation);
   assert.ok(afterReadBackCheck >= 0 && afterReadBackCheck < releasePublication);
 });
+
+test('exact-head private PR matrix is not triggered by README-only changes', () => {
+  const workflowPath = path.join(root, '.github', 'workflows', 'brightdesk-exact-head-product-pr-validation.yml');
+  const workflow = fs.readFileSync(workflowPath, 'utf8');
+  const triggerBlock = workflow.slice(0, workflow.indexOf('\npermissions:'));
+  assert.match(triggerBlock, /brightdesk-product-pr-validation\\.json/);
+  assert.doesNotMatch(triggerBlock, /README\\.md/);
+  assert.match(workflow, /github\\.event_name == 'workflow_dispatch'|pull_request_target:/);
+  assert.match(workflow, /permission-contents: read/);
+});
