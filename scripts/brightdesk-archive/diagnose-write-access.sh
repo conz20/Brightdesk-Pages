@@ -62,6 +62,24 @@ fi
 echo "Archive token authenticated as conz20."
 echo "::endgroup::"
 
+echo "::group::List private repositories visible to the archive token"
+if ! visible_repos_status="$(api_request "$ARCHIVE_WRITE_TOKEN" GET '/user/repos?visibility=private&affiliation=owner&per_page=100' "$work/visible-repositories.json")"; then
+  echo "::error::GitHub API request failed while listing repositories visible to the archive token."
+  exit 1
+fi
+if [[ "$visible_repos_status" != "200" ]]; then
+  echo "::error::Could not list private repositories visible to the archive token (HTTP $visible_repos_status): $(api_error "$work/visible-repositories.json" 'No response message')."
+  exit 1
+fi
+if jq -e 'any(.[]; .full_name == "conz20/Brightdesk-Archives")' "$work/visible-repositories.json" >/dev/null; then
+  archive_in_visible_list=true
+  echo "Brightdesk-Archives appears in the archive token's private repository access list."
+else
+  archive_in_visible_list=false
+  echo "::warning::Brightdesk-Archives is absent from the private repositories GitHub lists as accessible to this token."
+fi
+echo "::endgroup::"
+
 echo "::group::Compare archive and recovery credentials using read-only repository checks"
 ARCHIVE_AND_RECOVERY_TOKENS_MATCH=false
 recovery_token_valid=false
@@ -133,7 +151,9 @@ if ! repository_status="$(api_request "$ARCHIVE_WRITE_TOKEN" GET /repos/conz20/B
   exit 1
 fi
 if [[ "$repository_status" != "200" ]]; then
-  if [[ "$repository_status" == "404" && "$ARCHIVE_AND_RECOVERY_TOKENS_MATCH" == "true" ]]; then
+  if [[ "$repository_status" == "404" && "$archive_in_visible_list" == "false" ]]; then
+    echo "::error::GitHub confirms Brightdesk-Archives is not in the private repositories accessible to the archive token. This is an effective token-scope/selection problem, not a Git push or Contents-write failure."
+  elif [[ "$repository_status" == "404" && "$ARCHIVE_AND_RECOVERY_TOKENS_MATCH" == "true" ]]; then
     echo "::error::The two configured Actions secrets contain the same credential, but that credential cannot see Brightdesk-Archives."
   elif [[ "$repository_status" == "404" && "$archive_release_tools_status" == "200" ]]; then
     echo "::error::The configured archive-write credential can see Brightdesk-Release-Tools but not Brightdesk-Archives. It is scoped to the wrong private repository for this backup."
