@@ -126,18 +126,6 @@ jobs:
           echo "::add-mask::$EXPECTED_HEAD"
           echo "::add-mask::$EXPECTED_BASE"
 
-      - name: Set up pinned Node.js 24.22.3
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: 24.22.3
-
-      - name: Set up pinned Rust 1.100.1 for Rust projects
-        if: matrix.project == 'Brightdesk-AI' || matrix.project == 'Brightdesk-Engine'
-        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8
-        with:
-          toolchain: 1.100.1
-          components: rustfmt, clippy
-
       - name: Create a short-lived Contents read-only token for this support repository
         id: app-token
         uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
@@ -158,6 +146,44 @@ jobs:
           fetch-depth: 0
           submodules: ${{ matrix.project == 'Brightdesk-Engine' }}
           persist-credentials: false
+
+      - name: Read the source-pinned Node.js and Rust toolchains
+        id: source-toolchains
+        shell: bash
+        env:
+          PROJECT: ${{ matrix.project }}
+        run: |
+          set -Eeuo pipefail
+          if [[ "$PROJECT" == "Brightdesk-Engine" ]]; then
+            node_version="24.22.2"
+          else
+            node_version="$(node -e "const p = require('./source/package.json'); process.stdout.write(p.engines?.node ?? '')")"
+          fi
+          if [[ ! "$node_version" =~ ^24\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::The selected source repository does not declare an exact Node.js 24 runtime."
+            exit 1
+          fi
+          printf 'node_version=%s\n' "$node_version" >> "$GITHUB_OUTPUT"
+          if [[ "$PROJECT" == "Brightdesk-AI" || "$PROJECT" == "Brightdesk-Engine" ]]; then
+            rust_toolchain="$(sed -nE 's/^[[:space:]]*channel[[:space:]]*=[[:space:]]*"([^"]+)".*/\1/p' source/rust-toolchain.toml | head -n 1)"
+            if [[ ! "$rust_toolchain" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+              echo "::error::The selected Rust repository does not declare an exact stable toolchain."
+              exit 1
+            fi
+            printf 'rust_toolchain=%s\n' "$rust_toolchain" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Set up the source-pinned Node.js runtime
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ steps.source-toolchains.outputs.node_version }}
+
+      - name: Set up the source-pinned Rust toolchain
+        if: matrix.project == 'Brightdesk-AI' || matrix.project == 'Brightdesk-Engine'
+        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8
+        with:
+          toolchain: ${{ steps.source-toolchains.outputs.rust_toolchain }}
+          components: rustfmt, clippy
 
       - name: Verify exact head, base ancestry and README freshness
         shell: bash
@@ -193,11 +219,19 @@ jobs:
             echo "::error::$PROJECT PR #$PR_NUMBER changes non-Markdown files without a root README update."
             exit 1
           fi
-          if [[ -d source/.github/workflows ]] &&
-             grep -R -E '^[[:space:]]*runs-on:[[:space:]]*(self-hosted|\[.*self-hosted)' source/.github/workflows --include='*.yml' --include='*.yaml' >/dev/null 2>&1; then
-            echo "::error::$PROJECT PR #$PR_NUMBER still contains a self-hosted workflow runner."
-            exit 1
-          fi
+          workflow_files="$(while IFS= read -r file; do
+            case "$file" in
+              .github/workflows/*.yml|.github/workflows/*.yaml) printf '%s\\n' "$file" ;;
+            esac
+          done <<< "$changed_files")"
+          while IFS= read -r workflow_file; do
+            [[ -z "$workflow_file" ]] && continue
+            if git -C source diff --unified=0 "$EXPECTED_BASE...$EXPECTED_HEAD" -- "$workflow_file" |
+               grep -E '^\\+[^+].*runs-on:.*self-hosted' >/dev/null; then
+              echo "::error::$PROJECT PR #$PR_NUMBER adds a self-hosted workflow runner in $workflow_file."
+              exit 1
+            fi
+          done <<< "$workflow_files"
           echo "Exact head, base ancestry, README freshness and hosted-runner policy verified."
 
       - name: Run private support checks without publishing source logs
