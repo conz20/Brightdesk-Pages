@@ -5,7 +5,6 @@ const API = 'https://api.github.com';
 const ARCHIVE = 'conz20/Brightdesk-Archives';
 const REGISTER_PATH = 'VERSION-REGISTER.json';
 const SAFE_PREFIX = 'refs/tags/brightdesk-safe';
-const PREFERRED_PREFIX = 'refs/tags/brightdesk-preferred';
 const PRESERVE_PREFIX = 'refs/tags/brightdesk-pre-restore';
 const RESTORE_PREFIX = 'refs/heads/brightdesk-restore';
 
@@ -48,7 +47,7 @@ function validArchivedMainRef(value, repository) {
 
 function validateInput(input) {
   const errors = [];
-  const allowedOperations = ['save-safe', 'set-preferred', 'prepare-restore'];
+  const allowedOperations = ['save-safe', 'prepare-restore'];
   if (!allowedOperations.includes(input.operation)) errors.push('Unsupported version operation.');
   if (typeof input.repository !== 'string' || !/^Brightdesk-(suite|Pages|Sheets|Decks|Notes|Database|Forms|AI|Lists|Planner|To-Do|Workspace|Fonts|Localization|Engine|Design-System|Common-Libs|Common-Actions|Developer-Tools|Extensions|Wiki|Release-Tools|Services|Type-Preview|Assets|Printing|Voice)$/.test(input.repository)) {
     errors.push('Repository is not one of the 27 approved working repositories.');
@@ -96,7 +95,7 @@ function applyVersionOperation(register, input) {
   const next = JSON.parse(JSON.stringify(register));
   const repository = next.repositories.find(item => item.full_name === 'conz20/' + input.repository);
   if (!repository) throw new Error('The selected repository is missing from VERSION-REGISTER.json.');
-  repository.safe_versions ||= [];
+  repository.safe_version ??= null;
   repository.history ||= [];
 
   const versionId = input.version_id;
@@ -112,12 +111,10 @@ function applyVersionOperation(register, input) {
   const result = { register: next, ref: null, preserve_ref: null, source_archive_ref: input.archive_ref };
 
   if (input.operation === 'save-safe') {
-    if (repository.safe_versions.some(item => item.id === versionId)) {
-      throw new Error('That safe checkpoint ID already exists. Create a new ID; safe checkpoints are never overwritten.');
-    }
+    const previousSafeVersion = repository.safe_version || null;
     const ref = SAFE_PREFIX + '/' + input.repository + '/' + versionId;
     result.ref = { ref, sha };
-    repository.safe_versions.push({
+    repository.safe_version = {
       id: versionId,
       commit_sha: sha,
       source_archive_ref: input.archive_ref,
@@ -127,13 +124,16 @@ function applyVersionOperation(register, input) {
       evidence_url: input.evidence_url,
       evidence_status: 'owner_supplied_reference_not_independently_audited',
       owner_approved_by: input.actor,
-    });
+    };
     repository.status = 'version_control_started';
     repository.history.push({
       event_id: eventId,
       event_type: 'safe_version_saved',
       timestamp_utc: input.now,
       version_id: versionId,
+      previous_safe_version_id: previousSafeVersion?.id || null,
+      previous_safe_version_sha: previousSafeVersion?.commit_sha || null,
+      previous_safe_version_ref: previousSafeVersion?.ref || null,
       commit_sha: sha,
       source_archive_ref: input.archive_ref,
       ref,
@@ -141,28 +141,6 @@ function applyVersionOperation(register, input) {
       evidence_url: input.evidence_url,
       owner_approved_by: input.actor,
       status: 'saved_to_archive_ref_evidence_reference_not_independently_audited',
-    });
-  } else if (input.operation === 'set-preferred') {
-    const ref = PREFERRED_PREFIX + '/' + input.repository + '/' + versionId;
-    result.ref = { ref, sha };
-    const previous = repository.preferred_version_id || null;
-    repository.preferred_version_id = versionId;
-    repository.preferred_version_sha = sha;
-    repository.preferred_version_ref = ref;
-    repository.preferred_version_archive_ref = input.archive_ref;
-    repository.preferred_selected_at_utc = input.now;
-    repository.status = 'version_control_started';
-    repository.history.push({
-      event_id: eventId,
-      event_type: 'preferred_version_selected',
-      timestamp_utc: input.now,
-      previous_preferred_version_id: previous,
-      version_id: versionId,
-      commit_sha: sha,
-      source_archive_ref: input.archive_ref,
-      ref,
-      reason: String(input.reason).trim(),
-      status: 'saved_to_archive_ref',
     });
   } else if (input.operation === 'prepare-restore') {
     const preserveRef = PRESERVE_PREFIX + '/' + input.repository + '/' + versionId;
