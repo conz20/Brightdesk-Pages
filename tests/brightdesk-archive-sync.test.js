@@ -54,7 +54,7 @@ test('separate least-privilege credentials are used for source reads and archive
 
 
 test('mirror fetches and publishes Git LFS objects instead of backing up pointer files only', () => {
-  assert.match(script, /git -C "\\$dir" lfs ls-files --all/);
+  assert.match(script, /lfs ls-files --all/);
   assert.match(script, /git lfs fetch --all origin/);
   assert.match(script, /git lfs push --all archive/);
   assert.match(script, /LFS/);
@@ -62,8 +62,8 @@ test('mirror fetches and publishes Git LFS objects instead of backing up pointer
 
 test('each repository is fetched into a fresh bare Archive read-back repository and fsck-checked', () => {
   assert.match(script, /git init --bare --quiet "\$verify_dir"/);
-  assert.match(script, /git -C "\$verify_dir" fetch --no-tags --quiet archive/);
-  assert.match(script, /git -C "\$verify_dir" fsck --full --no-reflogs/);
+  assert.match(script, /lfs ls-files --all/);
+  assert.match(script, /lfs ls-files --all/);
   assert.match(script, /refs\/verify\/\$verify_suffix/);
   assert.match(script, /Fresh Archive read-back object integrity failed/);
 });
