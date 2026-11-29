@@ -211,12 +211,12 @@ async function apiRequest(token, path, options = {}) {
   return payload;
 }
 
-async function verifyArchiveCommitRef(token, repository, ref, sha, purpose) {
+async function verifyArchiveCommitRef(token, repository, ref, sha, purpose, request = apiRequest) {
   if (!validArchiveCommitRef(ref, repository)) {
     throw new Error(purpose + ' reference is outside the selected repository archive namespace.');
   }
   const suffix = ref.replace(/^refs\//, '').split('/').map(encodeURIComponent).join('/');
-  const result = await apiRequest(token, '/repos/' + ARCHIVE + '/git/ref/' + suffix);
+  const result = await request(token, '/repos/' + ARCHIVE + '/git/ref/' + suffix);
   if (result.ref !== ref || result.object?.type !== 'commit' ||
       String(result.object?.sha || '').toLowerCase() !== sha.toLowerCase()) {
     throw new Error(purpose + ' archive reference does not resolve to the supplied commit SHA.');
@@ -224,11 +224,11 @@ async function verifyArchiveCommitRef(token, repository, ref, sha, purpose) {
   return result;
 }
 
-async function verifyArchivedMainRef(token, repository, ref, sha) {
+async function verifyArchivedMainRef(token, repository, ref, sha, request = apiRequest) {
   if (!validArchivedMainRef(ref, repository)) {
     throw new Error('The pre-restore reference must be the selected repository main branch or a saved main-branch snapshot.');
   }
-  return verifyArchiveCommitRef(token, repository, ref, sha, 'Pre-restore main');
+  return verifyArchiveCommitRef(token, repository, ref, sha, 'Pre-restore main', request);
 }
 
 async function ensureRef(token, ref, sha) {
@@ -339,4 +339,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { applyVersionOperation, validateInput };
+module.exports = { applyVersionOperation, validateInput, verifyArchiveCommitRef, verifyArchivedMainRef };
