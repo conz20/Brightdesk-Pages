@@ -33,6 +33,8 @@ jobs:
         run: |
           bash -n scripts/brightdesk-archive/sync.sh
           bash -n scripts/brightdesk-archive/backup-archive-repository.sh
+          bash -n scripts/brightdesk-archive/diagnose-write-access.sh
+          bash -n scripts/brightdesk-archive/watchdog.sh
       - name: Check Git LFS is available on the hosted runner
         run: git lfs version
       - name: Check version-control script syntax
