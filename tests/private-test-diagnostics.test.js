@@ -139,7 +139,8 @@ test('private diagnostic reporter refuses to send an empty report', async () => 
 const {
   MARKER_PREFIX,
   buildPrivatePrDiagnostic,
-  upsertPrivatePrDiagnostic
+  upsertPrivatePrDiagnostic,
+  safeDiagnosticCode
 } = require('../scripts/brightdesk-private-runner/report-private-pr-test-failure');
 
 test('private product PR diagnostics contain only cleaned failing test names', () => {
@@ -235,4 +236,44 @@ test('private PR reporter sanitizes test names before formatting a comment', () 
   assert.ok(!body.includes('/home/runner'));
   assert.ok(!body.includes('internal.example.test'));
   assert.ok(body.includes('Assertion messages, source contents, local paths, URLs'));
+});
+
+
+test('private PR diagnostic failures expose only fixed safe reason codes', async () => {
+  const base = {
+    token: 'test-token',
+    owner: 'conz20',
+    project: 'Brightdesk-To-Do',
+    prNumber: 7,
+    failedNames: ['a private test name']
+  };
+
+  await assert.rejects(
+    upsertPrivatePrDiagnostic({
+      ...base,
+      fetchImpl: async () => ({ ok: false, status: 403 })
+    }),
+    error => safeDiagnosticCode(error) === 'read_comments_http_403'
+  );
+
+  let calls = 0;
+  await assert.rejects(
+    upsertPrivatePrDiagnostic({
+      ...base,
+      fetchImpl: async () => {
+        calls += 1;
+        return calls === 1
+          ? { ok: true, json: async () => [] }
+          : { ok: false, status: 404 };
+      }
+    }),
+    error => safeDiagnosticCode(error) === 'write_comment_http_404'
+  );
+
+  assert.equal(
+    safeDiagnosticCode(Object.assign(new Error('private body and stack'), {
+      diagnosticCode: 'token=secret'
+    })),
+    'unexpected_failure'
+  );
 });
