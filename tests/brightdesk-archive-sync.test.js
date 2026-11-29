@@ -60,6 +60,14 @@ test('mirror fetches and publishes Git LFS objects instead of backing up pointer
   assert.match(script, /LFS/);
 });
 
+test('each repository is fetched into a fresh bare Archive read-back repository and fsck-checked', () => {
+  assert.match(script, /git init --bare --quiet "\$verify_dir"/);
+  assert.match(script, /git -C "\$verify_dir" fetch --no-tags --quiet archive/);
+  assert.match(script, /git -C "\$verify_dir" fsck --full --no-reflogs/);
+  assert.match(script, /refs\/verify\/\$verify_suffix/);
+  assert.match(script, /Fresh Archive read-back object integrity failed/);
+});
+
 test('the archive manifest is promoted only after a complete 27-repository full mirror', () => {
   const failureGate = script.indexOf('if (( failures > 0 )); then');
   const manifestUpdate = script.indexOf('manifest_write_url=');
@@ -267,6 +275,11 @@ test('changed-only mode clones and snapshots only repositories whose refs change
     '  fi',
     '  exit 0',
     'fi',
+    'if [[ "$1" == "init" ]]; then',
+    '  target="${!#}"',
+    '  mkdir -p "$target"',
+    '  exit 0',
+    'fi',
     'if [[ "$1" == "clone" ]]; then',
     '  target="${!#}"',
     '  mkdir -p "$target"',
@@ -275,6 +288,7 @@ test('changed-only mode clones and snapshots only repositories whose refs change
     'if [[ "$1" == "-C" ]]; then',
     '  dir="$2"',
     '  repository="$(basename "$dir" .git)"',
+    '  repository="${repository%%.*}"',
     '  case "$3" in',
     '    fsck) exit 0 ;;',
     '    for-each-ref) printf "refs/heads/main\\n"; exit 0 ;;',
@@ -285,7 +299,7 @@ test('changed-only mode clones and snapshots only repositories whose refs change
     '    update-ref)',
     '      printf "%s %s\\n" "$5" "$4" > "$dir/.mock-snapshot"',
     '      exit 0 ;;',
-    '    remote|push) exit 0 ;;',
+    '    remote|push|fetch) exit 0 ;;',
     '    lfs)', 
     '      if [[ "$4" == "ls-files" ]]; then exit 0; fi',
     '      echo "Unexpected mock Git LFS command: $*" >&2; exit 98 ;;',
