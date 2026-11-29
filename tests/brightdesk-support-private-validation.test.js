@@ -86,3 +86,13 @@ test('Pages README documents the support validation trust and privacy boundary',
   assert.match(readme, /Contents: read-only/i);
   assert.match(readme, /raw private logs/i);
 });
+ 
+test('support PR validation installs the exact Node and Rust toolchains from each pinned source commit', () => {
+  const validation = workflow.split('  validate:')[1] ?? '';
+  assert.ok(validation.includes('id: source-toolchain'), 'source toolchain discovery must follow exact-head checkout');
+  assert.ok(validation.includes('manifest.engines?.node'), 'Node must come from the reviewed source package');
+  assert.ok(validation.includes('rust-toolchain.toml'), 'Rust must come from the reviewed source toolchain file');
+  assert.ok(validation.includes('node-version: ${{ steps.source-toolchain.outputs.node-version }}'));
+  assert.ok(validation.includes('toolchain: ${{ steps.source-toolchain.outputs.rust-version }}'));
+  assert.ok(script.includes('process.versions.node'), 'support checks must compare the running Node runtime with the manifest');
+});

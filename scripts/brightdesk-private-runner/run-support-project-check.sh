@@ -55,7 +55,7 @@ if [[ "$PROJECT_NAME" != "Brightdesk-Engine" ]]; then
     fail_validation 2
   fi
   node_version="$(node -e "const p=require(process.argv[1]); process.stdout.write(p.engines?.node ?? '')" "$PROJECT_DIR/package.json")"
-  if [[ "$node_version" != "24.22.2" ]]; then
+  if [[ ! "$node_version" =~ ^24\.22\.[23]$ || "$(node -p 'process.versions.node')" != "$node_version" ]]; then
     STAGE="required Node.js version"
     fail_validation 2
   fi

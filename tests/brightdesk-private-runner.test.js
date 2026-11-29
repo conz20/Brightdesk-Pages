@@ -802,3 +802,24 @@ test('private PR diagnostic reporter keeps the raw log on the ephemeral runner',
   assert.match(reporter, /issues\/\$\{prNumber\}\/comments/);
   assert.doesNotMatch(reporter, /console\.log\(tapOutput|process\.stdout\.write\(tapOutput/);
 });
+ 
+test('exact-head private product PR checks use the Node runtime pinned by each reviewed source PR', () => {
+  const source = fs.readFileSync(path.join(__dirname, '..', '.github', 'workflows', 'brightdesk-exact-head-product-pr-validation.yml'), 'utf8');
+  const validation = source.split('  validate:')[1] ?? '';
+  const checker = fs.readFileSync(runnerScript, 'utf8');
+
+  assert.ok(validation.includes('id: node-version'), 'the source runtime must be discovered after exact-head checkout');
+  assert.ok(validation.includes('manifest.engines?.node'), 'the pinned source manifest must supply the runtime');
+  assert.ok(validation.includes('24\\.22\\.[23]'), 'only approved Node 24 patch versions may be selected');
+  assert.ok(validation.includes('node-version: ${{ steps.node-version.outputs.value }}'), 'setup-node must use the exact source pin');
+  assert.doesNotMatch(validation, /node-version: 24\.22\.3/);
+  assert.ok(checker.includes('process.versions.node'), 'the checker must compare the running runtime with the manifest');
+  assert.ok(checker.includes('p.engines?.node'), 'the checker must retain the exact package engine check');
+});
+test('daily private project checks use each checked-out project's declared Node runtime', () => {
+  const maintenance = fs.readFileSync(workflow, 'utf8');
+  const daily = maintenance.split('  daily-private-tests:')[1] ?? '';
+  assert.ok(daily.includes('id: node-version'), 'the project runtime must be discovered after checkout');
+  assert.ok(daily.includes('manifest.engines?.node'), 'the project manifest must supply the runtime');
+  assert.ok(daily.includes('node-version: ${{ steps.node-version.outputs.value }}'), 'setup-node must use the declared version');
+});
