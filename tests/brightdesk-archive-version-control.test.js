@@ -235,6 +235,24 @@ test('archive ref lookup rejects a ref response for another path, another SHA or
   );
 });
 
+test('archive ref lookup rejects absent, duplicate and malformed matching-ref responses', async () => {
+  const sha = 'a'.repeat(40);
+  const ref = 'refs/archive/Brightdesk-Pages/heads/main';
+  await assert.rejects(
+    verifyArchiveCommitRef('token', 'Brightdesk-Pages', ref, sha, 'Selected version', async () => []),
+    /does not resolve to exactly one/
+  );
+  await assert.rejects(
+    verifyArchiveCommitRef('token', 'Brightdesk-Pages', ref, sha, 'Selected version',
+      async () => [{ ref, object: { type: 'commit', sha } }, { ref, object: { type: 'commit', sha } }]),
+    /does not resolve to exactly one/
+  );
+  await assert.rejects(
+    verifyArchiveCommitRef('token', 'Brightdesk-Pages', ref, sha, 'Selected version', async () => ({ ref, object: { type: 'commit', sha } })),
+    /invalid response/
+  );
+});
+
 test('restore main reference lookup accepts only the same repository main branch or its snapshot', async () => {
   const sha = 'c'.repeat(40);
   const ref = 'refs/archive/Brightdesk-Pages/snapshots/20261129T090000Z-run123-attempt1/heads/main';
