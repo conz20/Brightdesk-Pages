@@ -334,3 +334,28 @@ test('changed-only mode fails closed before cloning when any source ref scan fai
     fs.rmSync(temp, { recursive: true, force: true });
   }
 });
+
+test('daily Archive self-recovery is staggered after the six-hour mirror timeout window', () => {
+  const syncWorkflow = fs.readFileSync(
+    path.join(root, '.github', 'workflows', 'brightdesk-archive-sync.yml'),
+    'utf8'
+  );
+  const recoveryWorkflow = fs.readFileSync(
+    path.join(root, '.github', 'workflows', 'brightdesk-archive-self-recovery.yml'),
+    'utf8'
+  );
+  assert.match(syncWorkflow, /cron: "17 \\*\\/6 \\* \\* \\*"/);
+  assert.match(syncWorkflow, /timeout-minutes: 90/);
+  assert.match(recoveryWorkflow, /cron: "17 3 \\* \\* \\*"/);
+  assert.doesNotMatch(recoveryWorkflow, /cron: "17 1 \\* \\* \\*"/);
+});
+
+test('Archive self-recovery fails closed when live refs move during bundle creation or remote verification', () => {
+  const backupPath = path.join(root, 'scripts', 'brightdesk-archive', 'backup-archive-repository.sh');
+  const backup = fs.readFileSync(backupPath, 'utf8');
+  assert.match(backup, /verify_archive_refs_unchanged/);
+  assert.match(backup, /verify_archive_refs_unchanged "after source clone"/);
+  assert.match(backup, /verify_archive_refs_unchanged "after uploaded bundle verification"/);
+  assert.match(backup, /git ls-remote --refs "\\$ARCHIVE_URL"/);
+  assert.match(backup, /Archive refs changed during self-recovery/);
+});
