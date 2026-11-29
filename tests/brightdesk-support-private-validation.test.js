@@ -77,7 +77,8 @@ test('support workflow pins and verifies exact private PR heads before running c
   assert.match(workflow, /merge-base --is-ancestor/);
   assert.match(workflow, /persist-credentials:\s*false/);
   assert.match(workflow, /git -C source diff --unified=0/);
-  assert.match(workflow, /workflow_files/);
+  assert.match(workflow, /while IFS= read -r workflow_file/);
+  assert.match(workflow, /case "\\$workflow_file" in/);
   assert.match(workflow, /runs-on:.*self-hosted/);
 });
 
@@ -126,9 +127,11 @@ test('support checker accepts dependency-free Node packages without a lockfile b
 });
 
 test('support workflow builds the changed workflow list safely and avoids command substitution syntax errors', () => {
-  assert.ok(workflow.includes('workflow_files=()'));
-  assert.ok(workflow.includes('workflow_files+=("$file")'));
-  assert.ok(!workflow.includes('workflow_files="$(while'));
+  assert.ok(workflow.includes('while IFS= read -r workflow_file; do'));
+  assert.ok(workflow.includes('case "$workflow_file" in'));
+  assert.ok(workflow.includes('done <<< "$changed_files"'));
+  assert.ok(!workflow.includes('workflow_files=()'));
+  assert.ok(!workflow.includes('workflow_files[@]'));
   assert.ok(workflow.includes("grep -E '^[+][^+].*runs-on:.*self-hosted'"));
 });
 
