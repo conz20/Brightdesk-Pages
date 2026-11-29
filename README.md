@@ -104,3 +104,10 @@ Use `win` on Windows or `linux` on Linux instead of `mac`.
 ## Maintainer documentation
 
 The [Brightdesk Pages maintainer operations guide](docs/MAINTAINER-OPERATIONS.md) records exact-head validation, source-pinned runtimes, dependency-free package handling and automatic native Windows toolchain setup.
+
+
+## Local product icon assets
+
+The App Centre and product navigation use the original Brightdesk SVG icons bundled under `src/assets/product-icons/`. The shared lookup in `src/app-icons.js` maps all ten customer products to their approved artwork, including the Decks and Workspace icons used by the internal `slides` and `loop` app IDs. Icons are loaded from the installed application; no remote icon requests or external asset service are required.
+
+The icon files are included by the existing `src/**/*` desktop packaging rule and are covered by the product-icon regression tests.
