@@ -383,3 +383,31 @@ test('exact-head private PR matrix is not triggered by README-only changes', () 
   assert.ok(!triggerBlock.includes("brightdesk-exact-head-product-pr-validation.yml"));
   assert.ok(workflow.includes("permission-contents: read"));
 });
+
+
+test('archive write diagnostic verifies token identity, REST write access and Git push namespaces safely', () => {
+  const scriptPath = path.join(root, 'scripts', 'brightdesk-archive', 'diagnose-write-access.sh');
+  const workflowPath = path.join(root, '.github', 'workflows', 'brightdesk-archive-write-diagnostic.yml');
+  assert.ok(fs.existsSync(scriptPath), 'The archive write diagnostic script must exist');
+  assert.ok(fs.existsSync(workflowPath), 'The archive write diagnostic workflow must exist');
+  const diagnostic = fs.readFileSync(scriptPath, 'utf8');
+  const source = fs.readFileSync(workflowPath, 'utf8');
+  const syntax = spawnSync('bash', ['-n', scriptPath], { encoding: 'utf8' });
+  assert.equal(syntax.status, 0, syntax.stderr || 'archive write diagnostic Bash syntax failed');
+  assert.match(diagnostic, /api\.github\.com\/user/);
+  assert.match(diagnostic, /Authorization: Bearer \$ARCHIVE_WRITE_TOKEN/);
+  assert.match(diagnostic, /refs\/heads\/brightdesk-archive-api-probe/);
+  assert.match(diagnostic, /refs\/heads\/brightdesk-archive-git-probe/);
+  assert.match(diagnostic, /refs\/archive\/__diagnostics__/);
+  assert.match(diagnostic, /GIT_ASKPASS/);
+  assert.match(diagnostic, /conz20/);
+  assert.doesNotMatch(diagnostic, /set -x/);
+  assert.doesNotMatch(diagnostic, /echo [^\n]*ARCHIVE_WRITE_TOKEN/);
+  assert.match(source, /workflow_dispatch:/);
+  assert.match(source, /push:/);
+  assert.match(source, /branches: \[main\]/);
+  assert.match(source, /github\.ref == 'refs\/heads\/main'/);
+  assert.match(source, /secrets\.BRIGHTDESK_ARCHIVE_WRITE_TOKEN/);
+  assert.doesNotMatch(source, /pull_request:/);
+  assert.match(source, /runs-on: ubuntu-latest/);
+});
