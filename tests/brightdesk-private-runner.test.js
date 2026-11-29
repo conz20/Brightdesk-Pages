@@ -25,6 +25,9 @@ test('private check script never prints raw build logs', () => {
   assert.ok(source.includes('failure-summary.b64'));
   assert.ok(source.includes('private-installer-diagnostics.js'));
   assert.match(source, /installer_failure_summary_file/);
+  assert.match(source, /p\.engines\?\.node/);
+  assert.match(source, /process\.versions\.node !== expected/);
+  assert.match(source, /process\.versions\.node/);
 });
 
 test('controller grants only read access through the default workflow token', () => {
@@ -78,7 +81,7 @@ test('weekly build matrix includes Windows, macOS and Linux for every private pr
 test('daily Suite checks use the active independent branch while other private projects use main', () => {
   const source = fs.readFileSync(workflow, 'utf8');
   const dailyJob = source.split('  daily-private-tests:')[1]?.split('  daily-private-foundation-tests:')[0] ?? '';
-  const checkout = dailyJob.split('      - name: Check out the private Brightdesk project')[1]?.split('      - name: Set up the required Node.js runtime')[0] ?? '';
+  const checkout = dailyJob.split('      - name: Check out the private Brightdesk project')[1]?.split('      - name: Read the exact Node.js version pinned by the product')[0] ?? '';
   assert.ok(checkout.includes('repository: ${{ github.repository_owner }}/${{ matrix.project }}'));
   assert.ok(checkout.includes("ref: ${{ github.event_name == 'workflow_dispatch' && inputs.project != 'all' && matrix.project == inputs.project && inputs.project_ref || (matrix.project == 'Brightdesk-suite' && 'ci/github-hosted-runners-independent-of-macbook' || 'main') }}"));
   assert.doesNotMatch(dailyJob, /fix\/suite-diagnostic-tests/);
@@ -696,6 +699,8 @@ test('manual reviewed-product PR batch is owner-triggered, exact-head pinned and
   assert.doesNotMatch(job, /git -C source fetch/);
   assert.match(job, /run-private-project-check\.sh/);
   assert.match(job, /Run private project tests without publishing source logs/);
+  assert.match(job, /id: product-node-version/);
+  assert.ok(job.includes('node-version: ${{ steps.product-node-version.outputs.value }}'));
   assert.doesNotMatch(job, /permission-contents:\s*write|permission-pull-requests:\s*write|upload-artifact|npm run dist:/);
 
   for (const project of [
@@ -751,6 +756,9 @@ test('exact-head private PR validation supports owner-approved pushes without ex
   assert.match(source, /permission-contents: read/);
   assert.match(source, /persist-credentials: false/);
   assert.match(source, /repositories: \$\{\{ matrix\.project \}\}/);
+  assert.match(source, /id: product-node-version/);
+  assert.match(source, /node-version: \$\{\{ steps\.product-node-version\.outputs\.value \}\}/);
+  assert.doesNotMatch(source, /node-version: 24\.22\.2/);
   assert.doesNotMatch(source, /self-hosted|permission-contents:\s*write|upload-artifact/);
 });
 
