@@ -46,7 +46,7 @@ test('App Centre and cross-product navigation both use the shared icon lookup', 
   const navigationSource = appSource.slice(navigationStart, navigationEnd);
   assert.match(managerSource, /createProductIcon\(item\.id, 'card'\)/);
   assert.doesNotMatch(managerSource, /item\.icon/);
-  assert.match(navigationSource, /createProductIcon\\(item\\.id,\\s*'navigation'\\)/);
+  assert.match(navigationSource, /createProductIcon\(item\.id,\s*'navigation'\)/);
   assert.doesNotMatch(navigationSource, /icon\.textContent\s*=\s*item\.icon/);
 
   const html = fs.readFileSync(path.join(__dirname, '..', 'src', 'index.html'), 'utf8');
