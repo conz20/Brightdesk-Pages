@@ -247,3 +247,6 @@ html:not(.is-product-window) .sidebar.is-open-mobile {
     flex-basis: 192px;
   }
 }
+
+/* Keep the shared image placeholder aligned with App Centre preview slots. */
+.bd-placeholder.app-preview{height:116px;min-height:0;box-sizing:border-box;padding:2px;border:1px solid #e8eaf1;border-radius:7px;background:#f5f6fa}
