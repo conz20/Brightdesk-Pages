@@ -46,3 +46,5 @@ Private product validation must install the exact Node.js 24 patch declared by t
 The exact-head private product matrix is triggered only by the owner-approved validation request file or the separate owner-only validation push. Workflow maintenance and README-only changes must not start unrelated product validation matrices.
 
 The separate Brightdesk-Archives recovery workflow must wait until after the six-hour mirror window, compare live Archive refs with the cloned and restored ref set, and refuse to publish a recovery point if refs move or cannot be rechecked. This controller remains inactive until the owner has configured its dedicated credentials and enable variable.
+
+The private PR diagnostic reporter may output only allowlisted failure codes such as a comment-read or comment-write HTTP status, or a bounded delivery-stage code. It must not echo raw API responses, private test output, URLs, assertion text, environment values or stack traces.
