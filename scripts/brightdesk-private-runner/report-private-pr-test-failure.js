@@ -26,7 +26,7 @@ function safeDiagnosticCode(error) {
   const code = error && typeof error.diagnosticCode === 'string'
     ? error.diagnosticCode
     : 'unexpected_failure';
-  return /^(?:missing_local_log|log_read_failed|missing_token|invalid_owner|invalid_project|invalid_pr_number|read_comments_network|read_comments_invalid_json|read_comments_invalid_response|write_comment_network|unexpected_failure|read_comments_http_[1-5][0-9]{2}|write_comment_http_[1-5][0-9]{2})$/.test(code)
+  return /^(?:missing_local_log|log_read_failed|missing_token|invalid_owner|invalid_project|invalid_pr_number|invalid_diagnostic_issue_number|read_comments_network|read_comments_invalid_json|read_comments_invalid_response|write_comment_network|unexpected_failure|read_comments_http_[1-5][0-9]{2}|write_comment_http_[1-5][0-9]{2})$/.test(code)
     ? code
     : 'unexpected_failure';
 }
@@ -60,13 +60,14 @@ function buildPrivatePrDiagnostic({ project, prNumber, failedNames }) {
 }
 
 async function upsertPrivatePrDiagnostic({
-  token, owner='conz20', project, prNumber, failedNames,
+  token, owner='conz20', project, prNumber, diagnosticIssueNumber, failedNames,
   fetchImpl=fetch, apiUrl='https://api.github.com'
 }) {
   if (!token) throw diagnosticError('missing_token');
   if (!/^[A-Za-z0-9-]+$/.test(owner)) throw diagnosticError('invalid_owner');
   if (!ALLOWED_PROJECTS.has(project)) throw diagnosticError('invalid_project');
   if (!Number.isSafeInteger(prNumber) || prNumber < 1) throw diagnosticError('invalid_pr_number');
+  if (!Number.isSafeInteger(diagnosticIssueNumber) || diagnosticIssueNumber < 1) throw diagnosticError('invalid_diagnostic_issue_number');
 
   const headers = {
     Accept: 'application/vnd.github+json',
@@ -77,7 +78,7 @@ async function upsertPrivatePrDiagnostic({
   const base = `${apiUrl}/repos/${owner}/${project}`;
   let listResponse;
   try {
-    listResponse = await fetchImpl(`${base}/issues/${prNumber}/comments?per_page=100`, { headers });
+    listResponse = await fetchImpl(`${base}/issues/${diagnosticIssueNumber}/comments?per_page=100`, { headers });
   } catch {
     throw diagnosticError('read_comments_network');
   }
@@ -100,7 +101,7 @@ async function upsertPrivatePrDiagnostic({
   const existing = comments.find(comment => String(comment.body || '').includes(marker));
   const url = existing
     ? `${base}/issues/comments/${existing.id}`
-    : `${base}/issues/${prNumber}/comments`;
+    : `${base}/issues/${diagnosticIssueNumber}/comments`;
   let response;
   try {
     response = await fetchImpl(url, {
@@ -134,6 +135,7 @@ if (require.main === module) {
     if (!logPath || !fs.existsSync(logPath)) throw diagnosticError('missing_local_log');
     const project = process.env.BRIGHTDESK_PROJECT;
     const prNumber = Number(process.env.BRIGHTDESK_PR_NUMBER);
+    const diagnosticIssueNumber = Number(process.env.BRIGHTDESK_DIAGNOSTIC_ISSUE_NUMBER);
     const owner = process.env.GITHUB_REPOSITORY_OWNER || 'conz20';
     let tapOutput;
     try {
@@ -146,6 +148,7 @@ if (require.main === module) {
       owner,
       project,
       prNumber,
+      diagnosticIssueNumber,
       failedNames: parseTapFailureNames(tapOutput)
     }).then(() => {
       process.stdout.write('Names-only private PR diagnostic saved.\\n');
