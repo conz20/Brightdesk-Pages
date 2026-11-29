@@ -102,3 +102,8 @@ The current support-validation request contains **13 platform jobs across 12 sup
 ### Support validation regression coverage
 
 The support validation regression tests require two behaviours: dependency-free Node repositories may be checked without a lockfile, but a package that declares dependencies must have its lockfile before installation; and changed workflow files are collected with a Bash array, avoiding command-substitution parsing errors on Linux, macOS and Windows Git Bash. Runner rejection applies only to newly added self-hosted `runs-on` lines in the PR's changed workflow files.
+
+
+### Empty-workflow and release-tool validation safeguards
+
+Changed-workflow inspection iterates over the changed-file list directly and must be safe when the list is empty. Do not expand an empty Bash array under `set -u` on macOS; use a simple read loop and apply the runner check only to paths under `.github/workflows/`. Brightdesk-Release-Tools exposes an audit CLI that requires a manifest path and artifact directory. The support validator runs its fixture-based regression suite with `npm test`; it must not invoke that CLI without arguments or invent release artifacts.
