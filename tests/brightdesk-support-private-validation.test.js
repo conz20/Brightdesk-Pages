@@ -92,7 +92,7 @@ test('support PR validation installs the exact Node and Rust toolchains from eac
   assert.ok(validation.includes('id: source-toolchain'), 'source toolchain discovery must follow exact-head checkout');
   assert.ok(validation.includes('manifest.engines?.node'), 'Node must come from the reviewed source package');
   assert.ok(validation.includes('rust-toolchain.toml'), 'Rust must come from the reviewed source toolchain file');
-  assert.ok(validation.includes('node-version: \${{ steps.source-toolchain.outputs.node-version }}'));
-  assert.ok(validation.includes('toolchain: \${{ steps.source-toolchain.outputs.rust-version }}'));
+  assert.ok(validation.includes('node-version: ${{ steps.source-toolchain.outputs.node-version }}'));
+  assert.ok(validation.includes('toolchain: ${{ steps.source-toolchain.outputs.rust-version }}'));
   assert.ok(script.includes('process.versions.node'), 'support checks must compare the running Node runtime with the manifest');
-});\n
+});
