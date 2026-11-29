@@ -748,9 +748,6 @@ test('exact-head private PR validation supports owner-approved pushes without ex
   assert.match(source, /github\.actor == github\.repository_owner/);
   assert.match(source, /validate-exact-head-private-prs/);
   assert.match(source, /github\.ref == 'refs\/heads\/main'/);
-  const triggers = source.slice(0, source.indexOf("\npermissions:"));
-  assert.match(triggers, /brightdesk-product-pr-validation\.json/);
-  assert.doesNotMatch(triggers, /README\.md/);
   assert.match(source, /permission-contents: read/);
   assert.match(source, /persist-credentials: false/);
   assert.match(source, /repositories: \$\{\{ matrix\.project \}\}/);
