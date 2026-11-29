@@ -103,4 +103,4 @@ Use `win` on Windows or `linux` on Linux instead of `mac`.
 
 ## Maintainer documentation
 
-The [Brightdesk Pages maintainer operations guide](docs/MAINTAINER-OPERATIONS.md) records the exact-head validation process, source-pinned runtimes and archive procedures.
+The [Brightdesk Pages maintainer operations guide](docs/MAINTAINER-OPERATIONS.md) records exact-head validation, source-pinned runtimes, lockfile-aware checks and archive procedures.

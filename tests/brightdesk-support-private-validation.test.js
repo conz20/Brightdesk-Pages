@@ -114,3 +114,20 @@ test('AI ecosystem audit is explicitly skipped when the broad read-only credenti
   assert.match(script, /cross-repository audit was not run/);
   assert.match(script, /npm run audit/);
 });
+
+
+test('support checker accepts dependency-free Node packages without a lockfile but rejects unlocked dependencies', () => {
+  assert.ok(script.includes('if [[ -f "$PROJECT_DIR/package-lock.json" ]]'));
+  assert.ok(script.includes('dependencies'));
+  assert.ok(script.includes('devDependencies'));
+  assert.ok(script.includes('optionalDependencies'));
+  assert.ok(script.includes('dependency manifest without lock file'));
+  assert.ok(!script.includes('|| ! -f "$PROJECT_DIR/package-lock.json"'));
+});
+
+test('support workflow builds the changed workflow list safely and avoids command substitution syntax errors', () => {
+  assert.ok(workflow.includes('workflow_files=()'));
+  assert.ok(workflow.includes('workflow_files+=("$file")'));
+  assert.ok(!workflow.includes('workflow_files="$(while'));
+  assert.ok(workflow.includes("grep -E '^[+][^+].*runs-on:.*self-hosted'"));
+});
