@@ -23,6 +23,8 @@ function input(overrides = {}) {
     commit_sha: 'a'.repeat(40),
     version_id: 'safe-2026-11-29-01',
     reason: 'Known-working checkpoint after reviewed tests.',
+    owner_confirmation: 'yes',
+    actor: 'conz20',
     evidence_url: 'https://github.com/conz20/Brightdesk-Pages/actions/runs/123456',
     preserve_current_sha: '',
     run_id: '123456',
@@ -32,11 +34,13 @@ function input(overrides = {}) {
   };
 }
 
-test('safe checkpoints require a valid repository, commit, evidence and reason', () => {
+test('safe checkpoints require a valid repository, commit, evidence, reason and owner confirmation', () => {
   assert.equal(validateInput(input()).ok, true);
   assert.equal(validateInput(input({ commit_sha: 'not-a-sha' })).ok, false);
   assert.equal(validateInput(input({ evidence_url: 'https://example.com/run' })).ok, false);
   assert.equal(validateInput(input({ reason: '' })).ok, false);
+  assert.equal(validateInput(input({ owner_confirmation: 'no' })).ok, false);
+  assert.equal(validateInput(input({ actor: 'someone-else' })).ok, false);
   assert.equal(validateInput(input({ repository: 'Brightdesk-Archives' })).ok, false);
 });
 
