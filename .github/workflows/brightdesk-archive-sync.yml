@@ -37,8 +37,6 @@ jobs:
           bash -n scripts/brightdesk-archive/watchdog.sh
       - name: Check Git LFS is available on the hosted runner
         run: git lfs version
-      - name: Check version-control script syntax
-        run: node --check scripts/brightdesk-archive/version-control.js
       - name: Test archive inventory, verification, token boundaries and version recovery rules
         run: node --test tests/brightdesk-archive-sync.test.js tests/brightdesk-archive-version-control.test.js
 
