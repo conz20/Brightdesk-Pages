@@ -85,7 +85,15 @@ if [[ ! -f "$PROJECT_DIR/package.json" || ! -f "$PROJECT_DIR/package-lock.json" 
   fail_check 2
 fi
 
-if ! node -e "const p=require(process.argv[1]); if (p.engines?.node !== '24.22.3') process.exit(1)" "$PROJECT_DIR/package.json"; then
+if ! node -e "
+  const fs = require('node:fs');
+  const p = JSON.parse(fs.readFileSync(process.argv[1], 'utf8'));
+  const expected = p.engines?.node;
+  if (!/^24\.[0-9]+\.[0-9]+$/.test(expected || '') || process.versions.node !== expected) {
+    console.error('The installed Node.js version does not match the product-pinned engines.node value.');
+    process.exit(1);
+  }
+" "$PROJECT_DIR/package.json"; then
   STAGE="required Node.js version"
   fail_check 2
 fi
