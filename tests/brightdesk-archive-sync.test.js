@@ -118,6 +118,7 @@ test('required archive validation status is present for every pull request', () 
 test('mirror secrets are available only to the main-branch mirror job', () => {
   assert.match(workflow, /github\.event_name == 'pull_request'/);
   assert.match(workflow, /github\.ref == 'refs\/heads\/main'/);
+  assert.match(workflow, /github\.actor == 'conz20'/);
   assert.ok(workflow.includes("vars.BRIGHTDESK_ARCHIVE_BACKUP_ENABLED == 'true'"), 'Scheduled/manual mirror stays disabled until owner setup is complete');
   assert.match(workflow, /SOURCE_READ_TOKEN:/);
   assert.match(workflow, /ARCHIVE_WRITE_TOKEN:/);
@@ -230,6 +231,7 @@ test('private archive self-recovery runs daily and manually on GitHub-hosted run
   assert.ok(source.includes('cron: "17 3 * * *"'));
   assert.match(source, /workflow_dispatch:/);
   assert.match(source, /github\.ref == 'refs\/heads\/main'/);
+  assert.match(source, /github\.actor == 'conz20'/);
   assert.match(source, /vars\.BRIGHTDESK_ARCHIVE_SELF_RECOVERY_ENABLED == 'true'/, 'Daily/manual self-recovery must stay disabled until owner setup is complete');
   assert.match(source, /runs-on: ubuntu-latest/);
   assert.match(source, /ARCHIVE_READ_TOKEN:/);
