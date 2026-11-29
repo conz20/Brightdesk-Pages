@@ -107,3 +107,27 @@ test('restore preparation requires a separate current-state SHA', () => {
     preserve_current_sha: '',
   })).ok, false);
 });
+
+test('version IDs cannot be reused for a different event', () => {
+  const saved = applyVersionOperation(baseRegister, input());
+  assert.throws(
+    () => applyVersionOperation(saved.register, input({
+      operation: 'set-preferred',
+      commit_sha: 'b'.repeat(40),
+      version_id: 'safe-2026-11-29-01',
+    })),
+    /version ID already exists/
+  );
+});
+
+test('owner-only version workflow is gated and never receives a source write token', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const workflow = fs.readFileSync(path.join(__dirname, '..', '.github', 'workflows', 'brightdesk-archive-version-control.yml'), 'utf8');
+  assert.match(workflow, /github\.actor == 'conz20'/);
+  assert.match(workflow, /vars\.BRIGHTDESK_ARCHIVE_VERSION_CONTROL_ENABLED == 'true'/);
+  assert.match(workflow, /secrets\.BRIGHTDESK_ARCHIVE_WRITE_TOKEN/);
+  assert.doesNotMatch(workflow, /SOURCE_WRITE_TOKEN|BRIGHTDESK_ARCHIVE_SOURCE_READ_TOKEN/);
+  assert.match(workflow, /prepare-restore/);
+  assert.match(workflow, /INPUT_PRESERVE_CURRENT_SHA/);
+});
