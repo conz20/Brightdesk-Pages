@@ -66,6 +66,9 @@ function applyVersionOperation(register, input) {
 
   const versionId = input.version_id;
   const eventId = [input.run_id, input.run_attempt, input.operation, versionId].join('-');
+  if (repository.history.some(event => event.version_id === versionId)) {
+    throw new Error('That version ID already exists in this repository history. Choose a new unique ID.');
+  }
   if (repository.history.some(event => event.event_id === eventId)) {
     throw new Error('This workflow event is already recorded.');
   }
