@@ -76,8 +76,9 @@ test('support workflow pins and verifies exact private PR heads before running c
   assert.match(workflow, /git -C source rev-parse HEAD/);
   assert.match(workflow, /merge-base --is-ancestor/);
   assert.match(workflow, /persist-credentials:\s*false/);
-  assert.ok(workflow.includes("grep -R -E '^[[:space:]]*runs-on:"));
-  assert.ok(workflow.includes('self-hosted'));
+  assert.match(workflow, /git -C source diff --unified=0/);
+  assert.match(workflow, /workflow_files/);
+  assert.match(workflow, /runs-on:.*self-hosted/);
 });
 
 test('Pages maintainer guide documents the support validation trust and privacy boundary', () => {
@@ -99,9 +100,10 @@ test('support validation installs the exact Node and Rust toolchains pinned by e
 });
 
 test('support validation only applies the self-hosted workflow gate to workflows changed by the PR', () => {
-  assert.match(workflow, /git -C source diff --name-only .*\.github\/workflows/);
-  assert.match(workflow, /workflow_files/);
-  assert.match(workflow, /self-hosted/);
+  assert.match(workflow, /changed_files=.*git -C source diff --name-only/);
+  assert.match(workflow, /\.github\/workflows\/\*\.yml/);
+  assert.match(workflow, /git -C source diff --unified=0/);
+  assert.match(workflow, /grep -E '\^\\\+\[\^\\\+\].*runs-on:.*self-hosted'/);
   assert.doesNotMatch(workflow, /grep -R -E/);
 });
 
