@@ -48,5 +48,5 @@ jobs:
         shell: bash
         env:
           ARCHIVE_READ_TOKEN: ${{ steps.archive-read-token.outputs.token }}
-          ARCHIVE_RECOVERY_WRITE_TOKEN: ${{ steps.recovery-write-token.outputs.token }}
+          RECOVERY_WRITE_TOKEN: ${{ steps.recovery-write-token.outputs.token }}
         run: bash scripts/brightdesk-archive/backup-archive-repository.sh
