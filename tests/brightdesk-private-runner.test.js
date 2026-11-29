@@ -704,34 +704,21 @@ test('manual reviewed-product PR batch is owner-triggered, exact-head pinned and
   assert.doesNotMatch(job, /permission-contents:\s*write|permission-pull-requests:\s*write|upload-artifact|npm run dist:/);
 
   for (const project of [
-    'Brightdesk-Sheets',
-    'Brightdesk-Decks',
-    'Brightdesk-Notes',
-    'Brightdesk-Database',
-    'Brightdesk-Forms',
     'Brightdesk-Lists',
     'Brightdesk-Planner',
     'Brightdesk-To-Do',
-    'Brightdesk-Workspace'
+    'Brightdesk-Notes'
   ]) assert.ok(job.includes(project), project + ' must be covered by the reviewed PR batch');
 
-  assert.match(job, /pr_number: 26/);
-  assert.match(job, /pr_number: 27/);
-
-  assert.equal((job.match(/^\s+- project:/gm) || []).length, 10);
+  assert.match(job, /pr_number: 29/);
+  assert.equal((job.match(/^\s+- project:/gm) || []).length, 5);
   assert.equal((job.match(/^\s+- project: Brightdesk-Lists$/gm) || []).length, 2);
-  assert.equal((job.match(/^\s+pr_number: 48$/gm) || []).length, 2);
   for (const sha of [
-    '9063fd07abe275016bf894a68af1d7a77f57a8ed',
-    '1a7d7eed376addec3c0867b8cef5ac6e2f27bb3f',
-    'c1eb924171bad1ffa9d1c74fa69a979dc23ae7db',
-    '223cec0c893eb0e9cf2dc698570ac8f900bd5e9b',
-    'a00b0b11a034de8e61309f06f4880cf95f4324f2',
-    '4eee7ae0fffbdcdc5df8a021c767a79dc1825fea',
-    '5324585a8c7a03cad7f418b2e115d194189c2219',
-    'f1e072500717cb494ff2c2b6de7347c2aa321a5f',
-    '4fc0e4cc984491d98d6cede2b0a61855f1d38b63',
-    'ea94a8acee1331321100c707151955698831c74c'
+    '29f6aeb5dd821f48b1cfce8f4deb441664f6a1a8',
+    '75dd2a6825b46653cb3fa0ebb081e8fe2dbbf1ba',
+    '0b823f0932b78f4e502f638bf270a5ddde353c64',
+    'e080ab3c4441493d7570fb6efa5747a192d9c7d6',
+    'f790b5729cb6602735f587a949a2c0a5705fa443'
   ]) assert.ok(job.includes('expected_head_sha: ' + sha), sha + ' must stay pinned');
 
   const dailyJob = source.split('  daily-private-tests:')[1]?.split('  daily-private-foundation-tests:')[0] ?? '';
@@ -754,11 +741,12 @@ test('exact-head private PR validation supports owner-approved pushes without ex
     path.join(__dirname, '..', '.github', 'workflows', 'brightdesk-exact-head-product-pr-validation.yml'),
     'utf8'
   );
-  assert.match(source, /pull_request_target:/);
+  assert.doesNotMatch(source, /pull_request_target/);
   assert.match(source, /push:/);
   assert.match(source, /github\.actor == github\.repository_owner/);
   assert.match(source, /validate-exact-head-private-prs/);
   assert.match(source, /github\.ref == 'refs\/heads\/main'/);
+  assert.match(source, /github\.sha/);
   assert.match(source, /permission-contents: read/);
   assert.match(source, /persist-credentials: false/);
   assert.match(source, /repositories: \$\{\{ matrix\.project \}\}/);
@@ -782,13 +770,13 @@ test('exact-head private PR request pins unique project/PR pairs within the appr
     assert.match(item.head_sha, /^[a-f0-9]{40}$/);
     assert.match(item.base_sha, /^[a-f0-9]{40}$/);
   }
-  assert.equal(request.projects.length, 9);
+  assert.equal(request.projects.length, 5);
   for (const expected of [
-    'd5cf0d95758809378ecb379e5d917fe696d9477e',
-    '30261c8efc145f8b33e1540d64298bb5c86be225',
-    'f3fd2e2b2848cea57cefc448a02be01d30e26e6a',
-    '89425d726d7518c173886af8027cad3ee3bb9710',
-    '18a515bc0da867a0bf632b7821dd7f0e31435921'
+    '29f6aeb5dd821f48b1cfce8f4deb441664f6a1a8',
+    '75dd2a6825b46653cb3fa0ebb081e8fe2dbbf1ba',
+    '0b823f0932b78f4e502f638bf270a5ddde353c64',
+    'e080ab3c4441493d7570fb6efa5747a192d9c7d6',
+    'f790b5729cb6602735f587a949a2c0a5705fa443'
   ]) assert.ok(request.projects.some(item => item.head_sha === expected), expected);
 });
 

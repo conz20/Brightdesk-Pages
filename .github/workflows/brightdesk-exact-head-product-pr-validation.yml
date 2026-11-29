@@ -1,10 +1,9 @@
 name: Brightdesk exact-head private product PR validation
 
 on:
-  pull_request_target:
-    branches: [main]
-    paths:
-      - '.github/requests/brightdesk-product-pr-validation.json'
+  # The matrix reads the approved request from main, so it must run only after
+  # an owner-approved push has placed that request on main. A PR-target run
+  # would re-read the old main request and repeat stale product checks.
   push:
     branches: [main]
     paths:
@@ -14,17 +13,17 @@ permissions:
   contents: read
 
 concurrency:
-  group: brightdesk-exact-head-private-product-pr-validation-${{ github.event_name == 'push' && github.sha || github.event.pull_request.number }}
+  group: brightdesk-exact-head-private-product-pr-validation-${{ github.sha }}
   cancel-in-progress: true
 
 jobs:
   prepare:
     name: Validate approved private product request
     if: >-
-      (github.event_name == 'pull_request_target' && github.event.pull_request.head.repo.full_name == github.repository) ||
-      (github.event_name == 'push' && github.ref == 'refs/heads/main' &&
-       github.actor == github.repository_owner &&
-       contains(github.event.head_commit.message, '[validate-exact-head-private-prs]'))
+      github.event_name == 'push' &&
+      github.ref == 'refs/heads/main' &&
+      github.actor == github.repository_owner &&
+      contains(github.event.head_commit.message, '[validate-exact-head-private-prs]')
     runs-on: ubuntu-slim
     outputs:
       matrix: ${{ steps.request.outputs.matrix }}
@@ -32,7 +31,7 @@ jobs:
       - name: Check out the validation controller
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.event_name == 'push' && github.sha || 'main' }}
+          ref: ${{ github.sha }}
           persist-credentials: false
 
       - name: Validate the exact-head request
@@ -81,10 +80,10 @@ jobs:
     name: Test ${{ matrix.project }} PR #${{ matrix.pr }}
     needs: prepare
     if: >-
-      (github.event_name == 'pull_request_target' && github.event.pull_request.head.repo.full_name == github.repository) ||
-      (github.event_name == 'push' && github.ref == 'refs/heads/main' &&
-       github.actor == github.repository_owner &&
-       contains(github.event.head_commit.message, '[validate-exact-head-private-prs]'))
+      github.event_name == 'push' &&
+      github.ref == 'refs/heads/main' &&
+      github.actor == github.repository_owner &&
+      contains(github.event.head_commit.message, '[validate-exact-head-private-prs]')
     runs-on: ubuntu-latest
     timeout-minutes: 45
     strategy:
@@ -96,7 +95,7 @@ jobs:
       - name: Check out the validation controller
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.event_name == 'push' && github.sha || 'main' }}
+          ref: ${{ github.sha }}
           path: controller
           persist-credentials: false
 
