@@ -773,7 +773,7 @@ test('exact-head private PR request contains only current open runner-migration 
     'utf8'
   ));
   assert.equal(request.schema, 1);
-  assert.equal(request.validation_round, 'runner-migration-open-prs-2026-11-29');
+  assert.equal(request.validation_round, 'runner-migration-open-prs-2026-11-29-permission-recheck');
   assert.equal(request.projects.length, 4);
 
   const expected = new Map([
