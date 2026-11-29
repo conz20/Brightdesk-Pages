@@ -106,3 +106,16 @@ Use `win` on Windows or `linux` on Linux instead of `mac`.
 The [Brightdesk Pages maintainer operations guide](docs/MAINTAINER-OPERATIONS.md) records exact-head validation, source-pinned runtimes, dependency-free package handling and automatic native Windows toolchain setup.
 
 The archive write-credential diagnostic is a maintainer-only GitHub Actions workflow. It checks the configured archive-write and archive-recovery credentials without printing either value, compares whether the two secrets contain the same credential, and checks the token's effective private-repository list through `GET /user/repos`, then checks read-only visibility of Brightdesk-Archives and Brightdesk-Release-Tools. A rejected or missing recovery credential is reported but does not stop the archive-token checks. API write permission and Git-over-HTTPS access are tested only after the archive token proves it can see Brightdesk-Archives. The diagnostic creates and removes temporary test refs only after that visibility check; it does not run a portfolio backup or change the archive manifest. A successful diagnostic is not evidence that a portfolio backup or restore has completed.
+
+## Archive version controls
+
+Brightdesk Pages contains an owner-only GitHub Actions workflow for the private Brightdesk-Archives repository. The proposed manual workflow supports three operations:
+
+- **Save a safe version:** create a new, uniquely named archive tag for an exact commit after the owner confirms the required tests and review evidence.
+- **Set a preferred version:** record a separate owner-selected checkpoint without moving or replacing any protected safe checkpoint.
+- **Prepare a restore:** preserve the current source commit in the archive and create a separate recovery branch at the selected archived commit.
+
+The workflow is limited to the repository owner, runs from `main`, uses GitHub-hosted runners and is gated by `BRIGHTDESK_ARCHIVE_VERSION_CONTROL_ENABLED`. It uses only the archive-write credential; it does not use the source-read token as a write credential.
+
+**Current status:** this capability is proposed in [PR #129](https://github.com/conz20/Brightdesk-Pages/pull/129) and is not yet merged or activated. Restore preparation creates references inside Brightdesk-Archives only; it does not modify a source repository or replace `main`. The archive credential must pass its live diagnostic before any version operation can run. Safe-version evidence URLs are recorded as owner-supplied references and still require owner verification.
+
