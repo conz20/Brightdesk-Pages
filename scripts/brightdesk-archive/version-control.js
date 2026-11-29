@@ -301,18 +301,17 @@ async function main() {
   const result = applyVersionOperation(register, input);
 
   if (result.preserve_ref) {
-    const preservedResult = await ensureRef(token, result.preserve_ref.ref, result.preserve_ref.sha);
-    console.log('Pre-restore safety ref: ' + result.preserve_ref.ref + ' (' + preservedResult + ')');
+    await ensureRef(token, result.preserve_ref.ref, result.preserve_ref.sha);
   }
-  const refResult = await ensureRef(token, result.ref.ref, result.ref.sha);
-  const update = await writeRegister(token, result.register, blobSha, input);
+  await ensureRef(token, result.ref.ref, result.ref.sha);
+  await writeRegister(token, result.register, blobSha, input);
 
   console.log('Operation: ' + input.operation);
-  console.log('Repository: conz20/' + input.repository);
-  console.log('Reference: ' + result.ref.ref + ' (' + refResult + ')');
-  console.log('Commit SHA: ' + input.commit_sha.toLowerCase());
-  if (result.preserve_ref) console.log('Current source tip preserved: ' + result.preserve_ref.sha);
-  console.log('Register commit: ' + (update.commit?.sha || 'created'));
+  console.log('Repository selection: validated (private identifier omitted)');
+  console.log('Archive reference: verified (private reference omitted)');
+  console.log('Selected commit: verified (private SHA omitted)');
+  if (result.preserve_ref) console.log('Current source tip: preserved (private SHA omitted)');
+  console.log('Private version register: updated (commit identifier omitted)');
   if (input.operation === 'prepare-restore') {
     console.log('Restore branch is prepared in Brightdesk-Archives only. No source repository branch or main branch was changed.');
   }
@@ -320,7 +319,7 @@ async function main() {
 
 if (require.main === module) {
   main().catch(error => {
-    console.error('Brightdesk archive version operation failed: ' + error.message);
+    console.error('Brightdesk archive version operation failed. Private repository names, refs and commit SHAs are intentionally omitted from public logs.');
     process.exitCode = 1;
   });
 }
