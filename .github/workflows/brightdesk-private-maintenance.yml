@@ -142,11 +142,28 @@ jobs:
           token: ${{ steps.app-token.outputs.token }}
           path: source
           persist-credentials: false
+      - name: Read the Node.js runtime pinned by the checked-out project
+        id: node-version
+        if: steps.private-token.outputs.available == 'true'
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          node <<'NODE'
+          const fs = require('node:fs');
+          const manifest = JSON.parse(fs.readFileSync('source/package.json', 'utf8'));
+          const version = manifest.engines?.node ?? '';
+          if (!/^24\.22\.[23]$/.test(version)) throw new Error('The checked-out project must pin an approved Node 24.22 patch release.');
+          for (const file of ['.node-version', '.nvmrc']) {
+            const selector = 'source/' + file;
+            if (fs.existsSync(selector) && fs.readFileSync(selector, 'utf8').trim() !== version) throw new Error(file + ' does not match package.json engines.node.');
+          }
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'value=' + version + '\n');
+          NODE
       - name: Set up the required Node.js runtime
         if: steps.private-token.outputs.available == 'true'
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: 24.22.3
+          node-version: ${{ steps.node-version.outputs.value }}
           cache: npm
           cache-dependency-path: source/package-lock.json
       - name: Run private project tests without publishing source logs
