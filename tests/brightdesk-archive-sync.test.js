@@ -394,11 +394,11 @@ test('archive write diagnostic verifies token identity, REST write access and Gi
   const source = fs.readFileSync(workflowPath, 'utf8');
   const syntax = spawnSync('bash', ['-n', scriptPath], { encoding: 'utf8' });
   assert.equal(syntax.status, 0, syntax.stderr || 'archive write diagnostic Bash syntax failed');
-  assert.match(diagnostic, /api\.github\.com\/user/);
+  assert.match(diagnostic, /api_base="https:\/\/api\.github\.com"/);\n  assert.match(diagnostic, /api_request GET \/user/);
   assert.match(diagnostic, /Authorization: Bearer \$ARCHIVE_WRITE_TOKEN/);
-  assert.match(diagnostic, /refs\/heads\/brightdesk-archive-api-probe/);
-  assert.match(diagnostic, /refs\/heads\/brightdesk-archive-git-probe/);
-  assert.match(diagnostic, /refs\/archive\/__diagnostics__/);
+  assert.match(diagnostic, /api_probe_branch="brightdesk-archive-api-probe-/);
+  assert.match(diagnostic, /git_probe_branch="brightdesk-archive-git-probe-/);
+  assert.match(diagnostic, /custom_ref="refs\/archive\/__diagnostics__\//);
   assert.match(diagnostic, /GIT_ASKPASS/);
   assert.match(diagnostic, /conz20/);
   assert.doesNotMatch(diagnostic, /set -x/);
