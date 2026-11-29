@@ -38,4 +38,4 @@ A report, issue, pull request, fork or contribution does not grant repository ac
 
 ## Release security
 
-Official Brightdesk packages must pass the applicable release gates for tests, licence review, dependency review, checksums and provenance, plus signature verification where signing is enabled. A checksum is not a digital signature. Do not describe signing or customer-side verification as active until signed releases and verification steps have actually been implemented and tested.
+Official Brightdesk packages must pass the applicable release gates for tests, licence review, dependency review, checksums and provenance, plus signature verification where signing is enabled. A checksum is not a digital signature. Do not describe signing or customer-side verification as active until signed releases and verification steps have actually been implemented and tested. Archive self-recovery also checks that the live Archive refs still match the cloned ref set after clone and after remote bundle read-back. If refs change or cannot be rechecked, the recovery release is not published.
