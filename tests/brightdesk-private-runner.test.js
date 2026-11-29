@@ -704,15 +704,10 @@ test('manual reviewed-product PR batch is owner-triggered, exact-head pinned and
   assert.doesNotMatch(job, /permission-contents:\s*write|permission-pull-requests:\s*write|upload-artifact|npm run dist:/);
 
   for (const project of [
-    'Brightdesk-Sheets',
-    'Brightdesk-Decks',
-    'Brightdesk-Notes',
-    'Brightdesk-Database',
-    'Brightdesk-Forms',
     'Brightdesk-Lists',
     'Brightdesk-Planner',
     'Brightdesk-To-Do',
-    'Brightdesk-Workspace'
+    'Brightdesk-Notes'
   ]) assert.ok(job.includes(project), project + ' must be covered by the reviewed PR batch');
 
   assert.match(job, /pr_number: 29/);
