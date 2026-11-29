@@ -131,3 +131,18 @@ test('support workflow builds the changed workflow list safely and avoids comman
   assert.ok(!workflow.includes('workflow_files="$(while'));
   assert.ok(workflow.includes("grep -E '^[+][^+].*runs-on:.*self-hosted'"));
 });
+
+
+test('support workflow handles an empty changed-workflow list without an unset Bash array', () => {
+  assert.ok(workflow.includes('while IFS= read -r workflow_file; do'));
+  assert.ok(workflow.includes('case "$workflow_file" in'));
+  assert.ok(workflow.includes('grep -E'));
+  assert.ok(!workflow.includes('workflow_files=()'));
+  assert.ok(!workflow.includes('workflow_files[@]'));
+});
+
+test('Release Tools support check uses its fixture-based test suite instead of calling the argument-required audit CLI without inputs', () => {
+  const releaseToolsCase = script.split('Brightdesk-Release-Tools)')[1]?.split(';;')[0] ?? '';
+  assert.match(releaseToolsCase, /npm test/);
+  assert.doesNotMatch(releaseToolsCase, /npm run audit/);
+});
