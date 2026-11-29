@@ -179,7 +179,7 @@ test('private archive self-recovery runs daily and manually on GitHub-hosted run
   const workflowPath = path.join(root, '.github', 'workflows', 'brightdesk-archive-self-recovery.yml');
   assert.ok(fs.existsSync(workflowPath), 'The private archive self-recovery workflow must exist');
   const source = fs.readFileSync(workflowPath, 'utf8');
-  assert.match(source, /cron: ["']17 1 \* \* \*["']/);
+  assert.ok(source.includes('cron: "17 3 * * *"'));
   assert.match(source, /workflow_dispatch:/);
   assert.match(source, /github\.ref == 'refs\/heads\/main'/);
   assert.match(source, /vars\.BRIGHTDESK_ARCHIVE_SELF_RECOVERY_ENABLED == 'true'/, 'Daily/manual self-recovery must stay disabled until owner setup is complete');
@@ -333,4 +333,45 @@ test('changed-only mode fails closed before cloning when any source ref scan fai
   } finally {
     fs.rmSync(temp, { recursive: true, force: true });
   }
+});
+
+test('daily Archive self-recovery is staggered after the six-hour mirror timeout window', () => {
+  const syncWorkflow = fs.readFileSync(
+    path.join(root, '.github', 'workflows', 'brightdesk-archive-sync.yml'),
+    'utf8'
+  );
+  const recoveryWorkflow = fs.readFileSync(
+    path.join(root, '.github', 'workflows', 'brightdesk-archive-self-recovery.yml'),
+    'utf8'
+  );
+  assert.ok(syncWorkflow.includes('cron: "17 */6 * * *"'));
+  assert.match(syncWorkflow, /timeout-minutes: 90/);
+  assert.ok(recoveryWorkflow.includes('cron: "17 3 * * *"'));
+  assert.ok(!recoveryWorkflow.includes('cron: "17 1 * * *"'));
+});
+
+test('Archive self-recovery fails closed when live refs move during bundle creation or remote verification', () => {
+  const backupPath = path.join(root, 'scripts', 'brightdesk-archive', 'backup-archive-repository.sh');
+  const backup = fs.readFileSync(backupPath, 'utf8');
+  assert.match(backup, /verify_archive_refs_unchanged/);
+  assert.match(backup, /verify_archive_refs_unchanged "after source clone"/);
+  assert.match(backup, /verify_archive_refs_unchanged "after uploaded bundle verification"/);
+  assert.ok(backup.includes('git ls-remote --refs "$ARCHIVE_URL"'));
+  assert.match(backup, /Archive refs changed during self-recovery/);
+  const afterCloneCheck = backup.indexOf('verify_archive_refs_unchanged "after source clone"');
+  const bundleCreation = backup.indexOf('git -C "$archive_dir" bundle create');
+  const afterReadBackCheck = backup.indexOf('verify_archive_refs_unchanged "after uploaded bundle verification"');
+  const releasePublication = backup.indexOf('release_final="$(curl');
+  assert.ok(afterCloneCheck >= 0 && afterCloneCheck < bundleCreation);
+  assert.ok(afterReadBackCheck >= 0 && afterReadBackCheck < releasePublication);
+});
+
+test('exact-head private PR matrix is not triggered by README-only changes', () => {
+  const workflowPath = path.join(root, '.github', 'workflows', 'brightdesk-exact-head-product-pr-validation.yml');
+  const workflow = fs.readFileSync(workflowPath, 'utf8');
+  const triggerBlock = workflow.slice(0, workflow.indexOf('\npermissions:'));
+  assert.ok(triggerBlock.includes("brightdesk-product-pr-validation.json"));
+  assert.ok(!triggerBlock.includes("README.md"));
+  assert.ok(!triggerBlock.includes("brightdesk-exact-head-product-pr-validation.yml"));
+  assert.ok(workflow.includes("permission-contents: read"));
 });

@@ -4,15 +4,11 @@ on:
   pull_request_target:
     branches: [main]
     paths:
-      - '.github/workflows/brightdesk-exact-head-product-pr-validation.yml'
       - '.github/requests/brightdesk-product-pr-validation.json'
-      - 'README.md'
   push:
     branches: [main]
     paths:
-      - '.github/workflows/brightdesk-exact-head-product-pr-validation.yml'
       - '.github/requests/brightdesk-product-pr-validation.json'
-      - 'README.md'
 
 permissions:
   contents: read
@@ -179,10 +175,23 @@ jobs:
             echo "- README freshness: passed"
           } >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Set up the required Node.js runtime
+      - name: Read the exact Node.js version pinned by the product
+        id: product-node-version
+        working-directory: source
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          node_version="$(node -e "const p=require('./package.json'); process.stdout.write(p.engines?.node ?? '')")"
+          if [[ ! "$node_version" =~ ^24\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::The product must declare an exact Node.js 24 runtime."
+            exit 1
+          fi
+          printf 'value=%s\n' "$node_version" >> "$GITHUB_OUTPUT"
+
+      - name: Set up the product-pinned Node.js runtime
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: 24.22.3
+          node-version: ${{ steps.product-node-version.outputs.value }}
           cache: npm
           cache-dependency-path: source/package-lock.json
 
