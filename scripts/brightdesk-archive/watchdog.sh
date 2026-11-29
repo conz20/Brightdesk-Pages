@@ -80,7 +80,7 @@ $(printf -- '- %s\n' "${alerts[@]}")
 - Latest successful full mirror: ${latest_full:-not found}
 - Latest successful private self-recovery: ${latest_self:-not checked}
 
-This alert intentionally contains no private repository list, commit IDs, credentials or backup contents. Open the linked GitHub Actions run for the failure details."
+This alert intentionally contains no private repository list, commit IDs, credentials or backup contents. Open Brightdesk-Pages → Actions to inspect the latest workflow runs."
   if [[ -n "$issue_number" ]]; then
     gh api --method PATCH "repos/$GITHUB_REPOSITORY/issues/$issue_number" -f body="$body" >/dev/null
     issue_action="updated existing alert issue #$issue_number"
