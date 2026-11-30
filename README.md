@@ -112,7 +112,7 @@ The maintainer-only archive diagnostic uses short-lived, repository-scoped GitHu
 The GitHub Actions controller runs on GitHub-hosted Ubuntu runners in this repository. It does not depend on the owner's MacBook or any self-hosted computer.
 
 - Five-minute scheduled ref-change checks can archive changed repositories only.
-- A full reconciliation runs every six hours and snapshots all 27 working repositories.
+- A full reconciliation runs every six hours and snapshots all 28 working repositories.
 - A separate daily workflow creates a private recovery bundle of Brightdesk-Archives in Brightdesk-Release-Tools, reads every release asset back and tests a round-trip restore.
 - An hourly watchdog checks the last successful full mirror and daily self-recovery; it opens or updates a generic GitHub issue if a run fails or becomes overdue, and closes the alert after recovery.
 - Git LFS objects are fetched, uploaded to the private archive and read back for integrity verification.
@@ -131,4 +131,4 @@ The current owner-only operations are:
 - **Save a Safe version:** record a new owner-approved Safe designation and create-only tag for an exact, verified archive commit.
 - **Prepare a restore:** preserve the current source commit inside Archives and create an archive-side staging branch for the selected checkpoint.
 
-**Restore limitation:** restore preparation does not modify a working repository or replace its `main`. The complete preview, comparison, explicit confirmation, pre-restore preservation, authorised source replacement and post-restore verification flow is not implemented yet. Keep the version-control variable unset or false until the first complete 27-repository backup is verified. After that, the owner may enable Safe designation and archive-side restore preparation; neither operation writes to a working repository.
+**Restore limitation:** restore preparation does not modify a working repository or replace its `main`. The complete preview, comparison, explicit confirmation, pre-restore preservation, authorised source replacement and post-restore verification flow is not implemented yet. Keep the version-control variable unset or false until the first complete 28-repository backup is verified. After that, the owner may enable Safe designation and archive-side restore preparation; neither operation writes to a working repository.

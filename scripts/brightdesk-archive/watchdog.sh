@@ -56,7 +56,7 @@ if [[ "${SCHEDULE_CHECK:-false}" == "true" ]]; then
     add_alert "The primary portfolio backup schedule is disabled."
   else
     latest_full="$(latest_successful_run "brightdesk-archive-sync.yml" "full mirror")"
-    check_age "The full 27-repository mirror" "$latest_full" "$FULL_MIRROR_MAX_AGE_SECONDS"
+    check_age "The full 28-repository mirror" "$latest_full" "$FULL_MIRROR_MAX_AGE_SECONDS"
   fi
 
   if [[ "${SELF_RECOVERY_ENABLED:-false}" == "true" ]]; then

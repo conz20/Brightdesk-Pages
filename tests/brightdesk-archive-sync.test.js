@@ -18,27 +18,29 @@ function readList(name) {
   return script.slice(open, close).trim().split(/\s+/);
 }
 
-test('archive job covers exactly the 27 non-archive repositories', () => {
+test('archive job covers exactly the 28 non-archive repositories', () => {
   const repositories = readList('repos');
-  assert.equal(repositories.length, 27);
-  assert.equal(new Set(repositories).size, 27);
+  assert.equal(repositories.length, 28);
+  assert.equal(new Set(repositories).size, 28);
   assert.ok(!repositories.includes('Brightdesk-Archives'));
+  assert.ok(repositories.includes('Brightdesk-Resource-Delivery'));
 });
 
-test('source allowlist matches the current 13-public / 14-private split', () => {
+test('source allowlist matches the current 13-public / 15-private split', () => {
   const repositories = readList('repos');
   const privateRepositories = readList('private_repos');
-  assert.equal(privateRepositories.length, 14);
-  assert.equal(new Set(privateRepositories).size, 14);
+  assert.equal(privateRepositories.length, 15);
+  assert.equal(new Set(privateRepositories).size, 15);
   assert.ok(privateRepositories.every(repository => repositories.includes(repository)));
   assert.equal(repositories.length - privateRepositories.length, 13);
+  assert.ok(privateRepositories.includes('Brightdesk-Resource-Delivery'));
 });
 
 test('mirror workflow mints short-lived GitHub App tokens with separate least-privilege scopes', () => {
   assert.match(workflow, /actions\/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3\.3\.0/);
   assert.match(workflow, /client-id: \$\{\{ vars\.BRIGHTDESK_APP_ID \}\}/);
   assert.match(workflow, /private-key: \$\{\{ secrets\.BRIGHTDESK_APP_PRIVATE_KEY \}\}/);
-  assert.match(workflow, /repositories:\s*\|[\s\S]*Brightdesk-Notes[\s\S]*Brightdesk-Voice/);
+  assert.match(workflow, /repositories:\s*\|[\s\S]*Brightdesk-Notes[\s\S]*Brightdesk-Resource-Delivery/);
   assert.match(workflow, /permission-contents: read/);
   assert.match(workflow, /repositories: Brightdesk-Archives/);
   assert.match(workflow, /permission-contents: write/);
@@ -68,13 +70,15 @@ test('each repository is fetched into a fresh bare Archive read-back repository 
   assert.match(script, /Fresh Archive read-back object integrity failed/);
 });
 
-test('the archive manifest is promoted only after a complete 27-repository full mirror', () => {
+test('the archive manifest is promoted only after a complete 28-repository full mirror', () => {
   const failureGate = script.indexOf('if (( failures > 0 )); then');
   const manifestUpdate = script.indexOf('manifest_write_url=');
   assert.ok(failureGate >= 0 && manifestUpdate > failureGate, 'The failure gate must precede manifest updates');
   assert.match(script, /if \(\( succeeded > 0 \)\) && \[\[ "\$only_changed" != "true" \]\]/);
-  assert.match(script, /"\$succeeded" -ne 27/);
-  assert.match(script, /repository_count == 28/);
+  assert.match(script, /source_repo_count="\$\{#repos\[@\]\}"/);
+  assert.match(script, /"\$succeeded" -ne "\$source_repo_count"/);
+  assert.match(script, /portfolio_repo_count="\$\(\(source_repo_count \+ 1\)\)"/);
+  assert.match(script, /repository_count == \$expected_count/);
   assert.match(script, /baseline_status = "verified"/);
   assert.match(script, /last_verified_backup_snapshot_namespace/);
   assert.match(script, /manifest-readback/);
@@ -196,7 +200,7 @@ test('unchanged five-minute check exits before cloning any repository', () => {
     assert.match(result.stdout, /No source changes detected/);
     assert.match(fs.readFileSync(summary, 'utf8'), /Repositories changed: 0/);
     const calls = fs.readFileSync(callLog, 'utf8').trim().split('\n');
-    assert.equal(calls.length, 54);
+    assert.equal(calls.length, 56);
     assert.ok(calls.every(call => call.startsWith('ls-remote --refs ')));
     assert.ok(!calls.some(call => call.includes('clone')));
   } finally {
@@ -346,7 +350,7 @@ test('changed-only mode clones and snapshots only repositories whose refs change
     assert.ok(!clones.some(call => /Brightdesk-(?!Sheets)/.test(call)));
     const written = fs.readFileSync(summary, 'utf8');
     assert.match(written, /Repositories changed and archived: 1/);
-    assert.match(written, /Unchanged repositories skipped: 26/);
+    assert.match(written, /Unchanged repositories skipped: 27/);
     assert.match(written, /Repositories archived and SHA-verified: 1/);
   } finally {
     fs.rmSync(temp, { recursive: true, force: true });

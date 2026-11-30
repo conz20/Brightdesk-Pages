@@ -276,7 +276,7 @@ if [[ ! "$manifest_blob_sha" =~ ^[0-9a-f]{40}$ ]]; then
   exit 1
 fi
 jq -r '.content' "$work/archive-manifest-current.json" | tr -d '\n' | base64 --decode > "$work/archive-manifest-current.decoded.json"
-if ! jq -e '.repository_count == 28 and (.repositories | length == 28) and (.archive_self_recovery | type == "object")' "$work/archive-manifest-current.decoded.json" >/dev/null; then
+if ! jq -e '.repository_count == 29 and (.repositories | length == 29) and (.archive_self_recovery | type == "object")' "$work/archive-manifest-current.decoded.json" >/dev/null; then
   echo "::error::The Archive manifest is not valid for a self-recovery status update."
   exit 1
 fi

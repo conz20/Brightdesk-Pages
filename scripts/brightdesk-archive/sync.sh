@@ -44,7 +44,7 @@ repos=(
   Brightdesk-Design-System Brightdesk-Common-Libs Brightdesk-Common-Actions
   Brightdesk-Developer-Tools Brightdesk-Extensions Brightdesk-Wiki
   Brightdesk-Release-Tools Brightdesk-Services Brightdesk-Type-Preview
-  Brightdesk-Assets Brightdesk-Printing Brightdesk-Voice
+  Brightdesk-Assets Brightdesk-Printing Brightdesk-Voice Brightdesk-Resource-Delivery
 )
 
 private_repos=(
@@ -52,8 +52,18 @@ private_repos=(
   Brightdesk-Localization Brightdesk-Engine Brightdesk-Common-Libs
   Brightdesk-Common-Actions Brightdesk-Developer-Tools
   Brightdesk-Release-Tools Brightdesk-Services Brightdesk-Type-Preview
-  Brightdesk-Printing Brightdesk-Voice
+  Brightdesk-Printing Brightdesk-Voice Brightdesk-Resource-Delivery
 )
+
+source_repo_count="${#repos[@]}"
+private_source_repo_count="${#private_repos[@]}"
+public_source_repo_count="$((source_repo_count - private_source_repo_count))"
+portfolio_repo_count="$((source_repo_count + 1))"
+
+if (( source_repo_count != 28 || private_source_repo_count != 15 || public_source_repo_count != 13 )); then
+  echo "::error::The archive source inventory does not match the reviewed 28-repository working scope (13 public, 15 private). No backup was attempted."
+  exit 1
+fi
 
 is_private_repo() {
   local candidate="$1"
@@ -168,7 +178,7 @@ if [[ "$only_changed" == "true" ]]; then
 
   if (( ${#changed_repos[@]} == 0 )); then
     echo "No source changes detected; no clones, pushes or new snapshots created."
-    printf '\n- Repositories checked: 27\n- Repositories changed: 0\n- Git clone and snapshot work: skipped (no changes)\n' >> "$GITHUB_STEP_SUMMARY"
+    printf '\n- Repositories checked: $source_repo_count\n- Repositories changed: 0\n- Git clone and snapshot work: skipped (no changes)\n' >> "$GITHUB_STEP_SUMMARY"
     echo "::endgroup::"
     exit 0
   fi
@@ -436,12 +446,12 @@ done
 {
   echo
   if [[ "$only_changed" == "true" ]]; then
-    echo "- Repositories checked for changes: 27"
+    echo "- Repositories checked for changes: $source_repo_count"
     echo "- Repositories changed and archived: ${#changed_repos[@]}"
     echo "- Repositories archived and SHA-verified: $succeeded"
     echo "- Unchanged repositories skipped: $unchanged"
   else
-    echo "- Repositories archived and verified: $succeeded / 27"
+    echo "- Repositories archived and verified: $succeeded / $source_repo_count"
   fi
   echo "- Repositories failed: $failures"
   echo "- Snapshot namespace: $stamp"
@@ -455,8 +465,8 @@ fi
 # Record only a completely verified run. A partial run must never promote the
 # manifest or make the portfolio baseline appear complete.
 if (( succeeded > 0 )) && [[ "$only_changed" != "true" ]]; then
-  if [[ "$succeeded" -ne 27 ]]; then
-    echo "::error::The full baseline did not verify all 27 repositories; the archive manifest will not be promoted."
+  if [[ "$succeeded" -ne "$source_repo_count" ]]; then
+    echo "::error::The full baseline did not verify all $source_repo_count repositories; the archive manifest will not be promoted."
     exit 1
   fi
 
@@ -488,8 +498,8 @@ if (( succeeded > 0 )) && [[ "$only_changed" != "true" ]]; then
     exit 1
   fi
   jq -r '.content' "$work/manifest-current.json" | tr -d '\n' | base64 --decode > "$work/manifest-current.decoded.json"
-  if ! jq -e '.repository_count == 28 and (.repositories | length == 28) and any(.repositories[]; .name == "Brightdesk-Archives")' "$work/manifest-current.decoded.json" >/dev/null; then
-    echo "::error::The Archive manifest does not contain the expected 28-repository portfolio. No manifest update was made."
+  if ! jq -e --argjson expected_count "$portfolio_repo_count" '.repository_count == $expected_count and (.repositories | length == $expected_count) and any(.repositories[]; .name == "Brightdesk-Archives")' "$work/manifest-current.decoded.json" >/dev/null; then
+    echo "::error::The Archive manifest does not contain the expected $portfolio_repo_count-repository portfolio. No manifest update was made."
     exit 1
   fi
 
@@ -527,7 +537,7 @@ if (( succeeded > 0 )) && [[ "$only_changed" != "true" ]]; then
         else . end
     ' "$work/manifest-current.decoded.json" > "$work/manifest-updated.json"
 
-  if ! jq -e '.repository_count == 28 and (.repositories | length == 28)' "$work/manifest-updated.json" >/dev/null; then
+  if ! jq -e --argjson expected_count "$portfolio_repo_count" '.repository_count == $expected_count and (.repositories | length == $expected_count)' "$work/manifest-updated.json" >/dev/null; then
     echo "::error::The updated Archive manifest failed structural validation."
     exit 1
   fi
@@ -579,5 +589,5 @@ fi
 if [[ "$only_changed" == "true" ]]; then
   echo "All $succeeded changed source repositories were mirrored and every current-run archive ref was verified by exact SHA; $unchanged unchanged repositories were skipped."
 else
-  echo "All 27 source repositories (13 public and 14 private) were mirrored and every current-run archive ref was verified by exact SHA."
+  echo "All $source_repo_count source repositories ($public_source_repo_count public and $private_source_repo_count private) were mirrored and every current-run archive ref was verified by exact SHA."
 fi
