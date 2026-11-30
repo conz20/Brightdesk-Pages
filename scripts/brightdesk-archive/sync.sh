@@ -178,7 +178,7 @@ if [[ "$only_changed" == "true" ]]; then
 
   if (( ${#changed_repos[@]} == 0 )); then
     echo "No source changes detected; no clones, pushes or new snapshots created."
-    printf '\n- Repositories checked: $source_repo_count\n- Repositories changed: 0\n- Git clone and snapshot work: skipped (no changes)\n' >> "$GITHUB_STEP_SUMMARY"
+    printf '\n- Repositories checked: %s\n- Repositories changed: 0\n- Git clone and snapshot work: skipped (no changes)\n' "$source_repo_count" >> "$GITHUB_STEP_SUMMARY"
     echo "::endgroup::"
     exit 0
   fi

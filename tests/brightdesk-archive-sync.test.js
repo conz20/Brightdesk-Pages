@@ -199,6 +199,7 @@ test('unchanged five-minute check exits before cloning any repository', () => {
     assert.equal(result.status, 0, result.stderr || result.stdout);
     assert.match(result.stdout, /No source changes detected/);
     assert.match(fs.readFileSync(summary, 'utf8'), /Repositories changed: 0/);
+    assert.match(fs.readFileSync(summary, 'utf8'), /Repositories checked: 28/);
     const calls = fs.readFileSync(callLog, 'utf8').trim().split('\n');
     assert.equal(calls.length, 56);
     assert.ok(calls.every(call => call.startsWith('ls-remote --refs ')));
