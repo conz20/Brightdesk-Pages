@@ -105,7 +105,7 @@ Use `win` on Windows or `linux` on Linux instead of `mac`.
 
 The [Brightdesk Pages maintainer operations guide](docs/MAINTAINER-OPERATIONS.md) records exact-head validation, source-pinned runtimes, dependency-free package handling and automatic native Windows toolchain setup.
 
-The maintainer-only archive diagnostic uses short-lived, repository-scoped GitHub App installation tokens. It checks read access to all 14 private source repositories, Contents write access to Brightdesk-Archives and Brightdesk-Release-Tools, and the custom `refs/archive` Git namespace. Temporary probe refs are removed before the diagnostic succeeds. The workflow never prints token values and does not create a backup, snapshot, Safe checkpoint or recovery release.
+The maintainer-only archive diagnostic uses short-lived, repository-scoped GitHub App installation tokens. It checks read access to all 15 private source repositories, Contents write access to Brightdesk-Archives and Brightdesk-Release-Tools, and the custom `refs/archive` Git namespace. Temporary probe refs are removed before the diagnostic succeeds. The workflow never prints token values and does not create a backup, snapshot, Safe checkpoint or recovery release.
 
 ## Automated archive
 
@@ -117,7 +117,7 @@ The GitHub Actions controller runs on GitHub-hosted Ubuntu runners in this repos
 - An hourly watchdog checks the last successful full mirror and daily self-recovery; it opens or updates a generic GitHub issue if a run fails or becomes overdue, and closes the alert after recovery.
 - Git LFS objects are fetched, uploaded to the private archive and read back for integrity verification.
 - Every run uses unique snapshot refs, Git object checks, exact ref/SHA read-back and fail-closed handling. Earlier snapshots are not pruned.
-- The controller uses short-lived GitHub App tokens: Contents read for the 14 private source repositories, Contents write for Brightdesk-Archives only, and Contents write for Brightdesk-Release-Tools only.
+- The controller uses short-lived GitHub App tokens: Contents read for the 15 private source repositories, Contents write for Brightdesk-Archives only, and Contents write for Brightdesk-Release-Tools only.
 
 The workflows remain gated by owner-controlled Actions variables, including BRIGHTDESK_ARCHIVE_WATCHDOG_ENABLED for failure and freshness monitoring. Scheduled execution is best-effort: GitHub may delay or drop scheduled events during periods of high load. These schedules are not a guarantee of instant per-push backup. Issues and pull-request discussions, repository settings, secrets, Actions artifacts/logs, Packages and other release assets require separate capture procedures. Secrets are never copied into the archive.
 
