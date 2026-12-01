@@ -55,7 +55,7 @@ if [[ "$PROJECT_NAME" != "Brightdesk-Engine" ]]; then
     fail_validation 2
   fi
   expected_node_version="$(node -e "const p=require(process.argv[1]); process.stdout.write(p.engines?.node ?? '')" "$PROJECT_DIR/package.json")"
-  if [[ ! "$expected_node_version" =~ ^24\.[0-9]+\.[0-9]+$ || "$(node --version)" != "v$expected_node_version" ]]; then
+  if [[ ! "$expected_node_version" =~ ^26\.[0-9]+\.[0-9]+$ || "$(node --version)" != "v$expected_node_version" ]]; then
     STAGE="product-pinned Node.js 26 LTS version"
     fail_validation 2
   fi
