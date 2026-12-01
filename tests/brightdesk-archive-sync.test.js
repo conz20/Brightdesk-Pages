@@ -554,13 +554,13 @@ test('archive App-token diagnostic covers all 15 private source repositories inc
   const workflowPath = path.join(root, '.github', 'workflows', 'brightdesk-archive-write-diagnostic.yml');
   const diagnostic = fs.readFileSync(scriptPath, 'utf8');
   const source = fs.readFileSync(workflowPath, 'utf8');
-  const match = diagnostic.match(/private_repos=\\(([\\s\\S]*?)\\)/);
+  const match = diagnostic.match(/private_repos=\(([\s\S]*?)\)/);
   assert.ok(match, 'The private source repository list must be explicit');
-  const privateRepositories = match[1].trim().split(/\\s+/);
+  const privateRepositories = match[1].trim().split(/\s+/);
   assert.equal(privateRepositories.length, 15);
   assert.equal(new Set(privateRepositories).size, 15);
   assert.ok(privateRepositories.includes('Brightdesk-Resource-Delivery'));
   assert.match(diagnostic, /Verify the 15 private source repositories are readable/);
   assert.match(diagnostic, /All 15 private source repositories are readable/);
-  assert.match(source, /repositories:[\\s\\S]*Brightdesk-Resource-Delivery/);
+  assert.match(source, /repositories:[\s\S]*Brightdesk-Resource-Delivery/);
 });
