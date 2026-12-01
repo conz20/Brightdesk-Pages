@@ -9,7 +9,7 @@ on:
   schedule:
     # Detect source ref changes every five minutes; this job skips unchanged repositories.
     - cron: "3/5 * * * *"
-    # Reconcile all 27 source repositories every six hours as a safety net.
+    # Reconcile all 28 source repositories every six hours as a safety net.
     - cron: "17 */6 * * *"
   workflow_dispatch:
 
@@ -38,7 +38,7 @@ jobs:
         run: node --test tests/brightdesk-archive-sync.test.js
 
   mirror:
-    name: Mirror 27 source repositories into Brightdesk Archives
+    name: Mirror 28 source repositories into Brightdesk Archives
     # Never expose backup secrets to pull requests or non-main branches.
     if: >-
       github.ref == 'refs/heads/main' &&
