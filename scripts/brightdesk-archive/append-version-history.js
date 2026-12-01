@@ -81,7 +81,7 @@ function validateSnapshotEvent(input) {
     throw new Error('Snapshot run ID and attempt do not match its namespace.');
   }
   if (!Number.isSafeInteger(input.ref_count) || input.ref_count < 2) {
-    throw new Error('Snapshot must include verified main branch and immutable snapshot refs.');
+    throw new Error('Snapshot verified ref count must include the main branch and immutable snapshot refs.');
   }
   if (!Number.isSafeInteger(input.lfs_count) || input.lfs_count < 0) {
     throw new Error('Snapshot Git LFS count must be a non-negative integer.');
