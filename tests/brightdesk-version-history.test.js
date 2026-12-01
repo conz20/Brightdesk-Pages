@@ -248,7 +248,7 @@ test('the controller appends history only after exact refs and fresh Archive obj
   assert.ok(objectReadback >= 0 && append > objectReadback);
   assert.match(syncScript, /archive_snapshot_sha_readback:\\$archive_snapshot_sha_readback/);
   assert.match(syncScript, /archive_ref_sha_readback:\\$archive_ref_sha_readback/);
-  assert.match(syncScript, /git_lfs_payload_readback:true/);
+  assert.match(syncScript, /git_lfs_payload_readback:\$git_lfs_payload_readback/);
 });
 
 test('Version History ingestion is disabled unless its separate owner variable is true', () => {
