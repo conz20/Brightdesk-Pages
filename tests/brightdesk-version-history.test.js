@@ -139,7 +139,7 @@ test('multiple repository snapshots are appended in one update without changing 
 test('invalid commit, timestamp, ref namespace or incomplete verification is rejected', () => {
   assert.throws(() => validateSnapshotEvent(event({ main_sha: 'bad' })), /40-character/);
   assert.throws(() => validateSnapshotEvent(event({ timestamp: 'yesterday' })), /UTC timestamp/);
-  assert.throws(() => validateSnapshotEvent(event({ snapshot_namespace: 'refs/heads/main' })), /snapshot namespace/);
+  assert.throws(() => validateSnapshotEvent(event({ snapshot_namespace: 'refs/heads/main' })), /Snapshot namespace/);
   assert.throws(() => validateSnapshotEvent(event({ ref_count: 0 })), /verified ref count/);
   assert.throws(() => validateSnapshotEvent(event({ verification: {} })), /all archive verification gates/);
 });
@@ -220,7 +220,7 @@ test('remote append refuses to report success when the written history cannot be
   };
   await assert.rejects(
     () => persistSnapshotEvents({ token: 'private-token', events: [event()], request }),
-    /read-back did not contain every event/
+    /read-back did not contain every exact event/
   );
 });
 
@@ -231,7 +231,7 @@ test('remote append requires a token and at least one verified snapshot event', 
   );
   await assert.rejects(
     () => persistSnapshotEvents({ token: 'private-token', events: [] }),
-    /at least one verified snapshot event/
+    /At least one verified snapshot event/
   );
 });
 
@@ -246,8 +246,8 @@ test('the controller appends history only after exact refs and fresh Archive obj
   const objectReadback = syncScript.indexOf('Fresh Archive read-back object integrity failed');
   const append = syncScript.indexOf('append-version-history.js');
   assert.ok(objectReadback >= 0 && append > objectReadback);
-  assert.match(syncScript, /archive_snapshot_sha_readback:true/);
-  assert.match(syncScript, /archive_ref_sha_readback:true/);
+  assert.match(syncScript, /archive_snapshot_sha_readback:\\$archive_snapshot_sha_readback/);
+  assert.match(syncScript, /archive_ref_sha_readback:\\$archive_ref_sha_readback/);
   assert.match(syncScript, /git_lfs_payload_readback:true/);
 });
 
