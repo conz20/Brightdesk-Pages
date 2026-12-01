@@ -1,4 +1,4 @@
-name: Brightdesk archive write credential diagnostic
+name: Brightdesk archive GitHub App access diagnostic
 
 on:
   workflow_dispatch:
@@ -12,27 +12,67 @@ permissions:
   contents: read
 
 concurrency:
-  group: brightdesk-archive-write-credential-diagnostic
+  group: brightdesk-archive-github-app-diagnostic
   cancel-in-progress: false
 
 jobs:
   diagnose:
-    name: Verify Brightdesk Archives write credential
-    if: >-
-      github.ref == 'refs/heads/main' &&
-      vars.BRIGHTDESK_ARCHIVE_BACKUP_ENABLED == 'true'
+    name: Verify scoped GitHub App access without creating a backup
+    if: github.ref == 'refs/heads/main' && github.actor == 'conz20'
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - name: Check out Brightdesk Pages
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Check diagnostic script syntax
-        run: bash -n scripts/brightdesk-archive/diagnose-write-access.sh
-      - name: Diagnose archive write credential without creating a backup
+      - name: Check Git LFS is available
+        run: git lfs version
+      - name: Create a short-lived Contents read-only token for private sources
+        id: source-token
+        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        with:
+          client-id: ${{ vars.BRIGHTDESK_APP_ID }}
+          private-key: ${{ secrets.BRIGHTDESK_APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: |
+            Brightdesk-Notes
+            Brightdesk-AI
+            Brightdesk-Lists
+            Brightdesk-Fonts
+            Brightdesk-Localization
+            Brightdesk-Engine
+            Brightdesk-Common-Libs
+            Brightdesk-Common-Actions
+            Brightdesk-Developer-Tools
+            Brightdesk-Release-Tools
+            Brightdesk-Services
+            Brightdesk-Type-Preview
+            Brightdesk-Printing
+            Brightdesk-Voice
+          permission-contents: read
+      - name: Create a short-lived Contents write token for Brightdesk Archives
+        id: archive-token
+        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        with:
+          client-id: ${{ vars.BRIGHTDESK_APP_ID }}
+          private-key: ${{ secrets.BRIGHTDESK_APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: Brightdesk-Archives
+          permission-contents: write
+      - name: Create a short-lived Contents write token for Brightdesk Release Tools
+        id: recovery-token
+        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        with:
+          client-id: ${{ vars.BRIGHTDESK_APP_ID }}
+          private-key: ${{ secrets.BRIGHTDESK_APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: Brightdesk-Release-Tools
+          permission-contents: write
+      - name: Diagnose source, archive and recovery access without creating a backup
         shell: bash
         env:
-          ARCHIVE_WRITE_TOKEN: ${{ secrets.BRIGHTDESK_ARCHIVE_WRITE_TOKEN }}
-          RECOVERY_WRITE_TOKEN: ${{ secrets.BRIGHTDESK_ARCHIVE_RECOVERY_WRITE_TOKEN }}
+          SOURCE_READ_TOKEN: ${{ steps.source-token.outputs.token }}
+          ARCHIVE_WRITE_TOKEN: ${{ steps.archive-token.outputs.token }}
+          RECOVERY_WRITE_TOKEN: ${{ steps.recovery-token.outputs.token }}
         run: bash scripts/brightdesk-archive/diagnose-write-access.sh
