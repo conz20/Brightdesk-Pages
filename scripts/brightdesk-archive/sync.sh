@@ -43,7 +43,7 @@ repos=(
   Brightdesk-Fonts Brightdesk-Localization Brightdesk-Engine
   Brightdesk-Design-System Brightdesk-Common-Libs Brightdesk-Common-Actions
   Brightdesk-Developer-Tools Brightdesk-Extensions Brightdesk-Wiki
-  Brightdesk-Release-Tools Brightdesk-Services Brightdesk-Type-Preview
+  Brightdesk-Release-Tools Brightdesk-Resource-Delivery Brightdesk-Services Brightdesk-Type-Preview
   Brightdesk-Assets Brightdesk-Printing Brightdesk-Voice
 )
 
@@ -51,7 +51,7 @@ private_repos=(
   Brightdesk-Notes Brightdesk-AI Brightdesk-Lists Brightdesk-Fonts
   Brightdesk-Localization Brightdesk-Engine Brightdesk-Common-Libs
   Brightdesk-Common-Actions Brightdesk-Developer-Tools
-  Brightdesk-Release-Tools Brightdesk-Services Brightdesk-Type-Preview
+  Brightdesk-Release-Tools Brightdesk-Resource-Delivery Brightdesk-Services Brightdesk-Type-Preview
   Brightdesk-Printing Brightdesk-Voice
 )
 
@@ -151,7 +151,7 @@ if [[ "$only_changed" == "true" ]]; then
 
   if (( ${#changed_repos[@]} == 0 )); then
     echo "No source changes detected; no clones, pushes or new snapshots created."
-    printf '\n- Repositories checked: 27\n- Repositories changed: 0\n- Git clone and snapshot work: skipped (no changes)\n' >> "$GITHUB_STEP_SUMMARY"
+    printf '\n- Repositories checked: 28\n- Repositories changed: 0\n- Git clone and snapshot work: skipped (no changes)\n' >> "$GITHUB_STEP_SUMMARY"
     echo "::endgroup::"
     exit 0
   fi
@@ -276,12 +276,12 @@ done
 {
   echo
   if [[ "$only_changed" == "true" ]]; then
-    echo "- Repositories checked for changes: 27"
+    echo "- Repositories checked for changes: 28"
     echo "- Repositories changed and archived: ${#changed_repos[@]}"
     echo "- Repositories archived and SHA-verified: $succeeded"
     echo "- Unchanged repositories skipped: $unchanged"
   else
-    echo "- Repositories archived and verified: $succeeded / 27"
+    echo "- Repositories archived and verified: $succeeded / 28"
   fi
   echo "- Repositories failed: $failures"
   echo "- Snapshot namespace: $stamp"
@@ -295,5 +295,5 @@ fi
 if [[ "$only_changed" == "true" ]]; then
   echo "All $succeeded changed source repositories were mirrored and every current-run archive ref was verified by exact SHA; $unchanged unchanged repositories were skipped."
 else
-  echo "All 27 source repositories (13 public and 14 private) were mirrored and every current-run archive ref was verified by exact SHA."
+  echo "All 28 source repositories (13 public and 15 private) were mirrored and every current-run archive ref was verified by exact SHA."
 fi
