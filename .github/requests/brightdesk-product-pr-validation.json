@@ -6,6 +6,7 @@
     {
       "project": "Brightdesk-Lists",
       "pr": 29,
+      "project_ref": "security/official-dictionary-resources-only-current-main-2026-11-29",
       "head_sha": "29f6aeb5dd821f48b1cfce8f4deb441664f6a1a8",
       "base_sha": "e51ee9135c870ab0b4707fe8aa0fbe353517fff4",
       "diagnostic_issue_number": 30
@@ -13,20 +14,23 @@
     {
       "project": "Brightdesk-Lists",
       "pr": 7,
-      "head_sha": "75dd2a6825b46653cb3fa0ebb081e8fe2dbbf1ba",
+      "project_ref": "maintenance/use-private-runner-for-quality-2026-11-07",
+      "head_sha": "8c53f2bb91813bf6d3b101b296f5cf8ae90bf5f7",
       "base_sha": "e51ee9135c870ab0b4707fe8aa0fbe353517fff4",
       "diagnostic_issue_number": 30
     },
     {
       "project": "Brightdesk-Lists",
       "pr": 28,
-      "head_sha": "ade349b683ee9db07e3b0ba33d2b979fb0c8a3ca",
+      "project_ref": "maintenance/node-24.22.3-current-main-2026-11-29",
+      "head_sha": "7a76873a8ee10417c47787b3615e2c56ec332aab",
       "base_sha": "e51ee9135c870ab0b4707fe8aa0fbe353517fff4",
       "diagnostic_issue_number": 30
     },
     {
       "project": "Brightdesk-Lists",
       "pr": 31,
+      "project_ref": "fix/brand-mark-favicon",
       "head_sha": "9c68c816d1b7c1368e151e66acd94fc144427495",
       "base_sha": "e51ee9135c870ab0b4707fe8aa0fbe353517fff4",
       "diagnostic_issue_number": 30
@@ -34,13 +38,15 @@
     {
       "project": "Brightdesk-Notes",
       "pr": 47,
-      "head_sha": "12ef95f6220aafd8e22026d85111073d39afacdb",
+      "project_ref": "fix/icons-sidebar-hosted-ci-notes-2026-11-29",
+      "head_sha": "935056034a6fd3e3aa1702ead3b9f3830ea8021e",
       "base_sha": "063dfe065f2404ab16cb9bbde777d8c05a89a0a3",
       "diagnostic_issue_number": 46
     },
     {
       "project": "Brightdesk-Sheets",
       "pr": 52,
+      "project_ref": "fix/linux-installer-architecture-verification-2026-11-29",
       "head_sha": "a115619c3f2d5ec3d9ae2b869709026e3cbb2aa5",
       "base_sha": "9db19405f8a9337431e3bde104a2e9e99c5675c3",
       "diagnostic_issue_number": 53
@@ -48,6 +54,7 @@
     {
       "project": "Brightdesk-Forms",
       "pr": 48,
+      "project_ref": "fix/linux-installer-architecture-verification-2026-11-29",
       "head_sha": "878aa34f31efa00d87af3a5b642396b9311db6b9",
       "base_sha": "3b016dcad2bdb0026a26ec227a7e70fa0285912f",
       "diagnostic_issue_number": 49
@@ -55,6 +62,7 @@
     {
       "project": "Brightdesk-Database",
       "pr": 48,
+      "project_ref": "fix/linux-installer-architecture-verification-2026-11-29",
       "head_sha": "2e888d3e870734cf38b39fed0518bd3d8922a17a",
       "base_sha": "00d138a0569aa7612a6528f7b96fcf6424fbc406",
       "diagnostic_issue_number": 49
@@ -62,6 +70,7 @@
     {
       "project": "Brightdesk-Decks",
       "pr": 52,
+      "project_ref": "fix/linux-installer-architecture-verification-2026-11-29",
       "head_sha": "305c6929ed2c4bfb1929482caaae161c10c1215c",
       "base_sha": "128f7a1c71fe8d06c8ba59d04869b45bece5f40f",
       "diagnostic_issue_number": 53
