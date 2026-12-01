@@ -38,7 +38,7 @@ jobs:
       - name: Check Git LFS is available on the hosted runner
         run: git lfs version
       - name: Test archive inventory, verification, token boundaries and version recovery rules
-        run: node --test tests/brightdesk-archive-sync.test.js tests/brightdesk-archive-version-control.test.js
+        run: node --test tests/brightdesk-archive-sync.test.js tests/brightdesk-archive-version-control.test.js tests/brightdesk-version-history.test.js
 
   mirror:
     name: Mirror 28 source repositories into Brightdesk Archives
