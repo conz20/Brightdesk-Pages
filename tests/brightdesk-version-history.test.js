@@ -38,6 +38,13 @@ function event(overrides = {}) {
     snapshot_namespace: stamp,
     ref_count: 4,
     lfs_count: 0,
+    verification: {
+      source_git_fsck: true,
+      archive_ref_sha_readback: true,
+      archive_object_integrity: true,
+      archive_snapshot_sha_readback: true,
+      git_lfs_payload_readback: true,
+    },
     ...overrides,
   };
 }
@@ -129,6 +136,7 @@ test('invalid commit, timestamp, ref namespace or incomplete verification is rej
   assert.throws(() => validateSnapshotEvent(event({ timestamp: 'yesterday' })), /UTC timestamp/);
   assert.throws(() => validateSnapshotEvent(event({ snapshot_namespace: 'refs/heads/main' })), /snapshot namespace/);
   assert.throws(() => validateSnapshotEvent(event({ ref_count: 0 })), /verified ref count/);
+  assert.throws(() => validateSnapshotEvent(event({ verification: {} })), /all archive verification gates/);
 });
 
 test('a register with the wrong repository set is rejected before any write', () => {
