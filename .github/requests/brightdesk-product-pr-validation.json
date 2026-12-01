@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "purpose": "Exact-head validation of all currently open priority PRs covering official Brightdesk dictionary resources, GitHub-hosted CI, Linux installer verification and the current Node.js 24.22.3 LTS security runtime.",
-  "validation_round": "currently-open-product-security-runner-installer-and-node-prs-2026-11-29",
+  "purpose": "Exact-head validation of nine currently open priority PRs in private Brightdesk product repositories: official dictionary resources, GitHub-hosted CI, Linux x64 installer naming, Node.js 24.22.3 LTS, and the coordinated Lists/Notes icon and navigation rollout.",
+  "validation_round": "current-open-private-product-prs-node-24-22-3-branding-and-installer-2026-12-01",
   "projects": [
     {
       "project": "Brightdesk-Lists",
@@ -18,67 +18,53 @@
       "diagnostic_issue_number": 30
     },
     {
+      "project": "Brightdesk-Lists",
+      "pr": 28,
+      "head_sha": "ade349b683ee9db07e3b0ba33d2b979fb0c8a3ca",
+      "base_sha": "e51ee9135c870ab0b4707fe8aa0fbe353517fff4",
+      "diagnostic_issue_number": 30
+    },
+    {
+      "project": "Brightdesk-Lists",
+      "pr": 31,
+      "head_sha": "9c68c816d1b7c1368e151e66acd94fc144427495",
+      "base_sha": "e51ee9135c870ab0b4707fe8aa0fbe353517fff4",
+      "diagnostic_issue_number": 30
+    },
+    {
       "project": "Brightdesk-Notes",
-      "pr": 39,
-      "head_sha": "21fd3eb3ebbef5c0f655b8ed421ae3faac4484fd",
+      "pr": 47,
+      "head_sha": "12ef95f6220aafd8e22026d85111073d39afacdb",
       "base_sha": "063dfe065f2404ab16cb9bbde777d8c05a89a0a3",
       "diagnostic_issue_number": 46
     },
     {
       "project": "Brightdesk-Sheets",
       "pr": 52,
-      "head_sha": "e6889a96ad00f1589259a88ff5893dfa4ad84691",
+      "head_sha": "ed8427b20aed724df7c4b38d7508d19470cf0bdf",
       "base_sha": "88282950b368b8fbeb921f1b47ed5dd7162b1023",
       "diagnostic_issue_number": 53
     },
     {
       "project": "Brightdesk-Forms",
       "pr": 48,
-      "head_sha": "d20c616883cf2c1fb8f87c9b46c37d5aa6cec319",
+      "head_sha": "b8af937d167b48ebc4fce6059793456da3b9ffbe",
       "base_sha": "9e4327d1a5b9147619f468874427a360ddf03d51",
       "diagnostic_issue_number": 49
     },
     {
       "project": "Brightdesk-Database",
       "pr": 48,
-      "head_sha": "45189f118d76fcc7cbcc98cfacefb7dacb68863e",
+      "head_sha": "af5965a8ae0999be0e724285b7d583208da15921",
       "base_sha": "6ebb6f53a8bbcfbc75f885793b8190d5de118f8c",
       "diagnostic_issue_number": 49
     },
     {
       "project": "Brightdesk-Decks",
       "pr": 52,
-      "head_sha": "88e6a8d61f8b162d468451aaab9619735cc427f0",
+      "head_sha": "636442e261b3eb96428d14f47c0eecb5fb1452cc",
       "base_sha": "40864c9d44e6482b78cbdb2544fb6f8a7c6b94dd",
       "diagnostic_issue_number": 53
-    },
-    {
-      "project": "Brightdesk-Lists",
-      "pr": 28,
-      "head_sha": "8efd6affbd0d9613af81c81703bacf2bb2296a33",
-      "base_sha": "e51ee9135c870ab0b4707fe8aa0fbe353517fff4",
-      "diagnostic_issue_number": 30
-    },
-    {
-      "project": "Brightdesk-Planner",
-      "pr": 27,
-      "head_sha": "c0f2ab85834daafeedec96fdec6830babb42d93b",
-      "base_sha": "4abd039b0a3535e09f7a9a3d1538537b459b46b3",
-      "diagnostic_issue_number": 28
-    },
-    {
-      "project": "Brightdesk-To-Do",
-      "pr": 25,
-      "head_sha": "b7ca4de8565aec97ec811a584c70a8f67c9a827f",
-      "base_sha": "8da2f34b0d4636e65a473dd61e4942a55929ac78",
-      "diagnostic_issue_number": 26
-    },
-    {
-      "project": "Brightdesk-Notes",
-      "pr": 45,
-      "head_sha": "d72dd4629f1293e4e33405d6945fe228472b0223",
-      "base_sha": "063dfe065f2404ab16cb9bbde777d8c05a89a0a3",
-      "diagnostic_issue_number": 46
     }
   ]
 }
