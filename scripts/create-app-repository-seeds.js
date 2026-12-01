@@ -142,7 +142,7 @@ The latest standalone installers are published from this repository's verified r
 | macOS | Universal installer (.dmg), package (.pkg) and archive (.zip) |
 | Linux | x64 AppImage and Debian package (.deb) |
 
-The complete ten-app desktop suite remains available from [Brightdesk-suite](https://github.com/connormolloy12/Brightdesk-suite).
+The complete ten-app desktop suite remains available from [Brightdesk-suite](https://github.com/conz20/Brightdesk-suite).
 
 ## Run from source
 
@@ -171,7 +171,7 @@ Use \`win\` on Windows or \`linux\` on Linux instead of \`mac\`.
 
 ## Related project
 
-[Brightdesk Office Suite](https://github.com/connormolloy12/Brightdesk-suite) brings all ten approved Brightdesk apps together in one desktop installer.
+[Brightdesk Office Suite](https://github.com/conz20/Brightdesk-suite) brings all ten approved Brightdesk apps together in one desktop installer.
 
 ## Identity and licence
 
@@ -209,8 +209,8 @@ jobs:
     name: Test ${app.name}
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24.22.2
           cache: npm
@@ -233,8 +233,8 @@ jobs:
             runner: ubuntu-latest
     runs-on: \${{ matrix.runner }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24.22.2
           cache: npm
@@ -351,7 +351,7 @@ function createAppRepositorySeeds({ rootDir = path.resolve(__dirname, '..'), out
 - App ID: \`${app.appId}\`
 - Repository visibility: choose when creating the GitHub repository
 - Description: ${app.description}
-- Main suite: https://github.com/connormolloy12/Brightdesk-suite
+- Main suite: https://github.com/conz20/Brightdesk-suite
 
 This seed is ready to push to a GitHub repository named \`${app.repository}\`. It is a standalone edition locked to ${app.name}. The shared suite keeps the complete ten-app experience.
 `);

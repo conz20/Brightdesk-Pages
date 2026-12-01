@@ -25,8 +25,35 @@ on:
     - cron: '17 17 * * 0'
   workflow_dispatch:
     inputs:
+      project:
+        description: Private project to test, or all private projects
+        type: choice
+        required: true
+        default: all
+        options:
+          - all
+          - Brightdesk-suite
+          - Brightdesk-Sheets
+          - Brightdesk-Decks
+          - Brightdesk-Notes
+          - Brightdesk-Database
+          - Brightdesk-Forms
+          - Brightdesk-Lists
+          - Brightdesk-Planner
+          - Brightdesk-To-Do
+          - Brightdesk-Workspace
+      project_ref:
+        description: Branch, tag or commit to test for the selected project (ignored when all projects are selected)
+        type: string
+        required: true
+        default: main
       run_cross_platform_builds:
         description: Build and verify all private project installers on Windows, macOS and Linux
+        type: boolean
+        required: true
+        default: false
+      run_reviewed_product_pr_matrix:
+        description: Test the eleven currently reviewed product PR heads on Linux using read-only tokens (no installer builds)
         type: boolean
         required: true
         default: false
@@ -36,18 +63,18 @@ permissions:
 
 concurrency:
   group: ${{ github.event_name == 'pull_request' && format('brightdesk-private-maintenance-pr-{0}', github.event.pull_request.number) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[build-brightdesk-suite-installers]') && format('brightdesk-suite-installer-request-{0}', github.sha)) || 'brightdesk-private-project-maintenance' }}
-  cancel-in-progress: false
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   validate-controller:
     name: Validate the Brightdesk maintenance controller
     if: github.event_name == 'pull_request' || github.event_name == 'push'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-slim
     steps:
       - name: Check out Brightdesk Pages
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Set up the required Node.js runtime
-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24.22.2
           cache: npm
@@ -59,7 +86,9 @@ jobs:
 
   daily-private-tests:
     name: Test ${{ matrix.project }} on Linux
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || github.event_name == 'push'
+    if: >-
+      (github.event_name == 'pull_request' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || github.event_name == 'push') &&
+      (github.event_name != 'workflow_dispatch' || (inputs.run_reviewed_product_pr_matrix != true && (inputs.project == 'all' || matrix.project == inputs.project)))
     runs-on: ubuntu-latest
     timeout-minutes: 45
     strategy:
@@ -78,7 +107,7 @@ jobs:
           - Brightdesk-Workspace
     steps:
       - name: Check out the Brightdesk Pages controller
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           path: controller
       - name: Check whether read-only GitHub App credentials are configured
@@ -101,22 +130,37 @@ jobs:
         with:
           app-id: ${{ vars.BRIGHTDESK_APP_ID }}
           private-key: ${{ secrets.BRIGHTDESK_APP_PRIVATE_KEY }}
-          owner: connormolloy12
+          owner: ${{ github.repository_owner }}
           repositories: ${{ matrix.project }}
           permission-contents: read
       - name: Check out the private Brightdesk project
         if: steps.private-token.outputs.available == 'true'
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          repository: connormolloy12/${{ matrix.project }}
+          repository: ${{ github.repository_owner }}/${{ matrix.project }}
+          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.project != 'all' && matrix.project == inputs.project && inputs.project_ref || (matrix.project == 'Brightdesk-suite' && 'ci/github-hosted-runners-independent-of-macbook' || 'main') }}
           token: ${{ steps.app-token.outputs.token }}
           path: source
           persist-credentials: false
-      - name: Set up the required Node.js runtime
+      - name: Read the exact Node.js version pinned by the product
+        id: product-node-version
         if: steps.private-token.outputs.available == 'true'
-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        working-directory: source
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          node_version="$(node -e "const p=require('./package.json'); process.stdout.write(p.engines?.node ?? '')")"
+          if [[ ! "$node_version" =~ ^24\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::The product must declare an exact Node.js 24 runtime."
+            exit 1
+          fi
+          printf 'value=%s\n' "$node_version" >> "$GITHUB_OUTPUT"
+
+      - name: Set up the product-pinned Node.js runtime
+        if: steps.private-token.outputs.available == 'true'
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: 24.22.2
+          node-version: ${{ steps.product-node-version.outputs.value }}
           cache: npm
           cache-dependency-path: source/package-lock.json
       - name: Run private project tests without publishing source logs
@@ -134,7 +178,7 @@ jobs:
         with:
           app-id: ${{ vars.BRIGHTDESK_APP_ID }}
           private-key: ${{ secrets.BRIGHTDESK_APP_PRIVATE_KEY }}
-          owner: connormolloy12
+          owner: ${{ github.repository_owner }}
           repositories: Brightdesk-suite
           permission-issues: write
       - name: Save sanitized failure names to the private Suite issue
@@ -156,10 +200,294 @@ jobs:
             echo "No private Suite diagnostic report is required for this job."
           fi
 
+  reviewed-product-pr-tests:
+    name: Validate ${{ matrix.project }} PR #${{ matrix.pr_number }} on Linux
+    if: github.event_name == 'workflow_dispatch' && inputs.run_reviewed_product_pr_matrix == true
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - project: Brightdesk-Lists
+            pr_number: 29
+            project_ref: security/official-dictionary-resources-only-current-main-2026-11-29
+            expected_head_sha: 29f6aeb5dd821f48b1cfce8f4deb441664f6a1a8
+            base_sha: e51ee9135c870ab0b4707fe8aa0fbe353517fff4
+          - project: Brightdesk-Lists
+            pr_number: 7
+            project_ref: maintenance/use-private-runner-for-quality-2026-11-07
+            expected_head_sha: 75dd2a6825b46653cb3fa0ebb081e8fe2dbbf1ba
+            base_sha: e51ee9135c870ab0b4707fe8aa0fbe353517fff4
+          - project: Brightdesk-Notes
+            pr_number: 39
+            project_ref: ci/github-hosted-runners-independent-of-macbook
+            expected_head_sha: 21fd3eb3ebbef5c0f655b8ed421ae3faac4484fd
+            base_sha: 063dfe065f2404ab16cb9bbde777d8c05a89a0a3
+          - project: Brightdesk-Sheets
+            pr_number: 52
+            project_ref: fix/linux-installer-architecture-verification-2026-11-29
+            expected_head_sha: e6889a96ad00f1589259a88ff5893dfa4ad84691
+            base_sha: 88282950b368b8fbeb921f1b47ed5dd7162b1023
+          - project: Brightdesk-Forms
+            pr_number: 48
+            project_ref: fix/linux-installer-architecture-verification-2026-11-29
+            expected_head_sha: d20c616883cf2c1fb8f87c9b46c37d5aa6cec319
+            base_sha: 9e4327d1a5b9147619f468874427a360ddf03d51
+          - project: Brightdesk-Database
+            pr_number: 48
+            project_ref: fix/linux-installer-architecture-verification-2026-11-29
+            expected_head_sha: 45189f118d76fcc7cbcc98cfacefb7dacb68863e
+            base_sha: 6ebb6f53a8bbcfbc75f885793b8190d5de118f8c
+          - project: Brightdesk-Decks
+            pr_number: 52
+            project_ref: fix/linux-installer-architecture-verification-2026-11-29
+            expected_head_sha: 88e6a8d61f8b162d468451aaab9619735cc427f0
+            base_sha: 40864c9d44e6482b78cbdb2544fb6f8a7c6b94dd
+          - project: Brightdesk-Lists
+            pr_number: 28
+            project_ref: maintenance/node-24.22.2-current-main-2026-11-29
+            expected_head_sha: 8efd6affbd0d9613af81c81703bacf2bb2296a33
+            base_sha: e51ee9135c870ab0b4707fe8aa0fbe353517fff4
+          - project: Brightdesk-Planner
+            pr_number: 27
+            project_ref: maintenance/node-24.22.2-current-main-2026-11-29
+            expected_head_sha: c0f2ab85834daafeedec96fdec6830babb42d93b
+            base_sha: 4abd039b0a3535e09f7a9a3d1538537b459b46b3
+          - project: Brightdesk-To-Do
+            pr_number: 25
+            project_ref: maintenance/node-24.22.2-current-main-2026-11-29
+            expected_head_sha: b7ca4de8565aec97ec811a584c70a8f67c9a827f
+            base_sha: 8da2f34b0d4636e65a473dd61e4942a55929ac78
+          - project: Brightdesk-Notes
+            pr_number: 45
+            project_ref: maintenance/node-24.22.2-current-main-2026-11-29
+            expected_head_sha: d72dd4629f1293e4e33405d6945fe228472b0223
+            base_sha: 063dfe065f2404ab16cb9bbde777d8c05a89a0a3
+    steps:
+      - name: Check out the Brightdesk Pages controller
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: controller
+          persist-credentials: false
+      - name: Require owner-configured private check credentials
+        shell: bash
+        env:
+          APP_ID: ${{ vars.BRIGHTDESK_APP_ID }}
+          APP_PRIVATE_KEY: ${{ secrets.BRIGHTDESK_APP_PRIVATE_KEY }}
+        run: |
+          if [[ -z "$APP_ID" || -z "$APP_PRIVATE_KEY" ]]; then
+            echo "::error::The Brightdesk read-only GitHub App credentials are not configured."
+            exit 1
+          fi
+      - name: Create a short-lived Contents read-only token for this project
+        id: app-token
+        uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
+        with:
+          app-id: ${{ vars.BRIGHTDESK_APP_ID }}
+          private-key: ${{ secrets.BRIGHTDESK_APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: ${{ matrix.project }}
+          permission-contents: read
+      - name: Check out the exact reviewed private PR head
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ github.repository_owner }}/${{ matrix.project }}
+          ref: ${{ matrix.project_ref }}
+          token: ${{ steps.app-token.outputs.token }}
+          path: source
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify the exact PR head and README freshness
+        shell: bash
+        env:
+          EXPECTED_HEAD_SHA: ${{ matrix.expected_head_sha }}
+          BASE_SHA: ${{ matrix.base_sha }}
+          PR_NUMBER: ${{ matrix.pr_number }}
+          PROJECT: ${{ matrix.project }}
+        run: |
+          set -Eeuo pipefail
+          actual_head="$(git -C source rev-parse HEAD)"
+          if [[ "$actual_head" != "$EXPECTED_HEAD_SHA" ]]; then
+            echo "::error::$PROJECT PR #$PR_NUMBER head changed since this matrix was reviewed. Refresh the pinned ref and SHA before running again."
+            exit 1
+          fi
+          if ! git -C source cat-file -e "$BASE_SHA^{commit}" 2>/dev/null; then
+            echo "::error::The recorded base commit for $PROJECT PR #$PR_NUMBER is unavailable. Refresh its base SHA before running again."
+            exit 1
+          fi
+          if [[ ! -f source/README.md ]]; then
+            echo "::error::$PROJECT PR #$PR_NUMBER has no root README.md."
+            exit 1
+          fi
+          changed_files="$(git -C source diff --name-only "$BASE_SHA...$actual_head")"
+          readme_changed=false
+          non_markdown_changed=false
+          while IFS= read -r file; do
+            [[ -z "$file" ]] && continue
+            if [[ "$file" == "README.md" ]]; then
+              readme_changed=true
+            fi
+            case "$file" in
+              *.md|*.mdx|.github/workflows/readme-freshness.yml)
+                ;;
+              *)
+                non_markdown_changed=true
+                ;;
+            esac
+          done <<< "$changed_files"
+          if [[ "$non_markdown_changed" == "true" && "$readme_changed" != "true" ]]; then
+            echo "::error::$PROJECT PR #$PR_NUMBER changes non-Markdown files without updating the root README.md."
+            exit 1
+          fi
+          echo "Exact PR head and README freshness verified for $PROJECT PR #$PR_NUMBER."
+      - name: Read the exact Node.js version pinned by the reviewed product
+        id: product-node-version
+        working-directory: source
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          node_version="$(node -e "const p=require('./package.json'); process.stdout.write(p.engines?.node ?? '')")"
+          if [[ ! "$node_version" =~ ^24\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::The product must declare an exact Node.js 24 runtime."
+            exit 1
+          fi
+          printf 'value=%s\n' "$node_version" >> "$GITHUB_OUTPUT"
+
+      - name: Set up the product-pinned Node.js runtime
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ steps.product-node-version.outputs.value }}
+          cache: npm
+          cache-dependency-path: source/package-lock.json
+      - name: Run private project tests without publishing source logs
+        shell: bash
+        run: |
+          bash controller/scripts/brightdesk-private-runner/run-private-project-check.sh \
+            test source "${{ matrix.project }}"
+
+  daily-private-foundation-tests:
+    name: Test ${{ matrix.project }} on Linux
+    if: >-
+      (github.event_name == 'pull_request' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || github.event_name == 'push') &&
+      (github.event_name != 'workflow_dispatch' || (inputs.run_reviewed_product_pr_matrix != true && inputs.project == 'all'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        project:
+          - Brightdesk-Common-Libs
+          - Brightdesk-Developer-Tools
+    steps:
+      - name: Check out the Brightdesk Pages controller
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: controller
+      - name: Check whether read-only GitHub App credentials are configured
+        id: private-token
+        shell: bash
+        env:
+          APP_ID: ${{ vars.BRIGHTDESK_APP_ID }}
+          APP_PRIVATE_KEY: ${{ secrets.BRIGHTDESK_APP_PRIVATE_KEY }}
+        run: |
+          if [[ -n "$APP_ID" && -n "$APP_PRIVATE_KEY" ]]; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "Shared engineering checks are paused until the Brightdesk App credentials are configured." >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Create a short-lived read-only token for this project
+        id: app-token
+        if: steps.private-token.outputs.available == 'true'
+        uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
+        with:
+          app-id: ${{ vars.BRIGHTDESK_APP_ID }}
+          private-key: ${{ secrets.BRIGHTDESK_APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: ${{ matrix.project }}
+          permission-contents: read
+      - name: Check out the private Brightdesk engineering project
+        if: steps.private-token.outputs.available == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ github.repository_owner }}/${{ matrix.project }}
+          token: ${{ steps.app-token.outputs.token }}
+          path: source
+          persist-credentials: false
+      - name: Read the exact Node.js version from the project manifest
+        id: node-version
+        if: steps.private-token.outputs.available == 'true'
+        working-directory: source
+        shell: bash
+        run: |
+          node_version="$(node -e "const manifest = require('./package.json'); process.stdout.write(manifest.engines?.node ?? '')")"
+          if [[ ! "$node_version" =~ ^24\.[0-9]+\.[0-9]+$ ]]; then
+            echo "The project does not declare a supported exact Node.js 24 runtime." >&2
+            exit 1
+          fi
+          printf 'value=%s\n' "$node_version" >> "$GITHUB_OUTPUT"
+      - name: Set up the project-pinned Node.js runtime
+        if: steps.private-token.outputs.available == 'true'
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ steps.node-version.outputs.value }}
+          cache: npm
+          cache-dependency-path: source/package-lock.json
+      - name: Run private engineering checks without publishing source logs
+        if: steps.private-token.outputs.available == 'true'
+        working-directory: source
+        env:
+          BRIGHTDESK_PROJECT: ${{ matrix.project }}
+          RUNNER_TEMP: ${{ runner.temp }}
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          log_file="$RUNNER_TEMP/brightdesk-foundation-validation.log"
+          fail_stage() {
+            local stage="$1"
+            local status="$2"
+            {
+              echo "## Private Brightdesk engineering validation"
+              echo
+              echo "- Project: $BRIGHTDESK_PROJECT"
+              echo "- Result: **FAILED**"
+              echo "- Failed stage: $stage"
+              echo "- Detailed output was kept only on the temporary runner."
+            } >> "$GITHUB_STEP_SUMMARY"
+            echo "::error title=Private Brightdesk validation failed::$BRIGHTDESK_PROJECT failed during $stage. Detailed output was kept only on the temporary runner."
+            exit "$status"
+          }
+          run_safely() {
+            local stage="$1"
+            shift
+            if "$@" >> "$log_file" 2>&1; then
+              echo "Passed: $stage"
+            else
+              local status="$?"
+              fail_stage "$stage" "$status"
+            fi
+          }
+          run_safely "locked dependency installation" npm ci --no-audit --no-fund
+          run_safely "Node.js runtime validation" npm run check:node
+          run_safely "syntax validation" npm run check
+          run_safely "contract and regression tests" npm test
+          if [[ "$BRIGHTDESK_PROJECT" == "Brightdesk-Developer-Tools" ]]; then
+            run_safely "JSON diagnostic validation" bash -euc 'node bin/brightdesk-dev.mjs doctor --root . --json > "$RUNNER_TEMP/brightdesk-developer-tools-doctor.json"'
+          fi
+          {
+            echo "## Private Brightdesk engineering validation"
+            echo
+            echo "- Project: $BRIGHTDESK_PROJECT"
+            echo "- Result: **PASSED**"
+            echo "- Runtime: ${{ steps.node-version.outputs.value }}"
+            echo "- Detailed output was kept only on the temporary runner."
+          } >> "$GITHUB_STEP_SUMMARY"
+
   suite-one-time-installer-smoke-tests:
     name: Build Brightdesk Suite for ${{ matrix.platform }}
     if: github.event_name == 'push' && contains(github.event.head_commit.message, '[build-brightdesk-suite-installers]')
-    needs: daily-private-tests
+    needs: [daily-private-tests, daily-private-foundation-tests]
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 60
     strategy:
@@ -177,7 +505,7 @@ jobs:
             verify_script: release:verify:linux
     steps:
       - name: Check out the Brightdesk Pages controller
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           path: controller
       - name: Check whether read-only GitHub App credentials are configured
@@ -200,23 +528,37 @@ jobs:
         with:
           app-id: ${{ vars.BRIGHTDESK_APP_ID }}
           private-key: ${{ secrets.BRIGHTDESK_APP_PRIVATE_KEY }}
-          owner: connormolloy12
+          owner: ${{ github.repository_owner }}
           repositories: Brightdesk-suite
           permission-contents: read
       - name: Check out Brightdesk Suite main
         if: steps.private-token.outputs.available == 'true'
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          repository: connormolloy12/Brightdesk-suite
+          repository: ${{ github.repository_owner }}/Brightdesk-suite
           ref: main
           token: ${{ steps.app-token.outputs.token }}
           path: source
           persist-credentials: false
-      - name: Set up the required Node.js runtime
+      - name: Read the exact Node.js version pinned by the product
+        id: product-node-version
         if: steps.private-token.outputs.available == 'true'
-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        working-directory: source
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          node_version="$(node -e "const p=require('./package.json'); process.stdout.write(p.engines?.node ?? '')")"
+          if [[ ! "$node_version" =~ ^24\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::The product must declare an exact Node.js 24 runtime."
+            exit 1
+          fi
+          printf 'value=%s\n' "$node_version" >> "$GITHUB_OUTPUT"
+
+      - name: Set up the product-pinned Node.js runtime
+        if: steps.private-token.outputs.available == 'true'
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: 24.22.2
+          node-version: ${{ steps.product-node-version.outputs.value }}
           cache: npm
           cache-dependency-path: source/package-lock.json
       - name: Build, verify and smoke-test the Suite installer
@@ -234,7 +576,7 @@ jobs:
         with:
           app-id: ${{ vars.BRIGHTDESK_APP_ID }}
           private-key: ${{ secrets.BRIGHTDESK_APP_PRIVATE_KEY }}
-          owner: connormolloy12
+          owner: ${{ github.repository_owner }}
           repositories: Brightdesk-suite
           permission-issues: write
       - name: Save sanitised installer diagnostics to private Suite issue
@@ -255,8 +597,8 @@ jobs:
     name: Build ${{ matrix.project }} for ${{ matrix.platform }}
     if: >-
       (github.event_name == 'schedule' && github.event.schedule == '17 17 * * 0') ||
-      (github.event_name == 'workflow_dispatch' && inputs.run_cross_platform_builds == true)
-    needs: daily-private-tests
+      (github.event_name == 'workflow_dispatch' && inputs.project == 'all' && inputs.run_cross_platform_builds == true && inputs.run_reviewed_product_pr_matrix != true)
+    needs: [daily-private-tests, daily-private-foundation-tests]
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 60
     strategy:
@@ -385,7 +727,7 @@ jobs:
             verify_script: verify:desktop:linux
     steps:
       - name: Check out the Brightdesk Pages controller
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           path: controller
       - name: Check whether read-only GitHub App credentials are configured
@@ -408,22 +750,36 @@ jobs:
         with:
           app-id: ${{ vars.BRIGHTDESK_APP_ID }}
           private-key: ${{ secrets.BRIGHTDESK_APP_PRIVATE_KEY }}
-          owner: connormolloy12
+          owner: ${{ github.repository_owner }}
           repositories: ${{ matrix.project }}
           permission-contents: read
       - name: Check out the private Brightdesk project
         if: steps.private-token.outputs.available == 'true'
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          repository: connormolloy12/${{ matrix.project }}
+          repository: ${{ github.repository_owner }}/${{ matrix.project }}
           token: ${{ steps.app-token.outputs.token }}
           path: source
           persist-credentials: false
-      - name: Set up the required Node.js runtime
+      - name: Read the exact Node.js version pinned by the product
+        id: product-node-version
         if: steps.private-token.outputs.available == 'true'
-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        working-directory: source
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          node_version="$(node -e "const p=require('./package.json'); process.stdout.write(p.engines?.node ?? '')")"
+          if [[ ! "$node_version" =~ ^24\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::The product must declare an exact Node.js 24 runtime."
+            exit 1
+          fi
+          printf 'value=%s\n' "$node_version" >> "$GITHUB_OUTPUT"
+
+      - name: Set up the product-pinned Node.js runtime
+        if: steps.private-token.outputs.available == 'true'
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: 24.22.2
+          node-version: ${{ steps.product-node-version.outputs.value }}
           cache: npm
           cache-dependency-path: source/package-lock.json
       - name: Build and verify the selected installer without publishing it

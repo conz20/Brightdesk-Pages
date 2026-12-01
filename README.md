@@ -1,21 +1,54 @@
 # Brightdesk Pages
 
-<p align="center"><img src="assets/brand/brightdesk-logo.svg" alt="Brightdesk Office Suite" width="420"></p>
+<p align="center"><img src="assets/brand/brightdesk-logo.svg" alt="Brightdesk logo" width="420"></p>
 <p align="center"><img src="assets/icons/pages.svg" alt="Brightdesk Pages application icon" width="112" height="112"></p>
 
 <p align="center"><strong>Create letters, reports and formatted documents.</strong></p>
 
-<p align="center"><a href="https://raw.githubusercontent.com/connormolloy12/Brightdesk-Pages/main/assets/previews/pages-workspace.svg"><img src="assets/previews/pages-workspace.svg" alt="Brightdesk Pages workspace design preview" width="100%"></a></p>
+<p align="center"><a href="https://raw.githubusercontent.com/conz20/Brightdesk-Pages/main/assets/previews/pages-workspace.svg"><img src="assets/previews/pages-workspace.svg" alt="Brightdesk Pages interface design" width="100%"></a></p>
 
-<p align="center"><sub>Select the preview to open the full-size artwork.</sub></p>
+<p align="center"><sub>Select the interface image to open the full-size design.</sub></p>
 
-> **Concept artwork — not a screenshot.** The preview above is original Brightdesk design artwork, not a capture from the running desktop build. A genuine screenshot will be added only after the current product window has been launched and its primary workflow checked.
+> **Interface design artwork — not a screenshot.** This image shows the intended Brightdesk interface. It is not a capture from the running desktop build. A genuine product screenshot will be added after the current desktop build has been launched and its primary workflow verified.
 
 Brightdesk Pages is a dedicated desktop application within the independent Brightdesk Office Suite. It uses the shared Brightdesk design language and opens directly into Pages.
 
 ## Shared Brightdesk design standard
 
-This product follows the [Brightdesk visual and interaction standard](https://github.com/connormolloy12/Brightdesk-suite/blob/main/docs/BRIGHTDESK_VISUAL_STANDARD.md) for branding, icon usage, layout, responsive behaviour and accessibility.
+This product follows the [Brightdesk visual and interaction standard](https://github.com/conz20/Brightdesk-suite/blob/main/docs/BRIGHTDESK_VISUAL_STANDARD.md) for branding, icon usage, layout, responsive behaviour and accessibility.
+
+
+
+### Live interaction motion
+
+The shared motion stylesheet now animates the entry of the document and product workspaces, the Get apps and Languages views, and native disclosure-panel content. Product buttons use the shared timing and easing scale while preserving the existing horizontal navigation hover treatment. Update checks and downloads show a decorative loading spinner beside the live status text; presentation mode uses the shared open/close overlay and closes immediately when reduced motion is requested.
+
+## Shared motion foundation
+
+This product bundles the canonical Brightdesk motion stylesheet locally at `src/motion.css`, loaded after `src/design-system.css`. Existing product controls use the shared fast timing and standard easing tokens (120 ms); the shared scale also defines 180 ms and 260 ms transitions. Reusable surface, interactive-control, overlay, progress and loading-indicator primitives are available for product-owned components.
+
+The stylesheet is packaged with the desktop product and does not load from GitHub or another network service at runtime. The `prefers-reduced-motion: reduce` setting disables the shared transitions and spinner animation. Motion does not replace keyboard focus, accessibility semantics or component-specific state handling.
+
+## Product navigation
+
+Individual Pages windows use the canonical [Brightdesk Design System product-window shell](https://github.com/conz20/Brightdesk-Design-System/blob/main/css/product-window.css). Navigation expands to 232 px at 1008 px and wider, and starts compact at 76 px between 641 px and 1007 px. Compact labels remain available to assistive technology. Brightdesk is desktop-only for Windows, macOS and Linux; no mobile application, mobile edition or mobile navigation mode is built or supported. The Suite keeps its fixed 192 px labelled rail and does not receive the individual-product window class.
+
+The product stylesheet is mirrored into the Pages source so the installed product works offline. It does not load the Design System over the network at runtime. Keep `src/product-window.css` aligned with the canonical Design System file.
+
+## Cross-platform consistency
+
+The Windows, macOS and Linux editions use the same approved Brightdesk interface and supported product scope. Shared layout, typography, spacing, component states and navigation follow the [Brightdesk visual and interaction standard](https://github.com/conz20/Brightdesk-suite/blob/main/docs/BRIGHTDESK_VISUAL_STANDARD.md). This product's original icon and approved accent remain the same on every operating system. Only operating-system integrations such as window controls, native file dialogs, keyboard conventions and package formats may adapt to platform conventions.
+
+| Operating system | Configured package targets |
+| --- | --- |
+| Windows | x64 NSIS installer (.exe) |
+| macOS | Universal disk image (.dmg), package installer (.pkg) and archive (.zip) |
+| Linux | x64 AppImage (.AppImage) and Debian package (.deb) |
+
+These are configured build targets, not confirmation that a package has passed its native build, installation, upgrade and removal checks. Each operating system must pass its own release verification before its download is described as available.
+
+
+**Updates and removal:** The approved product version and feature scope must remain aligned across all operating systems. Update packages must come from the same tested release. Native installation and removal controls can differ by operating system, but the expected outcome is consistent: remove the product without silently deleting local project data. Do not claim update, upgrade or uninstall verification for an operating system until its native workflow has passed.
 
 ## Current first-use workflows
 
@@ -29,7 +62,7 @@ This product follows the [Brightdesk visual and interaction standard](https://gi
 
 The desktop main process can load Brightdesk's Node-API 8 Rust engine for bounded text chunking, source analysis, embedding normalization, cosine similarity and deterministic vector ranking. Renderer access is restricted to validated `window.brightdesk` methods through the context-isolated preload. Ordinary development uses a compatible JavaScript fallback when the native module is unavailable; installer builds compile the native module before packaging.
 
-The engine does not generate semantic embeddings, call language models or upload document content. Online collaboration and remote model services are separate capabilities and are not enabled by this engine.
+The engine does not generate semantic embeddings, call language models or upload document content. This engine does not enable cloud collaboration, remote syncing or shared customer editing.
 
 ## Desktop installers
 
@@ -39,13 +72,13 @@ Choose the installer for your computer:
 | --- | --- |
 | Windows | Windows x64 installer (.exe) |
 | macOS | Universal installer (.dmg), package (.pkg) or archive (.zip) |
-| Linux | Portable Linux package or Debian package (.deb) |
+| Linux | x64 AppImage (.AppImage) or Debian package (.deb) |
 
 Installers are published here after the release checks have passed and a release has been approved.
 
 ## Run from source
 
-Use Node.js **24.22.2**.
+Use Node.js **24.22.3**. The exact-head support validation workflow uses the same version as its fallback when a checked-out source manifest does not declare an engine.
 
 ```sh
 npm ci
@@ -65,18 +98,32 @@ Use `win` on Windows or `linux` on Linux instead of `mac`.
 
 - `src/` — the Brightdesk Pages editor and supporting desktop code.
 - `assets/icons/pages.svg` — original Brightdesk Pages application icon.
-- `assets/previews/pages-workspace.svg` — workspace concept preview.
+- `assets/previews/pages-workspace.svg` — workspace interface design.
 - `scripts/` — build and release verification tools.
 - `tests/` — automated checks.
 
 ## Related project
 
-[Brightdesk Office Suite](https://github.com/connormolloy12/Brightdesk-suite) brings the approved Brightdesk products together in one desktop installation.
+[Brightdesk Office Suite](https://github.com/conz20/Brightdesk-suite) brings the approved Brightdesk products together in one desktop installation.
 
-## Private maintenance checks
 
-The Brightdesk-Pages maintenance controller checks each approved private project from its default `main` branch. It uses short-lived, repository-scoped Contents: read-only tokens. For failed Suite tests, a separate Issues-only token can post bounded failing-test names to the private Suite maintenance issue. One-time Suite installer checks build Windows, macOS and Linux packages, verify expected files and SHA-256 checksums, then perform temporary native install, startup and uninstall checks. The launch check sets `BRIGHTDESK_STARTUP_SMOKE_TEST=1`; the installed desktop runtime validates its packaged version, protected terms and default language resources, loads its actual hidden main window, checks the required navigation panels, and exits with a result code. Launch checks fail if the process exits unsuccessfully or exceeds the platform timeout. For installer failures, a separate Suite-only Issues token can post only the platform, approved failed stage, exit code and allow-listed diagnostic details to the private issue. Raw logs, source files, file paths, stack traces, credentials and installer binaries are not published in this repository; build files remain on ephemeral runners.
+## Maintainer documentation
 
-## Identity and licence
+The [Brightdesk Pages maintainer operations guide](docs/MAINTAINER-OPERATIONS.md) records exact-head validation, source-pinned runtimes, dependency-free package handling and automatic native Windows toolchain setup.
 
-Brightdesk is independent and is not affiliated with Microsoft. It uses original product names, code, interface design and artwork. See [LICENSE](LICENSE), [TERMS_AND_CONDITIONS.txt](TERMS_AND_CONDITIONS.txt), and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+The portfolio archive mirror is designed to cover **28 working repositories** (13 public and 15 private), excluding Brightdesk-Archives itself. This includes the private [Brightdesk-Resource-Delivery repository](https://github.com/conz20/Brightdesk-Resource-Delivery), which provides shared secure resource downloading and installation infrastructure. The source-read token must have read access to all 15 private source repositories before an activated mirror can include them. Configuration and test coverage do not prove that a backup has run or completed.\n\nThe owner-only GitHub App access diagnostic runs from `main` and creates one short-lived, repository-scoped Contents: Read token for each of the 15 private working repositories, plus separate Contents: Write tokens for Brightdesk-Archives and Brightdesk-Release-Tools. Each source is checked independently, so one missing repository does not prevent the other source and destination checks from running. The summary reports the number of readable sources and the outcome of both destination write probes without printing token values or private repository names. Temporary probe refs are removed after the checks. The diagnostic does not run the full mirror, populate Version History or restore a source repository. A successful diagnostic proves only the App's tested access paths at that time; it is not evidence of a portfolio backup or restore.
+
+
+## Local image preview fallbacks
+
+App Centre preview cards now use a shared Brightdesk placeholder when a local preview image cannot be loaded. The browser component, stylesheet and eight original SVG placeholder files are bundled locally under `src/vendor/brightdesk-design-system/`; they do not use a CDN, remote image service or runtime network request. The `UPSTREAM.json` file records the exact Design System source commit and file hashes. The fallback is for unavailable preview media and is not a verified product screenshot.
+
+## Portfolio backup and Version History
+
+Brightdesk Pages contains the GitHub-hosted controller for the Brightdesk portfolio archive. Its intended source scope is **28 working repositories** (13 public and 15 private), with the separate private Brightdesk-Archives repository as the destination. The complete portfolio count is **29 repositories** (13 public and 16 private). Brightdesk-Resource-Delivery is included as a private supporting source; it is not an additional customer product. Brightdesk-Archives is never mirrored into itself.
+
+The controller verifies copied Git refs by exact name and commit SHA, checks Git object integrity, and separately verifies Git LFS payloads when they are present. After those checks pass, the optional `BRIGHTDESK_ARCHIVE_VERSION_HISTORY_ENABLED` feature appends an idempotent snapshot event to the private Archive's Version History register. The write is limited to Brightdesk-Archives, preserves the Safe designation and verifies the stored event by reading it back. The register is present on Archive `main` but starts empty; it is populated only by a successful live mirror.
+
+**Owner setup and status:** backup and Version History ingestion remain inactive until the owner confirms the existing GitHub App has the required repository access and the Pages Actions variable `BRIGHTDESK_APP_ID` plus secret `BRIGHTDESK_APP_PRIVATE_KEY` are configured. The Version Register is now available on Archive `main`; keep `BRIGHTDESK_ARCHIVE_VERSION_HISTORY_ENABLED` false until the owner has completed the first full mirror and verified its refs, Git objects and Git LFS payloads. A passing code test is not evidence that any repository has been backed up. Do not describe the first backup, Safe checkpoint or restore as complete until the corresponding live verification has succeeded.
+
+The Pages Controller runs on standard GitHub-hosted runners; it does not require a MacBook, self-hosted runner, paid runner or external server.

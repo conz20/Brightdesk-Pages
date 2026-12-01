@@ -18,11 +18,15 @@ test('private check script never prints raw build logs', () => {
   assert.match(source, />> "\$LOG_FILE" 2>&1/);
   assert.match(source, /Detailed output was kept only on the temporary runner/);
   assert.doesNotMatch(source, /cat "\$LOG_FILE"/);
+  assert.match(source, /node --test --test-reporter=tap tests\/\*\.test\.js test\/\*\.test\.mjs/);
+  assert.match(source, /\.\/node_modules\/\.bin\/vitest run/);
   assert.match(source, /npm test -- --test-reporter=tap/);
   assert.match(source, /failure_summary_file/);
   assert.ok(source.includes('failure-summary.b64'));
   assert.ok(source.includes('private-installer-diagnostics.js'));
   assert.match(source, /installer_failure_summary_file/);
+  assert.match(source, /p\.engines\?\.node/);
+  assert.match(source, /process\.versions\.node !== expected/);
 });
 
 test('controller grants only read access through the default workflow token', () => {
@@ -33,13 +37,13 @@ test('controller grants only read access through the default workflow token', ()
 
 test('private checkout tokens remain read-only and diagnostic token is issue-only', () => {
   const source = fs.readFileSync(workflow, 'utf8');
-  assert.equal((source.match(/actions\/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1/g) || []).length, 5);
-  assert.equal((source.match(/repositories: \$\{\{ matrix\.project \}\}/g) || []).length, 2);
-  assert.equal((source.match(/permission-contents: read/g) || []).length, 3);
+  assert.equal((source.match(/actions\/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1/g) || []).length, 7);
+  assert.equal((source.match(/repositories: \$\{\{ matrix\.project \}\}/g) || []).length, 4);
+  assert.equal((source.match(/permission-contents: read/g) || []).length, 5);
   assert.equal((source.match(/permission-issues: write/g) || []).length, 2);
   assert.match(source, /repositories: Brightdesk-suite/);
   assert.match(source, /matrix\.project == 'Brightdesk-suite'/);
-  assert.equal((source.match(/token: \$\{\{ steps\.app-token\.outputs\.token \}\}/g) || []).length, 3);
+  assert.equal((source.match(/token: \$\{\{ steps\.app-token\.outputs\.token \}\}/g) || []).length, 5);
   assert.match(source, /vars\.BRIGHTDESK_APP_ID/);
   assert.match(source, /secrets\.BRIGHTDESK_APP_PRIVATE_KEY/);
   assert.match(source, /persist-credentials: false/);
@@ -60,9 +64,9 @@ test('private diagnostic reporter always runs its local guard after a job failur
 });
 test('both private jobs safely skip when App credentials are missing', () => {
   const source = fs.readFileSync(workflow, 'utf8');
-  assert.equal((source.match(/id: private-token/g) || []).length, 3);
-  assert.equal((source.match(/available=false/g) || []).length, 3);
-  assert.equal((source.match(/if: steps\.private-token\.outputs\.available == 'true'/g) || []).length, 12);
+  assert.equal((source.match(/id: private-token/g) || []).length, 4);
+  assert.equal((source.match(/available=false/g) || []).length, 4);
+  assert.equal((source.match(/if: steps\.private-token\.outputs\.available == 'true'/g) || []).length, 20);
 });
 
 test('weekly build matrix includes Windows, macOS and Linux for every private project', () => {
@@ -73,16 +77,16 @@ test('weekly build matrix includes Windows, macOS and Linux for every private pr
   for (const platform of ['win', 'mac', 'linux']) assert.ok(source.includes('platform: ' + platform));
 });
 
-test('daily private project checkouts use each repository default branch', () => {
+test('daily Suite checks use the active independent branch while other private projects use main', () => {
   const source = fs.readFileSync(workflow, 'utf8');
-  const dailyJob = source.split('  daily-private-tests:')[1]?.split('  weekly-private-installer-builds:')[0] ?? '';
-  const checkout = dailyJob.split('      - name: Check out the private Brightdesk project')[1]?.split('      - name: Set up the required Node.js runtime')[0] ?? '';
-  assert.ok(checkout.includes('repository: connormolloy12/${{ matrix.project }}'));
-  assert.doesNotMatch(checkout, /^\s*ref:/m);
+  const dailyJob = source.split('  daily-private-tests:')[1]?.split('  daily-private-foundation-tests:')[0] ?? '';
+  const checkout = dailyJob.split('      - name: Check out the private Brightdesk project')[1]?.split('      - name: Read the exact Node.js version pinned by the product')[0] ?? '';
+  assert.ok(checkout.includes('repository: ${{ github.repository_owner }}/${{ matrix.project }}'));
+  assert.ok(checkout.includes("ref: ${{ github.event_name == 'workflow_dispatch' && inputs.project != 'all' && matrix.project == inputs.project && inputs.project_ref || (matrix.project == 'Brightdesk-suite' && 'ci/github-hosted-runners-independent-of-macbook' || 'main') }}"));
   assert.doesNotMatch(dailyJob, /fix\/suite-diagnostic-tests/);
 });
 
-test('trusted controller updates trigger daily private checks but never start the installer matrix', () => {
+test('controller PRs and trusted pushes trigger daily private checks but never start the installer matrix', () => {
   const source = fs.readFileSync(workflow, 'utf8');
   const pushTrigger = source.match(/push:\n([\s\S]*?)\n  schedule:/)?.[1] ?? '';
   assert.match(pushTrigger, /branches: \[main\]/);
@@ -91,7 +95,7 @@ test('trusted controller updates trigger daily private checks but never start th
   const dailyJob = source.split('  daily-private-tests:')[1]?.split('  weekly-private-installer-builds:')[0] ?? '';
   assert.match(
     dailyJob,
-    /if: github\.event_name == 'schedule' \|\| github\.event_name == 'workflow_dispatch' \|\| github\.event_name == 'push'/
+    /if:\s*>\-\s*\(github\.event_name == 'pull_request' \|\| github\.event_name == 'schedule' \|\| github\.event_name == 'workflow_dispatch' \|\| github\.event_name == 'push'\) &&\s*\(github\.event_name != 'workflow_dispatch' \|\| \(inputs\.run_reviewed_product_pr_matrix != true && \(inputs\.project == 'all' \|\| matrix\.project == inputs\.project\)\)\)/
   );
 
   const weeklyJob = source.split('  weekly-private-installer-builds:')[1] ?? '';
@@ -105,7 +109,7 @@ test('Brightdesk-AI validation follows current main and records the exact tested
     'brightdesk-ai-test-coverage-validation.yml'
   ]) {
     const source = fs.readFileSync(path.join(__dirname, '..', '.github', 'workflows', name), 'utf8');
-    assert.match(source, /repository: connormolloy12\/Brightdesk-AI/);
+    assert.match(source, /repository: \$\{\{ github\.repository_owner \}\}\/Brightdesk-AI/);
     assert.match(source, /ref: main/);
     assert.doesNotMatch(source, /ref: [a-f0-9]{40}/);
     assert.match(source, /git -C private-ai rev-parse HEAD/);
@@ -151,8 +155,8 @@ test('Suite cross-platform builds perform native install and launch smoke tests'
   assert.match(install, /BRIGHTDESK_STARTUP_SMOKE_TEST=1/);
   assert.match(install, /launch check failed with exit code 124/);
   assert.match(install, /Installed application launch check failed/);
-  assert.match(windows, /Brightdesk-Setup-/);
-  assert.match(windows, /Uninstall Brightdesk\.exe/);
+  assert.match(windows, /build\.win\.artifactName/);
+  assert.match(windows, /Get-ChildItem -LiteralPath \$installDir -File -Filter 'Uninstall\*\.exe'/);
   assert.doesNotMatch(windows, /--version/);
 });
 
@@ -171,7 +175,7 @@ test('one-time Suite installer request starts only Suite platform builds', () =>
   assert.match(oneTimeJob, /github\.event_name == 'push'/);
   assert.match(oneTimeJob, /github\.event\.head_commit\.message/);
   assert.match(oneTimeJob, /\[build-brightdesk-suite-installers\]/);
-  assert.ok(oneTimeJob.includes('repository: connormolloy12/Brightdesk-suite'));
+  assert.ok(oneTimeJob.includes('repository: ${{ github.repository_owner }}/Brightdesk-suite'));
   assert.match(oneTimeJob, /ref: main/);
   for (const platform of ['win', 'mac', 'linux']) assert.ok(oneTimeJob.includes('platform: ' + platform));
   assert.doesNotMatch(weeklyJob, /github\.event_name == 'push'/);
@@ -186,6 +190,7 @@ test('installer verification and pull request validation use isolated concurrenc
   assert.match(concurrency, /build-brightdesk-suite-installers/);
   assert.match(concurrency, /brightdesk-suite-installer-request-/);
   assert.match(concurrency, /brightdesk-private-project-maintenance/);
+  assert.match(concurrency, /cancel-in-progress: \$\{\{ github\.event_name == 'pull_request' \}\}/);
 });
 
 
@@ -241,13 +246,13 @@ test('private installer diagnostics discard unknown paths and malformed library 
     stage: 'installer installation smoke test',
     exitCode: 127,
     log: [
-      'The Windows installer did not install Brightdesk.exe.',
+      'The Windows installer did not install the product executable.',
       'Missing system runtime libraries: C:\\private\\evil.dll, libvalid.so.1;SECRET, ../private.dll',
       'C:\\Users\\runner\\source\\app.js'
     ].join('\n')
   });
 
-  assert.match(output, /Windows installer did not install Brightdesk\.exe/);
+  assert.match(output, /Windows installer did not install the product executable/);
   assert.ok(!output.includes('evil.dll'));
   assert.ok(!output.includes('SECRET'));
   assert.ok(!output.includes('../private.dll'));
@@ -475,4 +480,340 @@ test('new private products have Windows, macOS and Linux installer verification 
       assert.ok(entry.includes('verify_script: verify:desktop:' + platform), project + ' has the wrong ' + platform + ' verification command');
     }
   }
+});
+
+
+test('Windows installer smoke test derives names from the checked-out product manifest and uses a unique temporary directory', () => {
+  const windows = fs.readFileSync(path.join(__dirname, '..', 'scripts', 'brightdesk-private-runner', 'verify-private-install.ps1'), 'utf8');
+  assert.match(windows, /build\.win\.artifactName/);
+  assert.match(windows, /\.Replace\('\$\{version\}'/);
+  assert.match(windows, /\.Replace\('\$\{arch\}'/);
+  assert.match(windows, /\.Replace\('\$\{ext\}'/);
+  assert.match(windows, /build\.productName/);
+  assert.match(windows, /Get-ChildItem -LiteralPath \$installDir -File -Filter 'Uninstall\*\.exe'/);
+  assert.match(windows, /\[guid\]::NewGuid\(\)/);
+  assert.doesNotMatch(windows, /Brightdesk-Setup-\$\(\$package\.version\)-x64\.exe/);
+  assert.doesNotMatch(windows, /Join-Path \$env:RUNNER_TEMP 'brightdesk-install-smoke'/);
+});
+
+test('macOS installer smoke test derives the app bundle name and refuses to overwrite an existing installation', () => {
+  const install = fs.readFileSync(path.join(__dirname, '..', 'scripts', 'brightdesk-private-runner', 'verify-private-install.sh'), 'utf8');
+  assert.match(install, /PRODUCT_NAME=.*package\.json/);
+  assert.match(install, /APP_BUNDLE_NAME="\$\{PRODUCT_NAME\}\.app"/);
+  assert.match(install, /PACKAGE_ID=.*build\?\.appId/);
+  assert.match(install, /pkgutil --pkg-info "\$PACKAGE_ID"/);
+  assert.match(install, /pkgutil --forget "\$PACKAGE_ID"/);
+  assert.match(install, /WORK_DIR="\$\(mktemp -d "\$TEMP_BASE\/brightdesk-installer-smoke\.XXXXXX"\)"/);
+  assert.match(install, /MOUNT_DIR="\$WORK_DIR\/mount"/);
+  assert.match(install, /DMG_APP="\$WORK_DIR\/\$APP_BUNDLE_NAME"/);
+  assert.match(install, /trap cleanup_macos EXIT/);
+  assert.match(install, /if \[\[ -e "\$APP_PATH" \|\| -L "\$APP_PATH" \]\]/);
+  assert.match(install, /INSTALL_ATTEMPTED=0/);
+  assert.match(install, /if \[\[ "\$INSTALL_ATTEMPTED" -eq 1 \]\]/);
+  assert.doesNotMatch(install, /APP_PATH="\/Applications\/Brightdesk\.app"/);
+  assert.doesNotMatch(install, /-name 'Brightdesk\.app'/);
+});
+
+test('Linux installer smoke test refuses to remove a package that was already installed', () => {
+  const install = fs.readFileSync(path.join(__dirname, '..', 'scripts', 'brightdesk-private-runner', 'verify-private-install.sh'), 'utf8');
+  assert.match(install, /dpkg-query -W -f='\$\{db:Status-Status\}' "\$PACKAGE_NAME"/);
+  assert.match(install, /pre-existing package state; refusing to replace or remove it/);
+  assert.match(install, /case "\$INSTALLED_STATUS" in/);
+  assert.match(install, /INSTALL_ATTEMPTED=0/);
+  assert.match(install, /if \[\[ "\$INSTALL_ATTEMPTED" -eq 1 \]\]/);
+});
+
+
+test('macOS installer diagnostics expose only safe bundle and receipt messages', () => {
+  const diagnostics = require('../scripts/brightdesk-private-runner/private-installer-diagnostics');
+  const output = diagnostics.formatPrivateInstallerFailure({
+    platform: 'mac',
+    stage: 'installer installation smoke test',
+    exitCode: 3,
+    log: [
+      'A Brightdesk installer receipt already exists; refusing to modify or forget it.',
+      '/Applications/Brightdesk Office Suite.app',
+      'SECRET_SOURCE_CONTENT'
+    ].join('\n')
+  });
+  const runner = fs.readFileSync(runnerScript, 'utf8');
+
+  assert.match(output, /A Brightdesk installer receipt already exists/);
+  assert.ok(!output.includes('/Applications/'));
+  assert.ok(!output.includes('SECRET_SOURCE_CONTENT'));
+  assert.match(runner, /A Brightdesk installer receipt already exists; refusing to modify or forget it/);
+  assert.doesNotMatch(runner, /Brightdesk\\.app/);
+});
+
+test('private maintenance controller uses GitHub-hosted runners for every project and platform', () => {
+  const source = fs.readFileSync(workflow, 'utf8');
+  const validateJob = source.split('  validate-controller:')[1]?.split('  daily-private-tests:')[0] ?? '';
+  const dailyJob = source.split('  daily-private-tests:')[1]?.split('  suite-one-time-installer-smoke-tests:')[0] ?? '';
+  const suiteInstallerJob = source.split('  suite-one-time-installer-smoke-tests:')[1]?.split('  weekly-private-installer-builds:')[0] ?? '';
+  const weeklyInstallerJob = source.split('  weekly-private-installer-builds:')[1] ?? '';
+
+  assert.match(validateJob, /runs-on: ubuntu-slim/);
+  assert.match(dailyJob, /runs-on: ubuntu-latest/);
+  assert.match(dailyJob, /if: github\\.event_name == 'pull_request' \\|\\| github\\.event_name == 'schedule'/);
+  for (const job of [suiteInstallerJob, weeklyInstallerJob]) {
+    assert.match(job, /runs-on: \$\{\{ matrix\.runner \}\}/);
+    assert.match(job, /runner: windows-latest/);
+    assert.match(job, /runner: macos-latest/);
+    assert.match(job, /runner: ubuntu-latest/);
+    assert.doesNotMatch(job, /self-hosted/);
+  }
+  assert.doesNotMatch(source, /self-hosted|conz20/);
+  assert.match(source, /actions\/checkout@[0-9a-f]{40}/);
+  assert.match(source, /actions\/setup-node@[0-9a-f]{40}/);
+});
+
+test('README freshness uses a pinned GitHub-hosted runner', () => {
+  const source = fs.readFileSync(path.join(__dirname, '..', '.github', 'workflows', 'readme-freshness.yml'), 'utf8');
+  assert.match(source, /runs-on: ubuntu-slim/);
+  assert.match(source, /actions\/checkout@[0-9a-f]{40}/);
+  assert.doesNotMatch(source, /self-hosted/);
+});
+
+
+test('Pages installer workflow uses the approved GitHub-hosted runner matrix', () => {
+  const source = fs.readFileSync(path.join(__dirname, '..', '.github', 'workflows', 'desktop-installers.yml'), 'utf8');
+  const testJob = source.split('  test:')[1]?.split('  build:')[0] ?? '';
+  const build = source.split('  build:')[1]?.split('  publish:')[0] ?? '';
+  const publish = source.split('  publish:')[1] ?? '';
+
+  assert.match(testJob, /runs-on: ubuntu-slim/);
+  assert.match(testJob, /node-version: 24\.22\.2/);
+  assert.match(build, /runner: windows-latest/);
+  assert.match(build, /runner: macos-latest/);
+  assert.match(build, /runner: ubuntu-latest/);
+  assert.match(build, /runs-on: \$\{\{ matrix\.runner \}\}/);
+  assert.match(publish, /runs-on: ubuntu-slim/);
+  assert.doesNotMatch(source, /self-hosted|conz20/);
+  assert.match(source, /actions\/checkout@[0-9a-f]{40}/);
+  assert.match(source, /actions\/setup-node@[0-9a-f]{40}/);
+});
+
+
+test('private shared engineering repositories are tested through the hosted controller', () => {
+  const source = fs.readFileSync(workflow, 'utf8');
+  const job = source.split('  daily-private-foundation-tests:')[1] ?? '';
+  assert.ok(job.includes('Brightdesk-Common-Libs'), 'Common Libraries must be checked');
+  assert.ok(job.includes('Brightdesk-Developer-Tools'), 'Developer Tools must be checked');
+  assert.ok(job.includes('permission-contents: read'), 'private source tokens must remain read-only');
+  assert.ok(job.includes('node-version: ${{ steps.node-version.outputs.value }}'), 'Node must follow each repository engine pin');
+  assert.ok(job.includes('npm run check:node'), 'Node runtime checks must run');
+  assert.ok(job.includes('npm run check'), 'syntax checks must run');
+  assert.ok(job.includes('npm test'), 'contract and regression tests must run');
+  assert.match(job, /RUNNER_TEMP/);
+  assert.match(job, /detailed output was kept only on the temporary runner/i);
+  assert.doesNotMatch(job, /npm run verify|cat .*\.log|upload-artifact/);
+});
+
+
+test('manual private maintenance can target one approved project and exact branch ref', () => {
+  const source = fs.readFileSync(workflow, 'utf8');
+  const dispatch = source.split('  workflow_dispatch:')[1]?.split('\n\npermissions:')[0] ?? '';
+  assert.match(dispatch, /project:/);
+  assert.match(dispatch, /type: choice/);
+  assert.match(dispatch, /default: all/);
+  for (const project of [
+    'Brightdesk-suite',
+    'Brightdesk-Sheets',
+    'Brightdesk-Decks',
+    'Brightdesk-Notes',
+    'Brightdesk-Database',
+    'Brightdesk-Forms',
+    'Brightdesk-Lists',
+    'Brightdesk-Planner',
+    'Brightdesk-To-Do',
+    'Brightdesk-Workspace'
+  ]) assert.ok(dispatch.includes('- ' + project), project + ' must be selectable');
+  assert.match(dispatch, /project_ref:/);
+  assert.match(dispatch, /type: string/);
+  assert.match(dispatch, /default: main/);
+});
+
+test('manual targeted private checks run only the selected project and use its requested ref', () => {
+  const source = fs.readFileSync(workflow, 'utf8');
+  const dailyJob = source.split('  daily-private-tests:')[1]?.split('  daily-private-foundation-tests:')[0] ?? '';
+  assert.match(dailyJob, /inputs\.project == 'all' \|\| matrix\.project == inputs\.project/);
+  const checkout = dailyJob.split('      - name: Check out the private Brightdesk project')[1]?.split('      - name: Set up the required Node\.js runtime')[0] ?? '';
+  assert.match(checkout, /inputs\.project_ref/);
+  assert.match(checkout, /matrix\.project == inputs\.project/);
+  assert.match(checkout, /matrix\.project == 'Brightdesk-suite'/);
+});
+
+test('targeted manual project checks do not start the foundation or cross-platform installer matrices', () => {
+  const source = fs.readFileSync(workflow, 'utf8');
+  const foundationJob = source.split('  daily-private-foundation-tests:')[1]?.split('  suite-one-time-installer-smoke-tests:')[0] ?? '';
+  assert.match(foundationJob, /inputs\.project == 'all'/);
+  const weeklyJob = source.split('  weekly-private-installer-builds:')[1] ?? '';
+  assert.match(weeklyJob, /inputs\.run_cross_platform_builds == true/);
+  assert.match(weeklyJob, /github\.event_name == 'workflow_dispatch'/);
+});
+
+
+test('public Pages repository references use the current Brightdesk project owner', () => {
+  const files = [
+    'README.md',
+    'REPOSITORY_INFO.md',
+    '.github/workflows/brightdesk-ai-validation.yml',
+    '.github/workflows/brightdesk-ai-test-coverage-validation.yml',
+    'src/desktop-downloads.js',
+    'scripts/create-app-repository-seeds.js',
+    'scripts/brightdesk-private-runner/report-private-installer-failure.js',
+    'scripts/brightdesk-private-runner/report-private-test-failure.js'
+  ];
+  for (const file of files) {
+    const source = fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
+    const legacyOwner = ['connor', 'molloy12'].join('');
+    assert.doesNotMatch(source, new RegExp(legacyOwner), file + ' must not contain a stale GitHub owner');
+    if (file.endsWith('desktop-downloads.js')) {
+      assert.match(source, /github\.com\/conz20\/Brightdesk-suite\/releases/);
+    }
+  }
+});
+
+
+test('manual reviewed-product PR batch is owner-triggered, exact-head pinned and read-only', () => {
+  const source = fs.readFileSync(workflow, 'utf8');
+  const dispatch = source.split('  workflow_dispatch:')[1]?.split('\n\npermissions:')[0] ?? '';
+  assert.match(dispatch, /run_reviewed_product_pr_matrix:/);
+  assert.match(dispatch, /type: boolean/);
+  assert.match(dispatch, /default: false/);
+
+  const job = source.split('  reviewed-product-pr-tests:')[1]?.split('  daily-private-foundation-tests:')[0] ?? '';
+  assert.ok(job.includes("github.event_name == 'workflow_dispatch'"));
+  assert.ok(job.includes('inputs.run_reviewed_product_pr_matrix == true'));
+  assert.ok(job.includes('runs-on: ubuntu-latest'));
+  assert.ok(job.includes('include:'));
+  assert.match(job, /permission-contents: read/);
+  assert.match(job, /persist-credentials: false/);
+  assert.match(job, /fetch-depth: 0/);
+  assert.ok(job.includes('repository: ' + '$' + '{{ github.repository_owner }}/' + '$' + '{{ matrix.project }}'));
+  assert.ok(job.includes('ref: ' + '$' + '{{ matrix.project_ref }}'));
+  assert.ok(job.includes('expected_head_sha'));
+  assert.ok(job.includes('base_sha'));
+  assert.ok(job.includes('git -C source rev-parse HEAD'));
+  assert.ok(job.includes('git -C source diff --name-only'));
+  assert.ok(!job.includes('git -C source fetch'));
+  assert.ok(job.includes('run-private-project-check.sh'));
+  assert.ok(job.includes('Run private project tests without publishing source logs'));
+  assert.ok(job.includes('id: product-node-version'));
+  assert.ok(job.includes('node-version: ' + '$' + '{{ steps.product-node-version.outputs.value }}'));
+  assert.doesNotMatch(job, /permission-contents:\s*write|permission-pull-requests:\s*write|upload-artifact|npm run dist:/);
+
+  const expected = [
+    ['Brightdesk-Lists', 29, '29f6aeb5dd821f48b1cfce8f4deb441664f6a1a8'],
+    ['Brightdesk-Lists', 7, '75dd2a6825b46653cb3fa0ebb081e8fe2dbbf1ba'],
+    ['Brightdesk-Notes', 39, '21fd3eb3ebbef5c0f655b8ed421ae3faac4484fd'],
+    ['Brightdesk-Sheets', 52, 'e6889a96ad00f1589259a88ff5893dfa4ad84691'],
+    ['Brightdesk-Forms', 48, 'd20c616883cf2c1fb8f87c9b46c37d5aa6cec319'],
+    ['Brightdesk-Database', 48, '45189f118d76fcc7cbcc98cfacefb7dacb68863e'],
+    ['Brightdesk-Decks', 52, '88e6a8d61f8b162d468451aaab9619735cc427f0'],
+    ['Brightdesk-Lists', 28, '8efd6affbd0d9613af81c81703bacf2bb2296a33'],
+    ['Brightdesk-Planner', 27, 'c0f2ab85834daafeedec96fdec6830babb42d93b'],
+    ['Brightdesk-To-Do', 25, 'b7ca4de8565aec97ec811a584c70a8f67c9a827f'],
+    ['Brightdesk-Notes', 45, 'd72dd4629f1293e4e33405d6945fe228472b0223']
+  ];
+  const actualEntries = job.split('\n').filter(line => line.startsWith('          - project: '));
+  assert.equal(actualEntries.length, expected.length);
+  for (const [project, prNumber, sha] of expected) {
+    assert.ok(job.includes('project: ' + project));
+    assert.ok(job.includes('pr_number: ' + prNumber));
+    assert.ok(job.includes('expected_head_sha: ' + sha));
+  }
+
+  const dailyJob = source.split('  daily-private-tests:')[1]?.split('  daily-private-foundation-tests:')[0] ?? '';
+  assert.ok(dailyJob.includes('inputs.run_reviewed_product_pr_matrix != true'));
+  assert.ok(dailyJob.includes('node-version: ' + '$' + '{{ steps.product-node-version.outputs.value }}'));
+  const foundationJob = source.split('  daily-private-foundation-tests:')[1]?.split('  suite-one-time-installer-smoke-tests:')[0] ?? '';
+  assert.ok(foundationJob.includes('inputs.run_reviewed_product_pr_matrix != true'));
+  assert.ok(foundationJob.includes('node-version: ' + '$' + '{{ steps.node-version.outputs.value }}'));
+  const suiteInstallerJob = source.split('  suite-one-time-installer-smoke-tests:')[1]?.split('  weekly-private-installer-builds:')[0] ?? '';
+  assert.ok(suiteInstallerJob.includes('node-version: ' + '$' + '{{ steps.product-node-version.outputs.value }}'));
+  const weeklyJob = source.split('  weekly-private-installer-builds:')[1] ?? '';
+  assert.ok(weeklyJob.includes('inputs.run_reviewed_product_pr_matrix != true'));
+  assert.ok(weeklyJob.includes('node-version: ' + '$' + '{{ steps.product-node-version.outputs.value }}'));
+  assert.ok(source.includes('node-version: 24.22.2'));
+});
+
+test('exact-head private PR validation runs only after an owner-approved main push', () => {
+  const source = fs.readFileSync(
+    path.join(__dirname, '..', '.github', 'workflows', 'brightdesk-exact-head-product-pr-validation.yml'),
+    'utf8'
+  );
+  assert.match(source, /pull_request_target:/);
+  assert.match(source, /push:/);
+  assert.match(source, /github\.actor == github\.repository_owner/);
+  assert.match(source, /validate-exact-head-private-prs/);
+  assert.match(source, /github\.ref == 'refs\/heads\/main'/);
+  assert.match(source, /permission-contents: read/);
+  assert.match(source, /persist-credentials: false/);
+  assert.match(source, /repositories: \$\{\{ matrix\.project \}\}/);
+  assert.match(source, /id: product-node-version/);
+  assert.match(source, /node-version: \$\{\{ steps\.product-node-version\.outputs\.value \}\}/);
+  assert.doesNotMatch(source, /self-hosted|permission-contents:\s*write|upload-artifact/);
+});
+
+test('exact-head private PR request contains the current priority PR snapshot and private diagnostic issues', () => {
+  const request = JSON.parse(fs.readFileSync(
+    path.join(__dirname, '..', '.github', 'requests', 'brightdesk-product-pr-validation.json'),
+    'utf8'
+  ));
+  assert.equal(request.schema, 1);
+  assert.equal(request.validation_round, 'currently-open-product-security-runner-installer-and-node-prs-2026-11-29');
+  const expected = [
+    ['Brightdesk-Lists', 29, '29f6aeb5dd821f48b1cfce8f4deb441664f6a1a8', 'e51ee9135c870ab0b4707fe8aa0fbe353517fff4', 30],
+    ['Brightdesk-Lists', 7, '75dd2a6825b46653cb3fa0ebb081e8fe2dbbf1ba', 'e51ee9135c870ab0b4707fe8aa0fbe353517fff4', 30],
+    ['Brightdesk-Notes', 39, '21fd3eb3ebbef5c0f655b8ed421ae3faac4484fd', '063dfe065f2404ab16cb9bbde777d8c05a89a0a3', 46],
+    ['Brightdesk-Sheets', 52, 'e6889a96ad00f1589259a88ff5893dfa4ad84691', '88282950b368b8fbeb921f1b47ed5dd7162b1023', 53],
+    ['Brightdesk-Forms', 48, 'd20c616883cf2c1fb8f87c9b46c37d5aa6cec319', '9e4327d1a5b9147619f468874427a360ddf03d51', 49],
+    ['Brightdesk-Database', 48, '45189f118d76fcc7cbcc98cfacefb7dacb68863e', '6ebb6f53a8bbcfbc75f885793b8190d5de118f8c', 49],
+    ['Brightdesk-Decks', 52, '88e6a8d61f8b162d468451aaab9619735cc427f0', '40864c9d44e6482b78cbdb2544fb6f8a7c6b94dd', 53],
+    ['Brightdesk-Lists', 28, '8efd6affbd0d9613af81c81703bacf2bb2296a33', 'e51ee9135c870ab0b4707fe8aa0fbe353517fff4', 30],
+    ['Brightdesk-Planner', 27, 'c0f2ab85834daafeedec96fdec6830babb42d93b', '4abd039b0a3535e09f7a9a3d1538537b459b46b3', 28],
+    ['Brightdesk-To-Do', 25, 'b7ca4de8565aec97ec811a584c70a8f67c9a827f', '8da2f34b0d4636e65a473dd61e4942a55929ac78', 26],
+    ['Brightdesk-Notes', 45, 'd72dd4629f1293e4e33405d6945fe228472b0223', '063dfe065f2404ab16cb9bbde777d8c05a89a0a3', 46]
+  ];
+  assert.deepEqual(
+    request.projects.map(item => [item.project, item.pr, item.head_sha, item.base_sha, item.diagnostic_issue_number]),
+    expected
+  );
+});
+
+
+test('private exact-head tests save only names-only failure diagnostics to the dedicated private product CI issue', () => {
+  const workflow = fs.readFileSync(path.join(__dirname, '..', '.github', 'workflows', 'brightdesk-exact-head-product-pr-validation.yml'), 'utf8');
+  const runner = fs.readFileSync(path.join(__dirname, '..', 'scripts', 'brightdesk-private-runner', 'run-private-project-check.sh'), 'utf8');
+  assert.match(runner, /failure_log_file=/);
+  assert.match(workflow, /id: run-private-check/);
+  assert.match(workflow, /permission-issues: write/);
+  assert.doesNotMatch(workflow, /permission-pull-requests: write/);
+  assert.ok(workflow.includes('repositories: ${{ matrix.project }}'));
+  assert.match(workflow, /BRIGHTDESK_FAILURE_LOG_FILE/);
+  assert.match(workflow, /BRIGHTDESK_PR_NUMBER/);
+  assert.match(workflow, /BRIGHTDESK_DIAGNOSTIC_ISSUE_NUMBER/);
+  assert.ok(workflow.includes('report-private-pr-test-failure.js'));
+  assert.match(workflow, /continue-on-error: true/);
+  assert.doesNotMatch(workflow, /upload-artifact/);
+});
+
+test('private PR diagnostic reporter keeps the raw log on the ephemeral runner', () => {
+  const reporter = fs.readFileSync(path.join(__dirname, '..', 'scripts', 'brightdesk-private-runner', 'report-private-pr-test-failure.js'), 'utf8');
+  assert.match(reporter, /parseTapFailureNames/);
+  assert.match(reporter, /upsertPrivatePrDiagnostic/);
+  assert.ok(reporter.includes('issues/${diagnosticIssueNumber}/comments'));
+  assert.doesNotMatch(reporter, /issues\/\$\{prNumber\}\/comments/);
+  assert.doesNotMatch(reporter, /console\.log\(tapOutput|process\.stdout\.write\(tapOutput/);
+});
+
+
+test('exact-head support validation defaults to the current Node.js LTS patch', () => {
+  const source = fs.readFileSync(
+    path.join(__dirname, '..', '.github', 'workflows', 'brightdesk-exact-head-support-pr-validation.yml'),
+    'utf8'
+  );
+  assert.ok(source.includes('node_version="24.22.2"'));
+  assert.ok(source.includes('node-version: 24.22.2'));
 });

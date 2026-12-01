@@ -1,0 +1,112 @@
+name: Brightdesk portfolio archive sync
+run-name: Brightdesk archive ${{ github.event_name == 'workflow_dispatch' && 'full mirror (manual)' || (github.event.schedule == '17 */6 * * *' && 'full mirror (scheduled)') || 'change check' }}
+
+on:
+  # PRs validate code only. No App credentials are minted for untrusted PR code.
+  pull_request:
+    branches: [main]
+  schedule:
+    # Fast change detection; scheduled GitHub events are best-effort, not instant.
+    - cron: "3/5 * * * *"
+    # Full portfolio reconciliation four times daily.
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: brightdesk-portfolio-archive-sync
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    name: Validate archive sync workflow and script
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out Brightdesk Pages
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check Bash syntax
+        run: |
+          bash -n scripts/brightdesk-archive/sync.sh
+          bash -n scripts/brightdesk-archive/backup-archive-repository.sh
+          bash -n scripts/brightdesk-archive/diagnose-write-access.sh
+          bash -n scripts/brightdesk-archive/watchdog.sh
+          node --check scripts/brightdesk-archive/append-version-history.js
+      - name: Check Git LFS is available on the hosted runner
+        run: git lfs version
+      - name: Test archive inventory, verification, token boundaries and version recovery rules
+        run: node --test tests/brightdesk-archive-sync.test.js tests/brightdesk-archive-version-control.test.js tests/brightdesk-version-history.test.js
+
+  mirror:
+    name: Mirror 28 source repositories into Brightdesk Archives
+    # Secrets are used only on the protected default branch, never for pull requests.
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      github.actor == 'conz20' &&
+      vars.BRIGHTDESK_ARCHIVE_BACKUP_ENABLED == 'true' &&
+      (
+        github.event_name == 'workflow_dispatch' ||
+        (
+          github.event_name == 'schedule' &&
+          github.event.schedule == '17 */6 * * *'
+        ) ||
+        (
+          github.event_name == 'schedule' &&
+          github.event.schedule == '3/5 * * * *' &&
+          vars.BRIGHTDESK_ARCHIVE_CHANGE_CHECKS_ENABLED == 'true'
+        )
+      )
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Check out Brightdesk Pages
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check Git LFS is available
+        run: git lfs version
+      - name: Create a short-lived Contents read-only token for the 15 private source repositories
+        id: source-token
+        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        with:
+          client-id: ${{ vars.BRIGHTDESK_APP_ID }}
+          private-key: ${{ secrets.BRIGHTDESK_APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: |
+            Brightdesk-Notes
+            Brightdesk-AI
+            Brightdesk-Lists
+            Brightdesk-Fonts
+            Brightdesk-Localization
+            Brightdesk-Engine
+            Brightdesk-Common-Libs
+            Brightdesk-Common-Actions
+            Brightdesk-Developer-Tools
+            Brightdesk-Release-Tools
+            Brightdesk-Services
+            Brightdesk-Type-Preview
+            Brightdesk-Printing
+            Brightdesk-Voice
+            Brightdesk-Resource-Delivery
+          permission-contents: read
+      - name: Create a short-lived Contents write token for Brightdesk Archives only
+        id: archive-token
+        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        with:
+          client-id: ${{ vars.BRIGHTDESK_APP_ID }}
+          private-key: ${{ secrets.BRIGHTDESK_APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: Brightdesk-Archives
+          permission-contents: write
+      - name: Mirror and verify repository refs and Git LFS objects
+        shell: bash
+        env:
+          SOURCE_READ_TOKEN: ${{ steps.source-token.outputs.token }}
+          ARCHIVE_WRITE_TOKEN: ${{ steps.archive-token.outputs.token }}
+          ONLY_CHANGED: ${{ github.event_name == 'schedule' && github.event.schedule == '3/5 * * * *' }}
+          VERSION_HISTORY_ENABLED: ${{ vars.BRIGHTDESK_ARCHIVE_VERSION_HISTORY_ENABLED == 'true' }}
+        run: bash scripts/brightdesk-archive/sync.sh
