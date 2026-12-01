@@ -119,9 +119,10 @@ function validateSnapshotEvent(input) {
     verified_ref_count: input.ref_count,
     verified_lfs_object_count: input.lfs_count,
     verification: {
-      source_git_object_integrity: 'passed',
-      archive_exact_ref_sha_readback: 'passed',
+      source_git_fsck: 'passed',
+      archive_ref_sha_readback: 'passed',
       archive_object_integrity: 'passed',
+      archive_snapshot_sha_readback: 'passed',
       git_lfs_payload_readback: lfsStatus,
     },
     eligible_for_restore: true,
