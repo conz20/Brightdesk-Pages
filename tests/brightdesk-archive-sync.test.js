@@ -560,7 +560,7 @@ test('archive App-token diagnostic covers all 15 private source repositories inc
   assert.equal(privateRepositories.length, 15);
   assert.equal(new Set(privateRepositories).size, 15);
   assert.ok(privateRepositories.includes('Brightdesk-Resource-Delivery'));
-  assert.match(diagnostic, /Verify the 15 private source repositories are readable/);
+  assert.match(diagnostic, /Verify each private source repository separately/);
   assert.match(diagnostic, /All 15 private source repositories are readable/);
   assert.match(source, /repositories:[\s\S]*Brightdesk-Resource-Delivery/);
 });
@@ -606,8 +606,9 @@ test('archive App-token diagnostic isolates each private source and continues af
 
   assert.match(workflow, /Create a short-lived Contents write token for Brightdesk Archives[\\s\\S]*?continue-on-error: true/);
   assert.match(workflow, /Create a short-lived Contents write token for Brightdesk Release Tools[\\s\\S]*?continue-on-error: true/);
-  assert.match(script, /SOURCE_READ_TOKEN_BRIGHTDESK_RESOURCE_DELIVERY/);
+  assert.ok(workflow.includes('SOURCE_READ_TOKEN_BRIGHTDESK_RESOURCE_DELIVERY:'), 'Resource Delivery must have its own token output');
+  assert.ok(script.includes('token_variable="SOURCE_READ_TOKEN_${repository^^}"'), 'The script must select the matching token by repository');
   assert.match(script, /Source repository App access:/);
-  assert.match(script, /Archive App write access:/);
-  assert.match(script, /Release-Tools App write access:/);
+  assert.ok(script.includes('echo "- Brightdesk-Archives: Contents write and custom refs/archive write/read/delete passed"'));
+  assert.ok(script.includes('echo "- Brightdesk-Release-Tools: Contents write probe passed"'));
 });
