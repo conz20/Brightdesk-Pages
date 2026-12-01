@@ -111,3 +111,13 @@ The portfolio archive mirror is designed to cover **28 working repositories** (1
 ## Local image preview fallbacks
 
 App Centre preview cards now use a shared Brightdesk placeholder when a local preview image cannot be loaded. The browser component, stylesheet and eight original SVG placeholder files are bundled locally under `src/vendor/brightdesk-design-system/`; they do not use a CDN, remote image service or runtime network request. The `UPSTREAM.json` file records the exact Design System source commit and file hashes. The fallback is for unavailable preview media and is not a verified product screenshot.
+
+## Portfolio backup and Version History
+
+Brightdesk Pages contains the GitHub-hosted controller for the Brightdesk portfolio archive. Its intended source scope is **28 working repositories** (13 public and 15 private), with the separate private Brightdesk-Archives repository as the destination. The complete portfolio count is **29 repositories** (13 public and 16 private). Brightdesk-Resource-Delivery is included as a private supporting source; it is not an additional customer product. Brightdesk-Archives is never mirrored into itself.
+
+The controller is designed to verify copied Git refs by exact name and commit SHA, check Git object integrity, and separately verify Git LFS payloads when they are present. Verified snapshots are intended to be added to the private Archive's Version History register only after those checks pass. The append-only history update is limited to the Archive repository, preserves the Safe designation and checks its read-back before reporting success.
+
+**Owner setup and status:** backup and Version History ingestion remain inactive until the owner completes the least-privilege GitHub App installation and Actions credentials. The separate `BRIGHTDESK_ARCHIVE_VERSION_HISTORY_ENABLED` Actions variable must remain unset/false until the Archive Version Register is available. A passing code test is not evidence that any repository has been backed up. Do not describe the first backup, Safe checkpoint or restore as complete until the corresponding live verification has succeeded.
+
+The Pages Controller runs on standard GitHub-hosted runners; it does not require a MacBook, self-hosted runner, paid runner or external server.
