@@ -615,7 +615,7 @@ test('archive App-token diagnostic isolates each private source and continues af
   }
 
   assert.ok(workflow.includes('SOURCE_READ_TOKEN_BRIGHTDESK_RESOURCE_DELIVERY:'));
-  assert.ok(script.includes('token_variable="SOURCE_READ_TOKEN_\${repository^^}"'));
+  assert.ok(script.includes('token_variable="SOURCE_READ_TOKEN_${repository^^}"'));
   assert.ok(script.includes('Source repository App access: $source_passed/15 readable.'));
   assert.ok(script.includes('echo "- Brightdesk-Archives: Contents write and custom refs/archive write/read/delete passed"'));
   assert.ok(script.includes('echo "- Brightdesk-Release-Tools: Contents write probe passed"'));
