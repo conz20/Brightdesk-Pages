@@ -1,0 +1,45 @@
+name: Brightdesk archive watchdog
+run-name: Brightdesk archive watchdog
+
+on:
+  schedule:
+    - cron: "37 * * * *"
+  workflow_run:
+    workflows:
+      - Brightdesk portfolio archive sync
+      - Brightdesk archive self-recovery
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+  issues: write
+
+concurrency:
+  group: brightdesk-archive-watchdog
+  cancel-in-progress: false
+
+jobs:
+  monitor:
+    name: Check backup freshness and report failures
+    if: github.ref == 'refs/heads/main' && vars.BRIGHTDESK_ARCHIVE_WATCHDOG_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out Brightdesk Pages
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check recent full mirror and daily self-recovery
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SCHEDULE_CHECK: "true"
+          BACKUP_ENABLED: ${{ vars.BRIGHTDESK_ARCHIVE_BACKUP_ENABLED }}
+          SELF_RECOVERY_ENABLED: ${{ vars.BRIGHTDESK_ARCHIVE_SELF_RECOVERY_ENABLED }}
+          EVENT_WORKFLOW_NAME: ${{ github.event.workflow_run.name || '' }}
+          EVENT_CONCLUSION: ${{ github.event.workflow_run.conclusion || '' }}
+          EVENT_RUN_URL: ${{ github.event.workflow_run.html_url || '' }}
+        run: bash scripts/brightdesk-archive/watchdog.sh
