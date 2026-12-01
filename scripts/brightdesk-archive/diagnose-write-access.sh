@@ -19,7 +19,7 @@ private_repos=(
   Brightdesk-Notes Brightdesk-AI Brightdesk-Lists Brightdesk-Fonts
   Brightdesk-Localization Brightdesk-Engine Brightdesk-Common-Libs
   Brightdesk-Common-Actions Brightdesk-Developer-Tools Brightdesk-Release-Tools
-  Brightdesk-Services Brightdesk-Type-Preview Brightdesk-Printing Brightdesk-Voice
+  Brightdesk-Resource-Delivery Brightdesk-Services Brightdesk-Type-Preview Brightdesk-Printing Brightdesk-Voice
 )
 
 work="$RUNNER_TEMP/brightdesk-archive-app-diagnostic"
@@ -91,7 +91,7 @@ esac
 ASKPASS
 chmod 700 "$work/source-askpass.sh" "$work/archive-askpass.sh"
 
-echo "::group::Verify the 14 private source repositories are readable"
+echo "::group::Verify the 15 private source repositories are readable"
 private_index=0
 for repository in "${private_repos[@]}"; do
   private_index=$((private_index + 1))
@@ -106,7 +106,7 @@ for repository in "${private_repos[@]}"; do
     exit 1
   fi
 done
-echo "All 14 private source repositories are readable."
+echo "All 15 private source repositories are readable."
 echo "::endgroup::"
 
 echo "::group::Verify private Archive and Release-Tools access"
@@ -205,7 +205,7 @@ echo "::endgroup::"
 {
   echo "## Brightdesk GitHub App access diagnostic"
   echo
-  echo "- Private source repositories readable: 14 / 14"
+  echo "- Private source repositories readable: 15 / 15"
   echo "- Brightdesk-Archives: private repository visible; Contents write and custom refs/archive write/read/delete passed"
   echo "- Brightdesk-Release-Tools: private repository visible; Contents write probe passed"
   echo "- Authentication: short-lived, repository-scoped GitHub App installation tokens"
