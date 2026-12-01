@@ -35,6 +35,7 @@ jobs:
           bash -n scripts/brightdesk-archive/backup-archive-repository.sh
           bash -n scripts/brightdesk-archive/diagnose-write-access.sh
           bash -n scripts/brightdesk-archive/watchdog.sh
+          node --check scripts/brightdesk-archive/append-version-history.js
       - name: Check Git LFS is available on the hosted runner
         run: git lfs version
       - name: Test archive inventory, verification, token boundaries and version recovery rules
@@ -107,4 +108,5 @@ jobs:
           SOURCE_READ_TOKEN: ${{ steps.source-token.outputs.token }}
           ARCHIVE_WRITE_TOKEN: ${{ steps.archive-token.outputs.token }}
           ONLY_CHANGED: ${{ github.event_name == 'schedule' && github.event.schedule == '3/5 * * * *' }}
+          VERSION_HISTORY_ENABLED: ${{ vars.BRIGHTDESK_ARCHIVE_VERSION_HISTORY_ENABLED == 'true' }}
         run: bash scripts/brightdesk-archive/sync.sh
