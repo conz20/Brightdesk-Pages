@@ -23,6 +23,7 @@ test('archive job covers exactly the 28 non-archive repositories', () => {
   assert.equal(repositories.length, 28);
   assert.equal(new Set(repositories).size, 28);
   assert.ok(!repositories.includes('Brightdesk-Archives'));
+  assert.ok(repositories.includes('Brightdesk-Resource-Delivery'));
 });
 
 test('source allowlist matches the current 13-public / 15-private split', () => {
@@ -31,6 +32,7 @@ test('source allowlist matches the current 13-public / 15-private split', () => 
   assert.equal(privateRepositories.length, 15);
   assert.equal(new Set(privateRepositories).size, 15);
   assert.ok(privateRepositories.every(repository => repositories.includes(repository)));
+  assert.ok(privateRepositories.includes('Brightdesk-Resource-Delivery'));
   assert.equal(repositories.length - privateRepositories.length, 13);
 });
 
@@ -155,7 +157,7 @@ test('unchanged five-minute check exits before cloning any repository', () => {
     assert.match(result.stdout, /No source changes detected/);
     assert.match(fs.readFileSync(summary, 'utf8'), /Repositories changed: 0/);
     const calls = fs.readFileSync(callLog, 'utf8').trim().split('\n');
-    assert.equal(calls.length, 54);
+    assert.equal(calls.length, 56);
     assert.ok(calls.every(call => call.startsWith('ls-remote --refs ')));
     assert.ok(!calls.some(call => call.includes('clone')));
   } finally {
