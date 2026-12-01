@@ -39,7 +39,7 @@
       "project": "Brightdesk-Notes",
       "pr": 47,
       "project_ref": "fix/icons-sidebar-hosted-ci-notes-2026-11-29",
-      "head_sha": "935056034a6fd3e3aa1702ead3b9f3830ea8021e",
+      "head_sha": "d99ec7a00024c135f8fe54510d90472f8fd0c438",
       "base_sha": "063dfe065f2404ab16cb9bbde777d8c05a89a0a3",
       "diagnostic_issue_number": 46
     },
