@@ -2,12 +2,17 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
 const {
   appendSnapshotEvents,
   persistSnapshotEvents,
   validateSnapshotEvent,
   WORKING_REPOSITORIES,
 } = require('../scripts/brightdesk-archive/append-version-history');
+const root = path.join(__dirname, '..');
+const syncScript = fs.readFileSync(path.join(root, 'scripts/brightdesk-archive/sync.sh'), 'utf8');
+const syncWorkflow = fs.readFileSync(path.join(root, '.github', 'workflows', 'brightdesk-archive-sync.yml'), 'utf8');
 
 const sha = 'a'.repeat(40);
 const timestamp = '2026-12-01T08:00:00Z';
@@ -229,3 +234,32 @@ test('remote append requires a token and at least one verified snapshot event', 
     /at least one verified snapshot event/
   );
 });
+
+test('the Version History source allowlist exactly matches the mirror controller', () => {
+  const match = syncScript.match(/repos=\\(([\\s\\S]*?)\\n\\)/);
+  assert.ok(match, 'The mirror source allowlist must exist.');
+  const names = match[1].trim().split(/\\s+/).filter(Boolean).sort();
+  assert.deepEqual([...WORKING_REPOSITORIES].sort(), names);
+});
+
+test('the controller appends history only after exact refs and fresh Archive objects are verified', () => {
+  const objectReadback = syncScript.indexOf('Fresh Archive read-back object integrity failed');
+  const append = syncScript.indexOf('append-version-history.js');
+  assert.ok(objectReadback >= 0 && append > objectReadback);
+  assert.match(syncScript, /archive_snapshot_sha_readback:true/);
+  assert.match(syncScript, /archive_ref_sha_readback:true/);
+  assert.match(syncScript, /git_lfs_payload_readback:true/);
+});
+
+test('Version History ingestion is disabled unless its separate owner variable is true', () => {
+  assert.match(syncScript, /VERSION_HISTORY_ENABLED:-false/);
+  assert.match(syncWorkflow, /VERSION_HISTORY_ENABLED: \\$\\{\\{ vars\\.BRIGHTDESK_ARCHIVE_VERSION_HISTORY_ENABLED == 'true' \\}\\}/);
+  assert.match(syncWorkflow, /VERSION_HISTORY_ENABLED/);
+});
+
+test('the PR validation workflow checks the helper and runs its dedicated tests without backup secrets', () => {
+  assert.match(syncWorkflow, /node --check scripts\\/brightdesk-archive\\/append-version-history\\.js/);
+  assert.match(syncWorkflow, /tests\\/brightdesk-version-history\\.test\\.js/);
+  assert.match(syncWorkflow, /permissions:\\n  contents: read/);
+});
+
