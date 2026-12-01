@@ -219,9 +219,3 @@ jobs:
           ARCHIVE_WRITE_TOKEN: ${{ steps.archive-token.outputs.token }}
           RECOVERY_WRITE_TOKEN: ${{ steps.recovery-token.outputs.token }}
         run: bash scripts/brightdesk-archive/diagnose-write-access.sh
-        shell: bash
-        env:
-          SOURCE_READ_TOKEN: ${{ steps.source-token.outputs.token }}
-          ARCHIVE_WRITE_TOKEN: ${{ steps.archive-token.outputs.token }}
-          RECOVERY_WRITE_TOKEN: ${{ steps.recovery-token.outputs.token }}
-        run: bash scripts/brightdesk-archive/diagnose-write-access.sh
