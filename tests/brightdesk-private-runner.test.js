@@ -756,30 +756,32 @@ test('exact-head private PR validation runs only after an owner-approved main pu
   assert.doesNotMatch(source, /self-hosted|permission-contents:\s*write|upload-artifact/);
 });
 
-test('exact-head private PR request contains the current priority PR snapshot and private diagnostic issues', () => {
+test('exact-head private PR request contains the current nine open priority PRs and private diagnostic issues', () => {
   const request = JSON.parse(fs.readFileSync(
     path.join(__dirname, '..', '.github', 'requests', 'brightdesk-product-pr-validation.json'),
     'utf8'
   ));
   assert.equal(request.schema, 1);
-  assert.equal(request.validation_round, 'currently-open-product-security-runner-installer-and-node-prs-2026-11-29');
+  assert.equal(request.validation_round, 'current-open-private-product-prs-node-24-22-3-security-branding-and-linux-x64-2026-12-01');
   const expected = [
     ['Brightdesk-Lists', 29, '29f6aeb5dd821f48b1cfce8f4deb441664f6a1a8', 'e51ee9135c870ab0b4707fe8aa0fbe353517fff4', 30],
     ['Brightdesk-Lists', 7, '75dd2a6825b46653cb3fa0ebb081e8fe2dbbf1ba', 'e51ee9135c870ab0b4707fe8aa0fbe353517fff4', 30],
-    ['Brightdesk-Notes', 39, '21fd3eb3ebbef5c0f655b8ed421ae3faac4484fd', '063dfe065f2404ab16cb9bbde777d8c05a89a0a3', 46],
-    ['Brightdesk-Sheets', 52, 'e6889a96ad00f1589259a88ff5893dfa4ad84691', '88282950b368b8fbeb921f1b47ed5dd7162b1023', 53],
-    ['Brightdesk-Forms', 48, 'd20c616883cf2c1fb8f87c9b46c37d5aa6cec319', '9e4327d1a5b9147619f468874427a360ddf03d51', 49],
-    ['Brightdesk-Database', 48, '45189f118d76fcc7cbcc98cfacefb7dacb68863e', '6ebb6f53a8bbcfbc75f885793b8190d5de118f8c', 49],
-    ['Brightdesk-Decks', 52, '88e6a8d61f8b162d468451aaab9619735cc427f0', '40864c9d44e6482b78cbdb2544fb6f8a7c6b94dd', 53],
-    ['Brightdesk-Lists', 28, '8efd6affbd0d9613af81c81703bacf2bb2296a33', 'e51ee9135c870ab0b4707fe8aa0fbe353517fff4', 30],
-    ['Brightdesk-Planner', 27, 'c0f2ab85834daafeedec96fdec6830babb42d93b', '4abd039b0a3535e09f7a9a3d1538537b459b46b3', 28],
-    ['Brightdesk-To-Do', 25, 'b7ca4de8565aec97ec811a584c70a8f67c9a827f', '8da2f34b0d4636e65a473dd61e4942a55929ac78', 26],
-    ['Brightdesk-Notes', 45, 'd72dd4629f1293e4e33405d6945fe228472b0223', '063dfe065f2404ab16cb9bbde777d8c05a89a0a3', 46]
+    ['Brightdesk-Lists', 28, 'ade349b683ee9db07e3b0ba33d2b979fb0c8a3ca', 'e51ee9135c870ab0b4707fe8aa0fbe353517fff4', 30],
+    ['Brightdesk-Lists', 31, '9c68c816d1b7c1368e151e66acd94fc144427495', 'e51ee9135c870ab0b4707fe8aa0fbe353517fff4', 30],
+    ['Brightdesk-Notes', 47, '12ef95f6220aafd8e22026d85111073d39afacdb', '063dfe065f2404ab16cb9bbde777d8c05a89a0a3', 46],
+    ['Brightdesk-Sheets', 52, 'a115619c3f2d5ec3d9ae2b869709026e3cbb2aa5', '9db19405f8a9337431e3bde104a2e9e99c5675c3', 53],
+    ['Brightdesk-Forms', 48, '878aa34f31efa00d87af3a5b642396b9311db6b9', '3b016dcad2bdb0026a26ec227a7e70fa0285912f', 49],
+    ['Brightdesk-Database', 48, '2e888d3e870734cf38b39fed0518bd3d8922a17a', '00d138a0569aa7612a6528f7b96fcf6424fbc406', 49],
+    ['Brightdesk-Decks', 52, '305c6929ed2c4bfb1929482caaae161c10c1215c', '128f7a1c71fe8d06c8ba59d04869b45bece5f40f', 53]
   ];
   assert.deepEqual(
     request.projects.map(item => [item.project, item.pr, item.head_sha, item.base_sha, item.diagnostic_issue_number]),
     expected
   );
+  assert.equal(request.projects.length, 9);
+  assert.equal(new Set(request.projects.map(item => `${item.project}#${item.pr}`)).size, request.projects.length);
+  assert.equal(request.projects.some(item => item.project === 'Brightdesk-Notes' && [39, 45].includes(item.pr)), false);
+  assert.equal(request.projects.some(item => item.project === 'Brightdesk-Planner' || item.project === 'Brightdesk-To-Do'), false);
 });
 
 
