@@ -5,9 +5,6 @@ set -Eeuo pipefail
 : "${GITHUB_STEP_SUMMARY:?GITHUB_STEP_SUMMARY is required}"
 : "${GITHUB_RUN_ID:?GITHUB_RUN_ID is required}"
 : "${GITHUB_RUN_ATTEMPT:?GITHUB_RUN_ATTEMPT is required}"
-: "${SOURCE_READ_TOKEN:?SOURCE_READ_TOKEN is required}"
-: "${ARCHIVE_WRITE_TOKEN:?ARCHIVE_WRITE_TOKEN is required}"
-: "${RECOVERY_WRITE_TOKEN:?RECOVERY_WRITE_TOKEN is required}"
 
 readonly API_BASE="https://api.github.com"
 readonly ARCHIVE_REPOSITORY="conz20/Brightdesk-Archives"
@@ -91,22 +88,38 @@ esac
 ASKPASS
 chmod 700 "$work/source-askpass.sh" "$work/archive-askpass.sh"
 
-echo "::group::Verify the 15 private source repositories are readable"
+echo "::group::Verify each private source repository separately"
+source_failures=0
+source_passed=0
 private_index=0
 for repository in "${private_repos[@]}"; do
   private_index=$((private_index + 1))
-  private_label="$(printf 'Private source %02d' "$private_index")"
-  if ! GIT_ASKPASS="$work/source-askpass.sh" GIT_TERMINAL_PROMPT=0 \
+  token_variable="SOURCE_READ_TOKEN_${repository^^}"
+  token_variable="${token_variable//-/_}"
+  source_token="${!token_variable:-}"
+  if [[ -z "$source_token" ]]; then
+    echo "::error::GitHub App could not issue a Contents: Read token for $repository. Check whether this repository is included in the App installation and whether Contents: Read is granted."
+    source_failures=$((source_failures + 1))
+    continue
+  fi
+
+  if ! SOURCE_READ_TOKEN_ACTIVE="$source_token" GIT_ASKPASS="$work/source-askpass.sh" GIT_TERMINAL_PROMPT=0 \
     git ls-remote --refs "https://github.com/conz20/$repository.git" refs/heads/main > "$work/$repository.refs" 2> "$work/source-$private_index.err"; then
-    echo "::error::The source-read App token cannot inspect $private_label."
-    exit 1
+    echo "::error::The source-read App token cannot inspect $repository. Check its Contents: Read permission and installation access."
+    source_failures=$((source_failures + 1))
+    continue
   fi
   if [[ ! -s "$work/$repository.refs" ]]; then
-    echo "::error::No main branch ref was returned for $private_label."
-    exit 1
+    echo "::error::No main branch ref was returned for $repository."
+    source_failures=$((source_failures + 1))
+    continue
   fi
+  source_passed=$((source_passed + 1))
 done
-echo "All 15 private source repositories are readable."
+echo "Source repository App access: $source_passed/15 readable."
+if (( source_failures == 0 )); then
+  echo "All 15 private source repositories are readable."
+fi
 echo "::endgroup::"
 
 echo "::group::Verify private Archive and Release-Tools access"
@@ -150,68 +163,94 @@ echo "Both private destinations are visible and their main refs are readable."
 echo "::endgroup::"
 
 echo "::group::Probe Archive Contents write and custom Git ref writes"
-api_probe_name="brightdesk-archive-api-probe-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
-api_payload="$(jq -cn --arg ref "refs/heads/$api_probe_name" --arg sha "$archive_main_sha" '{ref:$ref,sha:$sha}')"
-api_create_status="$(api_request "$ARCHIVE_WRITE_TOKEN" POST "/repos/$ARCHIVE_REPOSITORY/git/refs" "$work/archive-create.json" "$api_payload")"
-if [[ "$api_create_status" != "201" ]]; then
-  echo "::error::Archive App token cannot create a temporary branch (HTTP $api_create_status)."
-  exit 1
+archive_failed=0
+if [[ -z "${ARCHIVE_WRITE_TOKEN:-}" ]]; then
+  echo "::error::GitHub App could not issue the Contents: Write token for Brightdesk-Archives. Check App installation access and Contents: Write permission."
+  archive_failed=1
+else
+  api_probe_name="brightdesk-archive-api-probe-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+  api_payload="$(jq -cn --arg ref "refs/heads/$api_probe_name" --arg sha "$archive_main_sha" '{ref:$ref,sha:$sha}')"
+  api_create_status="$(api_request "$ARCHIVE_WRITE_TOKEN" POST "/repos/$ARCHIVE_REPOSITORY/git/refs" "$work/archive-create.json" "$api_payload")"
+  if [[ "$api_create_status" != "201" ]]; then
+    echo "::error::Archive App token cannot create a temporary branch (HTTP $api_create_status)."
+    exit 1
+  fi
+  api_probe_ref="$api_probe_name"
+  api_delete_status="$(api_request "$ARCHIVE_WRITE_TOKEN" DELETE "/repos/$ARCHIVE_REPOSITORY/git/refs/heads/$api_probe_ref" "$work/archive-delete.json")"
+  if [[ "$api_delete_status" != "204" ]]; then
+    echo "::error::Archive API probe branch was created but cleanup failed (HTTP $api_delete_status)."
+    exit 1
+  fi
+  api_probe_ref=""
+  
+  if ! GIT_ASKPASS="$work/archive-askpass.sh" GIT_TERMINAL_PROMPT=0 git clone --bare --quiet "$ARCHIVE_URL" "$work/archive.git"; then
+    echo "::error::The Archive App token cannot clone Brightdesk-Archives over Git HTTPS."
+    exit 1
+  fi
+  git -C "$work/archive.git" remote add archive "$ARCHIVE_URL"
+  git_probe_name="refs/archive/__diagnostics__/probe-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+  if ! GIT_ASKPASS="$work/archive-askpass.sh" GIT_TERMINAL_PROMPT=0 git -C "$work/archive.git" push --quiet archive "$archive_main_sha:$git_probe_name"; then
+    echo "::error::The Archive App token cannot write to the refs/archive namespace."
+    exit 1
+  fi
+  git_probe_ref="$git_probe_name"
+  if ! GIT_ASKPASS="$work/archive-askpass.sh" GIT_TERMINAL_PROMPT=0 git -C "$work/archive.git" push --quiet archive ":$git_probe_ref"; then
+    echo "::error::The Archive custom diagnostic ref was created but cleanup failed."
+    exit 1
+  fi
+  git_probe_ref=""
+  echo "Archive Contents API write and custom Git ref write/read cleanup passed."
 fi
-api_probe_ref="$api_probe_name"
-api_delete_status="$(api_request "$ARCHIVE_WRITE_TOKEN" DELETE "/repos/$ARCHIVE_REPOSITORY/git/refs/heads/$api_probe_ref" "$work/archive-delete.json")"
-if [[ "$api_delete_status" != "204" ]]; then
-  echo "::error::Archive API probe branch was created but cleanup failed (HTTP $api_delete_status)."
-  exit 1
-fi
-api_probe_ref=""
-
-if ! GIT_ASKPASS="$work/archive-askpass.sh" GIT_TERMINAL_PROMPT=0 git clone --bare --quiet "$ARCHIVE_URL" "$work/archive.git"; then
-  echo "::error::The Archive App token cannot clone Brightdesk-Archives over Git HTTPS."
-  exit 1
-fi
-git -C "$work/archive.git" remote add archive "$ARCHIVE_URL"
-git_probe_name="refs/archive/__diagnostics__/probe-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
-if ! GIT_ASKPASS="$work/archive-askpass.sh" GIT_TERMINAL_PROMPT=0 git -C "$work/archive.git" push --quiet archive "$archive_main_sha:$git_probe_name"; then
-  echo "::error::The Archive App token cannot write to the refs/archive namespace."
-  exit 1
-fi
-git_probe_ref="$git_probe_name"
-if ! GIT_ASKPASS="$work/archive-askpass.sh" GIT_TERMINAL_PROMPT=0 git -C "$work/archive.git" push --quiet archive ":$git_probe_ref"; then
-  echo "::error::The Archive custom diagnostic ref was created but cleanup failed."
-  exit 1
-fi
-git_probe_ref=""
-echo "Archive Contents API write and custom Git ref write/read cleanup passed."
 echo "::endgroup::"
 
 echo "::group::Probe Release-Tools Contents write"
-recovery_probe_name="brightdesk-archive-recovery-probe-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
-recovery_payload="$(jq -cn --arg ref "refs/heads/$recovery_probe_name" --arg sha "$recovery_main_sha" '{ref:$ref,sha:$sha}')"
-recovery_create_status="$(api_request "$RECOVERY_WRITE_TOKEN" POST "/repos/$RECOVERY_REPOSITORY/git/refs" "$work/recovery-create.json" "$recovery_payload")"
-if [[ "$recovery_create_status" != "201" ]]; then
-  echo "::error::Recovery App token cannot create a temporary Release-Tools branch (HTTP $recovery_create_status)."
-  exit 1
+recovery_failed=0
+if [[ -z "${RECOVERY_WRITE_TOKEN:-}" ]]; then
+  echo "::error::GitHub App could not issue the Contents: Write token for Brightdesk-Release-Tools. Check App installation access and Contents: Write permission."
+  recovery_failed=1
+else
+  recovery_probe_name="brightdesk-archive-recovery-probe-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+  recovery_payload="$(jq -cn --arg ref "refs/heads/$recovery_probe_name" --arg sha "$recovery_main_sha" '{ref:$ref,sha:$sha}')"
+  recovery_create_status="$(api_request "$RECOVERY_WRITE_TOKEN" POST "/repos/$RECOVERY_REPOSITORY/git/refs" "$work/recovery-create.json" "$recovery_payload")"
+  if [[ "$recovery_create_status" != "201" ]]; then
+    echo "::error::Recovery App token cannot create a temporary Release-Tools branch (HTTP $recovery_create_status)."
+    exit 1
+  fi
+  recovery_probe_ref="$recovery_probe_name"
+  recovery_delete_status="$(api_request "$RECOVERY_WRITE_TOKEN" DELETE "/repos/$RECOVERY_REPOSITORY/git/refs/heads/$recovery_probe_ref" "$work/recovery-delete.json")"
+  if [[ "$recovery_delete_status" != "204" ]]; then
+    echo "::error::Recovery App token created a probe branch but cleanup failed (HTTP $recovery_delete_status)."
+    exit 1
+  fi
+  recovery_probe_ref=""
+  echo "Release-Tools Contents write probe passed and its temporary branch was removed."
 fi
-recovery_probe_ref="$recovery_probe_name"
-recovery_delete_status="$(api_request "$RECOVERY_WRITE_TOKEN" DELETE "/repos/$RECOVERY_REPOSITORY/git/refs/heads/$recovery_probe_ref" "$work/recovery-delete.json")"
-if [[ "$recovery_delete_status" != "204" ]]; then
-  echo "::error::Recovery App token created a probe branch but cleanup failed (HTTP $recovery_delete_status)."
-  exit 1
-fi
-recovery_probe_ref=""
-echo "Release-Tools Contents write probe passed and its temporary branch was removed."
 echo "::endgroup::"
 
+total_failures=$((source_failures + archive_failed + recovery_failed))
 {
   echo "## Brightdesk GitHub App access diagnostic"
   echo
-  echo "- Private source repositories readable: 15 / 15"
-  echo "- Brightdesk-Archives: private repository visible; Contents write and custom refs/archive write/read/delete passed"
-  echo "- Brightdesk-Release-Tools: private repository visible; Contents write probe passed"
+  echo "- Source repository App access: $source_passed/15 readable"
+  if (( archive_failed == 0 )); then
+    echo "- Brightdesk-Archives: Contents write and custom refs/archive write/read/delete passed"
+  else
+    echo "- Brightdesk-Archives: App write access unavailable or failed"
+  fi
+  if (( recovery_failed == 0 )); then
+    echo "- Brightdesk-Release-Tools: Contents write probe passed"
+  else
+    echo "- Brightdesk-Release-Tools: App write access unavailable or failed"
+  fi
   echo "- Authentication: short-lived, repository-scoped GitHub App installation tokens"
-  echo "- Temporary diagnostic refs: removed"
+  echo "- Temporary diagnostic refs: removed when created"
   echo
   echo "No source backup, archive snapshot, Safe checkpoint or recovery release was created."
 } >> "$GITHUB_STEP_SUMMARY"
+
+if (( total_failures > 0 )); then
+  echo "::error::GitHub App access diagnostic found $total_failures access failure(s). No backup was created."
+  exit 1
+fi
 
 echo "GitHub App source-read, Archive-write and Release-Tools-write access checks passed. No backup was created."
