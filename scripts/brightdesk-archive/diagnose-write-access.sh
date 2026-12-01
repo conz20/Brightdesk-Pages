@@ -94,25 +94,26 @@ private_index=0
 echo "::group::Verify each private source repository separately"
 for repository in "${private_repos[@]}"; do
   private_index=$((private_index + 1))
+  private_label="$(printf 'Private source %02d' "$private_index")"
   token_variable="SOURCE_READ_TOKEN_${repository^^}"
   token_variable="${token_variable//-/_}"
   source_token="${!token_variable:-}"
 
   if [[ -z "$source_token" ]]; then
-    echo "::error::GitHub App could not issue a Contents: Read token for $repository. Check the App installation repository selection and Contents: Read permission."
+    echo "::error::GitHub App could not issue a Contents: Read token for $private_label. Check the App installation repository selection and Contents: Read permission."
     source_failures=$((source_failures + 1))
     continue
   fi
 
   if ! SOURCE_READ_TOKEN_ACTIVE="$source_token" GIT_ASKPASS="$work/source-askpass.sh" GIT_TERMINAL_PROMPT=0 \
     git ls-remote --refs "https://github.com/conz20/$repository.git" refs/heads/main > "$work/$repository.refs" 2> "$work/source-$private_index.err"; then
-    echo "::error::The source-read App token cannot inspect $repository. Check its Contents: Read permission and installation access."
+    echo "::error::The source-read App token cannot inspect $private_label. Check its Contents: Read permission and installation access."
     source_failures=$((source_failures + 1))
     continue
   fi
 
   if [[ ! -s "$work/$repository.refs" ]]; then
-    echo "::error::No main branch ref was returned for $repository."
+    echo "::error::No main branch ref was returned for $private_label."
     source_failures=$((source_failures + 1))
     continue
   fi
