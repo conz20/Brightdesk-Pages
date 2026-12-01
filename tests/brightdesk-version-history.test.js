@@ -246,8 +246,8 @@ test('the controller appends history only after exact refs and fresh Archive obj
   const objectReadback = syncScript.indexOf('Fresh Archive read-back object integrity failed');
   const append = syncScript.indexOf('append-version-history.js');
   assert.ok(objectReadback >= 0 && append > objectReadback);
-  assert.match(syncScript, /archive_snapshot_sha_readback:\\$archive_snapshot_sha_readback/);
-  assert.match(syncScript, /archive_ref_sha_readback:\\$archive_ref_sha_readback/);
+  assert.match(syncScript, /archive_snapshot_sha_readback:\$archive_snapshot_sha_readback/);
+  assert.match(syncScript, /archive_ref_sha_readback:\$archive_ref_sha_readback/);
   assert.match(syncScript, /git_lfs_payload_readback:\$git_lfs_payload_readback/);
 });
 
