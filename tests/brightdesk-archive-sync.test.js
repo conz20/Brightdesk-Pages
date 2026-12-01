@@ -593,22 +593,30 @@ test('archive App-token diagnostic isolates each private source and continues af
   ];
 
   for (const repository of expectedRepositories) {
-    const step = workflow.match(new RegExp(
-      '      - name: Create a short-lived Contents read-only token for ' + repository +
-      '\\n((?:(?!      - name:)[\\s\\S])*)'
-    ));
-    assert.ok(step, 'A separately scoped token step must exist for ' + repository);
-    assert.match(step[1], /continue-on-error: true/,
+    const stepName = '      - name: Create a short-lived Contents read-only token for ' + repository + '\n';
+    const start = workflow.indexOf(stepName);
+    assert.ok(start >= 0, 'A separately scoped token step must exist for ' + repository);
+    const nextStep = workflow.indexOf('\n      - name:', start + stepName.length);
+    const step = workflow.slice(start, nextStep >= 0 ? nextStep : undefined);
+    assert.ok(step.includes('continue-on-error: true'),
       'One unavailable source must not prevent the other repository checks: ' + repository);
-    assert.match(step[1], new RegExp('repositories: ' + repository + '\\n'));
-    assert.match(step[1], /permission-contents: read/);
+    assert.ok(step.includes('repositories: ' + repository + '\n'));
+    assert.ok(step.includes('permission-contents: read'));
   }
 
-  assert.match(workflow, /Create a short-lived Contents write token for Brightdesk Archives[\\s\\S]*?continue-on-error: true/);
-  assert.match(workflow, /Create a short-lived Contents write token for Brightdesk Release Tools[\\s\\S]*?continue-on-error: true/);
-  assert.ok(workflow.includes('SOURCE_READ_TOKEN_BRIGHTDESK_RESOURCE_DELIVERY:'), 'Resource Delivery must have its own token output');
-  assert.ok(script.includes('token_variable="SOURCE_READ_TOKEN_${repository^^}"'), 'The script must select the matching token by repository');
-  assert.match(script, /Source repository App access:/);
+  for (const destination of ['Brightdesk Archives', 'Brightdesk Release Tools']) {
+    const stepName = '      - name: Create a short-lived Contents write token for ' + destination + '\n';
+    const start = workflow.indexOf(stepName);
+    assert.ok(start >= 0, 'A separate write token step must exist for ' + destination);
+    const nextStep = workflow.indexOf('\n      - name:', start + stepName.length);
+    const step = workflow.slice(start, nextStep >= 0 ? nextStep : undefined);
+    assert.ok(step.includes('continue-on-error: true'));
+    assert.ok(step.includes('permission-contents: write'));
+  }
+
+  assert.ok(workflow.includes('SOURCE_READ_TOKEN_BRIGHTDESK_RESOURCE_DELIVERY:'));
+  assert.ok(script.includes('token_variable="SOURCE_READ_TOKEN_\${repository^^}"'));
+  assert.ok(script.includes('Source repository App access: $source_passed/15 readable.'));
   assert.ok(script.includes('echo "- Brightdesk-Archives: Contents write and custom refs/archive write/read/delete passed"'));
   assert.ok(script.includes('echo "- Brightdesk-Release-Tools: Contents write probe passed"'));
 });
