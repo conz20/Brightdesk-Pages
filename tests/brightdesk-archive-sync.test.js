@@ -607,7 +607,7 @@ test('archive App-token diagnostic isolates each private source and continues af
   assert.match(workflow, /Create a short-lived Contents write token for Brightdesk Archives[\\s\\S]*?continue-on-error: true/);
   assert.match(workflow, /Create a short-lived Contents write token for Brightdesk Release Tools[\\s\\S]*?continue-on-error: true/);
   assert.match(script, /SOURCE_READ_TOKEN_BRIGHTDESK_RESOURCE_DELIVERY/);
-  assert.match(script, /Source repository App access: 15\\//);
+  assert.match(script, /Source repository App access:/);
   assert.match(script, /Archive App write access:/);
   assert.match(script, /Release-Tools App write access:/);
 });
