@@ -18,18 +18,18 @@ function readList(name) {
   return script.slice(open, close).trim().split(/\s+/);
 }
 
-test('archive job covers exactly the 27 non-archive repositories', () => {
+test('archive job covers exactly the 28 non-archive repositories', () => {
   const repositories = readList('repos');
-  assert.equal(repositories.length, 27);
-  assert.equal(new Set(repositories).size, 27);
+  assert.equal(repositories.length, 28);
+  assert.equal(new Set(repositories).size, 28);
   assert.ok(!repositories.includes('Brightdesk-Archives'));
 });
 
-test('source allowlist matches the current 13-public / 14-private split', () => {
+test('source allowlist matches the current 13-public / 15-private split', () => {
   const repositories = readList('repos');
   const privateRepositories = readList('private_repos');
-  assert.equal(privateRepositories.length, 14);
-  assert.equal(new Set(privateRepositories).size, 14);
+  assert.equal(privateRepositories.length, 15);
+  assert.equal(new Set(privateRepositories).size, 15);
   assert.ok(privateRepositories.every(repository => repositories.includes(repository)));
   assert.equal(repositories.length - privateRepositories.length, 13);
 });
@@ -286,7 +286,7 @@ test('changed-only mode clones and snapshots only repositories whose refs change
     assert.ok(!clones.some(call => /Brightdesk-(?!Sheets)/.test(call)));
     const written = fs.readFileSync(summary, 'utf8');
     assert.match(written, /Repositories changed and archived: 1/);
-    assert.match(written, /Unchanged repositories skipped: 26/);
+    assert.match(written, /Unchanged repositories skipped: 27/);
     assert.match(written, /Repositories archived and SHA-verified: 1/);
   } finally {
     fs.rmSync(temp, { recursive: true, force: true });
