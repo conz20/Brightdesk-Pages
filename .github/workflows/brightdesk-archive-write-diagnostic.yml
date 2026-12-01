@@ -46,6 +46,7 @@ jobs:
             Brightdesk-Common-Actions
             Brightdesk-Developer-Tools
             Brightdesk-Release-Tools
+            Brightdesk-Resource-Delivery
             Brightdesk-Services
             Brightdesk-Type-Preview
             Brightdesk-Printing
