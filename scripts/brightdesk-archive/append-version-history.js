@@ -86,6 +86,14 @@ function validateSnapshotEvent(input) {
   if (!Number.isSafeInteger(input.lfs_count) || input.lfs_count < 0) {
     throw new Error('Snapshot Git LFS count must be a non-negative integer.');
   }
+  const proof = input.verification;
+  if (!proof || proof.source_git_fsck !== true ||
+      proof.archive_ref_sha_readback !== true ||
+      proof.archive_object_integrity !== true ||
+      proof.archive_snapshot_sha_readback !== true ||
+      proof.git_lfs_payload_readback !== true) {
+    throw new Error('A snapshot requires all archive verification gates to pass.');
+  }
 
   const archiveRef = 'refs/archive/' + input.name +
     '/snapshots/' + input.snapshot_namespace + '/heads/main';
