@@ -38,7 +38,7 @@ api_request() {
   if [[ -n "$data" ]]; then
     args+=(--header "Content-Type: application/json" --data "$data")
   fi
-  curl "${args[@]}" "$API_BASE$path"
+  curl "${args[@]}" "$API_BASE$path" || true
 }
 
 cleanup() {
