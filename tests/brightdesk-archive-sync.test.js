@@ -564,3 +564,50 @@ test('archive App-token diagnostic covers all 15 private source repositories inc
   assert.match(diagnostic, /All 15 private source repositories are readable/);
   assert.match(source, /repositories:[\s\S]*Brightdesk-Resource-Delivery/);
 });
+
+test('archive App-token diagnostic isolates each private source and continues after an inaccessible repository', () => {
+  const workflow = fs.readFileSync(
+    path.join(root, '.github', 'workflows', 'brightdesk-archive-write-diagnostic.yml'),
+    'utf8'
+  );
+  const script = fs.readFileSync(
+    path.join(root, 'scripts', 'brightdesk-archive', 'diagnose-write-access.sh'),
+    'utf8'
+  );
+  const expectedRepositories = [
+    'Brightdesk-Notes',
+    'Brightdesk-AI',
+    'Brightdesk-Lists',
+    'Brightdesk-Fonts',
+    'Brightdesk-Localization',
+    'Brightdesk-Engine',
+    'Brightdesk-Common-Libs',
+    'Brightdesk-Common-Actions',
+    'Brightdesk-Developer-Tools',
+    'Brightdesk-Release-Tools',
+    'Brightdesk-Resource-Delivery',
+    'Brightdesk-Services',
+    'Brightdesk-Type-Preview',
+    'Brightdesk-Printing',
+    'Brightdesk-Voice',
+  ];
+
+  for (const repository of expectedRepositories) {
+    const step = workflow.match(new RegExp(
+      '      - name: Create a short-lived Contents read-only token for ' + repository +
+      '\\n((?:(?!      - name:)[\\s\\S])*)'
+    ));
+    assert.ok(step, 'A separately scoped token step must exist for ' + repository);
+    assert.match(step[1], /continue-on-error: true/,
+      'One unavailable source must not prevent the other repository checks: ' + repository);
+    assert.match(step[1], new RegExp('repositories: ' + repository + '\\n'));
+    assert.match(step[1], /permission-contents: read/);
+  }
+
+  assert.match(workflow, /Create a short-lived Contents write token for Brightdesk Archives[\\s\\S]*?continue-on-error: true/);
+  assert.match(workflow, /Create a short-lived Contents write token for Brightdesk Release Tools[\\s\\S]*?continue-on-error: true/);
+  assert.match(script, /SOURCE_READ_TOKEN_BRIGHTDESK_RESOURCE_DELIVERY/);
+  assert.match(script, /Source repository App access: 15\\//);
+  assert.match(script, /Archive App write access:/);
+  assert.match(script, /Release-Tools App write access:/);
+});
