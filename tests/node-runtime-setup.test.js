@@ -8,13 +8,13 @@ const path = require('node:path');
 const root = path.resolve(__dirname, '..');
 const read = (relative) => fs.readFileSync(path.join(root, relative), 'utf8');
 
-test('Node.js 24.22.3 is the Pages controller runtime and private products use their exact declared Node.js 24 patch', () => {
+test('Node.js 24.22.2 is the Pages controller runtime and private products use their exact declared Node.js 24 patch', () => {
   const manifest = JSON.parse(read('package.json'));
-  assert.equal(manifest.engines.node, '24.22.3');
-  assert.equal(read('.nvmrc').trim(), '24.22.3');
-  assert.equal(read('.node-version').trim(), '24.22.3');
+  assert.equal(manifest.engines.node, '24.22.2');
+  assert.equal(read('.nvmrc').trim(), '24.22.2');
+  assert.equal(read('.node-version').trim(), '24.22.2');
   assert.match(read('.npmrc'), /engine-strict=true/);
-  assert.match(read('.devcontainer/Dockerfile'), /^FROM node:24\.22\.3-bookworm/m);
+  assert.match(read('.devcontainer/Dockerfile'), /^FROM node:24\.22\.2-bookworm/m);
   assert.match(read('.devcontainer/devcontainer.json'), /npm run setup:dev/);
 
   const workflowDir = path.join(root, '.github', 'workflows');
@@ -37,11 +37,11 @@ test('Node.js 24.22.3 is the Pages controller runtime and private products use t
         workflow.file + ' must install the product-declared Node.js patch'
       );
     } else {
-      assert.match(workflow.source, /node-version:\s*['"]?24\.22\.3/, workflow.file + ' must use the Pages controller Node.js 24.22.3 pin');
+      assert.match(workflow.source, /node-version:\s*['"]?24\.22\.2/, workflow.file + ' must use the Pages controller Node.js 24.22.2 pin');
     }
   }
 
-  assert.match(read('AGENTS.md'), /exactly Node\.js \*\*24\.22\.3 LTS\*\*/);
+  assert.match(read('AGENTS.md'), /exactly Node\.js \*\*24\.22\.2 LTS\*\*/);
   assert.match(read('PROJECT_MEMORY.md'), /standing project requirement/);
 });
 
@@ -64,7 +64,7 @@ test('Windows runtime installer verifies the official archive hash and activates
   assert.match(script, /checksum mismatch/i);
   assert.match(script, /Expand-Archive/);
   assert.match(script, /\$env:Path/);
-  assert.match(script, /24\.22\.3/);
+  assert.match(script, /24\.22\.2/);
 });
 
 test('developer bootstrap creates a real lock only when needed, verifies it, then uses npm ci', () => {

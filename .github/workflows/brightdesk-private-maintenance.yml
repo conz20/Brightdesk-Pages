@@ -76,7 +76,7 @@ jobs:
       - name: Set up the required Node.js runtime
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: 24.22.3
+          node-version: 24.22.2
           cache: npm
       - name: Check the private project runner script
         shell: bash
@@ -246,22 +246,22 @@ jobs:
             base_sha: 40864c9d44e6482b78cbdb2544fb6f8a7c6b94dd
           - project: Brightdesk-Lists
             pr_number: 28
-            project_ref: maintenance/node-24.22.3-current-main-2026-11-29
+            project_ref: maintenance/node-24.22.2-current-main-2026-11-29
             expected_head_sha: 8efd6affbd0d9613af81c81703bacf2bb2296a33
             base_sha: e51ee9135c870ab0b4707fe8aa0fbe353517fff4
           - project: Brightdesk-Planner
             pr_number: 27
-            project_ref: maintenance/node-24.22.3-current-main-2026-11-29
+            project_ref: maintenance/node-24.22.2-current-main-2026-11-29
             expected_head_sha: c0f2ab85834daafeedec96fdec6830babb42d93b
             base_sha: 4abd039b0a3535e09f7a9a3d1538537b459b46b3
           - project: Brightdesk-To-Do
             pr_number: 25
-            project_ref: maintenance/node-24.22.3-current-main-2026-11-29
+            project_ref: maintenance/node-24.22.2-current-main-2026-11-29
             expected_head_sha: b7ca4de8565aec97ec811a584c70a8f67c9a827f
             base_sha: 8da2f34b0d4636e65a473dd61e4942a55929ac78
           - project: Brightdesk-Notes
             pr_number: 45
-            project_ref: maintenance/node-24.22.3-current-main-2026-11-29
+            project_ref: maintenance/node-24.22.2-current-main-2026-11-29
             expected_head_sha: d72dd4629f1293e4e33405d6945fe228472b0223
             base_sha: 063dfe065f2404ab16cb9bbde777d8c05a89a0a3
     steps:
