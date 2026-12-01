@@ -435,8 +435,23 @@ for repo in "${repos[@]}"; do
     --arg snapshot_namespace "$stamp" \
     --argjson ref_count "$expected_count" \
     --argjson lfs_count "$lfs_count" \
-    '{name:$name,main_sha:$main_sha,timestamp:$timestamp,run_id:$run_id,attempt:$attempt,snapshot_namespace:$snapshot_namespace,ref_count:$ref_count,lfs_count:$lfs_count}' \
+    --argjson source_git_fsck true \
+    --argjson archive_ref_sha_readback true \
+    --argjson archive_object_integrity true \
+    --argjson archive_snapshot_sha_readback true \
+    --argjson git_lfs_payload_readback true \
+    '{name:$name,main_sha:$main_sha,timestamp:$timestamp,run_id:$run_id,attempt:$attempt,snapshot_namespace:$snapshot_namespace,ref_count:$ref_count,lfs_count:$lfs_count,verification:{source_git_fsck:$source_git_fsck,archive_ref_sha_readback:$archive_ref_sha_readback,archive_object_integrity:$archive_object_integrity,archive_snapshot_sha_readback:$archive_snapshot_sha_readback,git_lfs_payload_readback:$git_lfs_payload_readback}}' \
     > "$work/results/$repo.json"
+
+  if [[ "${VERSION_HISTORY_ENABLED:-false}" == "true" ]]; then
+    if ! node scripts/brightdesk-archive/append-version-history.js "$work/results/$repo.json"; then
+      echo "::error::The verified snapshot was written, but its Version History event could not be confirmed. The workflow will report failure."
+      printf -- '- FAILED: %s (Version History append/read-back)\n' "$display_repo" >> "$GITHUB_STEP_SUMMARY"
+      failures=$((failures + 1))
+      echo "::endgroup::"
+      continue
+    fi
+  fi
 
   printf -- '- OK: %s (%s refs verified by exact SHA; %s Git LFS files verified)\n' "$display_repo" "$expected_count" "$lfs_count" >> "$GITHUB_STEP_SUMMARY"
   succeeded=$((succeeded + 1))
