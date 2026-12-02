@@ -20,21 +20,23 @@ append_sanitized_node_test_failure_names() {
       sed -E 's/^[[:space:]]*not ok [0-9]+ - //' |
       head -n 20 || true
   )"
-  {
-    echo
-    if [[ -n "$failed_names" ]]; then
+  if [[ -n "$failed_names" ]]; then
+    while IFS= read -r test_name; do
+      [[ -z "$test_name" ]] && continue
+      printf 'Sanitised failed test title: %s\n' "$test_name"
+    done <<< "$failed_names"
+    {
+      echo
       echo "- Failed Node.js test names (sanitized):"
       while IFS= read -r test_name; do
         [[ -z "$test_name" ]] && continue
         printf '  - %s\n' "$test_name"
-        printf 'Sanitised failed test title: %s\n' "$test_name"
       done <<< "$failed_names"
-    else
-      echo "- Node.js regression tests failed; no TAP failure titles were available."
-    fi
-  } >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
+    } >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
+  else
+    echo "- Node.js regression tests failed; no TAP failure titles were available." >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
+  fi
 }
-
 fail_validation() {
   local status="$1"
   {
