@@ -58,7 +58,7 @@ test('Windows installer displays the Brightdesk licence and offers a normal setu
 
 test('desktop installer workflow verifies native products and keeps release publishing opt-in', () => {
   const workflow = read('.github/workflows/desktop-installers.yml');
-  assert.ok(workflow.includes('node-version: 26.13.1'));
+  assert.ok(workflow.includes('node-version: 26.14.0'));
   assert.ok(workflow.includes('run: npm ci --no-audit --no-fund'));
   assert.ok(workflow.includes('run: npm test'));
   assert.ok(workflow.includes('npm run dist:desktop:'));
