@@ -1,11 +1,12 @@
 {
   "schema": 1,
-  "purpose": "Exact-head validation of all currently open priority PRs covering official Brightdesk dictionary resources, GitHub-hosted CI, Linux installer verification and the current Node.js 24.22.3 LTS security runtime.",
-  "validation_round": "currently-open-product-security-runner-installer-and-node-prs-2026-11-29",
+  "purpose": "Exact-head validation of nine currently open priority PRs in private Brightdesk product repositories: official Brightdesk dictionary resources, GitHub-hosted CI, Linux x64 installer naming, Node.js 26.14.0 LTS, complete transitive dependency security remediation, and the coordinated Lists/Notes icon and navigation rollout.",
+  "validation_round": "current-open-private-product-prs-node-26-14-0-security-branding-and-linux-x64-2026-12-01",
   "projects": [
     {
       "project": "Brightdesk-Lists",
       "pr": 29,
+      "project_ref": "security/official-dictionary-resources-only-current-main-2026-11-29",
       "head_sha": "29f6aeb5dd821f48b1cfce8f4deb441664f6a1a8",
       "base_sha": "e51ee9135c870ab0b4707fe8aa0fbe353517fff4",
       "diagnostic_issue_number": 30
@@ -13,72 +14,66 @@
     {
       "project": "Brightdesk-Lists",
       "pr": 7,
-      "head_sha": "75dd2a6825b46653cb3fa0ebb081e8fe2dbbf1ba",
+      "project_ref": "maintenance/use-private-runner-for-quality-2026-11-07",
+      "head_sha": "8c53f2bb91813bf6d3b101b296f5cf8ae90bf5f7",
+      "base_sha": "e51ee9135c870ab0b4707fe8aa0fbe353517fff4",
+      "diagnostic_issue_number": 30
+    },
+    {
+      "project": "Brightdesk-Lists",
+      "pr": 28,
+      "project_ref": "maintenance/node-24.22.3-current-main-2026-11-29",
+      "head_sha": "1f2ae0137db96ec4bdaa9bdf8f67fec109b63fdd",
+      "base_sha": "e51ee9135c870ab0b4707fe8aa0fbe353517fff4",
+      "diagnostic_issue_number": 30
+    },
+    {
+      "project": "Brightdesk-Lists",
+      "pr": 31,
+      "project_ref": "fix/brand-mark-favicon",
+      "head_sha": "9c68c816d1b7c1368e151e66acd94fc144427495",
       "base_sha": "e51ee9135c870ab0b4707fe8aa0fbe353517fff4",
       "diagnostic_issue_number": 30
     },
     {
       "project": "Brightdesk-Notes",
-      "pr": 39,
-      "head_sha": "21fd3eb3ebbef5c0f655b8ed421ae3faac4484fd",
+      "pr": 47,
+      "project_ref": "fix/icons-sidebar-hosted-ci-notes-2026-11-29",
+      "head_sha": "d99ec7a00024c135f8fe54510d90472f8fd0c438",
       "base_sha": "063dfe065f2404ab16cb9bbde777d8c05a89a0a3",
       "diagnostic_issue_number": 46
     },
     {
       "project": "Brightdesk-Sheets",
       "pr": 52,
-      "head_sha": "e6889a96ad00f1589259a88ff5893dfa4ad84691",
-      "base_sha": "88282950b368b8fbeb921f1b47ed5dd7162b1023",
+      "project_ref": "fix/linux-installer-architecture-verification-2026-11-29",
+      "head_sha": "a115619c3f2d5ec3d9ae2b869709026e3cbb2aa5",
+      "base_sha": "9db19405f8a9337431e3bde104a2e9e99c5675c3",
       "diagnostic_issue_number": 53
     },
     {
       "project": "Brightdesk-Forms",
       "pr": 48,
-      "head_sha": "d20c616883cf2c1fb8f87c9b46c37d5aa6cec319",
-      "base_sha": "9e4327d1a5b9147619f468874427a360ddf03d51",
+      "project_ref": "fix/linux-installer-architecture-verification-2026-11-29",
+      "head_sha": "878aa34f31efa00d87af3a5b642396b9311db6b9",
+      "base_sha": "3b016dcad2bdb0026a26ec227a7e70fa0285912f",
       "diagnostic_issue_number": 49
     },
     {
       "project": "Brightdesk-Database",
       "pr": 48,
-      "head_sha": "45189f118d76fcc7cbcc98cfacefb7dacb68863e",
-      "base_sha": "6ebb6f53a8bbcfbc75f885793b8190d5de118f8c",
+      "project_ref": "fix/linux-installer-architecture-verification-2026-11-29",
+      "head_sha": "2e888d3e870734cf38b39fed0518bd3d8922a17a",
+      "base_sha": "00d138a0569aa7612a6528f7b96fcf6424fbc406",
       "diagnostic_issue_number": 49
     },
     {
       "project": "Brightdesk-Decks",
       "pr": 52,
-      "head_sha": "88e6a8d61f8b162d468451aaab9619735cc427f0",
-      "base_sha": "40864c9d44e6482b78cbdb2544fb6f8a7c6b94dd",
+      "project_ref": "fix/linux-installer-architecture-verification-2026-11-29",
+      "head_sha": "305c6929ed2c4bfb1929482caaae161c10c1215c",
+      "base_sha": "128f7a1c71fe8d06c8ba59d04869b45bece5f40f",
       "diagnostic_issue_number": 53
-    },
-    {
-      "project": "Brightdesk-Lists",
-      "pr": 28,
-      "head_sha": "8efd6affbd0d9613af81c81703bacf2bb2296a33",
-      "base_sha": "e51ee9135c870ab0b4707fe8aa0fbe353517fff4",
-      "diagnostic_issue_number": 30
-    },
-    {
-      "project": "Brightdesk-Planner",
-      "pr": 27,
-      "head_sha": "c0f2ab85834daafeedec96fdec6830babb42d93b",
-      "base_sha": "4abd039b0a3535e09f7a9a3d1538537b459b46b3",
-      "diagnostic_issue_number": 28
-    },
-    {
-      "project": "Brightdesk-To-Do",
-      "pr": 25,
-      "head_sha": "b7ca4de8565aec97ec811a584c70a8f67c9a827f",
-      "base_sha": "8da2f34b0d4636e65a473dd61e4942a55929ac78",
-      "diagnostic_issue_number": 26
-    },
-    {
-      "project": "Brightdesk-Notes",
-      "pr": 45,
-      "head_sha": "d72dd4629f1293e4e33405d6945fe228472b0223",
-      "base_sha": "063dfe065f2404ab16cb9bbde777d8c05a89a0a3",
-      "diagnostic_issue_number": 46
     }
   ]
 }

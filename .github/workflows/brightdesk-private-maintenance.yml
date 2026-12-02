@@ -53,7 +53,7 @@ on:
         required: true
         default: false
       run_reviewed_product_pr_matrix:
-        description: Test the eleven currently reviewed product PR heads on Linux using read-only tokens (no installer builds)
+        description: Test the nine current reviewed product PR heads from the owner-maintained JSON request on Linux (no installer builds)
         type: boolean
         required: true
         default: false
@@ -150,8 +150,8 @@ jobs:
         run: |
           set -Eeuo pipefail
           node_version="$(node -e "const p=require('./package.json'); process.stdout.write(p.engines?.node ?? '')")"
-          if [[ ! "$node_version" =~ ^24\.[0-9]+\.[0-9]+$ ]]; then
-            echo "::error::The product must declare an exact Node.js 24 runtime."
+          if [[ ! "$node_version" =~ ^(24|26)\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::The product must declare an exact Node.js 24 or 26 runtime."
             exit 1
           fi
           printf 'value=%s\n' "$node_version" >> "$GITHUB_OUTPUT"
@@ -200,70 +200,59 @@ jobs:
             echo "No private Suite diagnostic report is required for this job."
           fi
 
+  prepare-reviewed-product-pr-matrix:
+    name: Load the owner-maintained exact-head PR request
+    if: github.event_name == 'workflow_dispatch' && inputs.run_reviewed_product_pr_matrix == true
+    runs-on: ubuntu-slim
+    outputs:
+      matrix: ${{ steps.matrix.outputs.include }}
+    steps:
+      - name: Check out the Brightdesk Pages controller
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: controller
+          persist-credentials: false
+      - name: Validate and export the current exact-head request
+        id: matrix
+        shell: bash
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const request = JSON.parse(fs.readFileSync('controller/.github/requests/brightdesk-product-pr-validation.json', 'utf8'));
+          if (request.schema !== 1 || !Array.isArray(request.projects) || request.projects.length !== 9) {
+            throw new Error('The reviewed private-product request must contain exactly nine projects.');
+          }
+          const seen = new Set();
+          for (const item of request.projects) {
+            if (typeof item.project !== 'string' || !/^[A-Za-z0-9-]+$/.test(item.project)) throw new Error('Invalid repository name in request.');
+            if (!Number.isInteger(item.pr) || !Number.isInteger(item.diagnostic_issue_number)) throw new Error('Invalid PR or diagnostics issue number.');
+            if (typeof item.project_ref !== 'string' || !item.project_ref.trim()) throw new Error('Missing exact branch/ref.');
+            if (!/^[0-9a-f]{40}$/.test(item.head_sha) || !/^[0-9a-f]{40}$/.test(item.base_sha)) throw new Error('Invalid exact head/base SHA.');
+            const key = item.project + '#' + item.pr;
+            if (seen.has(key)) throw new Error('Duplicate PR in reviewed request: ' + key);
+            seen.add(key);
+          }
+          const include = request.projects.map(item => ({
+            project: item.project,
+            pr_number: item.pr,
+            project_ref: item.project_ref,
+            expected_head_sha: item.head_sha,
+            base_sha: item.base_sha,
+            diagnostic_issue_number: item.diagnostic_issue_number
+          }));
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'include=' + JSON.stringify(include) + '\n');
+          NODE
+
   reviewed-product-pr-tests:
     name: Validate ${{ matrix.project }} PR #${{ matrix.pr_number }} on Linux
     if: github.event_name == 'workflow_dispatch' && inputs.run_reviewed_product_pr_matrix == true
+    needs: [prepare-reviewed-product-pr-matrix]
     runs-on: ubuntu-latest
     timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - project: Brightdesk-Lists
-            pr_number: 29
-            project_ref: security/official-dictionary-resources-only-current-main-2026-11-29
-            expected_head_sha: 29f6aeb5dd821f48b1cfce8f4deb441664f6a1a8
-            base_sha: e51ee9135c870ab0b4707fe8aa0fbe353517fff4
-          - project: Brightdesk-Lists
-            pr_number: 7
-            project_ref: maintenance/use-private-runner-for-quality-2026-11-07
-            expected_head_sha: 75dd2a6825b46653cb3fa0ebb081e8fe2dbbf1ba
-            base_sha: e51ee9135c870ab0b4707fe8aa0fbe353517fff4
-          - project: Brightdesk-Notes
-            pr_number: 39
-            project_ref: ci/github-hosted-runners-independent-of-macbook
-            expected_head_sha: 21fd3eb3ebbef5c0f655b8ed421ae3faac4484fd
-            base_sha: 063dfe065f2404ab16cb9bbde777d8c05a89a0a3
-          - project: Brightdesk-Sheets
-            pr_number: 52
-            project_ref: fix/linux-installer-architecture-verification-2026-11-29
-            expected_head_sha: e6889a96ad00f1589259a88ff5893dfa4ad84691
-            base_sha: 88282950b368b8fbeb921f1b47ed5dd7162b1023
-          - project: Brightdesk-Forms
-            pr_number: 48
-            project_ref: fix/linux-installer-architecture-verification-2026-11-29
-            expected_head_sha: d20c616883cf2c1fb8f87c9b46c37d5aa6cec319
-            base_sha: 9e4327d1a5b9147619f468874427a360ddf03d51
-          - project: Brightdesk-Database
-            pr_number: 48
-            project_ref: fix/linux-installer-architecture-verification-2026-11-29
-            expected_head_sha: 45189f118d76fcc7cbcc98cfacefb7dacb68863e
-            base_sha: 6ebb6f53a8bbcfbc75f885793b8190d5de118f8c
-          - project: Brightdesk-Decks
-            pr_number: 52
-            project_ref: fix/linux-installer-architecture-verification-2026-11-29
-            expected_head_sha: 88e6a8d61f8b162d468451aaab9619735cc427f0
-            base_sha: 40864c9d44e6482b78cbdb2544fb6f8a7c6b94dd
-          - project: Brightdesk-Lists
-            pr_number: 28
-            project_ref: maintenance/node-24.22.3-current-main-2026-11-29
-            expected_head_sha: 8efd6affbd0d9613af81c81703bacf2bb2296a33
-            base_sha: e51ee9135c870ab0b4707fe8aa0fbe353517fff4
-          - project: Brightdesk-Planner
-            pr_number: 27
-            project_ref: maintenance/node-24.22.3-current-main-2026-11-29
-            expected_head_sha: c0f2ab85834daafeedec96fdec6830babb42d93b
-            base_sha: 4abd039b0a3535e09f7a9a3d1538537b459b46b3
-          - project: Brightdesk-To-Do
-            pr_number: 25
-            project_ref: maintenance/node-24.22.3-current-main-2026-11-29
-            expected_head_sha: b7ca4de8565aec97ec811a584c70a8f67c9a827f
-            base_sha: 8da2f34b0d4636e65a473dd61e4942a55929ac78
-          - project: Brightdesk-Notes
-            pr_number: 45
-            project_ref: maintenance/node-24.22.3-current-main-2026-11-29
-            expected_head_sha: d72dd4629f1293e4e33405d6945fe228472b0223
-            base_sha: 063dfe065f2404ab16cb9bbde777d8c05a89a0a3
+        include: ${{ fromJSON(needs.prepare-reviewed-product-pr-matrix.outputs.matrix) }}
     steps:
       - name: Check out the Brightdesk Pages controller
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -348,8 +337,8 @@ jobs:
         run: |
           set -Eeuo pipefail
           node_version="$(node -e "const p=require('./package.json'); process.stdout.write(p.engines?.node ?? '')")"
-          if [[ ! "$node_version" =~ ^24\.[0-9]+\.[0-9]+$ ]]; then
-            echo "::error::The product must declare an exact Node.js 24 runtime."
+          if [[ ! "$node_version" =~ ^(24|26)\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::The product must declare an exact Node.js 24 or 26 runtime."
             exit 1
           fi
           printf 'value=%s\n' "$node_version" >> "$GITHUB_OUTPUT"
@@ -365,7 +354,6 @@ jobs:
         run: |
           bash controller/scripts/brightdesk-private-runner/run-private-project-check.sh \
             test source "${{ matrix.project }}"
-
   daily-private-foundation-tests:
     name: Test ${{ matrix.project }} on Linux
     if: >-
@@ -422,8 +410,8 @@ jobs:
         shell: bash
         run: |
           node_version="$(node -e "const manifest = require('./package.json'); process.stdout.write(manifest.engines?.node ?? '')")"
-          if [[ ! "$node_version" =~ ^24\.[0-9]+\.[0-9]+$ ]]; then
-            echo "The project does not declare a supported exact Node.js 24 runtime." >&2
+          if [[ ! "$node_version" =~ ^(24|26)\.[0-9]+\.[0-9]+$ ]]; then
+            echo "The project does not declare a supported exact Node.js 24 or 26 runtime." >&2
             exit 1
           fi
           printf 'value=%s\n' "$node_version" >> "$GITHUB_OUTPUT"
@@ -548,8 +536,8 @@ jobs:
         run: |
           set -Eeuo pipefail
           node_version="$(node -e "const p=require('./package.json'); process.stdout.write(p.engines?.node ?? '')")"
-          if [[ ! "$node_version" =~ ^24\.[0-9]+\.[0-9]+$ ]]; then
-            echo "::error::The product must declare an exact Node.js 24 runtime."
+          if [[ ! "$node_version" =~ ^(24|26)\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::The product must declare an exact Node.js 24 or 26 runtime."
             exit 1
           fi
           printf 'value=%s\n' "$node_version" >> "$GITHUB_OUTPUT"
@@ -769,8 +757,8 @@ jobs:
         run: |
           set -Eeuo pipefail
           node_version="$(node -e "const p=require('./package.json'); process.stdout.write(p.engines?.node ?? '')")"
-          if [[ ! "$node_version" =~ ^24\.[0-9]+\.[0-9]+$ ]]; then
-            echo "::error::The product must declare an exact Node.js 24 runtime."
+          if [[ ! "$node_version" =~ ^(24|26)\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::The product must declare an exact Node.js 24 or 26 runtime."
             exit 1
           fi
           printf 'value=%s\n' "$node_version" >> "$GITHUB_OUTPUT"
