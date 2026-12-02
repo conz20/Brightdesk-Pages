@@ -71,8 +71,8 @@ test('Pages Design ribbon offers selectable local style sets and watermark contr
   assert.ok(styles.includes('.pages-design-card[aria-pressed="true"]'));
   assert.ok(styles.includes('#editor[data-style-set="editorial"]'));
   assert.ok(styles.includes('.pages-document-page[data-watermark="draft"]::before'));
-  assert.ok(styles.includes('#editor[data-page-color="warm"]'));
-  assert.ok(styles.includes('#editor[data-page-border="double"]'));
+  assert.ok(app.includes('background: pagesStyleSets.getPageColor(activeDoc().pageColor)'));
+  assert.ok(app.includes('border: pagesStyleSets.getPageBorder(activeDoc().pageBorder)'));
 });
 
 
