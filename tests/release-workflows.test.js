@@ -96,11 +96,11 @@ test('platform release artifacts remain in separate folders and release lock met
   assert.match(verifier, /Brightdesk-SHA256SUMS-\$\{platform\.toUpperCase\(\)\}/);
 });
 
-test('Node.js runtime is pinned consistently to the current 24 LTS patch', () => {
+test('Node.js runtime is pinned consistently to the current 26 LTS patch', () => {
   const manifest = JSON.parse(read('package.json'));
-  assert.equal(manifest.engines.node, '24.22.3');
-  assert.equal(read('.nvmrc').trim(), '24.22.3');
-  assert.equal(read('.node-version').trim(), '24.22.3');
+  assert.equal(manifest.engines.node, '26.14.0');
+  assert.equal(read('.nvmrc').trim(), '26.14.0');
+  assert.equal(read('.node-version').trim(), '26.14.0');
   assert.match(read('.devcontainer/Dockerfile'), /^FROM node:24\.22\.3-bookworm/m);
   assert.match(read('.github/workflows/build-release.yml'), /node-version: 24\.22\.3/);
   assert.match(read('.github/workflows/security-audit.yml'), /node-version: 24\.22\.3/);
