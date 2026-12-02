@@ -58,13 +58,32 @@ test('Windows installer displays the Brightdesk licence and offers a normal setu
 
 test('desktop installer workflow verifies native products and keeps release publishing opt-in', () => {
   const workflow = read('.github/workflows/desktop-installers.yml');
-  assert.ok(workflow.includes('node-version: 24.22.3'));
+  assert.ok(workflow.includes('node-version: 26.14.0'));
   assert.ok(workflow.includes('run: npm ci --no-audit --no-fund'));
   assert.ok(workflow.includes('run: npm test'));
   assert.ok(workflow.includes('npm run dist:desktop:'));
   assert.ok(workflow.includes('npm run verify:desktop:'));
   assert.ok(workflow.includes("if: github.event_name == 'workflow_dispatch' && inputs.build_installers == true"));
-  assert.ok(workflow.includes("if: github.event_name == 'workflow_dispatch' && inputs.publish_release == true"));
+  assert.ok(workflow.includes("if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.actor == github.repository_owner && inputs.build_installers == true && inputs.publish_release == true"));
+  assert.ok(workflow.includes('concurrency:'));
+  assert.ok(workflow.includes('timeout-minutes: 30'));
+  assert.ok(workflow.includes('timeout-minutes: 90'));
+  assert.ok(workflow.includes('timeout-minutes: 15'));
+  assert.equal((workflow.match(/persist-credentials: false/g) || []).length, 2);
   assert.ok(workflow.includes('contents: write'));
   assert.ok(workflow.includes('default: false'));
+});
+
+
+test('lockfile verification is GitHub-hosted and read-only', () => {
+  const workflow = read('.github/workflows/refresh-lockfile.yml');
+  assert.ok(workflow.includes('permissions:\n  contents: read'));
+  assert.ok(workflow.includes('runs-on: ubuntu-latest'));
+  assert.ok(workflow.includes('persist-credentials: false'));
+  assert.ok(workflow.includes('npm run lock:verify'));
+  assert.ok(workflow.includes('npm ci --ignore-scripts --no-audit --no-fund'));
+  assert.ok(workflow.includes('npm audit --audit-level=high'));
+  for (const forbidden of ['contents: write', 'persist-credentials: true', 'git push', 'git commit', 'npm audit fix', 'npm install --package-lock-only']) {
+    assert.equal(workflow.includes(forbidden), false, 'lockfile workflow must not contain ' + forbidden);
+  }
 });

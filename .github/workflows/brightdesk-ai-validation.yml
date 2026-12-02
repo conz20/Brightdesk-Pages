@@ -26,7 +26,7 @@ jobs:
       contents: read
     steps:
       - name: Check out the public controller
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
@@ -46,7 +46,7 @@ jobs:
       - name: Mint a short-lived token for Brightdesk-AI only
         id: app-token
         if: steps.credentials.outputs.available == 'true'
-        uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
           app-id: ${{ vars.BRIGHTDESK_APP_ID }}
           private-key: ${{ secrets.BRIGHTDESK_APP_PRIVATE_KEY }}
@@ -56,7 +56,7 @@ jobs:
 
       - name: Check out the current private auditor main revision
         if: steps.credentials.outputs.available == 'true'
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: ${{ github.repository_owner }}/Brightdesk-AI
           ref: main
@@ -68,7 +68,7 @@ jobs:
         if: steps.credentials.outputs.available == 'true'
         shell: bash
         run: |
-          if ! docker pull node:24.22.3-bookworm-slim >/dev/null 2>&1; then
+          if ! docker pull node:26.14.0-bookworm-slim >/dev/null 2>&1; then
             echo "Could not prepare the Node.js test container." >> "$GITHUB_STEP_SUMMARY"
             exit 1
           fi
@@ -89,7 +89,7 @@ jobs:
             --tmpfs /tmp:rw,noexec,nosuid,size=64m \
             --volume "$GITHUB_WORKSPACE/private-ai:/workspace:ro" \
             --workdir /workspace \
-            node:24.22.3-bookworm-slim node --test \
+            node:26.14.0-bookworm-slim node --test \
             > "$RUNNER_TEMP/brightdesk-private-ai-tests.log" 2>&1
           result=$?
           set -e

@@ -76,7 +76,7 @@ jobs:
       - name: Set up the required Node.js runtime
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: 24.22.3
+          node-version: 26.14.0
           cache: npm
       - name: Check the private project runner script
         shell: bash
@@ -126,7 +126,7 @@ jobs:
       - name: Create a short-lived read-only token for this project
         id: app-token
         if: steps.private-token.outputs.available == 'true'
-        uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
           app-id: ${{ vars.BRIGHTDESK_APP_ID }}
           private-key: ${{ secrets.BRIGHTDESK_APP_PRIVATE_KEY }}
@@ -150,8 +150,8 @@ jobs:
         run: |
           set -Eeuo pipefail
           node_version="$(node -e "const p=require('./package.json'); process.stdout.write(p.engines?.node ?? '')")"
-          if [[ ! "$node_version" =~ ^24\.[0-9]+\.[0-9]+$ ]]; then
-            echo "::error::The product must declare an exact Node.js 24 runtime."
+          if [[ ! "$node_version" =~ ^26\.14\.0$ ]]; then
+            echo "::error::The product must declare Node.js 26.14.0 exactly."
             exit 1
           fi
           printf 'value=%s\n' "$node_version" >> "$GITHUB_OUTPUT"
@@ -174,7 +174,7 @@ jobs:
         id: issue-token
         if: failure() && matrix.project == 'Brightdesk-suite' && steps.run-private-check.outputs.failure_summary_file != ''
         continue-on-error: true
-        uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
           app-id: ${{ vars.BRIGHTDESK_APP_ID }}
           private-key: ${{ secrets.BRIGHTDESK_APP_PRIVATE_KEY }}
@@ -246,22 +246,22 @@ jobs:
             base_sha: 40864c9d44e6482b78cbdb2544fb6f8a7c6b94dd
           - project: Brightdesk-Lists
             pr_number: 28
-            project_ref: maintenance/node-24.22.3-current-main-2026-11-29
+            project_ref: maintenance/node-26.14.0-current-main-2026-11-29
             expected_head_sha: 8efd6affbd0d9613af81c81703bacf2bb2296a33
             base_sha: e51ee9135c870ab0b4707fe8aa0fbe353517fff4
           - project: Brightdesk-Planner
             pr_number: 27
-            project_ref: maintenance/node-24.22.3-current-main-2026-11-29
+            project_ref: maintenance/node-26.14.0-current-main-2026-11-29
             expected_head_sha: c0f2ab85834daafeedec96fdec6830babb42d93b
             base_sha: 4abd039b0a3535e09f7a9a3d1538537b459b46b3
           - project: Brightdesk-To-Do
             pr_number: 25
-            project_ref: maintenance/node-24.22.3-current-main-2026-11-29
+            project_ref: maintenance/node-26.14.0-current-main-2026-11-29
             expected_head_sha: b7ca4de8565aec97ec811a584c70a8f67c9a827f
             base_sha: 8da2f34b0d4636e65a473dd61e4942a55929ac78
           - project: Brightdesk-Notes
             pr_number: 45
-            project_ref: maintenance/node-24.22.3-current-main-2026-11-29
+            project_ref: maintenance/node-26.14.0-current-main-2026-11-29
             expected_head_sha: d72dd4629f1293e4e33405d6945fe228472b0223
             base_sha: 063dfe065f2404ab16cb9bbde777d8c05a89a0a3
     steps:
@@ -282,7 +282,7 @@ jobs:
           fi
       - name: Create a short-lived Contents read-only token for this project
         id: app-token
-        uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
           app-id: ${{ vars.BRIGHTDESK_APP_ID }}
           private-key: ${{ secrets.BRIGHTDESK_APP_PRIVATE_KEY }}
@@ -348,8 +348,8 @@ jobs:
         run: |
           set -Eeuo pipefail
           node_version="$(node -e "const p=require('./package.json'); process.stdout.write(p.engines?.node ?? '')")"
-          if [[ ! "$node_version" =~ ^24\.[0-9]+\.[0-9]+$ ]]; then
-            echo "::error::The product must declare an exact Node.js 24 runtime."
+          if [[ ! "$node_version" =~ ^26\.14\.0$ ]]; then
+            echo "::error::The product must declare Node.js 26.14.0 exactly."
             exit 1
           fi
           printf 'value=%s\n' "$node_version" >> "$GITHUB_OUTPUT"
@@ -400,7 +400,7 @@ jobs:
       - name: Create a short-lived read-only token for this project
         id: app-token
         if: steps.private-token.outputs.available == 'true'
-        uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
           app-id: ${{ vars.BRIGHTDESK_APP_ID }}
           private-key: ${{ secrets.BRIGHTDESK_APP_PRIVATE_KEY }}
@@ -422,7 +422,7 @@ jobs:
         shell: bash
         run: |
           node_version="$(node -e "const manifest = require('./package.json'); process.stdout.write(manifest.engines?.node ?? '')")"
-          if [[ ! "$node_version" =~ ^24\.[0-9]+\.[0-9]+$ ]]; then
+          if [[ ! "$node_version" =~ ^26\.14\.0$ ]]; then
             echo "The project does not declare a supported exact Node.js 24 runtime." >&2
             exit 1
           fi
@@ -524,7 +524,7 @@ jobs:
       - name: Create a short-lived read-only token for Brightdesk Suite
         id: app-token
         if: steps.private-token.outputs.available == 'true'
-        uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
           app-id: ${{ vars.BRIGHTDESK_APP_ID }}
           private-key: ${{ secrets.BRIGHTDESK_APP_PRIVATE_KEY }}
@@ -548,8 +548,8 @@ jobs:
         run: |
           set -Eeuo pipefail
           node_version="$(node -e "const p=require('./package.json'); process.stdout.write(p.engines?.node ?? '')")"
-          if [[ ! "$node_version" =~ ^24\.[0-9]+\.[0-9]+$ ]]; then
-            echo "::error::The product must declare an exact Node.js 24 runtime."
+          if [[ ! "$node_version" =~ ^26\.14\.0$ ]]; then
+            echo "::error::The product must declare Node.js 26.14.0 exactly."
             exit 1
           fi
           printf 'value=%s\n' "$node_version" >> "$GITHUB_OUTPUT"
@@ -572,7 +572,7 @@ jobs:
         id: installer-issue-token
         if: failure() && steps.build-installer.outputs.installer_failure_summary_file != ''
         continue-on-error: true
-        uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
           app-id: ${{ vars.BRIGHTDESK_APP_ID }}
           private-key: ${{ secrets.BRIGHTDESK_APP_PRIVATE_KEY }}
@@ -746,7 +746,7 @@ jobs:
       - name: Create a short-lived read-only token for this project
         id: app-token
         if: steps.private-token.outputs.available == 'true'
-        uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
           app-id: ${{ vars.BRIGHTDESK_APP_ID }}
           private-key: ${{ secrets.BRIGHTDESK_APP_PRIVATE_KEY }}
@@ -769,8 +769,8 @@ jobs:
         run: |
           set -Eeuo pipefail
           node_version="$(node -e "const p=require('./package.json'); process.stdout.write(p.engines?.node ?? '')")"
-          if [[ ! "$node_version" =~ ^24\.[0-9]+\.[0-9]+$ ]]; then
-            echo "::error::The product must declare an exact Node.js 24 runtime."
+          if [[ ! "$node_version" =~ ^26\.14\.0$ ]]; then
+            echo "::error::The product must declare Node.js 26.14.0 exactly."
             exit 1
           fi
           printf 'value=%s\n' "$node_version" >> "$GITHUB_OUTPUT"

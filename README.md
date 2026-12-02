@@ -72,7 +72,7 @@ Installers are published here after the release checks have passed and a release
 
 ## Run from source
 
-Use Node.js **24.22.3**. The exact-head support validation workflow uses the same version as its fallback when a checked-out source manifest does not declare an engine.
+Use Node.js **26.14.0**. The exact-head support validation workflow uses the same version as its fallback when a checked-out source manifest does not declare an engine.
 
 ```sh
 npm ci
@@ -100,6 +100,8 @@ Use `win` on Windows or `linux` on Linux instead of `mac`.
 
 [Brightdesk Office Suite](https://github.com/conz20/Brightdesk-suite) brings the approved Brightdesk products together in one desktop installation.
 
+
+The automated dependency check runs on GitHub-hosted runners with read-only repository permissions. It verifies the committed package lock, installs the locked dependency tree and checks high-severity advisories; it does not rewrite or push dependency files.
 
 ## Maintainer documentation
 

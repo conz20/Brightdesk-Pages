@@ -95,11 +95,11 @@ test('support validation installs the exact Node and Rust toolchains pinned by e
   assert.match(workflow, /node-version: \$\{\{ steps\.source-toolchains\.outputs\.node_version \}\}/);
   assert.match(workflow, /toolchain: \$\{\{ steps\.source-toolchains\.outputs\.rust_toolchain \}\}/);
   const validateJob = workflow.split('\n  validate:\n')[1] ?? '';
-  assert.match(workflow, /node-version: 24\.22\.3/); // controller runtime has its own pin.
-  assert.doesNotMatch(validateJob, /node-version: 24\.22\.3/);
+  assert.match(workflow, /node-version: 26\.14\.0/); // controller runtime has its own pin.
+  assert.doesNotMatch(validateJob, /node-version: 26\.14\.0/);
   assert.doesNotMatch(validateJob, /toolchain: 1\.100\.1/);
   assert.match(script, /expected_node_version/);
-  assert.doesNotMatch(script, /node_version.*24\.22\.2/);
+  assert.doesNotMatch(script, /node_version.*26\.14\.0/);
 });
 
 test('support validation only applies the self-hosted workflow gate to workflows changed by the PR', () => {

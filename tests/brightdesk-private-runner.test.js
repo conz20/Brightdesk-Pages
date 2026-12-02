@@ -37,7 +37,7 @@ test('controller grants only read access through the default workflow token', ()
 
 test('private checkout tokens remain read-only and diagnostic token is issue-only', () => {
   const source = fs.readFileSync(workflow, 'utf8');
-  assert.equal((source.match(/actions\/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1/g) || []).length, 7);
+  assert.equal((source.match(/actions\/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc/g) || []).length, 7);
   assert.equal((source.match(/repositories: \$\{\{ matrix\.project \}\}/g) || []).length, 4);
   assert.equal((source.match(/permission-contents: read/g) || []).length, 5);
   assert.equal((source.match(/permission-issues: write/g) || []).length, 2);
@@ -582,7 +582,7 @@ test('Pages installer workflow uses the approved GitHub-hosted runner matrix', (
   const publish = source.split('  publish:')[1] ?? '';
 
   assert.match(testJob, /runs-on: ubuntu-slim/);
-  assert.match(testJob, /node-version: 24\.22\.3/);
+  assert.match(testJob, /node-version: 26\.14\.0/);
   assert.match(build, /runner: windows-latest/);
   assert.match(build, /runner: macos-latest/);
   assert.match(build, /runner: ubuntu-latest/);
@@ -735,7 +735,7 @@ test('manual reviewed-product PR batch is owner-triggered, exact-head pinned and
   const weeklyJob = source.split('  weekly-private-installer-builds:')[1] ?? '';
   assert.ok(weeklyJob.includes('inputs.run_reviewed_product_pr_matrix != true'));
   assert.ok(weeklyJob.includes('node-version: ' + '$' + '{{ steps.product-node-version.outputs.value }}'));
-  assert.ok(source.includes('node-version: 24.22.3'));
+  assert.ok(source.includes('node-version: 26.14.0'));
 });
 
 test('exact-head private PR validation runs only after an owner-approved main push', () => {
@@ -814,6 +814,6 @@ test('exact-head support validation defaults to the current Node.js LTS patch', 
     path.join(__dirname, '..', '.github', 'workflows', 'brightdesk-exact-head-support-pr-validation.yml'),
     'utf8'
   );
-  assert.ok(source.includes('node_version="24.22.3"'));
-  assert.ok(source.includes('node-version: 24.22.3'));
+  assert.ok(source.includes('node_version="26.14.0"'));
+  assert.ok(source.includes('node-version: 26.14.0'));
 });

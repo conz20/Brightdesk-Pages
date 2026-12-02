@@ -26,15 +26,23 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: brightdesk-pages-installers-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
+
 jobs:
   test:
     name: Check Brightdesk Pages
     runs-on: ubuntu-slim
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: 24.22.3
+          node-version: 26.14.0
+          cache: npm
       - run: npm ci --no-audit --no-fund
       - run: npm test
 
@@ -42,6 +50,7 @@ jobs:
     name: Build ${{ matrix.platform }} desktop installer
     if: github.event_name == 'workflow_dispatch' && inputs.build_installers == true
     needs: test
+    timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
@@ -55,9 +64,11 @@ jobs:
     runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: 24.22.3
+          node-version: 26.14.0
           cache: npm
       - run: npm ci --no-audit --no-fund
       - run: npm run dist:desktop:${{ matrix.platform }}
@@ -71,9 +82,10 @@ jobs:
 
   publish:
     name: Publish approved Brightdesk Pages release
-    if: github.event_name == 'workflow_dispatch' && inputs.publish_release == true
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.actor == github.repository_owner && inputs.build_installers == true && inputs.publish_release == true
     needs: build
     runs-on: ubuntu-slim
+    timeout-minutes: 15
     permissions:
       contents: write
     steps:
