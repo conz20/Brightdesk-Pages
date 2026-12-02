@@ -159,7 +159,7 @@ jobs:
           else
             node_version="$(node -e "const p = require('./source/package.json'); process.stdout.write(p.engines?.node ?? '')")"
           fi
-          if [[ ! "$node_version" =~ ^24\.[0-9]+\.[0-9]+$ ]]; then
+          if [[ ! "$node_version" =~ ^26\.14\.0$ ]]; then
             echo "::error::The selected source repository must declare Node.js 26.14.0 exactly."
             exit 1
           fi
