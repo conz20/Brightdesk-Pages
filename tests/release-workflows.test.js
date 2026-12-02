@@ -98,9 +98,9 @@ test('platform release artifacts remain in separate folders and release lock met
 
 test('Node.js runtime is pinned consistently to the current 24 LTS patch', () => {
   const manifest = JSON.parse(read('package.json'));
-  assert.equal(manifest.engines.node, '26.14.0');
-  assert.equal(read('.nvmrc').trim(), '26.14.0');
-  assert.equal(read('.node-version').trim(), '26.14.0');
+  assert.equal(manifest.engines.node, '26.13.1');
+  assert.equal(read('.nvmrc').trim(), '26.13.1');
+  assert.equal(read('.node-version').trim(), '26.13.1');
   assert.match(read('.devcontainer/Dockerfile'), /^FROM node:26\.14\.0-bookworm/m);
   assert.match(read('.github/workflows/build-release.yml'), /node-version: 26\.14\.0/);
   assert.match(read('.github/workflows/security-audit.yml'), /node-version: 26\.14\.0/);

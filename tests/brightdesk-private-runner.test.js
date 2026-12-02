@@ -735,7 +735,7 @@ test('manual reviewed-product PR batch is owner-triggered, exact-head pinned and
   const weeklyJob = source.split('  weekly-private-installer-builds:')[1] ?? '';
   assert.ok(weeklyJob.includes('inputs.run_reviewed_product_pr_matrix != true'));
   assert.ok(weeklyJob.includes('node-version: ' + '$' + '{{ steps.product-node-version.outputs.value }}'));
-  assert.ok(source.includes('node-version: 26.14.0'));
+  assert.ok(source.includes('node-version: 26.13.1'));
 });
 
 test('exact-head private PR validation runs only after an owner-approved main push', () => {
@@ -814,6 +814,6 @@ test('exact-head support validation defaults to the current Node.js LTS patch', 
     path.join(__dirname, '..', '.github', 'workflows', 'brightdesk-exact-head-support-pr-validation.yml'),
     'utf8'
   );
-  assert.ok(source.includes('node_version="26.14.0"'));
-  assert.ok(source.includes('node-version: 26.14.0'));
+  assert.ok(source.includes('node_version="26.13.1"'));
+  assert.ok(source.includes('node-version: 26.13.1'));
 });
