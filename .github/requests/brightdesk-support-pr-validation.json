@@ -1,12 +1,12 @@
 {
   "schema": 1,
-  "round": "brightdesk-ai-pr39-d4e22c4-refresh-2026-12-03",
-  "purpose": "Validate the exact current Brightdesk-AI PR #39 head d4e22c4503b91ac2017958ba879893fce6b4e775 against base 3ce481efd01a37fc67b288074683ddd1318ce8c0 using the existing owner-controlled public GitHub-hosted support controller. The private-code matrix remains gated until an owner merges a Pages-main commit with the required validation marker. No target PR is mutated and no raw private source logs are published.",
+  "round": "brightdesk-ai-pr39-ec51d21-refresh-2026-12-03",
+  "purpose": "Validate the exact current Brightdesk-AI PR #39 head ec51d21c3e4f9c1d3516b511b116a3cba9032db8 against base 3ce481efd01a37fc67b288074683ddd1318ce8c0 using the existing owner-controlled public GitHub-hosted support controller. This request remains gated: private source runs only after an owner merges a Pages-main commit with the required validation marker. No target PR is mutated and no raw private source logs are published.",
   "projects": [
     {
       "project": "Brightdesk-AI",
       "pr": 39,
-      "head_sha": "d4e22c4503b91ac2017958ba879893fce6b4e775",
+      "head_sha": "ec51d21c3e4f9c1d3516b511b116a3cba9032db8",
       "base_sha": "3ce481efd01a37fc67b288074683ddd1318ce8c0",
       "platform": "mac"
     },
@@ -97,7 +97,7 @@
     {
       "project": "Brightdesk-AI",
       "pr": 39,
-      "head_sha": "d4e22c4503b91ac2017958ba879893fce6b4e775",
+      "head_sha": "ec51d21c3e4f9c1d3516b511b116a3cba9032db8",
       "base_sha": "3ce481efd01a37fc67b288074683ddd1318ce8c0",
       "platform": "linux"
     }
