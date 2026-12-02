@@ -6,7 +6,7 @@ The wider Brightdesk Office Suite contains the approved product range: Pages, Sh
 
 ## Build and verification
 
-Use Node.js 26.13.1. Build on the operating system for which the installer is intended:
+Use Node.js 26.14.0. Build on the operating system for which the installer is intended:
 
 - Windows: `npm run dist:desktop:win`
 - macOS: `npm run dist:desktop:mac`
