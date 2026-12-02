@@ -18,7 +18,6 @@ append_sanitized_node_test_failure_names() {
   failed_names="$(
     grep -E '^[[:space:]]*not ok [0-9]+ - ' "$LOG_FILE" |
       sed -E 's/^[[:space:]]*not ok [0-9]+ - //' |
-      LC_ALL=C tr -cd '[:print:]\\n' |
       head -n 20 || true
   )"
   {
@@ -27,8 +26,7 @@ append_sanitized_node_test_failure_names() {
       echo "- Failed Node.js test names (sanitized):"
       while IFS= read -r test_name; do
         [[ -z "$test_name" ]] && continue
-        test_name="${test_name//\`/}"
-        printf '  - %s\\n' "$test_name"
+        printf '  - %s\n' "$test_name"
       done <<< "$failed_names"
     else
       echo "- Node.js regression tests failed; no TAP failure titles were available."
