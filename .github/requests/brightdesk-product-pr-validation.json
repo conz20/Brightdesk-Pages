@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "purpose": "Exact-head validation of nine currently open priority PRs in private Brightdesk product repositories: official Brightdesk dictionary resources, GitHub-hosted CI, Linux x64 installer naming, Node.js 24.22.3 LTS, complete transitive dependency security remediation, and the coordinated Lists/Notes icon and navigation rollout.",
-  "validation_round": "current-open-private-product-prs-node-24-22-3-security-branding-and-linux-x64-2026-12-01",
+  "purpose": "Exact-head validation of nine currently open priority PRs in private Brightdesk product repositories: official Brightdesk dictionary resources, GitHub-hosted CI, Linux x64 installer naming, Node.js 26.14.0 LTS, complete transitive dependency security remediation, and the coordinated Lists/Notes icon and navigation rollout.",
+  "validation_round": "current-open-private-product-prs-node-26-14-0-security-branding-and-linux-x64-2026-12-01",
   "projects": [
     {
       "project": "Brightdesk-Lists",
@@ -23,7 +23,7 @@
       "project": "Brightdesk-Lists",
       "pr": 28,
       "project_ref": "maintenance/node-24.22.3-current-main-2026-11-29",
-      "head_sha": "7a76873a8ee10417c47787b3615e2c56ec332aab",
+      "head_sha": "1f2ae0137db96ec4bdaa9bdf8f67fec109b63fdd",
       "base_sha": "e51ee9135c870ab0b4707fe8aa0fbe353517fff4",
       "diagnostic_issue_number": 30
     },

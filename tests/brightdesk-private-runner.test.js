@@ -730,6 +730,74 @@ test('exact-head private PR validation runs only after an owner-approved main pu
   assert.match(source, /repositories: \$\{\{ matrix\.project \}\}/);
   assert.match(source, /id: product-node-version/);
   assert.match(source, /node-version: \$\{\{ steps\.product-node-version\.outputs\.value \}\}/);
+  assert.ok(source.includes('=~ ^(24|26)\\.[0-9]+\\.[0-9]+
+  const maintenance = fs.readFileSync(path.join(__dirname, '..', '.github', 'workflows', 'brightdesk-private-maintenance.yml'), 'utf8');
+  assert.ok(maintenance.includes('=~ ^(24|26)\\.[0-9]+\\.[0-9]+
+});
+
+test('exact-head private PR request contains the current nine open priority PRs, exact refs and diagnostics', () => {
+  const request = JSON.parse(fs.readFileSync(
+    path.join(__dirname, '..', '.github', 'requests', 'brightdesk-product-pr-validation.json'),
+    'utf8'
+  ));
+  assert.equal(request.schema, 1);
+  assert.equal(request.validation_round, 'current-open-private-product-prs-node-26-14-0-security-branding-and-linux-x64-2026-12-02');
+  const expected = [
+    ['Brightdesk-Lists', 29, 'security/official-dictionary-resources-only-current-main-2026-11-29', '29f6aeb5dd821f48b1cfce8f4deb441664f6a1a8', 'e51ee9135c870ab0b4707fe8aa0fbe353517fff4', 30],
+    ['Brightdesk-Lists', 7, 'maintenance/use-private-runner-for-quality-2026-11-07', '8c53f2bb91813bf6d3b101b296f5cf8ae90bf5f7', 'e51ee9135c870ab0b4707fe8aa0fbe353517fff4', 30],
+    ['Brightdesk-Lists', 28, 'maintenance/node-24.22.3-current-main-2026-11-29', '1f2ae0137db96ec4bdaa9bdf8f67fec109b63fdd', 'e51ee9135c870ab0b4707fe8aa0fbe353517fff4', 30],
+    ['Brightdesk-Lists', 31, 'fix/brand-mark-favicon', '9c68c816d1b7c1368e151e66acd94fc144427495', 'e51ee9135c870ab0b4707fe8aa0fbe353517fff4', 30],
+    ['Brightdesk-Notes', 47, 'fix/icons-sidebar-hosted-ci-notes-2026-11-29', 'd99ec7a00024c135f8fe54510d90472f8fd0c438', '063dfe065f2404ab16cb9bbde777d8c05a89a0a3', 46],
+    ['Brightdesk-Sheets', 52, 'fix/linux-installer-architecture-verification-2026-11-29', 'a115619c3f2d5ec3d9ae2b869709026e3cbb2aa5', '9db19405f8a9337431e3bde104a2e9e99c5675c3', 53],
+    ['Brightdesk-Forms', 48, 'fix/linux-installer-architecture-verification-2026-11-29', '878aa34f31efa00d87af3a5b642396b9311db6b9', '3b016dcad2bdb0026a26ec227a7e70fa0285912f', 49],
+    ['Brightdesk-Database', 48, 'fix/linux-installer-architecture-verification-2026-11-29', '2e888d3e870734cf38b39fed0518bd3d8922a17a', '00d138a0569aa7612a6528f7b96fcf6424fbc406', 49],
+    ['Brightdesk-Decks', 52, 'fix/linux-installer-architecture-verification-2026-11-29', '305c6929ed2c4bfb1929482caaae161c10c1215c', '128f7a1c71fe8d06c8ba59d04869b45bece5f40f', 53]
+  ];
+  assert.deepEqual(
+    request.projects.map(item => [item.project, item.pr, item.project_ref, item.head_sha, item.base_sha, item.diagnostic_issue_number]),
+    expected
+  );
+  assert.equal(request.projects.length, 9);
+  assert.equal(new Set(request.projects.map(item => item.project + '#' + item.pr)).size, request.projects.length);
+  assert.equal(request.projects.some(item => item.project === 'Brightdesk-Notes' && [39, 45].includes(item.pr)), false);
+  assert.equal(request.projects.some(item => item.project === 'Brightdesk-Planner' || item.project === 'Brightdesk-To-Do'), false);
+});
+
+test('private exact-head tests save only names-only failure diagnostics to the dedicated private product CI issue', () => {
+  const workflow = fs.readFileSync(path.join(__dirname, '..', '.github', 'workflows', 'brightdesk-exact-head-product-pr-validation.yml'), 'utf8');
+  const runner = fs.readFileSync(path.join(__dirname, '..', 'scripts', 'brightdesk-private-runner', 'run-private-project-check.sh'), 'utf8');
+  assert.match(runner, /failure_log_file=/);
+  assert.match(workflow, /id: run-private-check/);
+  assert.match(workflow, /permission-issues: write/);
+  assert.doesNotMatch(workflow, /permission-pull-requests: write/);
+  assert.ok(workflow.includes('repositories: ${{ matrix.project }}'));
+  assert.match(workflow, /BRIGHTDESK_FAILURE_LOG_FILE/);
+  assert.match(workflow, /BRIGHTDESK_PR_NUMBER/);
+  assert.match(workflow, /BRIGHTDESK_DIAGNOSTIC_ISSUE_NUMBER/);
+  assert.ok(workflow.includes('report-private-pr-test-failure.js'));
+  assert.match(workflow, /continue-on-error: true/);
+  assert.doesNotMatch(workflow, /upload-artifact/);
+});
+
+test('private PR diagnostic reporter keeps the raw log on the ephemeral runner', () => {
+  const reporter = fs.readFileSync(path.join(__dirname, '..', 'scripts', 'brightdesk-private-runner', 'report-private-pr-test-failure.js'), 'utf8');
+  assert.match(reporter, /parseTapFailureNames/);
+  assert.match(reporter, /upsertPrivatePrDiagnostic/);
+  assert.ok(reporter.includes('issues/${diagnosticIssueNumber}/comments'));
+  assert.doesNotMatch(reporter, /issues\/\$\{prNumber\}\/comments/);
+  assert.doesNotMatch(reporter, /console\.log\(tapOutput|process\.stdout\.write\(tapOutput/);
+});
+
+
+test('exact-head support validation defaults to the current Node.js LTS patch', () => {
+  const source = fs.readFileSync(
+    path.join(__dirname, '..', '.github', 'workflows', 'brightdesk-exact-head-support-pr-validation.yml'),
+    'utf8'
+  );
+  assert.ok(source.includes('node_version="24.22.3"'));
+  assert.ok(source.includes('node-version: 24.22.3'));
+});
+));
   assert.doesNotMatch(source, /self-hosted|permission-contents:\s*write|upload-artifact/);
 });
 
@@ -739,11 +807,143 @@ test('exact-head private PR request contains the current nine open priority PRs,
     'utf8'
   ));
   assert.equal(request.schema, 1);
-  assert.equal(request.validation_round, 'current-open-private-product-prs-node-24-22-3-security-branding-and-linux-x64-2026-12-01');
+  assert.equal(request.validation_round, 'current-open-private-product-prs-node-26-14-0-security-branding-and-linux-x64-2026-12-02');
   const expected = [
     ['Brightdesk-Lists', 29, 'security/official-dictionary-resources-only-current-main-2026-11-29', '29f6aeb5dd821f48b1cfce8f4deb441664f6a1a8', 'e51ee9135c870ab0b4707fe8aa0fbe353517fff4', 30],
     ['Brightdesk-Lists', 7, 'maintenance/use-private-runner-for-quality-2026-11-07', '8c53f2bb91813bf6d3b101b296f5cf8ae90bf5f7', 'e51ee9135c870ab0b4707fe8aa0fbe353517fff4', 30],
-    ['Brightdesk-Lists', 28, 'maintenance/node-24.22.3-current-main-2026-11-29', '7a76873a8ee10417c47787b3615e2c56ec332aab', 'e51ee9135c870ab0b4707fe8aa0fbe353517fff4', 30],
+    ['Brightdesk-Lists', 28, 'maintenance/node-24.22.3-current-main-2026-11-29', '1f2ae0137db96ec4bdaa9bdf8f67fec109b63fdd', 'e51ee9135c870ab0b4707fe8aa0fbe353517fff4', 30],
+    ['Brightdesk-Lists', 31, 'fix/brand-mark-favicon', '9c68c816d1b7c1368e151e66acd94fc144427495', 'e51ee9135c870ab0b4707fe8aa0fbe353517fff4', 30],
+    ['Brightdesk-Notes', 47, 'fix/icons-sidebar-hosted-ci-notes-2026-11-29', 'd99ec7a00024c135f8fe54510d90472f8fd0c438', '063dfe065f2404ab16cb9bbde777d8c05a89a0a3', 46],
+    ['Brightdesk-Sheets', 52, 'fix/linux-installer-architecture-verification-2026-11-29', 'a115619c3f2d5ec3d9ae2b869709026e3cbb2aa5', '9db19405f8a9337431e3bde104a2e9e99c5675c3', 53],
+    ['Brightdesk-Forms', 48, 'fix/linux-installer-architecture-verification-2026-11-29', '878aa34f31efa00d87af3a5b642396b9311db6b9', '3b016dcad2bdb0026a26ec227a7e70fa0285912f', 49],
+    ['Brightdesk-Database', 48, 'fix/linux-installer-architecture-verification-2026-11-29', '2e888d3e870734cf38b39fed0518bd3d8922a17a', '00d138a0569aa7612a6528f7b96fcf6424fbc406', 49],
+    ['Brightdesk-Decks', 52, 'fix/linux-installer-architecture-verification-2026-11-29', '305c6929ed2c4bfb1929482caaae161c10c1215c', '128f7a1c71fe8d06c8ba59d04869b45bece5f40f', 53]
+  ];
+  assert.deepEqual(
+    request.projects.map(item => [item.project, item.pr, item.project_ref, item.head_sha, item.base_sha, item.diagnostic_issue_number]),
+    expected
+  );
+  assert.equal(request.projects.length, 9);
+  assert.equal(new Set(request.projects.map(item => item.project + '#' + item.pr)).size, request.projects.length);
+  assert.equal(request.projects.some(item => item.project === 'Brightdesk-Notes' && [39, 45].includes(item.pr)), false);
+  assert.equal(request.projects.some(item => item.project === 'Brightdesk-Planner' || item.project === 'Brightdesk-To-Do'), false);
+});
+
+test('private exact-head tests save only names-only failure diagnostics to the dedicated private product CI issue', () => {
+  const workflow = fs.readFileSync(path.join(__dirname, '..', '.github', 'workflows', 'brightdesk-exact-head-product-pr-validation.yml'), 'utf8');
+  const runner = fs.readFileSync(path.join(__dirname, '..', 'scripts', 'brightdesk-private-runner', 'run-private-project-check.sh'), 'utf8');
+  assert.match(runner, /failure_log_file=/);
+  assert.match(workflow, /id: run-private-check/);
+  assert.match(workflow, /permission-issues: write/);
+  assert.doesNotMatch(workflow, /permission-pull-requests: write/);
+  assert.ok(workflow.includes('repositories: ${{ matrix.project }}'));
+  assert.match(workflow, /BRIGHTDESK_FAILURE_LOG_FILE/);
+  assert.match(workflow, /BRIGHTDESK_PR_NUMBER/);
+  assert.match(workflow, /BRIGHTDESK_DIAGNOSTIC_ISSUE_NUMBER/);
+  assert.ok(workflow.includes('report-private-pr-test-failure.js'));
+  assert.match(workflow, /continue-on-error: true/);
+  assert.doesNotMatch(workflow, /upload-artifact/);
+});
+
+test('private PR diagnostic reporter keeps the raw log on the ephemeral runner', () => {
+  const reporter = fs.readFileSync(path.join(__dirname, '..', 'scripts', 'brightdesk-private-runner', 'report-private-pr-test-failure.js'), 'utf8');
+  assert.match(reporter, /parseTapFailureNames/);
+  assert.match(reporter, /upsertPrivatePrDiagnostic/);
+  assert.ok(reporter.includes('issues/${diagnosticIssueNumber}/comments'));
+  assert.doesNotMatch(reporter, /issues\/\$\{prNumber\}\/comments/);
+  assert.doesNotMatch(reporter, /console\.log\(tapOutput|process\.stdout\.write\(tapOutput/);
+});
+
+
+test('exact-head support validation defaults to the current Node.js LTS patch', () => {
+  const source = fs.readFileSync(
+    path.join(__dirname, '..', '.github', 'workflows', 'brightdesk-exact-head-support-pr-validation.yml'),
+    'utf8'
+  );
+  assert.ok(source.includes('node_version="24.22.3"'));
+  assert.ok(source.includes('node-version: 24.22.3'));
+});
+));
+  assert.doesNotMatch(source, /self-hosted|permission-contents:\s*write|upload-artifact/);
+});
+
+test('exact-head private PR request contains the current nine open priority PRs, exact refs and diagnostics', () => {
+  const request = JSON.parse(fs.readFileSync(
+    path.join(__dirname, '..', '.github', 'requests', 'brightdesk-product-pr-validation.json'),
+    'utf8'
+  ));
+  assert.equal(request.schema, 1);
+  assert.equal(request.validation_round, 'current-open-private-product-prs-node-26-14-0-security-branding-and-linux-x64-2026-12-02');
+  const expected = [
+    ['Brightdesk-Lists', 29, 'security/official-dictionary-resources-only-current-main-2026-11-29', '29f6aeb5dd821f48b1cfce8f4deb441664f6a1a8', 'e51ee9135c870ab0b4707fe8aa0fbe353517fff4', 30],
+    ['Brightdesk-Lists', 7, 'maintenance/use-private-runner-for-quality-2026-11-07', '8c53f2bb91813bf6d3b101b296f5cf8ae90bf5f7', 'e51ee9135c870ab0b4707fe8aa0fbe353517fff4', 30],
+    ['Brightdesk-Lists', 28, 'maintenance/node-24.22.3-current-main-2026-11-29', '1f2ae0137db96ec4bdaa9bdf8f67fec109b63fdd', 'e51ee9135c870ab0b4707fe8aa0fbe353517fff4', 30],
+    ['Brightdesk-Lists', 31, 'fix/brand-mark-favicon', '9c68c816d1b7c1368e151e66acd94fc144427495', 'e51ee9135c870ab0b4707fe8aa0fbe353517fff4', 30],
+    ['Brightdesk-Notes', 47, 'fix/icons-sidebar-hosted-ci-notes-2026-11-29', 'd99ec7a00024c135f8fe54510d90472f8fd0c438', '063dfe065f2404ab16cb9bbde777d8c05a89a0a3', 46],
+    ['Brightdesk-Sheets', 52, 'fix/linux-installer-architecture-verification-2026-11-29', 'a115619c3f2d5ec3d9ae2b869709026e3cbb2aa5', '9db19405f8a9337431e3bde104a2e9e99c5675c3', 53],
+    ['Brightdesk-Forms', 48, 'fix/linux-installer-architecture-verification-2026-11-29', '878aa34f31efa00d87af3a5b642396b9311db6b9', '3b016dcad2bdb0026a26ec227a7e70fa0285912f', 49],
+    ['Brightdesk-Database', 48, 'fix/linux-installer-architecture-verification-2026-11-29', '2e888d3e870734cf38b39fed0518bd3d8922a17a', '00d138a0569aa7612a6528f7b96fcf6424fbc406', 49],
+    ['Brightdesk-Decks', 52, 'fix/linux-installer-architecture-verification-2026-11-29', '305c6929ed2c4bfb1929482caaae161c10c1215c', '128f7a1c71fe8d06c8ba59d04869b45bece5f40f', 53]
+  ];
+  assert.deepEqual(
+    request.projects.map(item => [item.project, item.pr, item.project_ref, item.head_sha, item.base_sha, item.diagnostic_issue_number]),
+    expected
+  );
+  assert.equal(request.projects.length, 9);
+  assert.equal(new Set(request.projects.map(item => item.project + '#' + item.pr)).size, request.projects.length);
+  assert.equal(request.projects.some(item => item.project === 'Brightdesk-Notes' && [39, 45].includes(item.pr)), false);
+  assert.equal(request.projects.some(item => item.project === 'Brightdesk-Planner' || item.project === 'Brightdesk-To-Do'), false);
+});
+
+test('private exact-head tests save only names-only failure diagnostics to the dedicated private product CI issue', () => {
+  const workflow = fs.readFileSync(path.join(__dirname, '..', '.github', 'workflows', 'brightdesk-exact-head-product-pr-validation.yml'), 'utf8');
+  const runner = fs.readFileSync(path.join(__dirname, '..', 'scripts', 'brightdesk-private-runner', 'run-private-project-check.sh'), 'utf8');
+  assert.match(runner, /failure_log_file=/);
+  assert.match(workflow, /id: run-private-check/);
+  assert.match(workflow, /permission-issues: write/);
+  assert.doesNotMatch(workflow, /permission-pull-requests: write/);
+  assert.ok(workflow.includes('repositories: ${{ matrix.project }}'));
+  assert.match(workflow, /BRIGHTDESK_FAILURE_LOG_FILE/);
+  assert.match(workflow, /BRIGHTDESK_PR_NUMBER/);
+  assert.match(workflow, /BRIGHTDESK_DIAGNOSTIC_ISSUE_NUMBER/);
+  assert.ok(workflow.includes('report-private-pr-test-failure.js'));
+  assert.match(workflow, /continue-on-error: true/);
+  assert.doesNotMatch(workflow, /upload-artifact/);
+});
+
+test('private PR diagnostic reporter keeps the raw log on the ephemeral runner', () => {
+  const reporter = fs.readFileSync(path.join(__dirname, '..', 'scripts', 'brightdesk-private-runner', 'report-private-pr-test-failure.js'), 'utf8');
+  assert.match(reporter, /parseTapFailureNames/);
+  assert.match(reporter, /upsertPrivatePrDiagnostic/);
+  assert.ok(reporter.includes('issues/${diagnosticIssueNumber}/comments'));
+  assert.doesNotMatch(reporter, /issues\/\$\{prNumber\}\/comments/);
+  assert.doesNotMatch(reporter, /console\.log\(tapOutput|process\.stdout\.write\(tapOutput/);
+});
+
+
+test('exact-head support validation defaults to the current Node.js LTS patch', () => {
+  const source = fs.readFileSync(
+    path.join(__dirname, '..', '.github', 'workflows', 'brightdesk-exact-head-support-pr-validation.yml'),
+    'utf8'
+  );
+  assert.ok(source.includes('node_version="24.22.3"'));
+  assert.ok(source.includes('node-version: 24.22.3'));
+});
+));
+  assert.doesNotMatch(source, /self-hosted|permission-contents:\s*write|upload-artifact/);
+});
+
+test('exact-head private PR request contains the current nine open priority PRs, exact refs and diagnostics', () => {
+  const request = JSON.parse(fs.readFileSync(
+    path.join(__dirname, '..', '.github', 'requests', 'brightdesk-product-pr-validation.json'),
+    'utf8'
+  ));
+  assert.equal(request.schema, 1);
+  assert.equal(request.validation_round, 'current-open-private-product-prs-node-26-14-0-security-branding-and-linux-x64-2026-12-02');
+  const expected = [
+    ['Brightdesk-Lists', 29, 'security/official-dictionary-resources-only-current-main-2026-11-29', '29f6aeb5dd821f48b1cfce8f4deb441664f6a1a8', 'e51ee9135c870ab0b4707fe8aa0fbe353517fff4', 30],
+    ['Brightdesk-Lists', 7, 'maintenance/use-private-runner-for-quality-2026-11-07', '8c53f2bb91813bf6d3b101b296f5cf8ae90bf5f7', 'e51ee9135c870ab0b4707fe8aa0fbe353517fff4', 30],
+    ['Brightdesk-Lists', 28, 'maintenance/node-24.22.3-current-main-2026-11-29', '1f2ae0137db96ec4bdaa9bdf8f67fec109b63fdd', 'e51ee9135c870ab0b4707fe8aa0fbe353517fff4', 30],
     ['Brightdesk-Lists', 31, 'fix/brand-mark-favicon', '9c68c816d1b7c1368e151e66acd94fc144427495', 'e51ee9135c870ab0b4707fe8aa0fbe353517fff4', 30],
     ['Brightdesk-Notes', 47, 'fix/icons-sidebar-hosted-ci-notes-2026-11-29', 'd99ec7a00024c135f8fe54510d90472f8fd0c438', '063dfe065f2404ab16cb9bbde777d8c05a89a0a3', 46],
     ['Brightdesk-Sheets', 52, 'fix/linux-installer-architecture-verification-2026-11-29', 'a115619c3f2d5ec3d9ae2b869709026e3cbb2aa5', '9db19405f8a9337431e3bde104a2e9e99c5675c3', 53],
