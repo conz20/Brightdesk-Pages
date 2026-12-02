@@ -104,7 +104,7 @@ fi
 
 case "$PROJECT_NAME" in
   Brightdesk-AI)
-    run_safely "Node.js regression tests" npm test
+    run_safely "Node.js regression tests" npm test -- --test-reporter=tap
     run_safely "Rust formatting" cargo fmt --manifest-path rust/Cargo.toml --all -- --check
     run_safely "Rust Clippy" cargo clippy --manifest-path rust/Cargo.toml --workspace --all-targets -- -D warnings
     run_safely "Rust unit tests" cargo test --manifest-path rust/Cargo.toml --workspace --locked
