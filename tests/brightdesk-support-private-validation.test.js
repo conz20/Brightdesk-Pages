@@ -162,5 +162,6 @@ test('Brightdesk-AI and Brightdesk-Engine support validation matches their curre
 test('support checker publishes only sanitized Node test failure names, never private test output', () => {
   assert.match(script, /Failed Node\.js test names \(sanitized\)/);
   assert.match(script, /grep -E .*not ok/);
+  assert.match(script, /Sanitised failed test title/);
   assert.doesNotMatch(script, /cat\s+["']?\$LOG_FILE|tee\s+["']?\$LOG_FILE|upload-artifact/);
 });

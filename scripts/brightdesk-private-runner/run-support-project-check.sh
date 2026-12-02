@@ -27,6 +27,7 @@ append_sanitized_node_test_failure_names() {
       while IFS= read -r test_name; do
         [[ -z "$test_name" ]] && continue
         printf '  - %s\n' "$test_name"
+        printf 'Sanitised failed test title: %s\n' "$test_name"
       done <<< "$failed_names"
     else
       echo "- Node.js regression tests failed; no TAP failure titles were available."
