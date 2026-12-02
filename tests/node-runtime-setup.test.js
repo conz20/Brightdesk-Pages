@@ -8,11 +8,11 @@ const path = require('node:path');
 const root = path.resolve(__dirname, '..');
 const read = (relative) => fs.readFileSync(path.join(root, relative), 'utf8');
 
-test('Node.js 26.13.1 is the Pages controller runtime and private products use their exact declared Node.js 24 patch', () => {
+test('Node.js 26.14.0 is the Pages controller runtime and private products use their exact declared Node.js 26.14.0', () => {
   const manifest = JSON.parse(read('package.json'));
-  assert.equal(manifest.engines.node, '26.13.1');
-  assert.equal(read('.nvmrc').trim(), '26.13.1');
-  assert.equal(read('.node-version').trim(), '26.13.1');
+  assert.equal(manifest.engines.node, '26.14.0');
+  assert.equal(read('.nvmrc').trim(), '26.14.0');
+  assert.equal(read('.node-version').trim(), '26.14.0');
   assert.match(read('.npmrc'), /engine-strict=true/);
   assert.match(read('.devcontainer/Dockerfile'), /^FROM node:26\.13\.1-bookworm/m);
   assert.match(read('.devcontainer/devcontainer.json'), /npm run setup:dev/);
@@ -29,15 +29,15 @@ test('Node.js 26.13.1 is the Pages controller runtime and private products use t
       assert.match(workflow.source, /id: product-node-version/, workflow.file + ' must identify the product runtime step');
       assert.match(workflow.source, /p\.engines\?\.node/, workflow.file + ' must read the product package engine pin');
       assert.ok(
-        workflow.source.includes('^24\\.[0-9]+\\.[0-9]+$'),
-        workflow.file + ' must reject anything except an exact Node.js 24 patch version'
+        workflow.source.includes('^26\\.14\\.0$'),
+        workflow.file + ' must reject anything except an exact Node.js 26.14.0 version'
       );
       assert.ok(
         workflow.source.includes('node-version: ' + '$' + '{{ steps.product-node-version.outputs.value }}'),
         workflow.file + ' must install the product-declared Node.js patch'
       );
     } else {
-      assert.match(workflow.source, /node-version:\s*['"]?26\.13\.1/, workflow.file + ' must use the Pages controller Node.js 26.13.1 pin');
+      assert.match(workflow.source, /node-version:\s*['"]?26\.13\.1/, workflow.file + ' must use the Pages controller Node.js 26.14.0 pin');
     }
   }
 
