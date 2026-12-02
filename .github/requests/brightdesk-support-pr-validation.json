@@ -1,12 +1,12 @@
 {
   "schema": 1,
-  "round": "readme-security-separation-support-prs-2026-12-02-brightdesk-ai-current-head",
-  "purpose": "Validate exact current heads for the open Brightdesk supporting-repository documentation PRs using a public GitHub-hosted controller and short-lived single-repository Contents read-only tokens. Brightdesk-AI PR #39 is validated at its exact current head with Node.js 26.14.0 and Rust 1.100.1. Do not mutate target PRs or expose raw source logs.",
+  "round": "brightdesk-ai-pr39-refresh-2026-12-03",
+  "purpose": "Validate the exact current Brightdesk-AI PR #39 head 3ee6469faf6b4ced93e2810a64a9ac883535d23c against base 3ce481efd01a37fc67b288074683ddd1318ce8c0 using the existing owner-approved public GitHub-hosted controller. The PR request remains gated: no private code runs until an owner merges a Pages-main commit with the required validation marker. Do not mutate the target PR or expose raw private source logs.",
   "projects": [
     {
       "project": "Brightdesk-AI",
       "pr": 39,
-      "head_sha": "e97bc201fba07250d88a49459af4c7ae7ba7025e",
+      "head_sha": "3ee6469faf6b4ced93e2810a64a9ac883535d23c",
       "base_sha": "3ce481efd01a37fc67b288074683ddd1318ce8c0",
       "platform": "mac"
     },
@@ -97,7 +97,7 @@
     {
       "project": "Brightdesk-AI",
       "pr": 39,
-      "head_sha": "e97bc201fba07250d88a49459af4c7ae7ba7025e",
+      "head_sha": "3ee6469faf6b4ced93e2810a64a9ac883535d23c",
       "base_sha": "3ce481efd01a37fc67b288074683ddd1318ce8c0",
       "platform": "linux"
     }
