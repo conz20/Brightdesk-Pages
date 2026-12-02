@@ -260,6 +260,6 @@ The references below have different roles. WordCraft and its guides are feature/
 
 ## Current-main port and verification boundary — 2 December 2026
 
-The work in this document has been ported to a fresh branch from the upgraded Pages `main` at `f659732e09defb43d2c0611315d4f612df8c4774`. The port preserves the Node.js 26.14.0 / Electron 45.5.0 / electron-builder 26.18.1 toolchain and the shared local preview fallback. It is intended for review and exact-head CI, not evidence that the features have already passed.
+The work in this document has been ported to a fresh branch from the upgraded Pages `main` at `f659732e09defb43d2c0611315d4f612df8c4774`. The port preserves the Node.js 26.14.0 / Electron 45.6.0 / electron-builder 26.18.1 toolchain and the shared local preview fallback. It is intended for review and exact-head CI, not evidence that the features have already passed.
 
 The prior feature branch was 52 commits behind current `main`; it must not be merged wholesale. The current-main port preserves the useful feature implementation while keeping runtime, workflow and shared-shell changes from current main. Exact-head Node.js 26.14.0 tests, release preflight, dependency audit and README freshness are required before considering a merge. The live Electron visual review and native Windows/macOS/Linux acceptance remain separate release gates.
