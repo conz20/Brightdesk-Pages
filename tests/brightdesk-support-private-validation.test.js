@@ -18,7 +18,7 @@ test('support validation request contains only the approved twelve supporting re
     'Brightdesk-Type-Preview', 'Brightdesk-Printing', 'Brightdesk-Voice'
   ]);
   assert.equal(request.schema, 1);
-  assert.equal(request.projects.length, 13);
+  assert.equal(request.projects.length, 14);
   const keys = new Set();
   for (const item of request.projects) {
     assert.ok(approved.has(item.project), item.project);
@@ -31,6 +31,7 @@ test('support validation request contains only the approved twelve supporting re
     keys.add(key);
   }
   assert.equal(request.projects.filter(x => x.project === 'Brightdesk-Printing').length, 2);
+  assert.deepEqual(request.projects.filter(x => x.project === 'Brightdesk-AI').map(x => x.platform).sort(), ['linux', 'mac']);
 });
 
 test('support checker uses an explicit project command allowlist', () => {
@@ -40,6 +41,7 @@ test('support checker uses an explicit project command allowlist', () => {
     'Brightdesk-Developer-Tools', 'Brightdesk-Release-Tools', 'Brightdesk-Services',
     'Brightdesk-Type-Preview', 'Brightdesk-Printing', 'Brightdesk-Voice'
   ]) assert.ok(script.includes(project), project);
+  assert.ok(script.includes('Brightdesk-AI:linux'));
   assert.doesNotMatch(script, /eval\s|bash\s+-c|sh\s+-c/);
   for (const command of [
     'npm run check:node', 'npm run check', 'npm run verify',
