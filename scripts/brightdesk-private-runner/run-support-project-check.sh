@@ -13,6 +13,29 @@ PROJECT_DIR="$(cd "$PROJECT_DIR" && pwd)"
 LOG_FILE="${RUNNER_TEMP:-/tmp}/brightdesk-support-${PROJECT_NAME}-${PLATFORM}.log"
 STAGE="validation setup"
 
+append_sanitized_node_test_failure_names() {
+  local failed_names
+  failed_names="$(
+    grep -E '^[[:space:]]*not ok [0-9]+ - ' "$LOG_FILE" |
+      sed -E 's/^[[:space:]]*not ok [0-9]+ - //' |
+      LC_ALL=C tr -cd '[:print:]\\n' |
+      head -n 20 || true
+  )"
+  {
+    echo
+    if [[ -n "$failed_names" ]]; then
+      echo "- Failed Node.js test names (sanitized):"
+      while IFS= read -r test_name; do
+        [[ -z "$test_name" ]] && continue
+        test_name="${test_name//\`/}"
+        printf '  - %s\\n' "$test_name"
+      done <<< "$failed_names"
+    else
+      echo "- Node.js regression tests failed; no TAP failure titles were available."
+    fi
+  } >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
+}
+
 fail_validation() {
   local status="$1"
   {
@@ -24,6 +47,9 @@ fail_validation() {
     echo "- Failed stage: $STAGE"
     echo "- Detailed output was kept only on the temporary runner."
   } >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
+  if [[ "$STAGE" == "Node.js regression tests" ]]; then
+    append_sanitized_node_test_failure_names
+  fi
   echo "::error title=Private Brightdesk support validation failed::$PROJECT_NAME failed during $STAGE on $PLATFORM. Detailed output was kept only on the temporary runner."
   exit "$status"
 }
