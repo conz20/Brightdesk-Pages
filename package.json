@@ -9,7 +9,7 @@
   },
   "license": "MIT",
   "engines": {
-    "node": "26.13.1"
+    "node": "26.14.0"
   },
   "scripts": {
     "check:node": "node scripts/check-node26.js",
@@ -49,8 +49,8 @@
     "pptxgenjs": "4.0.1"
   },
   "devDependencies": {
-    "electron": "45.5.0",
-    "electron-builder": "26.18.1"
+    "electron": "45.2.1",
+    "electron-builder": "26.18.0"
   },
   "overrides": {
     "pptxgenjs": {
