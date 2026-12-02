@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "purpose": "Exact-head validation of all currently open priority PRs covering official Brightdesk dictionary resources, GitHub-hosted CI, Linux installer verification and the current Node.js 26.14.0 LTS security runtime.",
+  "purpose": "Exact-head validation of all currently open priority PRs covering official Brightdesk dictionary resources, GitHub-hosted CI, Linux installer verification and the current Node.js 26.13.1 LTS security runtime.",
   "validation_round": "currently-open-product-security-runner-installer-and-node-prs-2026-11-29",
   "projects": [
     {
