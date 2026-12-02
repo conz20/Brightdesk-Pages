@@ -52,12 +52,20 @@ These are configured build targets, not confirmation that a package has passed i
 
 ## Current first-use workflows
 
-- Create and edit letters, reports and other text documents.
-- Apply basic text formatting, headings, paragraph alignment, lists and simple tables.
-- Set paper size to A4, US Letter or US Legal, choose portrait or landscape, and select margin presets.
-- Save and reopen Brightdesk project data; use the supported document import and export options, including PDF export.
+- Write and format documents with headings, lists, tables and the existing document editor.
+- Browse a document outline of Heading 1–3 paragraphs, search headings and jump to a selected section.
+- Find text locally and use Find next, Replace and Replace all, with match-case and whole-word options.
+- Use the Home style gallery for Normal, No Spacing, Heading 1, Title, Heading 2 and Subtitle paragraph styles.
+- Use the View ruler to measure the selected page width and margins in centimetres.
+- Choose a Brightdesk, Editorial or Modern document design preset, set Draft or Confidential watermarks, and adjust page colour and border.
+- Insert or refresh a linked table of contents from Heading 1–3 paragraphs.
+- Switch the Pages workspace between Light and Dark, while keeping page paper readable.
+- Use local Read Aloud controls when the operating system provides a local speech voice.
+- Recover a recent unsaved copy of the active Pages document after an unexpected close; recovery data remains on this device.
+- Flow content onto multiple paper pages and insert explicit page breaks. PDF export uses the selected paper size and orientation.
 
-**Known boundaries:** Pages is an early document-editor foundation, not complete Word feature parity. Advanced page-layout tools, macros, collaboration and perfect round-trip conversion are not promised.
+**Known boundaries:** This is not full Word feature parity. A long paragraph, table or table of contents is not split across pages; recovery currently covers the active document only; local Read Aloud voice availability varies by operating system and installed voices. The style gallery is not a complete editable Styles manager. Footnotes, citations, bibliography, tracked changes, comments, document comparison, Zotero, macros, collaboration and customer AI services are not included in this feature slice. DOCX conversion is not a guarantee of perfect round-trip fidelity.
+
 ## Desktop installers
 
 Choose the installer for your computer:
@@ -123,3 +131,8 @@ The controller verifies copied Git refs by exact name and commit SHA, checks Git
 **Owner setup and status:** backup and Version History ingestion remain inactive until the owner confirms the existing GitHub App has the required repository access and the Pages Actions variable `BRIGHTDESK_APP_ID` plus secret `BRIGHTDESK_APP_PRIVATE_KEY` are configured. The Version Register is now available on Archive `main`; keep `BRIGHTDESK_ARCHIVE_VERSION_HISTORY_ENABLED` false until the owner has completed the first full mirror and verified its refs, Git objects and Git LFS payloads. A passing code test is not evidence that any repository has been backed up. Do not describe the first backup, Safe checkpoint or restore as complete until the corresponding live verification has succeeded.
 
 The Pages Controller runs on standard GitHub-hosted runners; it does not require a MacBook, self-hosted runner, paid runner or external server.
+
+
+## WordCraft reference plan
+
+The [WordCraft reference and Pages implementation plan](docs/WORDCRAFT_PARITY_PLAN.md) records the public workflow references, current Pages gaps, local-first constraints and staged acceptance requirements. It is a product plan, not a claim of complete Word feature parity.
