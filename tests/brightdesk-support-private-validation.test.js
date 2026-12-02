@@ -165,6 +165,7 @@ test('support checker publishes only sanitized Node test failure names, never pr
   assert.match(script, /Failed Node\.js test names \(sanitized\)/);
   assert.match(script, /grep -E .*not ok/);
   assert.match(script, /Sanitised failed test title/);
+  assert.match(script, /printf 'Sanitised failed test title: %s\\n' \"\\$test_name\"/);
   assert.match(script, /run_safely "Node.js regression tests" node --test --test-reporter=tap/);
   assert.doesNotMatch(script, /cat\s+["']?\$LOG_FILE|tee\s+["']?\$LOG_FILE|upload-artifact/);
 });
