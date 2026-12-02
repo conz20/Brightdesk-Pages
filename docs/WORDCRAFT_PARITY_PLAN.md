@@ -1,7 +1,7 @@
 # Brightdesk Pages — WordCraft Reference and Parity Plan
 
 **Status:** Reference and implementation plan, refreshed 2 December 2026. The current-main-based draft branch contains initial slices for local recovery, document navigation, paragraph styles, Find & Replace, a metric page ruler, multi-page flow, document design presets, a linked contents list, dark workspace and local Read Aloud. These features are **not yet merged or verified on the current head**; do not describe them as release-ready.  
-**Reference reviewed:** eight public Craft Wiki WordCraft guides supplied by the product owner  
+**Reference reviewed:** all nine supplied Craft Wiki WordCraft guides, the WordCraft product page and upstream repository, and Microsoft Word support documentation  
 **Target repository:** `conz20/Brightdesk-Pages`  
 **Target product:** Brightdesk Pages  
 **Baseline inspected:** upgraded `main` at `f659732e09defb43d2c0611315d4f612df8c4774`
@@ -21,7 +21,7 @@ The target is a polished desktop word processor with the familiar ribbon-and-doc
 - Keep documents, spelling, recovery and ordinary editing local and usable offline.
 - No customer accounts, sign-in, subscriptions, billing, telemetry, advertising, cloud document storage, collaboration service or customer-text upload.
 - The only approved customer internet uses remain official Brightdesk update and language-resource discovery/download/update flows. Do not introduce third-party runtime dictionary downloads.
-- Keep Node.js 26.14.0, Electron 45.5.0 and electron-builder 26.18.1 aligned with current `main`; preserve the existing installer/release approval gates.
+- Keep Node.js 26.14.0, Electron 45.6.0 and electron-builder 26.18.1 aligned with current `main`; preserve the existing installer/release approval gates.
 - Brightdesk-AI remains private engineering/tooling, not an eleventh customer product. Any future Pages agent bridge must be local, opt-in, permission-bounded and must not upload document text to a hosted model.
 - Do not add Microsoft or Adobe dependencies, logos, code or copied assets. Use original Brightdesk artwork.
 
@@ -85,7 +85,7 @@ The draft branch now includes the Pages Design tab. The selectable Brightdesk, E
 
 The new pure-model and UI regression tests are in the branch. Exact-head CI and a visual inspection of the running Electron window remain pending. The screenshot runner successfully captured a real Electron workspace on its previous baseline, but GitHub artifact storage quota prevented the image upload; no screenshot visual review is claimed.
 
-## Feature target derived from the eight supplied guides
+## Feature target derived from the nine supplied guides and supporting references
 
 ### 1. Overview and everyday writing
 
@@ -227,14 +227,25 @@ Each phase must add behaviour tests before implementation, update the README in 
 
 ## Reference material and screenshot sources
 
-- The eight supplied Craft Wiki WordCraft guides are listed below and are the product/feature specification.
-- The WordCraft upstream README describes its own UI-test-rendered screenshots and the visible details above: [storytold/wordcraft README](https://github.com/storytold/wordcraft#-a-tour) and [screenshot assets](https://github.com/storytold/wordcraft/tree/main/docs/images).
-- The AI integration guide's folder-root limits, stdio transport and optional control port are useful architectural references only. Brightdesk must default to local stdio, restrict read/write folders, and must not silently expose a network port or upload document content.
-- The WordCraft project itself is a feature reference, not a dependency or source-code donor. Brightdesk's independent implementation and licensing review remain required.
+The references below have different roles. WordCraft and its guides are feature/workflow references; Microsoft Word support is a task-discovery and help-structure reference. None authorises copying another product's code, branding, assets, or proprietary implementation.
 
-## Reference pages
+- WordCraft's product page describes its advertised feature set and positioning: [ArtCraft WordCraft product page](https://getartcraft.com/apps/wordcraft).
+- The WordCraft upstream repository provides its README, implementation context, project status and UI-tour screenshots: [storytold/wordcraft](https://github.com/storytold/wordcraft), [README UI tour](https://github.com/storytold/wordcraft#-a-tour), and [screenshot assets](https://github.com/storytold/wordcraft/tree/main/docs/images). Treat the repository as read-only research. Do not copy its code or assets into Brightdesk.
+- Microsoft's Word support centre is useful for identifying common user tasks and help topics such as creating, formatting, printing, sharing, reviewing and recovering documents: [Microsoft Word support](https://support.microsoft.com/en-us/word/). Use it only as a workflow and documentation benchmark; do not add Microsoft dependencies, accounts, cloud services, Copilot or copied assets.
+- The WordCraft AI-agent guide's folder-root limits, stdio transport and optional control port are architectural references only. Brightdesk must default to local stdio, restrict read/write folders, require explicit opt-in, and must not silently expose a network port or upload document content.
+- The WordCraft language, recovery and troubleshooting guides inform requirements, but Brightdesk must meet its own offline, privacy, licensing, recovery and platform acceptance criteria before claiming equivalent behaviour.
 
-- [WordCraft overview](https://craft.wiki/apps/wordcraft/overview/)
+## Full reference inventory
+
+### WordCraft product and source
+
+- [WordCraft product page](https://getartcraft.com/apps/wordcraft)
+- [WordCraft upstream GitHub repository](https://github.com/storytold/wordcraft)
+
+### Craft Wiki — all nine supplied WordCraft guides
+
+- [Getting started](https://craft.wiki/apps/wordcraft/getting-started/)
+- [Overview](https://craft.wiki/apps/wordcraft/overview/)
 - [Install and update](https://craft.wiki/apps/wordcraft/install-update/)
 - [Workflows](https://craft.wiki/apps/wordcraft/workflows/)
 - [Languages and spelling](https://craft.wiki/apps/wordcraft/languages/)
@@ -243,6 +254,9 @@ Each phase must add behaviour tests before implementation, update the README in 
 - [AI agents](https://craft.wiki/apps/wordcraft/ai-agents/)
 - [Troubleshooting](https://craft.wiki/apps/wordcraft/troubleshooting/)
 
+### Additional workflow/help benchmark
+
+- [Microsoft Word support centre](https://support.microsoft.com/en-us/word/)
 
 ## Current-main port and verification boundary — 2 December 2026
 
