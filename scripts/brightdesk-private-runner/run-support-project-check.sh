@@ -66,7 +66,7 @@ run_safely() {
 }
 
 case "$PROJECT_NAME:$PLATFORM" in
-  Brightdesk-AI:mac|Brightdesk-Fonts:linux|Brightdesk-Localization:linux|Brightdesk-Engine:mac|Brightdesk-Common-Libs:linux|Brightdesk-Common-Actions:linux|Brightdesk-Developer-Tools:linux|Brightdesk-Release-Tools:linux|Brightdesk-Services:linux|Brightdesk-Type-Preview:mac|Brightdesk-Printing:mac|Brightdesk-Printing:win|Brightdesk-Voice:mac)
+  Brightdesk-AI:linux|Brightdesk-AI:mac|Brightdesk-Fonts:linux|Brightdesk-Localization:linux|Brightdesk-Engine:mac|Brightdesk-Common-Libs:linux|Brightdesk-Common-Actions:linux|Brightdesk-Developer-Tools:linux|Brightdesk-Release-Tools:linux|Brightdesk-Services:linux|Brightdesk-Type-Preview:mac|Brightdesk-Printing:mac|Brightdesk-Printing:win|Brightdesk-Voice:mac)
     ;;
   *)
     echo "Project/platform pair is not in the support validation allowlist." >&2
