@@ -157,3 +157,11 @@ test('Brightdesk-AI and Brightdesk-Engine support validation matches their curre
   assert.match(workflow, /Brightdesk-AI and Brightdesk-Engine support validation requires their current pinned Rust toolchain 1\.100\.1/);
   assert.doesNotMatch(workflow, /rust_toolchain" != "1\.99\.1"/);
 });
+
+
+test('support checker publishes only sanitized Node test failure names, never private test output', () => {
+  assert.match(script, /Failed Node\.js test names \(sanitized\)/);
+  assert.match(script, /grep -E .*not ok/);
+  assert.match(script, /tr -cd '\[:print:\]\\n'/);
+  assert.doesNotMatch(script, /cat\s+["']?\$LOG_FILE|tee\s+["']?\$LOG_FILE|upload-artifact/);
+});
