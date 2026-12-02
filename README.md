@@ -111,6 +111,12 @@ Use `win` on Windows or `linux` on Linux instead of `mac`.
 
 The automated dependency check runs on GitHub-hosted runners with read-only repository permissions. It verifies the committed package lock, installs the locked dependency tree and checks high-severity advisories; it does not rewrite or push dependency files.
 
+## Private Brightdesk-AI exact-head validation
+
+The public Pages controller includes an owner-approved GitHub-hosted exact-head validator for private support repositories. The current support request now pins [Brightdesk-AI PR #39](https://github.com/conz20/Brightdesk-AI/pull/39) to its current head `c975156cc800726dfcf0ea2c0f5b8629eb56134f` and base `3ce481efd01a37fc67b288074683ddd1318ce8c0`. It uses the existing App installation with Contents: read restricted to Brightdesk-AI, verifies the exact commit and base ancestry, and runs its Node.js, Rust and native tests on a temporary GitHub-hosted macOS runner. Its source pins are Node.js 26.14.0 and Rust 1.100.1. Raw private logs are kept only on the temporary runner; no source artifacts are published. The broad portfolio audit is explicitly skipped because this single-repository check does not receive the separate broad read-only token.
+
+**Owner gate:** editing the request file does not execute private code. The support matrix runs only after the owner approves and merges a Pages-main change whose commit title contains `[validate-support-policy-prs]`. This draft does not dispatch the workflow, modify permissions or change any backup configuration.
+
 ## Maintainer documentation
 
 The [Brightdesk Pages maintainer operations guide](docs/MAINTAINER-OPERATIONS.md) records exact-head validation, source-pinned runtimes, dependency-free package handling and automatic native Windows toolchain setup.
