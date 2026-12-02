@@ -51,7 +51,7 @@ jobs:
           node <<'NODE'
           const fs = require('node:fs');
           const allowed = {
-            'Brightdesk-AI': ['mac'],
+            'Brightdesk-AI': ['linux', 'mac'],
             'Brightdesk-Fonts': ['linux'],
             'Brightdesk-Localization': ['linux'],
             'Brightdesk-Engine': ['mac'],
@@ -89,14 +89,16 @@ jobs:
             return { ...item, runner };
           });
           if (projects.size !== Object.keys(allowed).length ||
-              include.length !== 13 ||
+              include.length !== 14 ||
+              !include.some(x => x.project === 'Brightdesk-AI' && x.platform === 'linux') ||
+              !include.some(x => x.project === 'Brightdesk-AI' && x.platform === 'mac') ||
               !include.some(x => x.project === 'Brightdesk-Printing' && x.platform === 'mac') ||
               !include.some(x => x.project === 'Brightdesk-Printing' && x.platform === 'win')) {
             throw new Error('The request must include all twelve approved support projects and both Printing native platforms.');
           }
           fs.appendFileSync(process.env.GITHUB_OUTPUT, 'matrix=' + JSON.stringify({ include }) + '\n');
           fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,
-            '## Support PR validation request\n\n- Twelve approved repositories\n- Thirteen platform-specific jobs\n- Exact base and head SHAs required\n- Read-only repository access only\n');
+            '## Support PR validation request\n\n- Twelve approved repositories\n- Fourteen platform-specific jobs\n- Exact base and head SHAs required\n- Read-only repository access only\n');
           NODE
 
   validate:
