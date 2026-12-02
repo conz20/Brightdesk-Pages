@@ -41,7 +41,7 @@ A report, issue, pull request, fork or contribution does not grant repository ac
 Official Brightdesk packages must pass the applicable release gates for tests, licence review, dependency review, checksums and provenance, plus signature verification where signing is enabled. A checksum is not a digital signature. Do not describe signing or customer-side verification as active until signed releases and verification steps have actually been implemented and tested.
 
 
-Private product validation must install the exact Node.js 24 patch declared by the selected product's `engines.node` field and verify that the active runtime matches before tests or packaging. The Pages controller itself is pinned independently to Node.js 26.14.0; it must not override a product's runtime pin.
+Private product validation must install the exact Node.js 24 patch declared by the selected product's `engines.node` field and verify that the active runtime matches before tests or packaging. The Pages controller itself is pinned independently to Node.js 26.13.1; it must not override a product's runtime pin.
 
 The exact-head private product matrix runs only on an owner-only push to `main` with `[validate-exact-head-private-prs]` in the commit title, after the owner-approved request has been merged. A request-file pull request does not run private product checks before approval. Workflow maintenance and README-only changes must not start unrelated product validation matrices.
 
