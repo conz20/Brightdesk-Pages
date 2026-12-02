@@ -150,3 +150,10 @@ test('Release Tools support check uses its fixture-based test suite instead of c
   assert.match(releaseToolsCase, /npm test/);
   assert.doesNotMatch(releaseToolsCase, /npm run audit/);
 });
+
+
+test('Brightdesk-AI and Brightdesk-Engine support validation matches their current Rust 1.100.1 pins', () => {
+  assert.match(workflow, /rust_toolchain" != "1\.100\.1"/);
+  assert.match(workflow, /Brightdesk-AI and Brightdesk-Engine support validation requires their current pinned Rust toolchain 1\.100\.1/);
+  assert.doesNotMatch(workflow, /rust_toolchain" != "1\.99\.1"/);
+});

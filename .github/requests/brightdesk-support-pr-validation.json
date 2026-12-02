@@ -1,13 +1,13 @@
 {
   "schema": 1,
-  "round": "readme-security-separation-support-prs-2026-11-29-printing-vsdevcmd",
-  "purpose": "Validate exact current heads for the open Brightdesk supporting-repository documentation PRs using a public GitHub-hosted controller and short-lived single-repository Contents read-only tokens. Do not mutate target PRs or expose raw source logs.",
+  "round": "readme-security-separation-support-prs-2026-12-02-brightdesk-ai-current-head",
+  "purpose": "Validate exact current heads for the open Brightdesk supporting-repository documentation PRs using a public GitHub-hosted controller and short-lived single-repository Contents read-only tokens. Brightdesk-AI PR #39 is validated at its exact current head with Node.js 26.14.0 and Rust 1.100.1. Do not mutate target PRs or expose raw source logs.",
   "projects": [
     {
       "project": "Brightdesk-AI",
       "pr": 39,
-      "head_sha": "54f35ef4a7d72a1873d0970f0731decc131e1fc6",
-      "base_sha": "328a0c410eb72e847b0aaa68a548dae824c0a469",
+      "head_sha": "9e650f5d19914474147cd10d51a6b3d913eb0451",
+      "base_sha": "3ce481efd01a37fc67b288074683ddd1318ce8c0",
       "platform": "mac"
     },
     {
