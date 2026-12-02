@@ -1,12 +1,12 @@
 {
   "schema": 1,
-  "round": "brightdesk-ai-pr39-7c6e95c-regex-fix-refresh-2026-12-03",
-  "purpose": "Validate exact Brightdesk-AI PR #39 head 7c6e95c9dfb7991f5a54b6901dc84a1c56e84330 against base 3ce481efd01a37fc67b288074683ddd1318ce8c0 using the owner-controlled public support controller. The private source matrix runs only after an owner merges a Pages-main commit with [validate-support-policy-prs] in its title. This request does not mutate the target PR, expose private source logs, or perform any Project #4 write.",
+  "round": "brightdesk-ai-pr39-631d317-final-docs-status-refresh-2026-12-03",
+  "purpose": "Validate exact Brightdesk-AI PR #39 head 631d3177515d1863fae005fcd6ce8da5b3aaba36 against base 3ce481efd01a37fc67b288074683ddd1318ce8c0. The private source matrix remains owner-controlled and starts only after an owner-approved Pages-main merge with [validate-support-policy-prs] in the title. This public support request does not mutate the source PR, change permissions, expose source logs, or perform Project #4 writes.",
   "projects": [
     {
       "project": "Brightdesk-AI",
       "pr": 39,
-      "head_sha": "7c6e95c9dfb7991f5a54b6901dc84a1c56e84330",
+      "head_sha": "631d3177515d1863fae005fcd6ce8da5b3aaba36",
       "base_sha": "3ce481efd01a37fc67b288074683ddd1318ce8c0",
       "platform": "mac"
     },
@@ -97,7 +97,7 @@
     {
       "project": "Brightdesk-AI",
       "pr": 39,
-      "head_sha": "7c6e95c9dfb7991f5a54b6901dc84a1c56e84330",
+      "head_sha": "631d3177515d1863fae005fcd6ce8da5b3aaba36",
       "base_sha": "3ce481efd01a37fc67b288074683ddd1318ce8c0",
       "platform": "linux"
     }
