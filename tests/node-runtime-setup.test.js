@@ -14,7 +14,7 @@ test('Node.js 26.13.1 is the Pages controller runtime and private products use t
   assert.equal(read('.nvmrc').trim(), '26.13.1');
   assert.equal(read('.node-version').trim(), '26.13.1');
   assert.match(read('.npmrc'), /engine-strict=true/);
-  assert.match(read('.devcontainer/Dockerfile'), /^FROM node:26\.14\.0-bookworm/m);
+  assert.match(read('.devcontainer/Dockerfile'), /^FROM node:26\.13\.1-bookworm/m);
   assert.match(read('.devcontainer/devcontainer.json'), /npm run setup:dev/);
 
   const workflowDir = path.join(root, '.github', 'workflows');
@@ -37,11 +37,11 @@ test('Node.js 26.13.1 is the Pages controller runtime and private products use t
         workflow.file + ' must install the product-declared Node.js patch'
       );
     } else {
-      assert.match(workflow.source, /node-version:\s*['"]?26\.14\.0/, workflow.file + ' must use the Pages controller Node.js 26.13.1 pin');
+      assert.match(workflow.source, /node-version:\s*['"]?26\.13\.1/, workflow.file + ' must use the Pages controller Node.js 26.13.1 pin');
     }
   }
 
-  assert.match(read('AGENTS.md'), /exactly Node\.js \*\*26\.14\.0 LTS\*\*/);
+  assert.match(read('AGENTS.md'), /exactly Node\.js \*\*26\.13\.1 LTS\*\*/);
   assert.match(read('PROJECT_MEMORY.md'), /standing project requirement/);
 });
 
@@ -64,7 +64,7 @@ test('Windows runtime installer verifies the official archive hash and activates
   assert.match(script, /checksum mismatch/i);
   assert.match(script, /Expand-Archive/);
   assert.match(script, /\$env:Path/);
-  assert.match(script, /26\.14\.0/);
+  assert.match(script, /26\.13\.1/);
 });
 
 test('developer bootstrap creates a real lock only when needed, verifies it, then uses npm ci', () => {
