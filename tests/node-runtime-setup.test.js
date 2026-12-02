@@ -30,7 +30,7 @@ test('Node.js 26.14.0 is the Pages controller runtime and private products use t
       assert.match(workflow.source, /p\.engines\?\.node/, workflow.file + ' must read the product package engine pin');
       assert.ok(
         workflow.source.includes('^26\\.14\\.0$'),
-        workflow.file + ' must reject anything except an exact Node.js 26.14.0 version'
+        workflow.file + ' must reject anything except an Node.js 26.14.0 exactly'
       );
       assert.ok(
         workflow.source.includes('node-version: ' + '$' + '{{ steps.product-node-version.outputs.value }}'),
