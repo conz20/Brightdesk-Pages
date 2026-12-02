@@ -21,7 +21,7 @@ The target is a polished desktop word processor with the familiar ribbon-and-doc
 - Keep documents, spelling, recovery and ordinary editing local and usable offline.
 - No customer accounts, sign-in, subscriptions, billing, telemetry, advertising, cloud document storage, collaboration service or customer-text upload.
 - The only approved customer internet uses remain official Brightdesk update and language-resource discovery/download/update flows. Do not introduce third-party runtime dictionary downloads.
-- Keep Node.js 26.14.0, Electron 45.5.0 and electron-builder 26.18.1 aligned with current `main`; preserve the existing installer/release approval gates.
+- Keep Node.js 26.14.0, Electron 45.6.0 and electron-builder 26.18.1 aligned with current `main`; preserve the existing installer/release approval gates.
 - Brightdesk-AI remains private engineering/tooling, not an eleventh customer product. Any future Pages agent bridge must be local, opt-in, permission-bounded and must not upload document text to a hosted model.
 - Do not add Microsoft or Adobe dependencies, logos, code or copied assets. Use original Brightdesk artwork.
 
@@ -246,6 +246,6 @@ Each phase must add behaviour tests before implementation, update the README in 
 
 ## Current-main port and verification boundary — 2 December 2026
 
-The work in this document has been ported to a fresh branch from the upgraded Pages `main` at `f659732e09defb43d2c0611315d4f612df8c4774`. The port preserves the Node.js 26.14.0 / Electron 45.5.0 / electron-builder 26.18.1 toolchain and the shared local preview fallback. It is intended for review and exact-head CI, not evidence that the features have already passed.
+The work in this document has been ported to a fresh branch from the upgraded Pages `main` at `f659732e09defb43d2c0611315d4f612df8c4774`. The port preserves the Node.js 26.14.0 / Electron 45.6.0 / electron-builder 26.18.1 toolchain and the shared local preview fallback. It is intended for review and exact-head CI, not evidence that the features have already passed.
 
 The prior feature branch was 52 commits behind current `main`; it must not be merged wholesale. The current-main port preserves the useful feature implementation while keeping runtime, workflow and shared-shell changes from current main. Exact-head Node.js 26.14.0 tests, release preflight, dependency audit and README freshness are required before considering a merge. The live Electron visual review and native Windows/macOS/Linux acceptance remain separate release gates.
