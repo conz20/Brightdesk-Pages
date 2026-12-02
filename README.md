@@ -142,3 +142,7 @@ The Pages Controller runs on standard GitHub-hosted runners; it does not require
 ## WordCraft reference plan
 
 The [WordCraft reference and Pages implementation plan](docs/WORDCRAFT_PARITY_PLAN.md) records the public workflow references, current Pages gaps, local-first constraints and staged acceptance requirements. It is a product plan, not a claim of complete Word feature parity.
+
+## Current desktop runtime
+
+Brightdesk Pages uses Electron **45.6.0** (stable) with electron-builder **26.18.1**. The development runtime is Node.js **26.14.0 LTS**. Electron bundles Node.js **24.23.0** internally; that embedded runtime is separate from the development runtime. Customers do not need Node.js installed to use the desktop application.
