@@ -68,3 +68,15 @@ test('desktop installer workflow verifies native products and keeps release publ
   assert.ok(workflow.includes('contents: write'));
   assert.ok(workflow.includes('default: false'));
 });
+
+
+test('lockfile verification is GitHub-hosted and read-only', () => {
+  const workflow = read('.github/workflows/refresh-lockfile.yml');
+  assert.match(workflow, /permissions:\\s*\\n\\s+contents:\\s*read/);
+  assert.match(workflow, /runs-on: ubuntu-latest/);
+  assert.match(workflow, /persist-credentials: false/);
+  assert.match(workflow, /npm run lock:verify/);
+  assert.match(workflow, /npm ci --ignore-scripts --no-audit --no-fund/);
+  assert.match(workflow, /npm audit --audit-level=high/);
+  assert.doesNotMatch(workflow, /contents:\\s*write|persist-credentials:\\s*true|git push|git commit|npm audit fix|npm install --package-lock-only/);
+});
