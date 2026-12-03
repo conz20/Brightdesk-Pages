@@ -450,7 +450,9 @@ async function exportOfficeFile(payload, filePath, options = {}) {
         throw new Error('The retained original DOCX package is not available for safe text editing.');
       }
       const originalPackage = await options.docxPackageStore.read(payload.docxSourceId);
-      const transaction = await applyDocxTextTransaction(originalPackage, { edits: payload.docxTextEdits });
+      let transaction;
+      try { transaction = await applyDocxTextTransaction(originalPackage, { edits: payload.docxTextEdits }); }
+      catch (error) { error.code = 'DOCX_TEXT_TRANSACTION_REJECTED'; throw error; }
       await fs.writeFile(filePath, transaction.buffer);
       return {
         appliedDocxTextTransaction: true,
