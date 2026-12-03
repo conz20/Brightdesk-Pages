@@ -2041,6 +2041,7 @@ async function openFile(){
       }
     }
     persist();
+    renderPagesImportWarning();
     setStatus('File opened');
   }catch(error){alert(`Could not open file: ${error.message}`);}
 }
