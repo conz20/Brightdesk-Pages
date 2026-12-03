@@ -80,6 +80,9 @@ function validateEdits(value) {
       throw new Error('A DOCX text transaction exceeds the 10 MB total edit limit.');
     }
     assertValidXmlText(edit.text);
+    if (/[\\t\\r\\n]/u.test(edit.text)) {
+      throw new Error('Tabs and line breaks require structural editing and are not supported by this text-only DOCX transaction.');
+    }
     return {
       paragraphIndex: edit.paragraphIndex,
       runIndex: edit.runIndex,
@@ -223,12 +226,13 @@ function ensureSpacePreserve(startTag, required) {
 
 function nodeInnerText(xml, textNodes) {
   return textNodes.map(node => {
-    if (node.children.length || node.selfClosing) {
-      return node.selfClosing ? '' : xmlDecodeText(xml.slice(node.contentStart, node.contentEnd));
+    if (node.children.length) {
+      throw new Error('The target Word text node contains nested XML and cannot be edited safely.');
     }
+    if (node.selfClosing) return '';
     const rawText = xml.slice(node.contentStart, node.contentEnd);
-    if (rawText.includes('<![CDATA[')) {
-      throw new Error('This DOCX text edit cannot change CDATA-based run text.');
+    if (rawText.includes('<')) {
+      throw new Error('The target Word text node contains markup that cannot be edited safely.');
     }
     return xmlDecodeText(rawText);
   }).join('');
