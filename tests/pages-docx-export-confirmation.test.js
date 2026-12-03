@@ -11,7 +11,7 @@ test('Pages passes detected DOCX warnings into the native export flow', () => {
   const app = read('app.js');
   assert.match(app, /importWarnings:normalisePagesImportWarnings\(doc\.importWarnings\)/);
   const main = read('main.js');
-  assert.match(main, /getDocxExportWarning\\(exportPayload, path\\.extname\\(filePath\\)\\)/);
+  assert.match(main, /getDocxExportWarning\(exportPayload, path\.extname\(filePath\)\)/);
   assert.match(main, /dialog\.showMessageBox\(mainWindow/);
 });
 
@@ -31,14 +31,14 @@ test('lossy DOCX export confirmation defaults to cancel and does not alter HTML 
   assert.match(policy, /defaultId: 0/);
   assert.match(policy, /cancelId: 0/);
   assert.match(policy, /buttons: \['Cancel export', 'Export anyway'\]/);
-  assert.match(main, /getDocxExportWarning\\(exportPayload, path\\.extname\\(filePath\\)\\)/);
+  assert.match(main, /getDocxExportWarning\(exportPayload, path\.extname\(filePath\)\)/);
 });
 
 test('an unchanged DOCX source skips conversion-loss confirmation and is passed to the package store', () => {
   const main = read('main.js');
   assert.match(main, /preservingOriginalDocx\s*=\s*payload\.kind === 'pages'[\s\S]*?payload\.docxSourceUnchanged === true/);
   assert.match(main, /preservingOriginalDocx \? null : getDocxExportWarning/);
-  assert.match(main, /exportOfficeFile\(payload, filePath, \{ docxPackageStore \}\)/);
+  assert.match(main, /exportOfficeFile\(exportPayload, filePath, \{ docxPackageStore \}\)/);
   assert.match(main, /preservedSourcePackage: true/);
 });
 
