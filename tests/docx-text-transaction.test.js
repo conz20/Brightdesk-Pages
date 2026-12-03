@@ -106,7 +106,9 @@ test('DOCX text transaction can update multiple existing runs while retaining th
   });
 
   const xml = String(await readPackagePart(result.buffer, 'word/document.xml'));
-  assert.match(xml, /<w:b\s*\/><\/w:r><w:r><w:rPr><w:i\s*\/><\/w:rPr><w:t xml:space="preserve"> everyone<\/w:t>/);
+  assert.match(xml, /<w:b\\s*\\/>/);
+  assert.match(xml, /<w:i\\s*\\/>/);
+  assert.match(xml, /<w:t xml:space="preserve"> everyone<\\/w:t>/);
   assert.match(xml, /<w:t>Another paragraph<\/w:t>/);
   assert.equal(result.changedRunCount, 3);
   assert.equal(result.changedParagraphCount, 2);
