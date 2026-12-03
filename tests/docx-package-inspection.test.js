@@ -65,6 +65,23 @@ test('inspection identifies notes, headers, footers and field instructions', asy
   }
 });
 
+test('inspection identifies Word tables, list numbering, hyperlinks and page layout', async () => {
+  const documentXml = MINIMAL_DOCUMENT.replace(
+    '<w:p><w:r><w:t>Hello Pages</w:t></w:r></w:p>',
+    '<w:p><w:hyperlink r:id="rId7"><w:r><w:t>Link</w:t></w:r></w:hyperlink><w:bookmarkStart w:id="1" w:name="target"/></w:p><w:tbl><w:tr><w:tc><w:p/></w:tc></w:tr></w:tbl><w:sectPr><w:pgSz w:orient="landscape"/></w:sectPr>'
+  );
+  const report = await inspectDocxPackage(await makePackage({
+    documentXml,
+    parts: {
+      'word/numbering.xml': '<w:numbering xmlns:w="urn:w"><w:num w:numId="1"/></w:numbering>',
+      'word/fonts/font1.odttf': Buffer.from([1, 2, 3])
+    }
+  }));
+  for (const code of ['tables', 'numbering', 'links-bookmarks', 'page-layout', 'embedded-fonts']) {
+    assert.ok(warningCodes(report).includes(code), code);
+  }
+});
+
 test('inspection identifies media, drawings, charts, diagrams and embedded objects', async () => {
   const documentXml = MINIMAL_DOCUMENT.replace(
     '<w:p><w:r><w:t>Hello Pages</w:t></w:r></w:p>',
