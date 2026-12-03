@@ -7,7 +7,6 @@ const os = require('node:os');
 const path = require('node:path');
 const {
   DocxPackageStore,
-  MAX_DOCX_SOURCE_FILE_BYTES,
   assertPackageId
 } = require('../src/docx-package-store');
 
@@ -51,7 +50,7 @@ test('DOCX package store rejects malformed identifiers and invalid source bytes'
 
 test('DOCX package store enforces the per-file and aggregate local retention limits', async () => {
   await withStore(async store => {
-    await assert.rejects(store.store(Buffer.alloc(MAX_DOCX_SOURCE_FILE_BYTES + 1)), /retention limit/);
+    await assert.rejects(store.store(Buffer.alloc(9)), /retention limit/);
   }, { maxFileBytes: 8, maxTotalBytes: 10 });
   await withStore(async store => {
     await store.store(Buffer.from('123456'));
@@ -73,6 +72,7 @@ test('DOCX package store rejects a symbolic-link storage folder', async () => {
     const target = path.join(directory, 'target');
     const link = path.join(directory, 'linked-user-data');
     await fs.mkdir(target);
+    await fs.mkdir(link);
     await fs.symlink(target, path.join(link, 'docx-packages'));
     await assert.rejects(new DocxPackageStore(link).store(Buffer.from('bytes')), /real directory/);
   } finally { await fs.rm(directory, { recursive: true, force: true }); }
