@@ -1,0 +1,48 @@
+'use strict';
+
+const MAX_EXPORT_WARNING_COUNT = 10;
+const MAX_EXPORT_WARNING_LENGTH = 500;
+
+function normaliseExportWarnings(value) {
+  if (!Array.isArray(value)) return [];
+  const seen = new Set();
+  return value
+    .filter(item => typeof item === 'string')
+    .map(item => item
+      .replace(/https?:\/\/\S+/gi, '[external link]')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, MAX_EXPORT_WARNING_LENGTH))
+    .filter(item => item && !seen.has(item) && seen.add(item))
+    .slice(0, MAX_EXPORT_WARNING_COUNT);
+}
+
+function getDocxExportWarning(payload, extension) {
+  if (payload?.kind !== 'pages' || String(extension || '').toLowerCase() !== '.docx') return null;
+  const warnings = normaliseExportWarnings(payload.importWarnings);
+  if (!warnings.length) return null;
+
+  const detail = [
+    'This document contains Word features that Pages does not currently preserve when exporting to DOCX:',
+    ...warnings.map(message => '• ' + message),
+    '',
+    'Keep the original DOCX if you need to retain these features. You can cancel this export and continue working on the Pages document.'
+  ].join('\n');
+
+  return {
+    title: 'Some Word content may be lost',
+    message: 'This document contains Word features that Brightdesk Pages does not currently preserve when exporting to DOCX.',
+    detail,
+    warningCount: warnings.length,
+    buttons: ['Cancel export', 'Export anyway'],
+    defaultId: 0,
+    cancelId: 0
+  };
+}
+
+module.exports = {
+  MAX_EXPORT_WARNING_COUNT,
+  MAX_EXPORT_WARNING_LENGTH,
+  normaliseExportWarnings,
+  getDocxExportWarning
+};
