@@ -321,7 +321,20 @@ ipcMain.handle('project:open', async event => {
   if (!senderIsMain(event)) throw new Error('Invalid sender.');
   const result = await dialog.showOpenDialog(mainWindow, { properties: ['openFile'], filters: [{ name: 'Brightdesk project', extensions: ['bdesk'] }] });
   if (result.canceled || !result.filePaths[0]) return null;
-  return openOfficeFile(result.filePaths[0]);
+  const project = await openOfficeFile(result.filePaths[0]);
+  const pagesDocument = project?.docs?.pages;
+  if (pagesDocument?.docxSourceId && docxPackageStore) {
+    let sourceAvailable = false;
+    try { sourceAvailable = await docxPackageStore.has(pagesDocument.docxSourceId); } catch {}
+    if (!sourceAvailable) {
+      delete pagesDocument.docxSourceId;
+      delete pagesDocument.docxSourceFingerprint;
+      const warnings = Array.isArray(pagesDocument.importWarnings) ? pagesDocument.importWarnings : [];
+      warnings.push('The original DOCX package copy is not available in this Brightdesk installation. DOCX export will use conversion and may lose unsupported Word content.');
+      pagesDocument.importWarnings = [...new Set(warnings)].slice(0, 20);
+    }
+  }
+  return project;
 });
 ipcMain.handle('file:pdf', async (event, payload) => {
   if (!senderIsMain(event)) throw new Error('Invalid sender.');
