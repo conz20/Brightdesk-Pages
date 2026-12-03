@@ -161,6 +161,25 @@
     "language.allInstalled": "Tous les packs linguistiques de ce catalogue sont installés.",
     "common.words": "mots",
     "common.zoomIn": "Agrandir",
-    "common.zoomOut": "Réduire"
+    "common.zoomOut": "Réduire",
+    "ribbon.file": "Fichier",
+    "ribbon.collapse": "Réduire le ruban",
+    "ribbon.expand": "Développer le ruban",
+    "quickAccess.label": "Barre d’outils Accès rapide",
+    "quickAccess.saveProject": "Enregistrer le projet",
+    "quickAccess.print": "Imprimer",
+    "file.backToDocument": "← Retour au document",
+    "file.eyebrow": "FICHIER",
+    "file.title": "Fichier",
+    "file.description": "Gérez votre document sur cet appareil.",
+    "file.open": "Ouvrir",
+    "file.saveProject": "Enregistrer le projet",
+    "file.export": "Exporter",
+    "file.exportPdf": "Exporter en PDF",
+    "file.print": "Imprimer",
+    "file.document": "Document",
+    "file.storage": "Stockage",
+    "file.localStorage": "Sur cet appareil",
+    "file.localNote": "Votre travail reste sur cet appareil. Exportez un document Word ou un PDF lorsque vous souhaitez partager une copie."
   }
 }
