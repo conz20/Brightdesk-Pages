@@ -81,7 +81,7 @@ function isMediaType(value) {
     /^[!#$&^_.+A-Za-z0-9-]+\/[!#$&^_.+A-Za-z0-9-]+$/.test(value);
 }
 
-function normalizePackagePartName(value, label, { requireLeadingSlash = false } = {}) {
+function normalizePackagePartName(value, label, { requireLeadingSlash = false, decodeSegments = true } = {}) {
   if (typeof value !== 'string' || !value) {
     throw new Error(`The DOCX package contains an invalid ${label}.`);
   }
@@ -110,7 +110,7 @@ function normalizePackagePartName(value, label, { requireLeadingSlash = false } 
 
     let segment;
     try {
-      segment = decodeURIComponent(rawSegment);
+      segment = decodeSegments ? decodeURIComponent(rawSegment) : rawSegment;
     } catch {
       throw new Error(`The DOCX package contains invalid URI encoding in ${label}.`);
     }
@@ -312,7 +312,8 @@ async function inspectDocxOpcPackage(zip, options = {}) {
       if (record.mode === 'Internal') {
         targetPart = normalizePackagePartName(
           resolveInternalRelationshipTarget(sourcePart, record.target),
-          'internal relationship target'
+          'internal relationship target',
+          { decodeSegments: false }
         );
         if (!packagePartNames.has(targetPart)) {
           throw new Error('A DOCX internal relationship target does not exist in the package.');
