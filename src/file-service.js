@@ -3,6 +3,7 @@ const path = require('node:path');
 const { TextDecoder } = require('node:util');
 const appCatalog = require('./app-catalog');
 const { inspectDocxPackage } = require('./docx-package-inspection');
+const { assertSafeDocxRelationships } = require('./docx-relationship-safety');
 
 const MAX_PROJECT_BYTES = 50 * 1024 * 1024;
 const MAX_DOCUMENT_TEXT_BYTES = 10 * 1024 * 1024;
@@ -273,6 +274,7 @@ async function openOfficeFile(filePath) {
     if (!zip.file('[Content_Types].xml') || !zip.file('word/document.xml')) {
       throw new Error('This DOCX file is missing required Office Open XML package parts.');
     }
+    await assertSafeDocxRelationships(zip);
     const inspection = await inspectDocxPackage(zip);
     const mammoth = require('mammoth');
     const result = await mammoth.convertToHtml({ buffer });
