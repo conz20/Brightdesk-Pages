@@ -49,10 +49,13 @@ function validateSnapshot(value) {
   }
   const hasDocxSourceId = value.docxSourceId !== undefined;
   const hasDocxSourceFingerprint = value.docxSourceFingerprint !== undefined;
+  const hasDocxSourceLayoutFingerprint = value.docxSourceLayoutFingerprint !== undefined;
   if (
     hasDocxSourceId !== hasDocxSourceFingerprint ||
+    (hasDocxSourceLayoutFingerprint && !hasDocxSourceId) ||
     (hasDocxSourceId && (typeof value.docxSourceId !== 'string' || !DOCX_SOURCE_ID_PATTERN.test(value.docxSourceId))) ||
-    (hasDocxSourceFingerprint && (typeof value.docxSourceFingerprint !== 'string' || !DOCX_SOURCE_ID_PATTERN.test(value.docxSourceFingerprint)))
+    (hasDocxSourceFingerprint && (typeof value.docxSourceFingerprint !== 'string' || !DOCX_SOURCE_ID_PATTERN.test(value.docxSourceFingerprint))) ||
+    (hasDocxSourceLayoutFingerprint && (typeof value.docxSourceLayoutFingerprint !== 'string' || !DOCX_SOURCE_ID_PATTERN.test(value.docxSourceLayoutFingerprint)))
   ) {
     throw new Error('Recovery snapshot retained DOCX package metadata is invalid.');
   }
@@ -65,7 +68,8 @@ function validateSnapshot(value) {
     importWarnings: normalizeImportWarnings(value.importWarnings),
     ...(hasDocxSourceId ? {
       docxSourceId: value.docxSourceId,
-      docxSourceFingerprint: value.docxSourceFingerprint
+      docxSourceFingerprint: value.docxSourceFingerprint,
+      ...(hasDocxSourceLayoutFingerprint ? { docxSourceLayoutFingerprint: value.docxSourceLayoutFingerprint } : {})
     } : {}),
     pageSettings: normalizePageLayout(value.pageSettings || {}),
     styleSet: normalizeStyleSet(value.styleSet),
@@ -135,6 +139,7 @@ class RecoveryService {
       importWarnings: payload?.importWarnings,
       docxSourceId: payload?.docxSourceId,
       docxSourceFingerprint: payload?.docxSourceFingerprint,
+      docxSourceLayoutFingerprint: payload?.docxSourceLayoutFingerprint,
       pageSettings: payload?.pageSettings || {},
       styleSet: payload?.styleSet,
       watermark: payload?.watermark,
