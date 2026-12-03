@@ -4,10 +4,14 @@ const { XMLParser, XMLValidator } = require('fast-xml-parser');
 const { inspectDocxOpcPackage } = require('./docx-opc-inventory');
 
 const WORDPROCESSING_NAMESPACE = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+const STRICT_WORDPROCESSING_NAMESPACE = 'http://purl.oclc.org/ooxml/wordprocessingml/main';
 const OFFICE_RELATIONSHIP_NAMESPACE = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+const STRICT_OFFICE_RELATIONSHIP_NAMESPACE = 'http://purl.oclc.org/ooxml/officeDocument/relationships';
+const WORDPROCESSING_NAMESPACES = Object.freeze([WORDPROCESSING_NAMESPACE, STRICT_WORDPROCESSING_NAMESPACE]);
 const MAX_WORDPROCESSING_DOCUMENT_XML_BYTES = 10 * 1024 * 1024;
 const MAX_WORDPROCESSING_STYLES_XML_BYTES = 4 * 1024 * 1024;
 const MAX_WORDPROCESSING_NUMBERING_XML_BYTES = 4 * 1024 * 1024;
+const MAX_WORDPROCESSING_XML_DEPTH = 64;
 const MAX_NESTED_TABLE_DEPTH = 12;
 const MAX_DOCUMENT_BLOCKS = 100_000;
 const MAX_DOCUMENT_RUNS = 250_000;
@@ -73,32 +77,94 @@ function numericAttribute(node, name) {
   return Number.isFinite(number) ? number : null;
 }
 
+function assertXmlDepth(xml, label) {
+  let depth = 0;
+  let offset = 0;
+  while (offset < xml.length) {
+    const start = xml.indexOf('<', offset);
+    if (start < 0) break;
+
+    if (xml.startsWith('<!--', start)) {
+      const end = xml.indexOf('-->', start + 4);
+      if (end < 0) throw new Error(\`The Word document contains an unterminated comment in \${label} XML.\`);
+      offset = end + 3;
+      continue;
+    }
+    if (xml.startsWith('<![CDATA[', start)) {
+      const end = xml.indexOf(']]>', start + 9);
+      if (end < 0) throw new Error(\`The Word document contains an unterminated CDATA section in \${label} XML.\`);
+      offset = end + 3;
+      continue;
+    }
+    if (xml.startsWith('<?', start)) {
+      const end = xml.indexOf('?>', start + 2);
+      if (end < 0) throw new Error(\`The Word document contains an unterminated processing instruction in \${label} XML.\`);
+      offset = end + 2;
+      continue;
+    }
+
+    let end = start + 1;
+    let quote = null;
+    while (end < xml.length) {
+      const character = xml[end];
+      if (quote) {
+        if (character === quote) quote = null;
+      } else if (character === '"' || character === "'") {
+        quote = character;
+      } else if (character === '>') {
+        break;
+      }
+      end++;
+    }
+    if (end >= xml.length) throw new Error(\`The Word document contains an unterminated tag in \${label} XML.\`);
+
+    const inside = xml.slice(start + 1, end).trim();
+    if (inside.startsWith('/')) {
+      depth--;
+      if (depth < 0) throw new Error(\`The Word document has invalid XML nesting in \${label}.\`);
+    } else if (!inside.startsWith('!') && !inside.endsWith('/')) {
+      depth++;
+      if (depth > MAX_WORDPROCESSING_XML_DEPTH) {
+        throw new Error(\`The Word document \${label} XML exceeds the safe nesting limit.\`);
+      }
+    }
+    offset = end + 1;
+  }
+  if (depth !== 0) throw new Error(\`The Word document has incomplete XML nesting in \${label}.\`);
+}
+
 function parseXml(xml, label) {
   if (typeof xml !== 'string' || /<!\s*(?:DOCTYPE|ENTITY)\b/i.test(xml)) {
-    throw new Error(`The Word document ${label} must not contain a DOCTYPE or DTD entity declaration.`);
+    throw new Error(\`The Word document \${label} must not contain a DOCTYPE or DTD entity declaration.\`);
   }
+  assertXmlDepth(xml, label);
   if (XMLValidator.validate(xml) !== true) {
-    throw new Error(`The Word document contains malformed ${label} XML.`);
+    throw new Error(\`The Word document contains malformed \${label} XML.\`);
   }
   try {
     return parser.parse(xml);
   } catch {
-    throw new Error(`The Word document contains unreadable ${label} XML.`);
+    throw new Error(\`The Word document contains unreadable \${label} XML.\`);
   }
 }
 
-function assertRootNamespace(parsed, elementName, expectedNamespace, label) {
+function rootNamespace(parsed, elementName, label) {
   const entry = Object.entries(parsed || {}).find(([key]) => localName(key) === elementName);
   if (!entry || !entry[1] || typeof entry[1] !== 'object' || Array.isArray(entry[1])) {
-    throw new Error(`The Word document is missing its ${label} root element.`);
+    throw new Error(\`The Word document is missing its \${label} root element.\`);
   }
   const [key, root] = entry;
   const prefix = key.includes(':') ? key.split(':')[0] : '';
-  const namespaceAttribute = prefix ? `@_xmlns:${prefix}` : '@_xmlns';
-  if (root[namespaceAttribute] !== expectedNamespace) {
-    throw new Error(`The Word document ${label} uses an unsupported XML namespace.`);
+  const namespaceAttribute = prefix ? \`@_xmlns:\${prefix}\` : '@_xmlns';
+  return root[namespaceAttribute];
+}
+
+function assertRootNamespace(parsed, elementName, expectedNamespace, label) {
+  const expected = Array.isArray(expectedNamespace) ? expectedNamespace : [expectedNamespace];
+  if (!expected.includes(rootNamespace(parsed, elementName, label))) {
+    throw new Error(\`The Word document \${label} uses an unsupported XML namespace.\`);
   }
-  return root;
+  return Object.entries(parsed || {}).find(([key]) => localName(key) === elementName)[1];
 }
 
 function readBoundedXml(zip, partName, maxBytes, label) {
@@ -544,7 +610,7 @@ function parseBlocks(container, counters, depth = 0) {
 
 function parseStyleDefinitions(xml) {
   if (!xml) return [];
-  const root = assertRootNamespace(parseXml(xml, 'styles'), 'styles', WORDPROCESSING_NAMESPACE, 'styles');
+  const root = assertRootNamespace(parseXml(xml, 'styles'), 'styles', WORDPROCESSING_NAMESPACES, 'styles');
   return children(root, 'style').map(style => {
     const name = firstChild(style, 'name');
     const basedOn = firstChild(style, 'basedOn');
@@ -567,7 +633,7 @@ function parseStyleDefinitions(xml) {
 
 function parseNumberingDefinitions(xml) {
   if (!xml) return { abstractNumbers: [], instances: [] };
-  const root = assertRootNamespace(parseXml(xml, 'numbering'), 'numbering', WORDPROCESSING_NAMESPACE, 'numbering');
+  const root = assertRootNamespace(parseXml(xml, 'numbering'), 'numbering', WORDPROCESSING_NAMESPACES, 'numbering');
   const abstractNumbers = children(root, 'abstractNum').map(abstractNum => ({
     id: numericAttribute(abstractNum, 'abstractNumId'),
     levels: children(abstractNum, 'lvl').map(level => ({
@@ -602,6 +668,7 @@ function validateWordprocessingModel(value) {
   }
   if (
     value.schemaVersion !== 1 ||
+    !['strict', 'transitional'].includes(value.conformance) ||
     typeof value.mainDocumentPart !== 'string' ||
     !value.mainDocumentPart ||
     value.mainDocumentPart.startsWith('/') ||
@@ -691,7 +758,9 @@ async function readWordprocessingDocument(zip, inventory) {
   );
   if (xml === null) throw new Error('The Word document main part is missing from the package.');
 
-  const root = assertRootNamespace(parseXml(xml, 'document'), 'document', WORDPROCESSING_NAMESPACE, 'document');
+  const parsedDocument = parseXml(xml, 'document');
+  const documentNamespace = rootNamespace(parsedDocument, 'document', 'document');
+  const root = assertRootNamespace(parsedDocument, 'document', WORDPROCESSING_NAMESPACES, 'document');
   const body = firstChild(root, 'body');
   if (!body) throw new Error('The Word document main part does not contain a document body.');
 
@@ -706,6 +775,7 @@ async function readWordprocessingDocument(zip, inventory) {
 
   return validateWordprocessingModel({
     schemaVersion: 1,
+    conformance: documentNamespace === STRICT_WORDPROCESSING_NAMESPACE ? 'strict' : 'transitional',
     mainDocumentPart: validatedInventory.mainDocumentPart,
     body: {
       blocks,
@@ -730,9 +800,13 @@ async function readWordprocessingDocument(zip, inventory) {
 module.exports = {
   WORDPROCESSING_NAMESPACE,
   OFFICE_RELATIONSHIP_NAMESPACE,
+  STRICT_WORDPROCESSING_NAMESPACE,
+  STRICT_OFFICE_RELATIONSHIP_NAMESPACE,
+  WORDPROCESSING_NAMESPACES,
   MAX_WORDPROCESSING_DOCUMENT_XML_BYTES,
   MAX_WORDPROCESSING_STYLES_XML_BYTES,
   MAX_WORDPROCESSING_NUMBERING_XML_BYTES,
+  MAX_WORDPROCESSING_XML_DEPTH,
   MAX_NESTED_TABLE_DEPTH,
   MAX_DOCUMENT_BLOCKS,
   MAX_DOCUMENT_RUNS,
@@ -740,6 +814,7 @@ module.exports = {
   MAX_WORDPROCESSING_MODEL_NODES,
   MAX_WORDPROCESSING_MODEL_DEPTH,
   validateWordprocessingModel,
+  assertXmlDepth,
   readWordprocessingDocument,
   parseParagraphProperties,
   parseRunProperties,
