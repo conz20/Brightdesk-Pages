@@ -1,0 +1,192 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const JSZip = require('jszip');
+const {
+  readWordprocessingDocument,
+  MAX_WORDPROCESSING_DOCUMENT_XML_BYTES
+} = require('../src/docx-wordprocessing-model');
+
+const CONTENT_TYPES_NS = 'http://schemas.openxmlformats.org/package/2006/content-types';
+const RELATIONSHIPS_NS = 'http://schemas.openxmlformats.org/package/2006/relationships';
+const WORD_NS = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+const OFFICE_REL_NS = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+const MAIN_CONTENT_TYPE = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml';
+const RELS_CONTENT_TYPE = 'application/vnd.openxmlformats-package.relationships+xml';
+
+function relationships(items) {
+  return `<Relationships xmlns="${RELATIONSHIPS_NS}">${items.map(item =>
+    `<Relationship Id="${item.id}" Type="${item.type}" Target="${item.target}"${item.external ? ' TargetMode="External"' : ''}/>`
+  ).join('')}</Relationships>`;
+}
+
+async function makeWordPackage({ documentXml, stylesXml, numberingXml, extraParts = {} }) {
+  const zip = new JSZip();
+  zip.file('[Content_Types].xml',
+    `<Types xmlns="${CONTENT_TYPES_NS}">
+      <Default Extension="rels" ContentType="${RELS_CONTENT_TYPE}"/>
+      <Default Extension="xml" ContentType="application/xml"/>
+      <Override PartName="/word/document.xml" ContentType="${MAIN_CONTENT_TYPE}"/>
+      <Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/>
+      <Override PartName="/word/numbering.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.numbering+xml"/>
+    </Types>`
+  );
+  zip.file('_rels/.rels', relationships([
+    { id: 'rIdOffice', type: `${OFFICE_REL_NS}/officeDocument`, target: 'word/document.xml' }
+  ]));
+  const documentRelationships = [];
+  if (stylesXml) documentRelationships.push({ id: 'rIdStyles', type: `${OFFICE_REL_NS}/styles`, target: 'styles.xml' });
+  if (numberingXml) documentRelationships.push({ id: 'rIdNumbering', type: `${OFFICE_REL_NS}/numbering`, target: 'numbering.xml' });
+  documentRelationships.push({ id: 'rIdExternal', type: `${OFFICE_REL_NS}/hyperlink`, target: 'https://example.invalid/reference', external: true });
+  zip.file('word/_rels/document.xml.rels', relationships(documentRelationships));
+  zip.file('word/document.xml', documentXml);
+  if (stylesXml) zip.file('word/styles.xml', stylesXml);
+  if (numberingXml) zip.file('word/numbering.xml', numberingXml);
+  for (const [name, value] of Object.entries(extraParts)) zip.file(name, value);
+  return JSZip.loadAsync(await zip.generateAsync({ type: 'nodebuffer' }));
+}
+
+const MINIMAL_DOCUMENT = `<?xml version="1.0"?>
+<w:document xmlns:w="${WORD_NS}" xmlns:r="${OFFICE_REL_NS}">
+  <w:body><w:p><w:r><w:t>Hello from Pages</w:t></w:r></w:p><w:sectPr/></w:body>
+</w:document>`;
+
+test('WordprocessingML reader produces a versioned document model with ordered paragraphs and runs', async () => {
+  const zip = await makeWordPackage({ documentXml: MINIMAL_DOCUMENT });
+  const model = await readWordprocessingDocument(zip);
+
+  assert.equal(model.schemaVersion, 1);
+  assert.equal(model.mainDocumentPart, 'word/document.xml');
+  assert.equal(model.body.blocks.length, 1);
+  assert.equal(model.body.blocks[0].kind, 'paragraph');
+  assert.equal(model.body.blocks[0].runs[0].text, 'Hello from Pages');
+  assert.equal(model.body.blocks[0].plainText, 'Hello from Pages');
+});
+
+test('WordprocessingML reader maps paragraph and character formatting without flattening the run structure', async () => {
+  const documentXml = `<w:document xmlns:w="${WORD_NS}"><w:body>
+    <w:p><w:pPr><w:pStyle w:val="Heading1"/><w:jc w:val="center"/><w:ind w:left="720" w:firstLine="360"/><w:spacing w:before="120" w:after="240" w:line="360"/></w:pPr>
+      <w:r><w:rPr><w:b/><w:i/><w:color w:val="7030A0"/><w:rFonts w:ascii="Aptos"/><w:sz w:val="28"/></w:rPr><w:t>Title</w:t></w:r>
+      <w:r><w:rPr><w:u w:val="single"/></w:rPr><w:t xml:space="preserve"> with space</w:t></w:r>
+    </w:p><w:sectPr/>
+  </w:body></w:document>`;
+  const zip = await makeWordPackage({ documentXml });
+  const model = await readWordprocessingDocument(zip);
+  const paragraph = model.body.blocks[0];
+
+  assert.equal(paragraph.paragraphProperties.styleId, 'Heading1');
+  assert.equal(paragraph.paragraphProperties.alignment, 'center');
+  assert.deepEqual(paragraph.paragraphProperties.indentation, { left: 720, firstLine: 360 });
+  assert.equal(paragraph.paragraphProperties.spacing.after, 240);
+  assert.equal(paragraph.runs.length, 2);
+  assert.equal(paragraph.runs[0].properties.bold, true);
+  assert.equal(paragraph.runs[0].properties.italic, true);
+  assert.equal(paragraph.runs[0].properties.color, '7030A0');
+  assert.equal(paragraph.runs[0].properties.fonts.ascii, 'Aptos');
+  assert.equal(paragraph.runs[0].properties.fontSizeHalfPoints, 28);
+  assert.equal(paragraph.runs[1].properties.underline, 'single');
+  assert.equal(paragraph.runs[1].preserveSpace, true);
+});
+
+test('WordprocessingML reader resolves style definitions and numbering levels through package relationships', async () => {
+  const stylesXml = `<w:styles xmlns:w="${WORD_NS}">
+    <w:style w:type="paragraph" w:styleId="Heading1"><w:name w:val="heading 1"/><w:basedOn w:val="Normal"/><w:rPr><w:b/></w:rPr></w:style>
+  </w:styles>`;
+  const numberingXml = `<w:numbering xmlns:w="${WORD_NS}">
+    <w:abstractNum w:abstractNumId="7"><w:lvl w:ilvl="0"><w:start w:val="1"/><w:numFmt w:val="decimal"/><w:lvlText w:val="%1."/></w:lvl></w:abstractNum>
+    <w:num w:numId="3"><w:abstractNumId w:val="7"/></w:num>
+  </w:numbering>`;
+  const documentXml = `<w:document xmlns:w="${WORD_NS}"><w:body>
+    <w:p><w:pPr><w:pStyle w:val="Heading1"/><w:numPr><w:ilvl w:val="0"/><w:numId w:val="3"/></w:numPr></w:pPr><w:r><w:t>Item</w:t></w:r></w:p>
+  </w:body></w:document>`;
+  const zip = await makeWordPackage({ documentXml, stylesXml, numberingXml });
+  const model = await readWordprocessingDocument(zip);
+  const paragraph = model.body.blocks[0];
+
+  assert.equal(model.styles.length, 1);
+  assert.equal(model.styles[0].styleId, 'Heading1');
+  assert.equal(model.styles[0].name, 'heading 1');
+  assert.equal(paragraph.paragraphProperties.numbering.numId, 3);
+  assert.equal(paragraph.paragraphProperties.numbering.level, 0);
+  assert.equal(model.numbering.abstractNumbers[0].levels[0].format, 'decimal');
+  assert.equal(model.numbering.abstractNumbers[0].levels[0].text, '%1.');
+  assert.equal(model.numbering.instances[0].abstractNumId, 7);
+});
+
+test('WordprocessingML reader builds table row and cell structure and marks unsupported drawings', async () => {
+  const documentXml = `<w:document xmlns:w="${WORD_NS}" xmlns:r="${OFFICE_REL_NS}"><w:body>
+    <w:tbl><w:tblPr><w:tblStyle w:val="TableGrid"/></w:tblPr><w:tblGrid><w:gridCol w:w="2400"/><w:gridCol w:w="3600"/></w:tblGrid>
+      <w:tr><w:tc><w:p><w:r><w:t>A1</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:t>B1</w:t></w:r></w:p></w:tc></w:tr>
+      <w:tr><w:tc><w:p><w:r><w:t>A2</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:drawing><wp:inline/></w:drawing></w:r></w:p></w:tc></w:tr>
+    </w:tbl>
+  </w:body></w:document>`;
+  const zip = await makeWordPackage({ documentXml });
+  const model = await readWordprocessingDocument(zip);
+  const table = model.body.blocks[0];
+
+  assert.equal(table.kind, 'table');
+  assert.equal(table.properties.styleId, 'TableGrid');
+  assert.equal(table.gridWidths.length, 2);
+  assert.equal(table.rows.length, 2);
+  assert.deepEqual(table.rows[0].cells.map(cell => cell.blocks[0].plainText), ['A1', 'B1']);
+  assert.ok(table.rows[1].cells[1].blocks[0].runs.some(run => run.items.some(item => item.kind === 'unsupported-object' && item.element === 'drawing')));
+});
+
+test('WordprocessingML reader records section page settings, columns and header/footer references', async () => {
+  const documentXml = `<w:document xmlns:w="${WORD_NS}" xmlns:r="${OFFICE_REL_NS}"><w:body>
+    <w:p><w:r><w:t>Body</w:t></w:r></w:p>
+    <w:sectPr><w:headerReference w:type="default" r:id="rIdHeader"/><w:footerReference w:type="default" r:id="rIdFooter"/>
+      <w:pgSz w:w="11906" w:h="16838" w:orient="portrait"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440"/>
+      <w:cols w:num="2" w:space="720"/><w:titlePg/><w:type w:val="nextPage"/>
+    </w:sectPr>
+  </w:body></w:document>`;
+  const zip = await makeWordPackage({ documentXml });
+  const model = await readWordprocessingDocument(zip);
+  const section = model.body.sections[0];
+
+  assert.equal(section.pageSize.widthTwips, 11906);
+  assert.equal(section.pageSize.heightTwips, 16838);
+  assert.equal(section.pageSize.orientation, 'portrait');
+  assert.equal(section.margins.topTwips, 1440);
+  assert.equal(section.columns.count, 2);
+  assert.equal(section.titlePage, true);
+  assert.equal(section.breakType, 'nextPage');
+  assert.equal(section.headers[0].relationshipId, 'rIdHeader');
+  assert.equal(section.footers[0].relationshipId, 'rIdFooter');
+});
+
+test('WordprocessingML reader retains hyperlink targets as relationship IDs and keeps external targets inert', async () => {
+  const documentXml = `<w:document xmlns:w="${WORD_NS}" xmlns:r="${OFFICE_REL_NS}"><w:body>
+    <w:p><w:hyperlink r:id="rIdExternal"><w:r><w:t>Visit reference</w:t></w:r></w:hyperlink></w:p>
+  </w:body></w:document>`;
+  const zip = await makeWordPackage({ documentXml });
+  const model = await readWordprocessingDocument(zip);
+
+  assert.equal(model.body.blocks[0].hyperlinks[0].relationshipId, 'rIdExternal');
+  assert.equal(model.relationships.find(item => item.id === 'rIdExternal').targetMode, 'External');
+  assert.equal(model.relationships.find(item => item.id === 'rIdExternal').targetPart, null);
+});
+
+test('WordprocessingML reader marks revision and field elements instead of silently flattening them', async () => {
+  const documentXml = `<w:document xmlns:w="${WORD_NS}"><w:body>
+    <w:p><w:ins w:id="1"><w:r><w:t>Added</w:t></w:r></w:ins><w:del w:id="2"><w:r><w:delText>Removed</w:delText></w:r></w:del>
+      <w:r><w:fldChar w:fldCharType="begin"/><w:instrText> PAGE </w:instrText><w:fldChar w:fldCharType="end"/></w:r>
+    </w:p>
+  </w:body></w:document>`;
+  const zip = await makeWordPackage({ documentXml });
+  const model = await readWordprocessingDocument(zip);
+  const items = model.body.blocks[0].runs.flatMap(run => run.items);
+
+  assert.ok(items.some(item => item.kind === 'revision' && item.revisionType === 'insert'));
+  assert.ok(items.some(item => item.kind === 'revision' && item.revisionType === 'delete'));
+  assert.ok(items.some(item => item.kind === 'field-instruction' && item.text.trim() === 'PAGE'));
+  assert.ok(items.some(item => item.kind === 'field-control' && item.fieldType === 'begin'));
+});
+
+test('WordprocessingML reader rejects oversized document XML before parsing', async () => {
+  const zip = await makeWordPackage({
+    documentXml: `<w:document xmlns:w="${WORD_NS}"><w:body>${'x'.repeat(MAX_WORDPROCESSING_DOCUMENT_XML_BYTES + 1)}</w:body></w:document>`
+  });
+  await assert.rejects(readWordprocessingDocument(zip), /document XML exceeds the safe inspection limit/i);
+});
