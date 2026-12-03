@@ -306,7 +306,6 @@ async function openOfficeFile(filePath, options = {}) {
     if (!docxSourceModel) {
       importWarnings.push('Pages could not build a structured Word source model for every element in this document. The original package remains the preservation reference; unsupported editing is not enabled.');
     }
-    const boundedImportWarnings = importWarnings.slice(0, 20);
     let docxSourceId;
     if (typeof options.retainDocxPackage === 'function') {
       try {
@@ -315,13 +314,19 @@ async function openOfficeFile(filePath, options = {}) {
         importWarnings.push('The original DOCX package could not be retained locally. The document is still available, but later DOCX export will use conversion and may lose unsupported Word content.');
       }
     }
+    if (docxSourceId && docxSourceModel && typeof options.retainDocxModel === 'function') {
+      try {
+        await options.retainDocxModel(docxSourceId, docxSourceModel);
+      } catch {
+        importWarnings.push('Pages could not retain its structured Word source model locally. The original DOCX package is still preserved; the model can be rebuilt when the file is imported again.');
+      }
+    }
     return {
       kind: 'pages',
       title: path.basename(filePath, ext),
       html: result.value,
-      importWarnings: boundedImportWarnings,
-      ...(docxSourceId ? { docxSourceId } : {}),
-      ...(docxSourceModel ? { docxSourceModel } : {})
+      importWarnings: importWarnings.slice(0, 20),
+      ...(docxSourceId ? { docxSourceId } : {})
     };
   }
   if (ext === '.xlsx' || ext === '.xlsm') {
