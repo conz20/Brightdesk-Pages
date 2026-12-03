@@ -211,9 +211,18 @@ Use the supplied WordCraft screenshots and the upstream WordCraft README's Home,
 6. **Dark mode:** a genuinely dark shell and document surface with formatting marks visible and the Insert ribbon still usable.
 7. **File/start page:** clear blank-document and template tiles (handbook, letter, résumé, report), recent documents, and easy open/save/export actions.
 
+**Top shell and ribbon acceptance criteria:**
+- Keep a compact Quick Access Toolbar independent of the selected ribbon tab. Default placement is above the ribbon, with a later option to move it below; default commands should include only real, working Save, Undo, Redo and Print actions. Do not put a fake Save action there: real file-path/save semantics must exist first.
+- Keep File as the separate first/leftmost backstage entry, not an ordinary reorderable ribbon tab. The backstage should provide local New/blank/template choices, Open, Save/Save As, Export, Print and document properties/recent local files. Do not add OneDrive, cloud sharing, Microsoft accounts, subscriptions or Copilot.
+- Use recognisable tabs and grouped commands: Home, Insert, Design, Layout, References, Review and View, with contextual tabs when a table, image or shape is selected. Maintain consistent group labels, icons, tooltips and keyboard access.
+- Provide a collapsible ribbon with a familiar Ctrl+F1 shortcut and tab double-click behaviour. Keep the document canvas central, with a left Navigation pane, horizontal/vertical rulers where relevant, a live Styles gallery, page boundaries and a useful status/zoom bar.
+- The Quick Access Toolbar must remain independent of the active ribbon tab; Microsoft documents it as a command set that can sit above or below the ribbon. Microsoft also documents ribbon collapse and tab ordering/customisation. Brightdesk may adopt these familiar behaviours with original implementation and local-only preferences: [Quick Access Toolbar](https://support.microsoft.com/en-us/office/customize-the-quick-access-toolbar) and [ribbon customisation](https://support.microsoft.com/en-us/office/customize-the-ribbon-in-office-00f24ca7-6021-48d3-9514-a31a460ecb31).
+
 Do not copy screenshot pixels, Craft/ArtCraft logos, typography or assets. Recreate their information architecture, hierarchy, spacing and interaction patterns using original Brightdesk components, icons, accent and artwork.
 
 Brightdesk should follow the same overall information architecture and interaction rhythm, but use its own original Pages icon, approved Pages accent, Brightdesk typography, component shapes, spacing tokens and illustrations. Keep controls discoverable, keyboard accessible and consistent across Windows, macOS and Linux. Do not use Craft or ArtCraft screenshots as Brightdesk product screenshots.
+
+**Reference quality caveat:** WordCraft's current README describes a broad feature catalogue and a layered document/layout/OOXML/render/engine/UI architecture, but its own project status labels it alpha and identifies real-world DOCX fidelity, pagination, stability and native printing as remaining beta work. Treat its feature list and screenshots as research inputs, not proof that every feature is production-ready. Brightdesk must independently verify behaviour and preserve its own architecture and release requirements.
 
 ## Implementation order
 
