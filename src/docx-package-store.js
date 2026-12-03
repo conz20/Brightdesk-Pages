@@ -64,7 +64,7 @@ class DocxPackageStore {
     let totalBytes = 0;
     for (const entry of entries) {
       if (!entry.name.endsWith('.model.json')) continue;
-      if (entry.isSymbolicLink() || !entry.isFile() || !/^[a-f0-9]{64}\\.model\\.json$/.test(entry.name)) {
+      if (entry.isSymbolicLink() || !entry.isFile() || !/^[a-f0-9]{64}\.model\.json$/.test(entry.name)) {
         throw new Error('The retained DOCX model folder contains an unexpected entry.');
       }
       const info = await fs.lstat(path.join(this.directory, entry.name));
