@@ -56,6 +56,7 @@ These are configured build targets, not confirmation that a package has passed i
 - Browse a document outline of Heading 1–3 paragraphs, search headings and jump to a selected section.
 - Find text locally and use Find next, Replace and Replace all, with match-case and whole-word options.
 - Use the Home style gallery for Normal, No Spacing, Heading 1, Title, Heading 2 and Subtitle paragraph styles.
+- Export Heading 1–3 paragraphs to DOCX using the corresponding Word heading styles.
 - Use the View ruler to measure the selected page width and margins in centimetres.
 - Choose a Brightdesk, Editorial or Modern document design preset, set Draft or Confidential watermarks, and adjust page colour and border.
 - Insert or refresh a linked table of contents from Heading 1–3 paragraphs.

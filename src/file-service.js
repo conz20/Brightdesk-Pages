@@ -284,7 +284,7 @@ async function exportOfficeFile(payload, filePath) {
     const { Document, Packer, Paragraph, TextRun, HeadingLevel } = require('docx');
     const blocks = payload.blocks?.length ? payload.blocks : htmlToBlocks(payload.html).map(text => ({ text, type: 'paragraph' }));
     const children = blocks.map(block => new Paragraph({
-      heading: block.type === 'h1' ? HeadingLevel.HEADING_1 : block.type === 'h2' ? HeadingLevel.HEADING_2 : undefined,
+      heading: block.type === 'h1' ? HeadingLevel.HEADING_1 : block.type === 'h2' ? HeadingLevel.HEADING_2 : block.type === 'h3' ? HeadingLevel.HEADING_3 : undefined,
       bullet: block.type === 'li' ? { indent: 360 } : undefined,
       children: [new TextRun({ text: block.text || '', bold: !!block.bold, italics: !!block.italic, underline: block.underline ? {} : undefined })]
     }));
