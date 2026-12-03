@@ -190,3 +190,7 @@ The support request now targets Brightdesk-AI PR #39 exact head 631d3177515d1863
 The support request was refreshed against live GitHub PR metadata. It now contains fourteen platform jobs across twelve approved supporting repositories, using current heads and their current base SHAs. The formerly referenced Fonts #8, Developer Tools #11, Printing #5 and Voice #33 are closed and have been replaced with current open candidates: Fonts #6, Developer Tools #19, Printing #6 and Voice #34. The Engine entry uses current toolchain PR #17; the other entries use their current open PR candidates. All selected Node-based candidates declare Node.js 26.14.0 at their exact selected heads; Brightdesk-AI PR #39 and Brightdesk-Engine use Rust 1.100.1.
 
 This refresh changes only the public request and documentation on this draft branch. It does not execute private source tests. The controller still requires an owner-approved Pages-main push with `[validate-support-policy-prs]` in the commit title, and the board-write token remains unavailable to branch validation.
+
+### 4 December 2026 — Common Actions support head correction
+
+Common Actions PR #14 advanced after a fixture-only test correction to exact head `a0225c16ced40f8762106635cf00f159052af4f5`, preserving base `a55942cd6d51ea27ed081570b5946235bc33c637`. The support request now pins this latest head. The change adds the missing `visual-quality.yml` fixture to both temporary contract-test roots so permission-policy tests can reach the intended assertions instead of failing with a missing fixture file.
