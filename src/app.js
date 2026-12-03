@@ -2099,6 +2099,8 @@ async function openFile(){
     const freshDocxImport = data?.kind === 'pages' && typeof data.docxSourceId === 'string';
     stopPagesReadAloud(false);
     importProject(data);
+    fileBackstageOpen = false; ribbonPeekOpen = false;
+    $('workspace').classList.remove('file-backstage-open');
     render();
     if(freshDocxImport && state.app==='pages' && state.docs.pages.docxSourceId && !state.docs.pages.docxSourceFingerprint){
       try { await bindPagesDocxSourceParagraphs(state.docs.pages); }
