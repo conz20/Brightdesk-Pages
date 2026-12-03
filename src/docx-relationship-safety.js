@@ -117,7 +117,7 @@ function resolveInternalRelationshipTarget(sourcePart, target) {
     if (
       segment.includes('/') ||
       segment.includes('\\') ||
-      /[\\u0000-\\u001f\\u007f]/.test(segment)
+      /[\u0000-\u001f\u007f]/.test(segment)
     ) {
       throw new Error('A DOCX internal relationship target contains an invalid encoded path segment.');
     }
