@@ -7,6 +7,7 @@ const { openOfficeFile, exportOfficeFile, cleanFileName, ensureExtension } = req
 const { BUILTIN_LANGUAGES, validateLanguagePack, getBuiltinLanguage } = require('./language-service');
 const { DictionaryService } = require('./dictionary-service');
 const { RecoveryService } = require('./recovery-service');
+const { getDocxExportWarning } = require('./docx-export-policy');
 let mainWindow;
 let agreementWindow;
 let termsAccepted = false;
@@ -284,6 +285,20 @@ ipcMain.handle('file:export', async (event, payload) => {
   const result = await dialog.showSaveDialog(mainWindow, { defaultPath: cleanFileName(payload.title), filters });
   if (result.canceled || !result.filePath) return { canceled: true };
   const filePath = ensureExtension(result.filePath, filters[0]?.extensions?.[0]);
+  const lossWarning = getDocxExportWarning(payload, path.extname(filePath));
+  if (lossWarning) {
+    const confirmation = await dialog.showMessageBox(mainWindow, {
+      type: 'warning',
+      title: lossWarning.title,
+      message: lossWarning.message,
+      detail: lossWarning.detail,
+      buttons: lossWarning.buttons,
+      defaultId: lossWarning.defaultId,
+      cancelId: lossWarning.cancelId,
+      noLink: true
+    });
+    if (confirmation.response !== 1) return { canceled: true };
+  }
   await exportOfficeFile(payload, filePath);
   return { canceled: false, filePath };
 });

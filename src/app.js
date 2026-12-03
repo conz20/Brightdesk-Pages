@@ -1889,7 +1889,7 @@ function collectDocxBlocks() {
 }
 function exportPayload(){
   const doc=activeDoc(),title=$('doc-title').value||'Brightdesk file';doc.title=title;
-  if(state.app==='pages')return {kind:'pages',title,html:serializePagesDocument(),blocks:collectDocxBlocks()};
+  if(state.app==='pages')return {kind:'pages',title,html:serializePagesDocument(),blocks:collectDocxBlocks(),importWarnings:normalisePagesImportWarnings(doc.importWarnings)};
   if(state.app==='sheets')return {kind:'sheets',title,rows:doc.cells||[]};
   if(state.app==='slides')return {kind:'slides',title,slides:doc.slides||[]};
   return {kind:'notes',title,text:$('notes-editor').value||''};
