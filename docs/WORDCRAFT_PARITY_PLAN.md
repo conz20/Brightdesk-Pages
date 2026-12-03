@@ -2,11 +2,11 @@
 
 **Companion specification:** [Microsoft Word parity matrix](MICROSOFT_WORD_PARITY_MATRIX.md) records the feature-by-feature Pages assessment, engineering gaps and acceptance requirements. Microsoft Word is the primary product/workflow reference; WordCraft is the supporting feature and technical reference.
 
-**Status:** Active Brightdesk Pages feature plan, refreshed 4 December 2026. The latest main baseline is 5a72d75c0345be320cde4ee6bcbab35fd82f9a09. Draft PR #178 adds a deliberately narrow copy-on-write DOCX direct-run text transaction on branch feat/pages-docx-copy-on-write-text-transactions-2026-12-04; its initial test run exposed over-escaped XML assertions, then the corrected assertions exposed a separate text-validation bug. Commit 67c450af13d5b226b074642988b7d682c5c27389 corrects that validation predicate. Exact-head npm ci has passed on the latest run, while npm test is still running; earlier failed/cancelled runs are not acceptance evidence. README freshness and archive checks passed on the latest PR head. Do not merge, describe the transaction as validated, or claim DOCX editing integration until the exact-head test result is green. Live Electron visual review, DOCX round-trip fixtures and native Windows/macOS/Linux acceptance remain outstanding.  
+**Status:** Active Brightdesk Pages feature plan, refreshed 4 December 2026. Main now includes the safe copy-on-write DOCX text transaction from PR #178 at merge commit b1cc65b60a710d9df3c7779aa976ca5966c431a0. Its exact-head suite passed 509 tests total (507 passed, 0 failed, 2 skipped), with README freshness, archive validation and post-merge CI passing. PR #179 adds a separate strict source-paragraph edit-map helper and unit tests; current branch head b581cd1409ab7a056044e0e1e5961e8847483070. That helper is not connected to the editor or export path, and its exact-head tests are still pending. No DOCX round-trip integration, full visual parity or native Windows/macOS/Linux acceptance is claimed.  
 **Reference reviewed:** all nine supplied Craft Wiki WordCraft guides, the WordCraft product page and upstream repository, and Microsoft Word support documentation  
 **Target repository:** `conz20/Brightdesk-Pages`  
 **Target product:** Brightdesk Pages  
-**Baseline inspected:** pre-parity `main` at `f659732e09defb43d2c0611315d4f612df8c4774`; current verified source head: `281fe5e71abfde831cf417b9f7f916cd791c798e`
+**Baseline inspected:** pre-parity `main` at `f659732e09defb43d2c0611315d4f612df8c4774`; current verified source head: `b1cc65b60a710d9df3c7779aa976ca5966c431a0`
 
 This document turns the supplied WordCraft guides into a Brightdesk Pages implementation plan. It is not a claim that the listed features have already been implemented or verified.
 
@@ -260,21 +260,28 @@ The references below have different roles. WordCraft and its guides are feature/
 ### Additional workflow/help benchmark
 
 - [Microsoft Word support centre](https://support.microsoft.com/en-us/word/)
+- [Customize the ribbon in Office](https://support.microsoft.com/en-us/office/customize-the-ribbon-in-office-00f24ca7-6021-48d3-9514-a31a460ecb31)
+- [Customize the Quick Access Toolbar](https://support.microsoft.com/en-us/office/customize-the-quick-access-toolbar)
+- [Word for Mac Help](https://support.microsoft.com/en-au/word/word-for-mac-help)
+- [Use Immersive Reader in Word](https://support.microsoft.com/en-us/accessibility/word/use-immersive-reader-in-word)
+- [Recover an earlier version of a Word file](https://support.microsoft.com/en-us/word/recover-an-earlier-version-of-a-word-file)
+- [About content controls](https://support.microsoft.com/en-au/word/about-content-controls)
+- [WordprocessingML document structure and revisions](https://learn.microsoft.com/en-us/office/open-xml/word/how-to-accept-all-revisions-in-a-word-processing-document)
 
-## Current-main and DOCX transaction verification boundary — 4 December 2026
+## Current-main and DOCX source-mapping verification boundary — 4 December 2026
 
 The companion [Microsoft Word parity matrix](MICROSOFT_WORD_PARITY_MATRIX.md) remains the feature inventory. The primary user-facing target is a familiar Microsoft Word-style desktop workflow: ribbon tabs and command groups, a document canvas with page boundaries, navigation and rulers, live style previews, contextual object tools, and clear Review/References/Layout workflows. The product must feel recognisable to Word users while using original Brightdesk branding, assets, typography and implementation. WordCraft is the secondary reference for implementation structure and detailed interaction patterns; Craft Wiki remains a help-documentation benchmark.
 
-The current main baseline is 5a72d75c0345be320cde4ee6bcbab35fd82f9a09. The active DOCX text-transaction work is isolated in draft [PR #178](https://github.com/conz20/Brightdesk-Pages/pull/178), branch feat/pages-docx-copy-on-write-text-transactions-2026-12-04, latest commit 67c450af13d5b226b074642988b7d682c5c27389.
+Main baseline: `b1cc65b60a710d9df3c7779aa976ca5966c431a0` (PR #178 merged). The low-level copy-on-write transaction edits only supported direct paragraph runs, validates exact expected source text, preserves run/paragraph properties and all unrelated package parts, supports Strict/Transitional OOXML and rejects unsupported structures. Its exact-head CI passed 509 tests (507 passed, 0 failed, 2 skipped); README freshness, archive validation and post-merge test CI passed. Installer build and release jobs were skipped.
 
-- [Latest PR #178 workflow run](https://github.com/conz20/Brightdesk-Pages/actions/runs/47207654928): exact-head npm ci passed; npm test was still running at the time of this update. Recheck the final conclusion before using this as acceptance evidence.
-- [Earlier exact-head test run](https://github.com/conz20/Brightdesk-Pages/actions/runs/47207339370): failed. Its test log showed that the text-validation predicate rejected ordinary replacement strings due to an over-escaped tab/line-break expression. The predicate was corrected in commit 67c450af; that correction still needs the latest exact-head green test result.
-- [Latest README freshness run](https://github.com/conz20/Brightdesk-Pages/actions/runs/47207654872): passed.
-- [Latest archive change check](https://github.com/conz20/Brightdesk-Pages/actions/runs/47207654863): passed.
-- The desktop installer job has not completed successfully for this change. Installer builds, publishing and native OS acceptance are not claimed.
-- PR #178's transaction edits only existing direct paragraph runs, validates expected old text, preserves run/paragraph properties and unrelated package parts, and rejects unsupported structures. It is not yet wired into the Pages editor's save/export path.
-- The current Pages editor still imports DOCX into an HTML editing projection. Unchanged documents can export the retained original package; changed documents still use the simplified DOCX rebuild path. Do not connect the narrow transaction directly to arbitrary HTML edits until a tested mapping exists between the canonical WordprocessingML source model and editor operations. Otherwise formatting, fields, list structures, comments, revisions or other content could be lost.
-- The next engineering gate after PR #178 tests pass is a structured edit mapping and open → edit → save → reopen fixture suite. Preserve untouched package parts and relationships, and fail with a clear loss warning whenever an operation is not supported.
-- The visual implementation is not complete: current screenshots and CSS are not yet evidence of Word-level visual parity. Capture genuine Pages runtime states for Home, Insert, Design, Layout, References, Review, View/Dark and File/start, then compare hierarchy, spacing, grouping, page canvas and navigation against the supplied references. Do not copy WordCraft screenshots or assets.
+Active follow-up: [PR #179](https://github.com/conz20/Brightdesk-Pages/pull/179), branch `feat/pages-docx-safe-edit-map-2026-12-04`, current head `b581cd1409ab7a056044e0e1e5961e8847483070`. It adds a pure source edit-map helper and tests only; exact-head validation is still pending.
 
-The reference set remains the links listed above, including the user's nine supplied Craft Wiki WordCraft guides, [WordCraft upstream](https://github.com/storytold/wordcraft), [ArtCraft WordCraft product page](https://getartcraft.com/apps/wordcraft), and [Microsoft Word support](https://support.microsoft.com/en-us/word/).
+- The mapper intentionally supports only documents whose body consists entirely of simple paragraphs, each with one direct unformatted text run. It also verifies paragraph order, paragraph tag and exact source text before binding a source paragraph/run index.
+- It rejects tables, multiple or formatted runs, numbering, direct paragraph formatting, hyperlinks, revisions, fields, drawings, markers, special text items, tabs/breaks, and any added, removed, reordered, duplicated, reformatted or structurally changed editor paragraph.
+- PR #179 does not yet modify the editor or DOCX export flow. Its purpose is to prove a safe mapping boundary before any UI integration.
+- The current Pages editor still imports DOCX into an HTML editing projection. Unchanged documents can export the retained original package; changed documents still use the simplified rebuild path unless a later integration explicitly routes a verified supported text-only edit through the transaction.
+- The next integration stage must bind source paragraph indexes at import, persist only safe marker attributes, verify them after editing, reject structural/formatting changes, compare a separate layout baseline so text-only export cannot silently discard page-layout changes, revalidate source text in the main process, and add real open → edit → save → reopen fixtures.
+- Do not map arbitrary HTML to OOXML. If a source paragraph cannot be bound unambiguously or the user changes layout, formatting, tables, lists, sections or other structure, keep the existing cancel-first loss warning and do not silently use the text transaction.
+- Visual implementation is still incomplete. Capture genuine Pages runtime states for Home, Insert, Design, Layout, References, Review, View/Dark and File/start, then compare hierarchy, spacing, grouping, page canvas, navigation and Quick Access behaviour against the supplied references. Do not copy WordCraft screenshots or assets.
+
+The reference set includes all nine supplied Craft Wiki WordCraft guides, [WordCraft upstream](https://github.com/storytold/wordcraft), [ArtCraft WordCraft product page](https://getartcraft.com/apps/wordcraft), and the Microsoft Word desktop/support sources listed above.
