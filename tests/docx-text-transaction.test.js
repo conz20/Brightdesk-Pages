@@ -175,3 +175,41 @@ test('DOCX text transaction rejects malformed operations, duplicate targets and 
     edits: [{ paragraphIndex: 99, runIndex: 0, expectedText: '', text: 'Out of range' }]
   }), /paragraph index is out of range/i);
 });
+
+
+test('DOCX text transaction can populate an existing empty text node without adding a run', async () => {
+  const emptyDocument = namespace => `<w:document xmlns:w="${namespace}"><w:body>
+    <w:p><w:r><w:rPr><w:b/></w:rPr><w:t/></w:r></w:p><w:sectPr/>
+  </w:body></w:document>`;
+  const { bytes } = await makePackage({ documentXml: emptyDocument });
+  const result = await applyDocxTextTransaction(bytes, {
+    edits: [{ paragraphIndex: 0, runIndex: 0, expectedText: '', text: 'First text' }]
+  });
+  const xml = String(await readPackagePart(result.buffer, 'word/document.xml'));
+
+  assert.match(xml, /<w:rPr><w:b\s*\/><\/w:rPr><w:t>First text<\/w:t>/);
+});
+
+test('DOCX text transaction coalesces multiple text nodes in the same run without changing its properties', async () => {
+  const splitDocument = namespace => `<w:document xmlns:w="${namespace}"><w:body>
+    <w:p><w:r><w:rPr><w:i/></w:rPr><w:t>Split </w:t><w:t>text</w:t></w:r></w:p>
+    <w:sectPr/>
+  </w:body></w:document>`;
+  const { bytes } = await makePackage({ documentXml: splitDocument });
+  const result = await applyDocxTextTransaction(bytes, {
+    edits: [{ paragraphIndex: 0, runIndex: 0, expectedText: 'Split text', text: 'Combined' }]
+  });
+  const xml = String(await readPackagePart(result.buffer, 'word/document.xml'));
+
+  assert.match(xml, /<w:rPr><w:i\s*\/><\/w:rPr><w:t>Combined<\/w:t><w:t><\/w:t>/);
+});
+
+test('DOCX text transaction rejects tabs and line breaks that require Word structural elements', async () => {
+  const { bytes } = await makePackage({ documentXml: simpleDocument });
+  await assert.rejects(applyDocxTextTransaction(bytes, {
+    edits: [{ paragraphIndex: 0, runIndex: 0, expectedText: 'Hello', text: 'Line one\nLine two' }]
+  }), /tabs and line breaks require structural editing/i);
+  await assert.rejects(applyDocxTextTransaction(bytes, {
+    edits: [{ paragraphIndex: 0, runIndex: 0, expectedText: 'Hello', text: 'First\tSecond' }]
+  }), /tabs and line breaks require structural editing/i);
+});
