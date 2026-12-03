@@ -180,7 +180,7 @@
     "file.document": "Documento",
     "file.storage": "Almacenamiento",
     "file.localStorage": "En este dispositivo",
-    "file.localNote": "Tu trabajo permanece en este dispositivo. Exporta un documento de Word o un PDF cuando necesites compartir una copia.",
+    "file.localNote": "Guardar proyecto crea un archivo Brightdesk .bdesk. Exportar crea una copia en Word o PDF.",
     "ribbon.tabs": "Pestañas de la cinta",
     "file.backstage": "Vista de archivo",
     "file.actions": "Acciones de archivo"
