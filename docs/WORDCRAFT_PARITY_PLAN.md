@@ -1,5 +1,7 @@
 # Brightdesk Pages — WordCraft Reference and Parity Plan
 
+**Companion specification:** [Microsoft Word parity matrix](MICROSOFT_WORD_PARITY_MATRIX.md) records the feature-by-feature Pages assessment, engineering gaps and acceptance requirements. Microsoft Word is the primary product/workflow reference; WordCraft is the supporting feature and technical reference.
+
 **Status:** Active Brightdesk Pages feature plan, refreshed 3 December 2026. The current `main` branch includes initial implementation slices for local recovery, document navigation, paragraph styles, Find & Replace, a metric page ruler, multi-page flow, document design presets, a linked table of contents, dark workspace and local Read Aloud. The exact-main `npm ci` and full `npm test` checks passed on commit `281fe5e71abfde831cf417b9f7f916cd791c798e`; dependency-lock and README checks also passed. Live Electron visual review, real crash/relaunch testing and native Windows/macOS/Linux installer acceptance remain outstanding. Do not describe incomplete capabilities as release-ready.  
 **Reference reviewed:** all nine supplied Craft Wiki WordCraft guides, the WordCraft product page and upstream repository, and Microsoft Word support documentation  
 **Target repository:** `conz20/Brightdesk-Pages`  
@@ -260,12 +262,15 @@ The references below have different roles. WordCraft and its guides are feature/
 
 ## Current-main verification boundary — 3 December 2026
 
-The current source baseline is Pages `main` at `281fe5e71abfde831cf417b9f7f916cd791c798e`, using Node.js 26.14.0, Electron 45.6.0 and electron-builder 26.18.1.
+The companion [Microsoft Word parity matrix](MICROSOFT_WORD_PARITY_MATRIX.md) is the current feature inventory. CI evidence is tied to the exact pull-request head that ran it; no native platform acceptance is inferred from a passing unit-test workflow.
 
-- [Pages exact-main check run 46899638664](https://github.com/conz20/Brightdesk-Pages/actions/runs/46899638664): `npm ci` and the full `npm test` suite passed.
-- [Dependency lock verification run 46899638873](https://github.com/conz20/Brightdesk-Pages/actions/runs/46899638873): exact locked install, high-severity advisory check and unchanged-lock verification passed.
-- [README freshness run 46899638607](https://github.com/conz20/Brightdesk-Pages/actions/runs/46899638607): passed.
-- The native installer-build matrix and release-publish job in the Pages workflow were skipped. No native installer acceptance or release publication is claimed.
-- Live Electron visual review, real-world recovery testing and native Windows/macOS/Linux installation, upgrade and removal acceptance remain separate gates.
+The current source baseline is Pages `main` at `c6fa33e135be482336ec60a57f7bdc88990781ea`, using Node.js 26.14.0, Electron 45.6.0 and electron-builder 26.18.1. This head includes the Heading 3 DOCX export correction, the refreshed WordCraft plan and a defensive DOCX ZIP preflight.
 
-The earlier draft feature branch is not a safe source for a wholesale merge: its Pages implementation files now match current `main`, while the branch retains older maintenance, README and dependency snapshots. Continue new work from current `main` and keep the updated feature plan here.
+- [DOCX package-limit PR #160 check run](https://github.com/conz20/Brightdesk-Pages/actions/runs/47108004835): exact-head `npm ci` and `npm test` passed — 398 tests, 396 passed, 0 failed and 2 skipped.
+- [DOCX package-limit README freshness run](https://github.com/conz20/Brightdesk-Pages/actions/runs/47110991747): passed.
+- [DOCX package-limit Archive change check](https://github.com/conz20/Brightdesk-Pages/actions/runs/47108004785): passed.
+- The installer-build and release-publish jobs were skipped; no native installer acceptance or release publication is claimed.
+- The DOCX package preflight caps declared aggregate uncompressed package content at 200 MB and rejects malformed/incomplete packages. It does not make the current HTML conversion pipeline a full-fidelity OOXML editor.
+- Live Electron visual review, real-world recovery testing, DOCX round-trip comparisons and native Windows/macOS/Linux install, upgrade and removal acceptance remain separate gates.
+
+The earlier draft feature branch is not a safe source for a wholesale merge: its Pages implementation files now match current `main`, while the branch retains older maintenance, README and dependency snapshots. Continue new work from current `main` and keep this plan and the companion matrix aligned with the latest verified baseline.

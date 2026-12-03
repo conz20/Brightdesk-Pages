@@ -1,0 +1,171 @@
+# Brightdesk Pages — Microsoft Word parity assessment
+
+**Purpose:** Product and engineering requirements for a genuinely capable, Microsoft Word-inspired desktop word processor.  
+**Repository:** `conz20/Brightdesk-Pages` only.  
+**Primary product reference:** Microsoft Word desktop.  
+**Supporting implementation reference:** WordCraft and its public documentation.  
+**Status:** Source-based product and engineering assessment, refreshed 3 December 2026; not a feature-completion claim. The initial editor and recovery slices landed in commit `c592651611b9f47ee2858fd88db25b190730146f`; a subsequent correction maps Heading 3 to the corresponding DOCX style in commit `336c31c5a58daf93d60b9118b5657e860c7ad049`. Related exact-head CI checks passed, but these results do not establish full current-main acceptance, DOCX round-trip fidelity, visual quality or native Windows/macOS/Linux parity.
+
+## Product direction and non-negotiable boundaries
+
+Microsoft Word is the primary reference for product workflows, interface hierarchy and breadth of capability. WordCraft is a supporting reference for concrete editor workflows, recovery, language resources, references and implementation patterns. Pages must implement its own code, interaction details, visual identity, icons, typography and artwork. Neither product is a code or asset donor.
+
+Pages remains a desktop product for Windows, macOS and Linux and one of the ten approved Brightdesk products. Keep document editing, storage, recovery, proofing and speech features local by default and usable offline. Do not add subscriptions, accounts, sign-in, telemetry, advertising, cloud document storage, collaboration services, hosted AI, or customer-document/audio uploads. The only approved customer internet use remains official Brightdesk updates and Brightdesk-controlled language-resource discovery/download/update. No Microsoft or Adobe runtime dependency, logo, source code or copied asset.
+
+## Status vocabulary
+
+- **Present on main (source):** found in the inspected default-branch source; not automatically proof of good UX or passing runtime behaviour.
+- **Partial on main:** a limited implementation exists, but important Word workflows or fidelity are missing.
+- **Present on main (partial):** initial implementation is merged and has automated test evidence; this does not establish complete Word parity or visual/native acceptance.
+- **Not found / planned:** not found in the inspected source; requires design, implementation and tests.
+- **Research needed:** the exact Word behaviour, compatibility contract or safe local implementation still needs investigation.
+
+A source search is not a runtime test. No item becomes complete until automated tests, real Electron interaction, exported-file inspection and applicable platform acceptance pass.
+
+## Executive assessment
+
+Pages already has a desktop editor shell, a basic ribbon, rich-text editing, local document storage, basic page setup, DOCX conversion, print/PDF paths and basic proofing. It is a useful foundation, not a complete Word replacement.
+
+The main branch contains initial slices for outline navigation, styles, Find & Replace, a ruler, limited multi-page flow, design presets, a linked table of contents, dark application chrome, local Read Aloud and single-document local recovery. The feature commit records 391 automated tests (389 passed, 0 failed, 2 skipped). These are still partial capabilities; visual Electron review, DOCX/PDF output validation and native OS acceptance remain outstanding.
+
+The largest capability gaps are document-model and layout fidelity, robust DOCX round-tripping, full table/object editing, headers/footers/sections, review workflows, dictation, accessibility, references beyond a basic TOC, templates/start page, printing verification, and comprehensive help.
+
+## Feature-by-feature parity matrix
+
+| Area | Word reference behaviour | Pages status from inspected source | Required outcome / acceptance |
+|---|---|---|---|
+| Start and File experience | Blank document, templates, recent files, Open, Save, Save As, Export, Print and document properties | Partial / research needed; existing file actions are present, full start-page workflow not evidenced | Build a clear start screen; templates and recent files are local; file actions show format, destination and overwrite consequences |
+| Window and title bar | Document name, save state, window controls and useful quick actions | Partial | Show current document name and truthful saved/unsaved state; keyboard and OS window behaviour must be consistent |
+| Quick Access Toolbar | Customisable frequent commands such as Save, Undo and Redo | Not found / planned | Add only after a stable command registry; allow keyboard and mouse access |
+| Ribbon shell | Tabbed commands grouped by task, with contextual tabs | Partial on main; Design and References tabs are present, but other tabs and contextual tools remain missing | Provide coherent Home, Insert, Draw, Design, Layout, References, Mailings, Review, View, Developer and Help information architecture; do not show inert command labels |
+| Command search | Search commands and help by natural command names | Not found / planned | Search only the local command catalogue; keyboard focus, result descriptions and direct command execution |
+| Home editing | Clipboard, font, paragraph, styles, editing, Find and Replace | Partial on main; initial Find & Replace and style gallery are present | Selection-safe cut/copy/paste, font family/size/colour/highlight, paragraph controls, styles, Format Painter, AutoCorrect and find/replace |
+| Insert | Tables, pictures, shapes, charts, links, bookmarks, headers, footers, page numbers, equations and symbols | Partial; simple table and image-related paths exist; broad object workflows not established | Each command must create editable objects with selection, properties, keyboard support, undo/redo and round-trip tests |
+| Draw | Pens, pencils, highlighters, ink and annotations | Not found / planned | Decide whether desktop mouse/pen drawing is in scope; support pressure only where hardware/API is available and tested |
+| Design | Themes, style sets, colours, fonts, paragraph spacing, watermark, page colour and border | Present on main; partial: three design presets, two watermarks, page colour and border | Complete editable theme/style sets, previews, accessible contrast, customisation and document-level persistence |
+| Layout | Margins, paper size, orientation, columns, breaks, indents, spacing, hyphenation and line numbering | Partial on main; branch adds basic multi-page flow and page breaks | Real pagination, section breaks, page setup, columns, keep-with-next/orphan controls, draggable ruler markers and print fidelity |
+| References | TOC, footnotes, endnotes, citations, bibliography, captions, cross-references, indexes | Present on main; partial linked TOC from Heading 1–3 | Add field-backed TOC with page numbers/leaders; footnotes/endnotes; citation and bibliography data model; captions, cross-reference and index workflows |
+| Mailings | Mail merge, recipients, envelopes and labels | Not found / planned | Local-only recipient data sources; preview individual merged records; never upload recipient or document data |
+| Review | Spelling, grammar, comments, replies, Track Changes, accept/reject, compare and language | Partial on main: word count and spellcheck/dictionary hooks; branch Read Aloud only | Review markup model with author/time/range, comments, tracked insert/delete, accept/reject, compare, proofreading and undo-safe changes |
+| View | Print, Read, Web, Draft, Outline, Navigation, ruler, gridlines, zoom and window arrangement | Partial on main; branch adds outline, ruler, dark chrome and multi-page view | View modes must alter layout appropriately; outline and navigation remain synced; zoom and ruler are accessible |
+| Contextual tools | Table, image, shape, chart and header/footer-specific tabs | Not found / planned | Contextual tabs appear only for selected object types and expose working, object-specific commands |
+| Context menus | Right-click commands appropriate to selected text/object | Research needed | Native-feeling, keyboard-invokable menus with no duplicate or destructive surprises |
+| Dialogs and side panes | Detailed options, navigation, styles, format, selection and accessibility panels | Partial | Dialogs explain settings, preserve focus, support Escape/Enter, screen readers and keyboard-only use |
+| Text editing | Rich text, selections, paste, lists, quotes, links, undo/redo and smart input | Partial on main | Stable structured editing; predictable selection; robust clipboard; IME and Unicode handling; AutoCorrect toggles and undo |
+| Paragraph and character styles | Built-in and custom styles, linked styles, inheritance, previews and update-from-selection | Present on main; partial gallery and shortcuts | Full styles manager with paragraph/character styles, modify/create/delete, inheritance, live preview and DOCX style mapping |
+| Lists | Bullets, numbering, multilevel lists, continuation and restart | Partial on main | Stable nested numbering, list templates, restart/continue, indent controls and DOCX numbering round-trip |
+| Tables | Insert, resize, select, merge/split, distribute, repeat headings, borders, shading, sort and formulas | Partial on main: simple 2×2 insertion | Full table selection model, row/column/cell commands, resizing, repeat-header pagination, accessibility and OOXML tests |
+| Images | Insert, crop, resize, rotate, alt text, compression and text wrapping | Partial / needs source and runtime audit | Editable image objects, inline/floating placement, anchors, wrap modes, alt text, crop and preserved media relationships |
+| Shapes and diagrams | Lines, arrows, callouts, text boxes, SmartArt-like diagrams | Not found / planned | Original Brightdesk shape system; editable geometry, layering, grouping, text, alt text and print/export support |
+| Charts | Editable charts linked to embedded data | Research needed | Define chart model and embedded data support; unsupported charts must remain preserved or show a clear warning |
+| Headers and footers | First/even/odd pages, section-specific content, fields and page numbering | Not found / planned | Section-aware header/footer parts, links-to-previous behaviour, fields and page-number formats |
+| Page and section management | Page/section breaks, columns, different first page, odd/even, orientation per section | Partial; branch only adds basic page breaks and block-level flow | True section model; page breaks within long blocks; repeatable headers/footers; page numbering and stable repagination |
+| Equations and symbols | Equation editor, math notation and symbol catalogue | Not found / planned | Accessible equation editing and editable OOXML math; symbol insertion with Unicode-safe fonts |
+| DOCX import/export | Open, edit and save modern Office Open XML documents | Partial on main: Mammoth import and docx-based export paths | Structured OOXML reader/writer; preserve styles, numbering, sections, fields, comments, revisions, relationships and unknown parts where feasible |
+| DOCX package fidelity | ZIP package parts, relationships, content types, styles, numbering, media, comments and metadata | Research needed; current conversion path is not proof of full package preservation | Test package round trips; preserve unsupported parts; warn before lossy conversion; never silently claim perfect fidelity |
+| Legacy DOC | Older binary Word format | Not found / planned | Decide safe import-only support through reviewed local libraries; clear unsupported-feature warnings |
+| Other formats | ODT, RTF, HTML, Markdown, TeX, TXT and PDF | Partial; formats differ by current converters and exporters | Publish a tested import/export matrix per format; preserve semantics where possible and report losses |
+| PDF | Export, print preview, selectable text, links and bookmarks | Partial; PDF/print path exists | Verify real output, page size, text selection, links, bookmarks, images, fonts, headers/footers and pagination |
+| Printing | OS print dialog, printer choice, page ranges, duplex and preview | Partial / native validation needed | Use visible OS print flow; validate Windows/macOS/Linux, margins, scaling, paper and failure messages |
+| Proofreading | Spelling, grammar, thesaurus, word count, language and suggestions | Partial; local Hunspell/dictionary groundwork | Local spellcheck, mixed-language ranges, suggestions, personal dictionary, thesaurus decision and language-resource status |
+| Dictation | Live speech-to-text inserted at cursor, pause/resume and voice commands | Not found / planned | Separate local offline speech engine; microphone permissions/device choice; language models; punctuation commands; edit/correction; clear listening state |
+| Transcription | Convert an existing recording into text | Not found / planned | Separate optional local transcription workflow; file format/size controls, progress, speaker labels only if supported, and no upload |
+| Read Aloud | Speak selected text/document using available voices | Present on main; initial local system-voice slice | Test local-only voice enumeration, language matching, pause/resume/stop, selection start and accessibility controls on each OS |
+| Accessibility | Screen readers, keyboard navigation, focus order, contrast, alt text, accessible tables and checker | Research needed / not established | WCAG-informed app accessibility plus document accessibility checker; test NVDA, VoiceOver and Orca as applicable |
+| Comments and Track Changes | Anchored comments and revision records with accept/reject | Not found / planned | Revision data model that survives save/reopen and DOCX import/export; multiple authors without collaboration service |
+| Document comparison | Compare two local versions and show insertions/deletions | Not found / planned | Local diff with stable anchors, navigation and optional compare report |
+| Protection and forms | Restrict editing, password-protected documents, content controls and fillable forms | Not found / planned | Threat-model encryption and password handling before implementation; no server validation or account dependency |
+| Macros and Developer | Macro recording/running, content controls and developer tools | Not found / planned | Defer until sandboxing, permission prompts and malicious-document threat model are designed; never execute arbitrary macros silently |
+| Recovery and autosave | Recover unsaved work, multiple documents, restore/discard and crash handling | Present on main; partial single active-document local snapshot | Multi-document recovery list; atomic writes; crash/relaunch tests; disk-full/corrupt-file handling; restore as a copy; never overwrite original silently |
+| Templates and building blocks | Local templates, reusable content and document themes | Not found / planned | Curated original Brightdesk templates; editable local templates and safe reusable blocks |
+| Languages | UI language separate from proofing language; installable dictionaries | Partial | UI locale coverage and proofing pack coverage reported separately; explicit install, checksum, licence and offline tests |
+| Zotero | Local citation integration | Not found / planned | Optional local desktop integration, graceful unavailable state, citation refresh and no cloud document transfer |
+| AI and automation | Word automation and agent workflows | Not found / planned | If added, opt-in local CLI/MCP over stdio, explicit read/write roots, least privilege, visible undoable actions and no hosted model |
+| Settings | General, display, save, proofing, accessibility and advanced options | Partial / needs audit | Central settings model with clear local-storage disclosure, defaults, reset and cross-platform tests |
+| Help and onboarding | Searchable task-based help, tutorials, keyboard shortcuts and troubleshooting | Partial; technical docs exist, customer help is incomplete | Everyday Help and Technical Documentation; screenshots from actual builds only; install/update/uninstall, DOCX, dictation, recovery and troubleshooting guides |
+| Performance and reliability | Responsive editing, large documents, stable layout and fault recovery | Research needed | Benchmarks for 1/10/100-page documents, large tables/images, typing latency, pagination, memory, recovery and file-open/save time |
+| Cross-platform parity | Desktop behaviour across Windows, macOS and Linux | Build targets configured; native feature parity not proven | Test keyboard conventions, dialogs, fonts, printing, microphone, voices, installer and uninstall independently on each OS |
+
+## DOCX engineering requirements
+
+DOCX is an Office Open XML package, not plain text. A typical package contains content types, package relationships and Word parts such as the main document, styles, numbering, settings, theme, headers/footers, footnotes/endnotes, comments, media and document properties. The exact parts vary by file and feature.
+
+### Current DOCX import safety on main
+
+Pages `main` includes a pre-conversion ZIP package check (merged in commit `c6fa33e135be482336ec60a57f7bdc88990781ea`): the existing 50 MB compressed-file limit still applies; malformed ZIP packages and packages missing `[Content_Types].xml` or `word/document.xml` are rejected; and the sum of declared uncompressed package-part sizes is capped at 200 MB before Mammoth conversion. This is an import resource-safety boundary, not malware detection and not DOCX fidelity. The editor still converts DOCX content to HTML and exports a newly generated DOCX package; unknown source parts, relationships, review markup and complex layout are not yet guaranteed to round-trip.
+
+Pages must not equate “text extracted successfully” with “document preserved.” Build a corpus of real, legally usable DOCX fixtures covering:
+- Paragraph and character styles, custom styles and themes.
+- Multilevel numbering, tables, merged cells and repeated table headings.
+- Images, shapes, hyperlinks, bookmarks and external/internal relationships.
+- Section properties, margins, orientation, columns, page and section breaks.
+- Headers, footers, fields, page numbers, footnotes and endnotes.
+- Comments, tracked insertions/deletions and document metadata.
+- Embedded objects, charts, equations and unsupported/unknown package parts.
+- Malformed, encrypted, oversized and hostile packages.
+
+For each fixture, test open → inspect → edit → save → reopen. Compare semantic structure, relationships, media hashes, unsupported-part retention and rendered output. Report partial fidelity before save when unsupported content may be lost. Keep parser limits, ZIP-bomb protections, XML entity protections and sanitisation tests.
+
+## Dictation and transcription requirements
+
+Dictation and transcription are separate product capabilities:
+- **Dictation:** live speech is converted into text at the current caret/selection.
+- **Transcription:** an existing audio file is processed into a transcript.
+
+For Brightdesk, investigate offline speech engines and redistributable language models before selecting a dependency. The user must see microphone state and permission status, select an available input device and language, pause/resume/stop, and correct inserted text. Voice punctuation and formatting commands must be explicit, discoverable and reversible. Never send audio or document text to an external service. Do not claim offline support until models are packaged or explicitly installed through an approved Brightdesk-controlled resource flow and verified without network access.
+
+## Visual and interaction reference checklist
+
+Recreate the information architecture and interaction rhythm, not Microsoft pixels or assets:
+- Home/editor: ribbon, Quick Access actions, document title, navigation pane, ruler, pages, status bar, word count and zoom.
+- File/start: blank document, templates, recent files and clear open/save/export/print actions.
+- Insert: discoverable groups for pages, tables, media, links, headers/footers and symbols.
+- Design/Layout: previews, page setup and clear page-level versus section-level settings.
+- Review: markup area, anchored comments, tracked changes and accept/reject controls.
+- References: TOC, footnotes, citations, bibliography, captions and cross-references.
+- Contextual states: table/image/shape selection handles and object-specific command tabs.
+- Dark appearance: consistent app chrome and accessible contrast; document paper appearance must be a deliberate separate setting.
+- Status and feedback: saved/unsaved, proofing language, page count, word count, zoom, progress and recoverable errors.
+- Accessibility: visible focus, logical tab order, labels, keyboard equivalents and screen-reader announcements.
+
+All screenshots used in Brightdesk help or README must come from a real Pages build and must not be fabricated or copied from Microsoft/WordCraft.
+
+## Implementation order and gates
+
+1. **Reconcile the branch:** integrate the latest main safely, keep current-main release/tooling changes and re-run tests on the exact resulting head.
+2. **Document foundation:** structured model, undo/redo, DOCX preservation corpus, pagination and recovery.
+3. **Core Word workflow:** start page, ribbon, command search, styles, tables, page layout, images and printing.
+4. **Review and references:** comments, Track Changes, compare, footnotes, citations, bibliography, captions and indexes.
+5. **Proofing and accessibility:** language ranges, approved dictionaries, dictation, transcription, Read Aloud and accessibility checker.
+6. **Advanced workflows:** templates, mail merge, content controls, protection, equations, Zotero and local automation.
+7. **Release acceptance:** exact-head tests, dependency/lockfile audit, README freshness, release preflight, real Electron visual review, output-file checks and native Windows/macOS/Linux acceptance.
+
+Every implementation slice must start with behaviour tests, keep the README and help content accurate, and distinguish implemented, partial, planned and unverified behaviour. Do not merge or publish while the branch is divergent, checks are missing, or acceptance gates are open.
+
+## References
+
+### Microsoft — primary product and technical references
+- [Microsoft Word product page](https://www.microsoft.com/en-au/microsoft-365/word/word-processor)
+- [Word Help and Learning](https://support.microsoft.com/en-us/word/index)
+- [Microsoft Word support centre](https://support.microsoft.com/en-us/word/)
+- [Word desktop versus web feature comparison](https://support.microsoft.com/en-au/word/word-features-comparison-word-for-the-web-vs-desktop)
+- [Dictate documents in Word](https://support.microsoft.com/en-us/word/dictate-your-documents-in-word-for-the-web)
+- [Transcribe recordings in Word](https://support.microsoft.com/en-us/word/transcribe-your-recordings)
+- [Learn about Office file formats](https://support.microsoft.com/en-us/office/collab-files/learn-about-file-formats)
+- [Office Open XML standards](https://learn.microsoft.com/openspecs/office_standards)
+- [Use a screen reader to explore and navigate Word](https://support.microsoft.com/en-au/accessibility/word/use-a-screen-reader-to-explore-and-navigate-word)
+
+### WordCraft — supporting product and implementation references
+- [WordCraft product page](https://getartcraft.com/apps/wordcraft)
+- [WordCraft upstream repository](https://github.com/storytold/wordcraft)
+- [Getting started](https://craft.wiki/apps/wordcraft/getting-started/)
+- [Overview](https://craft.wiki/apps/wordcraft/overview/)
+- [Install and update](https://craft.wiki/apps/wordcraft/install-update/)
+- [Workflows](https://craft.wiki/apps/wordcraft/workflows/)
+- [Languages and spelling](https://craft.wiki/apps/wordcraft/languages/)
+- [Zotero](https://craft.wiki/apps/wordcraft/zotero/)
+- [Document recovery](https://craft.wiki/apps/wordcraft/recovery/)
+- [AI agents](https://craft.wiki/apps/wordcraft/ai-agents/)
+- [Troubleshooting](https://craft.wiki/apps/wordcraft/troubleshooting/)
+
+The references are for independent research and requirements only. Recheck current product/version behaviour before implementation because Word editions and platforms differ.
