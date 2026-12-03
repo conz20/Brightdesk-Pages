@@ -5,6 +5,11 @@ const MAX_INSPECTED_RELATIONSHIP_XML_BYTES = 2 * 1024 * 1024;
 const MAX_TOTAL_RELATIONSHIP_XML_BYTES = 8 * 1024 * 1024;
 
 const WARNING_MESSAGES = Object.freeze({
+  tables: 'This document contains Word tables. Pages can display basic table content, but the current DOCX export does not preserve table structure, cell formatting or table layout reliably.',
+  numbering: 'This document contains Word list-numbering definitions. Multilevel numbering, restart rules and list formatting may change when the document is exported from Pages.',
+  'links-bookmarks': 'This document contains hyperlinks or bookmarks. The current Pages DOCX export does not preserve their targets and document navigation reliably.',
+  'page-layout': 'This document contains landscape, multi-column or section-specific page layout. The current Pages conversion may change page size, orientation or section flow.',
+  'embedded-fonts': 'This document contains embedded fonts. Pages does not currently preserve the original embedded font data during DOCX conversion.',
   'tracked-changes': 'This document contains tracked insertions or deletions. The current Pages DOCX conversion does not retain revision history when exporting. Keep the original DOCX if you need to preserve its review history.',
   comments: 'This document contains Word comments. Comments and their anchors are not currently preserved by Pages DOCX conversion.',
   footnotes: 'This document contains footnotes. Their placement and numbering are not currently preserved by Pages DOCX conversion.',
@@ -81,9 +86,13 @@ async function inspectDocxPackage(zip) {
     if (/<(?:[A-Za-z_][\w.-]*:)?(?:drawing|pict)\b/i.test(xml)) {
       addWarning(warnings, 'pictures');
     }
+    if (/<(?:[A-Za-z_][\w.-]*:)?tbl\b/i.test(xml)) addWarning(warnings, 'tables');
+    if (/<(?:[A-Za-z_][\w.-]*:)?(?:hyperlink|bookmarkStart|bookmarkEnd)\b/i.test(xml)) addWarning(warnings, 'links-bookmarks');
     const sectionCount = (xml.match(/<(?:[A-Za-z_][\w.-]*:)?sectPr\b/gi) || []).length;
     const hasMultipleColumns = /<(?:[A-Za-z_][\w.-]*:)?cols\b[^>]*\bnum=["'](?:[2-9]|[1-9]\d+)["']/i.test(xml);
+    const hasLandscapeSection = /<(?:[A-Za-z_][\w.-]*:)?pgSz\b[^>]*\borient=["']landscape["']/i.test(xml);
     if (sectionCount > 1 || hasMultipleColumns) addWarning(warnings, 'complex-sections');
+    if (sectionCount > 1 || hasMultipleColumns || hasLandscapeSection) addWarning(warnings, 'page-layout');
   }
 
   if (nameSet.has('word/comments.xml')) addWarning(warnings, 'comments');
@@ -91,6 +100,8 @@ async function inspectDocxPackage(zip) {
   if (names.some(name => /^word\/footnotes\.xml$/i.test(name))) addWarning(warnings, 'footnotes');
   if (names.some(name => /^word\/endnotes\.xml$/i.test(name))) addWarning(warnings, 'endnotes');
   if (names.some(name => /^word\/media\//i.test(name))) addWarning(warnings, 'pictures');
+  if (nameSet.has('word/numbering.xml')) addWarning(warnings, 'numbering');
+  if (names.some(name => /^word\/fonts\//i.test(name))) addWarning(warnings, 'embedded-fonts');
   if (names.some(name => /^word\/charts\//i.test(name))) addWarning(warnings, 'charts');
   if (names.some(name => /^word\/diagrams\//i.test(name))) addWarning(warnings, 'diagrams');
   if (names.some(name => /^word\/embeddings\//i.test(name))) addWarning(warnings, 'embedded-objects');
