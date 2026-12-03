@@ -65,6 +65,8 @@ These are configured build targets, not confirmation that a package has passed i
 - Recover a recent unsaved copy of the active Pages document after an unexpected close; recovery data remains on this device.
 - Flow content onto multiple paper pages and insert explicit page breaks. PDF export uses the selected paper size and orientation.
 
+**DOCX import safety:** DOCX files are checked as Office Open XML ZIP packages before conversion. Imports reject malformed packages, missing required package parts and packages whose declared total uncompressed content exceeds 200 MB; the existing 50 MB source-file limit also applies. This is a defensive import boundary, not a guarantee of full DOCX fidelity or malware detection.
+
 **Known boundaries:** This is not full Word feature parity. A long paragraph, table or table of contents is not split across pages; recovery currently covers the active document only; local Read Aloud voice availability varies by operating system and installed voices. The style gallery is not a complete editable Styles manager. Footnotes, citations, bibliography, tracked changes, comments, document comparison, Zotero, macros, collaboration and customer AI services are not included in this feature slice. DOCX conversion is not a guarantee of perfect round-trip fidelity.
 
 ## Desktop installers

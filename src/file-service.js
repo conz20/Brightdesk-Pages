@@ -5,6 +5,7 @@ const appCatalog = require('./app-catalog');
 
 const MAX_PROJECT_BYTES = 50 * 1024 * 1024;
 const MAX_DOCUMENT_TEXT_BYTES = 10 * 1024 * 1024;
+const MAX_DOCX_UNCOMPRESSED_BYTES = 200 * 1024 * 1024;
 const MAX_SHEET_CELLS = 250_000;
 const MAX_SLIDES = 2_000;
 const KNOWN_APP_IDS = new Set(appCatalog.map(app => app.id));
@@ -29,6 +30,25 @@ function assertDocumentTextLimit(byteLength) {
   if (byteLength > MAX_DOCUMENT_TEXT_BYTES) {
     throw new Error('The imported document exceeds the 10 MB text limit.');
   }
+}
+
+function assertDocxPackageSize(zip) {
+  if (!zip || !zip.files || typeof zip.files !== 'object') {
+    throw new Error('This DOCX file is not a valid Office Open XML package.');
+  }
+  let totalUncompressedBytes = 0;
+  for (const entry of Object.values(zip.files)) {
+    if (entry.dir) continue;
+    const size = entry._data?.uncompressedSize;
+    if (!Number.isSafeInteger(size) || size < 0) {
+      throw new Error('The DOCX package contains invalid uncompressed size metadata.');
+    }
+    totalUncompressedBytes += size;
+    if (totalUncompressedBytes > MAX_DOCX_UNCOMPRESSED_BYTES) {
+      throw new Error('The DOCX package exceeds the 200 MB uncompressed size limit.');
+    }
+  }
+  return totalUncompressedBytes;
 }
 
 function assertSheetDimensions(rowCount, columnCount) {
@@ -208,6 +228,14 @@ async function openOfficeFile(filePath) {
   if (stat.size > 50 * 1024 * 1024) throw new Error('This file is over the 50 MB import limit.');
   const buffer = await fs.readFile(filePath);
   if (ext === '.docx') {
+    const JSZip = require('jszip');
+    let zip;
+    try { zip = await JSZip.loadAsync(buffer); }
+    catch { throw new Error('This DOCX file is not a valid Office Open XML package.'); }
+    assertDocxPackageSize(zip);
+    if (!zip.file('[Content_Types].xml') || !zip.file('word/document.xml')) {
+      throw new Error('This DOCX file is missing required Office Open XML package parts.');
+    }
     const mammoth = require('mammoth');
     const result = await mammoth.convertToHtml({ buffer });
     assertDocumentTextLimit(Buffer.byteLength(result.value, 'utf8'));
@@ -321,4 +349,4 @@ async function exportOfficeFile(payload, filePath) {
   if (kind === 'notes' && (ext === '.md' || ext === '.txt')) { await fs.writeFile(filePath, payload.text || '', 'utf8'); return; }
   throw new Error(`This export format is not available for ${kind}.`);
 }
-module.exports = { cleanFileName, parseCsv, parseTsv, ensureExtension, openOfficeFile, exportOfficeFile, validateProject, assertSheetDimensions };
+module.exports = { cleanFileName, parseCsv, parseTsv, ensureExtension, openOfficeFile, exportOfficeFile, validateProject, assertSheetDimensions, assertDocxPackageSize };
