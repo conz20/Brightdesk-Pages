@@ -269,3 +269,53 @@ test('DOCX import sends the structured source model to local retention without r
     await fs.rm(directory, { recursive: true, force: true });
   }
 });
+
+
+async function makeAlternateMainPartPackage({ strict = false } = {}) {
+  const zip = new JSZip();
+  const wordNamespace = strict
+    ? 'http://purl.oclc.org/ooxml/wordprocessingml/main'
+    : WORD_NS;
+  const officeDocumentRelationship = strict
+    ? 'http://purl.oclc.org/ooxml/relationships/officeDocument'
+    : 'http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument';
+  zip.file('[Content_Types].xml', `<Types xmlns="${CONTENT_TYPES_NS}">
+    <Default Extension="rels" ContentType="${RELS_CONTENT_TYPE}"/>
+    <Override PartName="/custom/main.xml" ContentType="${MAIN_CONTENT_TYPE}"/>
+  </Types>`);
+  zip.file('_rels/.rels', relationships([
+    { id: 'rIdOffice', type: officeDocumentRelationship, target: 'custom/main.xml' }
+  ]));
+  zip.file('custom/main.xml', `<w:document xmlns:w="${wordNamespace}"><w:body><w:p><w:r><w:t>Alternate main part</w:t></w:r></w:p></w:body></w:document>`);
+  return zip;
+}
+
+test('DOCX import previews a non-standard main document part without assuming word/document.xml', async () => {
+  const zip = await makeAlternateMainPartPackage();
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'brightdesk-custom-docx-part-'));
+  const filePath = path.join(directory, 'alternate.docx');
+  try {
+    await fs.writeFile(filePath, await zip.generateAsync({ type: 'nodebuffer' }));
+    const imported = await openOfficeFile(filePath);
+    assert.equal(imported.kind, 'pages');
+    assert.match(imported.html, /Alternate main part/);
+    assert.match(imported.importWarnings.join(' '), /non-standard main document part/i);
+  } finally {
+    await fs.rm(directory, { recursive: true, force: true });
+  }
+});
+
+test('DOCX import previews Strict OOXML without silently treating it as Transitional', async () => {
+  const zip = await makeAlternateMainPartPackage({ strict: true });
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'brightdesk-strict-docx-'));
+  const filePath = path.join(directory, 'strict.docx');
+  try {
+    await fs.writeFile(filePath, await zip.generateAsync({ type: 'nodebuffer' }));
+    const imported = await openOfficeFile(filePath);
+    assert.equal(imported.kind, 'pages');
+    assert.match(imported.html, /Alternate main part/);
+    assert.match(imported.importWarnings.join(' '), /Strict OOXML/i);
+  } finally {
+    await fs.rm(directory, { recursive: true, force: true });
+  }
+});
