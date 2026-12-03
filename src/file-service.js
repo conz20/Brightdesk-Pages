@@ -4,6 +4,7 @@ const { TextDecoder } = require('node:util');
 const appCatalog = require('./app-catalog');
 const { inspectDocxPackage } = require('./docx-package-inspection');
 const { inspectDocxOpcPackage } = require('./docx-opc-inventory');
+const { assertSafeDocxRelationships } = require('./docx-relationship-safety');
 const { readWordprocessingDocument, validateWordprocessingModel } = require('./docx-wordprocessing-model');
 const { wordprocessingModelToHtml } = require('./docx-wordprocessing-html');
 const { assertDocxZipEntryCount } = require('./docx-zip-preflight');
@@ -285,7 +286,13 @@ async function openOfficeFile(filePath, options = {}) {
     catch { throw new Error('This DOCX file is not a valid Office Open XML package.'); }
     assertSafeDocxEntryNames(zip);
     assertDocxPackageSize(zip);
-    if (!zip.file('[Content_Types].xml') || !zip.file('_rels/.rels')) {
+    if (!zip.file('[Content_Types].xml')) {
+      throw new Error('This DOCX file is missing required Office Open XML package parts.');
+    }
+    // Validate untrusted relationship targets before reporting missing package
+    // parts so an unsafe target cannot be hidden by an otherwise incomplete ZIP.
+    await assertSafeDocxRelationships(zip);
+    if (!zip.file('_rels/.rels')) {
       throw new Error('This DOCX file is missing required Office Open XML package parts.');
     }
     const inventory = await inspectDocxOpcPackage(zip);
