@@ -28,8 +28,8 @@ async function makeWordPackage({ documentXml, stylesXml, numberingXml, extraPart
       <Default Extension="rels" ContentType="${RELS_CONTENT_TYPE}"/>
       <Default Extension="xml" ContentType="application/xml"/>
       <Override PartName="/word/document.xml" ContentType="${MAIN_CONTENT_TYPE}"/>
-      <Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/>
-      <Override PartName="/word/numbering.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.numbering+xml"/>
+      ${stylesXml ? '<Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/>' : ''}
+      ${numberingXml ? '<Override PartName="/word/numbering.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.numbering+xml"/>' : ''}
     </Types>`
   );
   zip.file('_rels/.rels', relationships([
@@ -176,10 +176,11 @@ test('WordprocessingML reader marks revision and field elements instead of silen
   </w:body></w:document>`;
   const zip = await makeWordPackage({ documentXml });
   const model = await readWordprocessingDocument(zip);
-  const items = model.body.blocks[0].runs.flatMap(run => run.items);
+  const runs = model.body.blocks[0].runs;
+  const items = runs.filter(run => run.kind === 'run').flatMap(run => run.items);
 
-  assert.ok(items.some(item => item.kind === 'revision' && item.revisionType === 'insert'));
-  assert.ok(items.some(item => item.kind === 'revision' && item.revisionType === 'delete'));
+  assert.ok(runs.some(run => run.kind === 'revision' && run.revisionType === 'insert'));
+  assert.ok(runs.some(run => run.kind === 'revision' && run.revisionType === 'delete'));
   assert.ok(items.some(item => item.kind === 'field-instruction' && item.text.trim() === 'PAGE'));
   assert.ok(items.some(item => item.kind === 'field-control' && item.fieldType === 'begin'));
 });
