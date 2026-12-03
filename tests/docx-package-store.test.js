@@ -101,3 +101,49 @@ test('DOCX package store copies caller-owned bytes before asynchronous retention
     assert.deepEqual(await store.read(id), expected);
   });
 });
+
+
+function sampleWordprocessingModel() {
+  return {
+    schemaVersion: 1,
+    mainDocumentPart: 'word/document.xml',
+    body: { blocks: [], sections: [], finalSection: null, plainText: '' },
+    styles: [],
+    numbering: { abstractNumbers: [], instances: [] },
+    relationships: []
+  };
+}
+
+test('DOCX package store retains a validated WordprocessingML model beside its source package', async () => {
+  await withStore(async store => {
+    const id = await store.store(Buffer.from('source package bytes'));
+    const model = sampleWordprocessingModel();
+    assert.equal(await store.storeModel(id, model), id);
+    assert.equal(await store.hasModel(id), true);
+    assert.deepEqual(await store.readModel(id), model);
+    assert.equal(await fs.stat(store.modelPath(id)).then(info => info.isFile()), true);
+  });
+});
+
+test('DOCX model retention requires a matching retained source package and a valid model', async () => {
+  await withStore(async store => {
+    await assert.rejects(store.storeModel('a'.repeat(64), sampleWordprocessingModel()), /ENOENT/);
+    const id = await store.store(Buffer.from('source package bytes'));
+    await assert.rejects(store.storeModel(id, { schemaVersion: 9 }), /unsupported or incomplete structure/i);
+  });
+});
+
+test('DOCX model store rejects a modified sidecar and never returns unverified model data', async () => {
+  await withStore(async store => {
+    const id = await store.store(Buffer.from('source package bytes'));
+    await store.storeModel(id, sampleWordprocessingModel());
+    await fs.writeFile(store.modelPath(id), JSON.stringify({
+      schemaVersion: 1,
+      sourcePackageId: id,
+      modelSha256: '0'.repeat(64),
+      model: sampleWordprocessingModel()
+    }));
+    await assert.rejects(store.readModel(id), /integrity check/i);
+    await assert.rejects(store.hasModel(id), /integrity check/i);
+  });
+});
