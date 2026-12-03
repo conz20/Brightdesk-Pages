@@ -86,19 +86,19 @@ function assertXmlDepth(xml, label) {
 
     if (xml.startsWith('<!--', start)) {
       const end = xml.indexOf('-->', start + 4);
-      if (end < 0) throw new Error(\`The Word document contains an unterminated comment in \${label} XML.\`);
+      if (end < 0) throw new Error(`The Word document contains an unterminated comment in ${label} XML.`);
       offset = end + 3;
       continue;
     }
     if (xml.startsWith('<![CDATA[', start)) {
       const end = xml.indexOf(']]>', start + 9);
-      if (end < 0) throw new Error(\`The Word document contains an unterminated CDATA section in \${label} XML.\`);
+      if (end < 0) throw new Error(`The Word document contains an unterminated CDATA section in ${label} XML.`);
       offset = end + 3;
       continue;
     }
     if (xml.startsWith('<?', start)) {
       const end = xml.indexOf('?>', start + 2);
-      if (end < 0) throw new Error(\`The Word document contains an unterminated processing instruction in \${label} XML.\`);
+      if (end < 0) throw new Error(`The Word document contains an unterminated processing instruction in ${label} XML.`);
       offset = end + 2;
       continue;
     }
@@ -116,53 +116,53 @@ function assertXmlDepth(xml, label) {
       }
       end++;
     }
-    if (end >= xml.length) throw new Error(\`The Word document contains an unterminated tag in \${label} XML.\`);
+    if (end >= xml.length) throw new Error(`The Word document contains an unterminated tag in ${label} XML.`);
 
     const inside = xml.slice(start + 1, end).trim();
     if (inside.startsWith('/')) {
       depth--;
-      if (depth < 0) throw new Error(\`The Word document has invalid XML nesting in \${label}.\`);
+      if (depth < 0) throw new Error(`The Word document has invalid XML nesting in ${label}.`);
     } else if (!inside.startsWith('!') && !inside.endsWith('/')) {
       depth++;
       if (depth > MAX_WORDPROCESSING_XML_DEPTH) {
-        throw new Error(\`The Word document \${label} XML exceeds the safe nesting limit.\`);
+        throw new Error(`The Word document ${label} XML exceeds the safe nesting limit.`);
       }
     }
     offset = end + 1;
   }
-  if (depth !== 0) throw new Error(\`The Word document has incomplete XML nesting in \${label}.\`);
+  if (depth !== 0) throw new Error(`The Word document has incomplete XML nesting in ${label}.`);
 }
 
 function parseXml(xml, label) {
   if (typeof xml !== 'string' || /<!\s*(?:DOCTYPE|ENTITY)\b/i.test(xml)) {
-    throw new Error(\`The Word document \${label} must not contain a DOCTYPE or DTD entity declaration.\`);
+    throw new Error(`The Word document ${label} must not contain a DOCTYPE or DTD entity declaration.`);
   }
   assertXmlDepth(xml, label);
   if (XMLValidator.validate(xml) !== true) {
-    throw new Error(\`The Word document contains malformed \${label} XML.\`);
+    throw new Error(`The Word document contains malformed ${label} XML.`);
   }
   try {
     return parser.parse(xml);
   } catch {
-    throw new Error(\`The Word document contains unreadable \${label} XML.\`);
+    throw new Error(`The Word document contains unreadable ${label} XML.`);
   }
 }
 
 function rootNamespace(parsed, elementName, label) {
   const entry = Object.entries(parsed || {}).find(([key]) => localName(key) === elementName);
   if (!entry || !entry[1] || typeof entry[1] !== 'object' || Array.isArray(entry[1])) {
-    throw new Error(\`The Word document is missing its \${label} root element.\`);
+    throw new Error(`The Word document is missing its ${label} root element.`);
   }
   const [key, root] = entry;
   const prefix = key.includes(':') ? key.split(':')[0] : '';
-  const namespaceAttribute = prefix ? \`@_xmlns:\${prefix}\` : '@_xmlns';
+  const namespaceAttribute = prefix ? `@_xmlns:${prefix}` : '@_xmlns';
   return root[namespaceAttribute];
 }
 
 function assertRootNamespace(parsed, elementName, expectedNamespace, label) {
   const expected = Array.isArray(expectedNamespace) ? expectedNamespace : [expectedNamespace];
   if (!expected.includes(rootNamespace(parsed, elementName, label))) {
-    throw new Error(\`The Word document \${label} uses an unsupported XML namespace.\`);
+    throw new Error(`The Word document ${label} uses an unsupported XML namespace.`);
   }
   return Object.entries(parsed || {}).find(([key]) => localName(key) === elementName)[1];
 }
