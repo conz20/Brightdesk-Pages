@@ -112,7 +112,7 @@ async function inspectDocxPackage(zip) {
 
   let relationshipBytes = 0;
   let relationshipScanIncomplete = false;
-  for (const name of names.filter(item => /(?:^|\/)_rels\/[^/]+\.rels$/i.test(item))) {
+  for (const name of names.filter(item => /(?:^|\/)_rels\/[^/]*\.rels$/i.test(item))) {
     const entry = zip.file(name);
     const size = partSize(entry);
     if (size !== null && (size > MAX_INSPECTED_RELATIONSHIP_XML_BYTES || relationshipBytes + size > MAX_TOTAL_RELATIONSHIP_XML_BYTES)) {

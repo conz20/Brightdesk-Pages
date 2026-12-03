@@ -172,3 +172,12 @@ test('DOCX import exposes clear warnings for features outside current conversion
     await fs.rm(directory, { recursive: true, force: true });
   }
 });
+
+test('package-level relationships are included in external-link inspection', async () => {
+  const report = await inspectDocxPackage(await makePackage({
+    relationships: {
+      '_rels/.rels': '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="external" Target="https://example.invalid/resource" TargetMode="External"/></Relationships>'
+    }
+  }));
+  assert.ok(warningCodes(report).includes('external-relationships'));
+});

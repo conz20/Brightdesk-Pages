@@ -3,6 +3,8 @@ const path = require('node:path');
 const { TextDecoder } = require('node:util');
 const appCatalog = require('./app-catalog');
 const { inspectDocxPackage } = require('./docx-package-inspection');
+const { assertSafeDocxRelationships } = require('./docx-relationship-safety');
+const { assertDocxZipEntryCount } = require('./docx-zip-preflight');
 
 const MAX_PROJECT_BYTES = 50 * 1024 * 1024;
 const MAX_DOCUMENT_TEXT_BYTES = 10 * 1024 * 1024;
@@ -31,6 +33,41 @@ function assertDocumentTextLimit(byteLength) {
   if (byteLength > MAX_DOCUMENT_TEXT_BYTES) {
     throw new Error('The imported document exceeds the 10 MB text limit.');
   }
+}
+
+function assertSafeDocxEntryNames(zip) {
+  if (!zip || !zip.files || typeof zip.files !== 'object') {
+    throw new Error('This DOCX file is not a valid Office Open XML package.');
+  }
+
+  for (const entry of Object.values(zip.files)) {
+    if (!entry || typeof entry.name !== 'string') {
+      throw new Error('The DOCX package contains an invalid package part name.');
+    }
+
+    const name = entry.name;
+    const originalName = entry.unsafeOriginalName;
+    const segments = name.split('/');
+    const hasInvalidSegment = segments.some((segment, index) =>
+      segment === '.' ||
+      segment === '..' ||
+      (segment === '' && !(entry.dir === true && index === segments.length - 1))
+    );
+
+    if (
+      !name ||
+      (typeof originalName === 'string' && originalName !== name) ||
+      name.startsWith('/') ||
+      name.startsWith('\\') ||
+      name.includes('\\') ||
+      /[\u0000-\u001f\u007f]/.test(name) ||
+      hasInvalidSegment
+    ) {
+      throw new Error('The DOCX package contains an unsafe package part path.');
+    }
+  }
+
+  return true;
 }
 
 function assertDocxPackageSize(zip) {
@@ -229,14 +266,17 @@ async function openOfficeFile(filePath) {
   if (stat.size > 50 * 1024 * 1024) throw new Error('This file is over the 50 MB import limit.');
   const buffer = await fs.readFile(filePath);
   if (ext === '.docx') {
+    assertDocxZipEntryCount(buffer);
     const JSZip = require('jszip');
     let zip;
     try { zip = await JSZip.loadAsync(buffer); }
     catch { throw new Error('This DOCX file is not a valid Office Open XML package.'); }
+    assertSafeDocxEntryNames(zip);
     assertDocxPackageSize(zip);
     if (!zip.file('[Content_Types].xml') || !zip.file('word/document.xml')) {
       throw new Error('This DOCX file is missing required Office Open XML package parts.');
     }
+    await assertSafeDocxRelationships(zip);
     const inspection = await inspectDocxPackage(zip);
     const mammoth = require('mammoth');
     const result = await mammoth.convertToHtml({ buffer });
@@ -355,4 +395,4 @@ async function exportOfficeFile(payload, filePath) {
   if (kind === 'notes' && (ext === '.md' || ext === '.txt')) { await fs.writeFile(filePath, payload.text || '', 'utf8'); return; }
   throw new Error(`This export format is not available for ${kind}.`);
 }
-module.exports = { cleanFileName, parseCsv, parseTsv, ensureExtension, openOfficeFile, exportOfficeFile, validateProject, assertSheetDimensions, assertDocxPackageSize };
+module.exports = { cleanFileName, parseCsv, parseTsv, ensureExtension, openOfficeFile, exportOfficeFile, validateProject, assertSheetDimensions, assertDocxPackageSize, assertSafeDocxEntryNames };
