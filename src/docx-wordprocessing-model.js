@@ -316,7 +316,7 @@ function parseInlineNode(node, counters, revisionType = null) {
           kind: 'hyperlink',
           relationshipId: id,
           anchor,
-          runs: parseInlineNode(instance, counters, revisionType).filter(item => item.kind === 'run' || item.kind === 'revision')
+          inlines: parseInlineNode(instance, counters, revisionType)
         });
       } else if (element === 'ins' || element === 'del' || element === 'moveFrom' || element === 'moveTo') {
         const type = element === 'ins' ? 'insert' : element === 'del' ? 'delete' : element;
@@ -345,6 +345,15 @@ function parseInlineNode(node, counters, revisionType = null) {
   return inlines;
 }
 
+function collectRuns(inlines, output = []) {
+  for (const inline of inlines || []) {
+    if (inline.kind === 'run') output.push(inline);
+    else if (inline.kind === 'hyperlink') collectRuns(inline.inlines, output);
+    else if (inline.kind === 'revision') collectRuns(inline.runs, output);
+  }
+  return output;
+}
+
 function collectInlineText(inlines, includeDeleted = false) {
   let text = '';
   for (const inline of inlines) {
@@ -355,7 +364,7 @@ function collectInlineText(inlines, includeDeleted = false) {
         else if (item.kind === 'break') text += '\n';
       }
     } else if (inline.kind === 'hyperlink') {
-      text += collectInlineText(inline.runs, includeDeleted);
+      text += collectInlineText(inline.inlines, includeDeleted);
     } else if (inline.kind === 'revision') {
       if (includeDeleted || inline.revisionType !== 'delete') {
         text += collectInlineText(inline.runs, includeDeleted);
@@ -368,11 +377,11 @@ function collectInlineText(inlines, includeDeleted = false) {
 function parseParagraph(p, counters) {
   const properties = parseParagraphProperties(firstChild(p, 'pPr'));
   const inlines = parseInlineNode(p, counters);
-  const runs = inlines.filter(item => item.kind === 'run' || item.kind === 'revision' || item.kind === 'hyperlink');
+  const runs = collectRuns(inlines);
   const hyperlinks = inlines.filter(item => item.kind === 'hyperlink').map(item => ({
     relationshipId: item.relationshipId,
     anchor: item.anchor,
-    text: collectInlineText(item.runs)
+    text: collectInlineText(item.inlines)
   }));
   return {
     kind: 'paragraph',
