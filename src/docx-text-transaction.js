@@ -107,6 +107,32 @@ function findTagEnd(xml, start) {
   throw new Error('The Word document contains an unterminated XML tag.');
 }
 
+function parseStartTagAttributes(source, nameLength) {
+  const attributes = [];
+  const remainder = source.slice(nameLength);
+  const pattern = /([^\\s=]+)\\s*=\\s*(?:"([^"]*)"|'([^']*)')/g;
+  let match;
+  while ((match = pattern.exec(remainder)) !== null) {
+    attributes.push([match[1], match[2] ?? match[3] ?? '']);
+  }
+  return attributes;
+}
+
+function namespaceBindingsFor(parent, qName, attributes) {
+  let bindings = parent?.namespaces || new Map([['xml', 'http://www.w3.org/XML/1998/namespace']]);
+  const namespaceDeclarations = attributes.filter(([name]) =>
+    name === 'xmlns' || name.startsWith('xmlns:')
+  );
+  if (namespaceDeclarations.length) {
+    bindings = new Map(bindings);
+    for (const [name, value] of namespaceDeclarations) {
+      const prefix = name === 'xmlns' ? '' : name.slice(6);
+      bindings.set(prefix, value);
+    }
+  }
+  return { bindings, namespaceUri: bindings.get(prefixOf(qName)) || null };
+}
+
 function scanXmlElements(xml) {
   const nodes = [];
   const stack = [];
@@ -157,17 +183,22 @@ function scanXmlElements(xml) {
     const nameMatch = inside.match(/^([^\s/>]+)/);
     if (!nameMatch) throw new Error('The Word document contains an invalid XML element name.');
     const qName = nameMatch[1];
+    const parent = stack.at(-1) || null;
+    const attributes = parseStartTagAttributes(inside, qName.length);
+    const namespaceInfo = namespaceBindingsFor(parent, qName, attributes);
     const node = {
       qName,
       localName: localName(qName),
       prefix: prefixOf(qName),
+      namespaceUri: namespaceInfo.namespaceUri,
+      namespaces: namespaceInfo.bindings,
       start,
       startTagEnd: tagEnd,
       contentStart: tagEnd,
       contentEnd: selfClosing ? tagEnd : null,
       end: selfClosing ? tagEnd : null,
       selfClosing,
-      parent: stack.at(-1) || null,
+      parent,
       children: []
     };
     if (node.parent) node.parent.children.push(node);
@@ -238,29 +269,29 @@ function nodeInnerText(xml, textNodes) {
   }).join('');
 }
 
-function paragraphIsEditable(paragraph, wordPrefix) {
+function paragraphIsEditable(paragraph, wordNamespace) {
   if (!paragraph.parent ||
-      paragraph.parent.prefix !== wordPrefix ||
+      paragraph.parent.namespaceUri !== wordNamespace ||
       !['body', 'tc'].includes(paragraph.parent.localName)) {
     return false;
   }
   return paragraph.children.every(child =>
-    child.prefix === wordPrefix && ['pPr', 'r'].includes(child.localName)
+    child.namespaceUri === wordNamespace && ['pPr', 'r'].includes(child.localName)
   );
 }
 
-function getEditableRuns(paragraph, wordPrefix) {
+function getEditableRuns(paragraph, wordNamespace) {
   const runs = paragraph.children.filter(child =>
-    child.prefix === wordPrefix && child.localName === 'r'
+    child.namespaceUri === wordNamespace && child.localName === 'r'
   );
   for (const run of runs) {
     const children = run.children;
     if (!children.every(child =>
-      child.prefix === wordPrefix && ['rPr', 't'].includes(child.localName)
+      child.namespaceUri === wordNamespace && ['rPr', 't'].includes(child.localName)
     )) {
       throw new Error('The target Word run contains unsupported inline elements and cannot be edited safely.');
     }
-    if (!children.some(child => child.prefix === wordPrefix && child.localName === 't')) {
+    if (!children.some(child => child.namespaceUri === wordNamespace && child.localName === 't')) {
       throw new Error('The target Word run does not contain a text node that Pages can safely edit.');
     }
   }
@@ -329,11 +360,13 @@ async function applyDocxTextTransaction(input, payload) {
   const { zip, inventory, model } = validated;
   const documentXml = validated.documentXml;
   const nodes = scanXmlElements(documentXml);
-  const documentRoot = nodes.find(node => node.localName === 'document');
-  if (!documentRoot) throw new Error('The Word document main part is missing its document root element.');
-  const wordPrefix = documentRoot.prefix;
+  const documentRoot = nodes[0];
+  if (!documentRoot || documentRoot.localName !== 'document' || !documentRoot.namespaceUri) {
+    throw new Error('The Word document main part is missing its document root namespace.');
+  }
+  const wordNamespace = documentRoot.namespaceUri;
   const paragraphs = nodes.filter(node =>
-    node.localName === 'p' && node.prefix === wordPrefix
+    node.localName === 'p' && node.namespaceUri === wordNamespace
   );
 
   const patches = [];
@@ -343,11 +376,11 @@ async function applyDocxTextTransaction(input, payload) {
   for (const edit of edits) {
     const paragraph = paragraphs[edit.paragraphIndex];
     if (!paragraph) throw new Error('The DOCX text edit paragraph index is out of range.');
-    if (!paragraphIsEditable(paragraph, wordPrefix)) {
+    if (!paragraphIsEditable(paragraph, wordNamespace)) {
       throw new Error('The target paragraph contains unsupported Word structures and is outside the supported direct paragraph run edit boundary.');
     }
 
-    const runs = getEditableRuns(paragraph, wordPrefix);
+    const runs = getEditableRuns(paragraph, wordNamespace);
     const run = runs[edit.runIndex];
     if (!run) throw new Error('The DOCX text edit run index is out of range.');
 
@@ -356,7 +389,7 @@ async function applyDocxTextTransaction(input, payload) {
     usedTargets.add(targetKey);
 
     const textNodes = run.children.filter(child =>
-      child.prefix === wordPrefix && child.localName === 't'
+      child.namespaceUri === wordNamespace && child.localName === 't'
     );
     const existingText = nodeInnerText(documentXml, textNodes);
     if (existingText !== edit.expectedText) {
@@ -408,10 +441,10 @@ async function applyDocxTextTransaction(input, payload) {
     changedRunCount: edits.filter(edit => {
       const paragraph = paragraphs[edit.paragraphIndex];
       const run = paragraph?.children.filter(child =>
-        child.prefix === wordPrefix && child.localName === 'r'
+        child.namespaceUri === wordNamespace && child.localName === 'r'
       )[edit.runIndex];
       return Boolean(run && nodeInnerText(documentXml, run.children.filter(child =>
-        child.prefix === wordPrefix && child.localName === 't'
+        child.namespaceUri === wordNamespace && child.localName === 't'
       )) !== edit.text);
     }).length,
     changedParagraphCount: changedParagraphs.size,
