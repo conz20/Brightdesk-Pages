@@ -52,12 +52,19 @@ test('main process gates permission requests with the Pages window and explicit 
   assert.match(main, /speech:disarm-microphone/);
   assert.match(main, /event\.senderFrame === mainWindow\.webContents\.mainFrame/);
   assert.match(main, /selectedProductId !== 'pages'/);
-  assert.match(main, /speechMicrophoneArmed = false/);
+  assert.match(main, /speechMicrophoneArmedUntil = 0/);
+  assert.match(main, /speechMicrophoneIsArmed\(\)/);
 });
 
 test('preload exposes only explicit arm/disarm microphone methods, not arbitrary media grants', () => {
   const preload = fs.readFileSync(path.join(__dirname, '..', 'src', 'preload.js'), 'utf8');
-  assert.match(preload, /armSpeechMicrophone: \(\) => ipcRenderer\.invoke\('speech:arm-microphone'\)/);
+  assert.match(preload, /window\.navigator\?\.userActivation\?\.isActive !== true/);
+  assert.match(preload, /ipcRenderer\.invoke\('speech:arm-microphone'\)/);
   assert.match(preload, /disarmSpeechMicrophone: \(\) => ipcRenderer\.invoke\('speech:disarm-microphone'\)/);
   assert.doesNotMatch(preload, /grantMedia|setPermission|allowCamera|display-capture/i);
+});
+
+test('macOS declares a clear microphone privacy purpose for future Pages dictation', () => {
+  const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'package.json'), 'utf8'));
+  assert.match(manifest.build.mac.extendInfo.NSMicrophoneUsageDescription, /only when you explicitly start dictation/i);
 });
