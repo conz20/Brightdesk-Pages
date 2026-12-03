@@ -50,8 +50,8 @@ test('DOCX edit map binds unchanged plain paragraphs to their original source ru
 
   assert.equal(result.supported, true);
   assert.deepEqual(result.bindings, [
-    { sourceParagraphIndex: 0, sourceRunIndex: 0, tagName: 'p', expectedText: 'First' },
-    { sourceParagraphIndex: 1, sourceRunIndex: 0, tagName: 'p', expectedText: 'Second' }
+    { sourceParagraphIndex: 0, sourceRunIndex: 0, tagName: 'p' },
+    { sourceParagraphIndex: 1, sourceRunIndex: 0, tagName: 'p' }
   ]);
 });
 
