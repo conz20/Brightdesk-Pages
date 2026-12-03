@@ -532,3 +532,47 @@ html.pages-dark-mode .tool:focus-visible,html.pages-dark-mode .ribbon-tab:focus-
 }
 /* Keep the shared image placeholder aligned with App Centre preview slots. */
 .bd-placeholder.app-preview{height:116px;min-height:0;box-sizing:border-box;padding:2px;border:1px solid #e8eaf1;border-radius:7px;background:#f5f6fa}
+
+
+/* Pages: familiar Word-style Quick Access Toolbar and File backstage. */
+.pages-quick-access-toolbar{display:flex;align-items:center;gap:5px;min-height:38px;padding:4px 12px;background:#fff;border-bottom:1px solid #e9eaf0}
+.pages-quick-button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:29px;padding:4px 9px;border:1px solid transparent;border-radius:5px;background:transparent;color:#41465a;font:inherit;font-size:10px;cursor:pointer;white-space:nowrap}
+.pages-quick-button:hover{background:#efefff;border-color:#e1dfff}
+.pages-quick-button:focus-visible,.pages-ribbon-collapse:focus-visible,.pages-file-backstage button:focus-visible{outline:2px solid var(--bd-accent);outline-offset:2px}
+.pages-quick-icon{font-size:15px;line-height:1}
+.pages-quick-icon-only{width:30px;padding:3px;font-size:19px}
+.pages-quick-separator{height:20px;border-left:1px solid #e3e5ec;margin:0 3px}
+.ribbon-tabs-row{display:flex;align-items:stretch;background:#fff;border-bottom:1px solid #e9eaf0}
+.ribbon-tabs-row .ribbon-tabs{flex:1;min-width:0;border-bottom:0}
+.ribbon-file-tab{font-weight:650}
+.ribbon-file-tab.active{color:#4642b8;background:#f4f3ff}
+.pages-ribbon-collapse{flex:0 0 34px;align-self:stretch;margin:0 8px 0 3px;border:0;border-radius:4px;background:transparent;color:#62677a;font-size:17px;cursor:pointer}
+.pages-ribbon-collapse:hover{background:#f1f1f7;color:#4642b8}
+.workspace.ribbon-collapsed .toolbar{display:none!important}
+.workspace.file-backstage-open .document-bar,
+.workspace.file-backstage-open .toolbar,
+.workspace.file-backstage-open .recovery-banner,
+.workspace.file-backstage-open .pages-import-warning,
+.workspace.file-backstage-open .pages-editor-layout,
+.workspace.file-backstage-open .sheet-wrap,
+.workspace.file-backstage-open .slide-wrap,
+.workspace.file-backstage-open .notes-wrap,
+.workspace.file-backstage-open .app-manager,
+.workspace.file-backstage-open .language-manager{display:none!important}
+.pages-file-backstage{display:grid;grid-template-columns:218px minmax(0,1fr);flex:1;min-height:460px;background:#fff}
+.pages-file-sidebar{padding:20px 13px;background:#f5f5fa;border-right:1px solid #e4e6ee}
+.pages-file-back{width:100%;margin:0 0 23px;padding:10px 11px;border:0;border-radius:5px;background:transparent;color:#4d48c5;text-align:left;font:inherit;font-size:11px;font-weight:650;cursor:pointer}
+.pages-file-back:hover{background:#eae9fb}
+.pages-file-menu{display:flex;flex-direction:column;gap:4px}
+.pages-file-menu button{width:100%;padding:10px 12px;border:0;border-radius:5px;background:transparent;color:#45495b;text-align:left;font:inherit;font-size:11px;cursor:pointer}
+.pages-file-menu button:hover{background:#eae9fb;color:#4642b8}
+.pages-file-main{max-width:920px;padding:36px 42px}
+.pages-file-main h2{margin:7px 0 8px;color:#303449;font-size:27px;font-weight:650;letter-spacing:-.5px}
+.pages-file-description{margin:0;color:#71768a;font-size:12px;line-height:1.6}
+.pages-file-info{display:grid;grid-template-columns:120px minmax(0,1fr);gap:12px 18px;margin:28px 0 20px;padding:17px 0;border-top:1px solid #e9eaf0;border-bottom:1px solid #e9eaf0;font-size:11px}
+.pages-file-info span{color:#818698}
+.pages-file-info strong{color:#3c4053;font-weight:600}
+.pages-file-local-note{max-width:650px;margin:0;padding:12px 15px;border-left:3px solid var(--bd-accent);background:#f7f7ff;color:#656a80;font-size:11px;line-height:1.6}
+@media(max-width:850px){.pages-file-backstage{grid-template-columns:180px minmax(0,1fr)}.pages-file-main{padding:26px 24px}}
+@media(max-width:640px){.pages-quick-access-toolbar{overflow-x:auto}.pages-file-backstage{grid-template-columns:1fr}.pages-file-sidebar{border-right:0;border-bottom:1px solid #e4e6ee}.pages-file-menu{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.pages-file-main{padding:22px 16px}}
+@media print{.pages-quick-access-toolbar,.ribbon-tabs-row,#pages-file-backstage{display:none!important}.workspace.file-backstage-open .pages-editor-layout{display:block!important}}
