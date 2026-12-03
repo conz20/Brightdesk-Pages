@@ -17,7 +17,7 @@ test('Pages passes detected DOCX warnings into the native export flow', () => {
 
 test('DOCX export cancellation returns before writing the new file', () => {
   const main = read('main.js');
-  const confirmAt = main.indexOf('const lossWarning = preservingOriginalDocx ? null : getDocxExportWarning(exportPayload, path.extname(filePath));');
+  const confirmAt = main.indexOf('const lossWarning =');
   const cancelAt = main.indexOf('if (confirmation.response !== 1) return { canceled: true };', confirmAt);
   const exportAt = main.indexOf('const exportResult = await exportOfficeFile(exportPayload, filePath, { docxPackageStore });', confirmAt);
   assert.ok(confirmAt >= 0);
@@ -37,7 +37,7 @@ test('lossy DOCX export confirmation defaults to cancel and does not alter HTML 
 test('an unchanged DOCX source skips conversion-loss confirmation and is passed to the package store', () => {
   const main = read('main.js');
   assert.match(main, /preservingOriginalDocx\s*=\s*payload\.kind === 'pages'[\s\S]*?payload\.docxSourceUnchanged === true/);
-  assert.match(main, /preservingOriginalDocx \? null : getDocxExportWarning/);
+  assert.match(main, /preservingOriginalDocx \|\| applyingDocxTextTransaction/);
   assert.match(main, /exportOfficeFile\(exportPayload, filePath, \{ docxPackageStore \}\)/);
   assert.match(main, /preservedSourcePackage: true/);
 });
