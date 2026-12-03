@@ -41,7 +41,7 @@
     {
       "project": "Brightdesk-Common-Actions",
       "pr": 14,
-      "head_sha": "42287ea8c7051829a5822ddf0a72b4325b917f8f",
+      "head_sha": "a0225c16ced40f8762106635cf00f159052af4f5",
       "base_sha": "a55942cd6d51ea27ed081570b5946235bc33c637",
       "platform": "linux"
     },
