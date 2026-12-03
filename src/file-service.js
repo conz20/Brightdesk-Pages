@@ -449,7 +449,9 @@ async function exportOfficeFile(payload, filePath, options = {}) {
       if (!options.docxPackageStore || typeof options.docxPackageStore.read !== 'function') {
         throw new Error('The retained original DOCX package is not available for safe text editing.');
       }
-      const originalPackage = await options.docxPackageStore.read(payload.docxSourceId);
+      let originalPackage;
+      try { originalPackage = await options.docxPackageStore.read(payload.docxSourceId); }
+      catch (error) { error.code = 'DOCX_TEXT_TRANSACTION_REJECTED'; throw error; }
       let transaction;
       try { transaction = await applyDocxTextTransaction(originalPackage, { edits: payload.docxTextEdits }); }
       catch (error) { error.code = 'DOCX_TEXT_TRANSACTION_REJECTED'; throw error; }
