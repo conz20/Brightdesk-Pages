@@ -29,7 +29,7 @@ Do not add either engine or model to `package.json`, the lockfile, an installer 
 | **sherpa-onnx 2.0.3** | Apache-2.0 engine; local streaming and non-streaming ASR; Node addon and WASM APIs | First candidate for live dictation; potentially offline transcription too | Native addon/shared-library integration with Electron and the exact packaged apps; per-model licences and en-AU WER still need validation |
 | **whisper.cpp 1.9.6** | MIT-licensed C/C++ project; multilingual quantised models; offline audio transcription | Independent accuracy comparator and later file transcription POC | Larger model footprint; the example microphone loop needs buffering/VAD and is not itself proof of a robust streaming editor experience |
 | **Vosk** | Apache-2.0 API; published small English-US model ~40 MB and English-India ~36 MB | Lightweight comparison only | Current published catalogue reviewed does not list an English-Australia model; US/India models are not an acceptable substitute without testing |
-| **Coqui STT** | Upstream project/model distribution is no longer actively maintained | Do not select for new Pages work | Maintenance and model supply-chain risk |
+| **Coqui STT** | Upstream says the project is no longer actively maintained and its online Model Zoo has stopped; historical models remain in release artifacts | Do not select for new Pages work | Maintenance and model supply-chain risk |
 
 ### sherpa-onnx engine and native packaging
 
@@ -168,6 +168,7 @@ Microphone capture should use an explicit, visible user interaction. Device sele
 - [whisper.cpp v1.9.6](https://github.com/ggml-org/whisper.cpp/releases/tag/v1.9.6)
 - [whisper.cpp model size and quantisation list](https://github.com/ggml-org/whisper.cpp/blob/master/models/README.md)
 - [Vosk model catalogue and licences](https://alphacephei.com/vosk/models)
+- [Coqui STT maintenance notice and historical model releases](https://github.com/coqui-ai/STT)
 - [Mozilla Common Voice dataset terms and current distribution](https://common-voice.github.io/common-voice-docs/en/datasets/)
 - [Mozilla Common Voice en-AU subset for Everything Open 2026 (CC0; no re-hosting)](https://mozilladatacollective.com/datasets/cmko7havo02f5nw07rbwwhowe)
 
