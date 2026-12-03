@@ -115,6 +115,16 @@ test('document XML with unknown size metadata is not loaded for feature inspecti
   assert.ok(warningCodes(report).includes('document-xml-not-inspected'));
 });
 
+test('comments are still reported when the main document XML is too large to inspect', async () => {
+  const zip = await makePackage({
+    documentXml: `<w:document>${'x'.repeat(MAX_INSPECTED_DOCUMENT_XML_BYTES + 1)}</w:document>`,
+    parts: { 'word/comments.xml': '<w:comments xmlns:w="urn:w"><w:comment w:id="0"/></w:comments>' }
+  });
+  const report = await inspectDocxPackage(zip);
+  assert.ok(warningCodes(report).includes('document-xml-not-inspected'));
+  assert.ok(warningCodes(report).includes('comments'));
+});
+
 test('oversized document XML is not loaded for feature inspection', async () => {
   const zip = await makePackage({ documentXml: `<w:document>${'x'.repeat(MAX_INSPECTED_DOCUMENT_XML_BYTES + 1)}</w:document>` });
   const report = await inspectDocxPackage(zip);
