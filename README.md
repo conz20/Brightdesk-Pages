@@ -198,3 +198,7 @@ Common Actions PR #14 advanced after a fixture-only test correction to exact hea
 ### 4 December 2026 — Common Actions Windows portability fix
 
 Common Actions PR #14 advanced to exact head `2277b3b20cc6aafc46b6a6678c2a39c5bc81c0f9`, preserving base `a55942cd6d51ea27ed081570b5946235bc33c637`. Its two temporary permission-contract test fixtures now normalize CRLF workflow files to LF before applying string replacements. The earlier public-runner attempt passed Linux and macOS but failed Windows during the private contract-test stage; that Windows-specific fixture issue is the target of this correction. The public validation request is pinned to the new head; no validation result is claimed for it yet.
+
+### 4 December 2026 — AI PR #39 exact-head refresh after action-pin update
+
+Brightdesk-AI PR #39 advanced to exact head `ffdd8ba31e93e4779ca6fbebb5e716870176b742` after its README, SECURITY policy, seven workflow files and Qwen workflow-policy regression test were updated to record current status and pin `actions/setup-node` v7.2.0. The Pages support request JSON now uses this exact AI head for both Linux and macOS entries, retaining base `3ce481efd01a37fc67b288074683ddd1318ce8c0`. The previous exact-head public run 47197900399 validated the immediately preceding AI head e16725f...; it does not validate this newer action-pin/documentation head. Fresh validation is required. PR #155 remains a draft owner-gated request and does not itself start the private test matrix.
