@@ -53,3 +53,40 @@ test('DOCX import rejects ZIP archives missing required package parts', async ()
     await fs.rm(directory, { recursive: true, force: true });
   }
 });
+
+
+test('DOCX import rejects archive entries whose original names contain path traversal', async () => {
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'brightdesk-docx-traversal-'));
+  const filePath = path.join(directory, 'traversal.docx');
+  try {
+    await exportOfficeFile({
+      kind: 'pages',
+      title: 'Traversal',
+      blocks: [{ type: 'paragraph', text: 'Keep this package safe' }]
+    }, filePath);
+    const zip = await JSZip.loadAsync(await fs.readFile(filePath));
+    zip.file('../outside.xml', '<outside/>');
+    await fs.writeFile(filePath, await zip.generateAsync({ type: 'nodebuffer' }));
+    await assert.rejects(openOfficeFile(filePath), /unsafe package part path/i);
+  } finally {
+    await fs.rm(directory, { recursive: true, force: true });
+  }
+});
+
+test('DOCX import rejects package part names with encoded path separators', async () => {
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'brightdesk-docx-invalid-part-'));
+  const filePath = path.join(directory, 'invalid-part.docx');
+  try {
+    await exportOfficeFile({
+      kind: 'pages',
+      title: 'Invalid part',
+      blocks: [{ type: 'paragraph', text: 'Keep this package safe' }]
+    }, filePath);
+    const zip = await JSZip.loadAsync(await fs.readFile(filePath));
+    zip.file('word/media/image%2Fpayload.bin', Buffer.from([1, 2, 3]));
+    await fs.writeFile(filePath, await zip.generateAsync({ type: 'nodebuffer' }));
+    await assert.rejects(openOfficeFile(filePath), /invalid package part name/i);
+  } finally {
+    await fs.rm(directory, { recursive: true, force: true });
+  }
+});
