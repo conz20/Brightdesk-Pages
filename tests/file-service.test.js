@@ -315,6 +315,17 @@ test('edited DOCX export applies verified text edits to a copy of the retained p
   } finally { await fs.rm(directory, { recursive: true, force: true }); }
 });
 
+test('rejected DOCX text transaction is classified for explicit fallback confirmation', async () => {
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'brightdesk-docx-transaction-rejected-'));
+  try {
+    await assert.rejects(exportOfficeFile({
+      kind: 'pages', docxSourceId: 'a'.repeat(64), docxSourceUnchanged: false,
+      docxSourceLayoutUnchanged: true,
+      docxTextEdits: [{ paragraphIndex: 0, runIndex: 0, expectedText: 'A', text: 'B' }]
+    }, path.join(directory, 'edited.docx'), { docxPackageStore: { async read() { return Buffer.from('not a DOCX package'); } } }),
+    error => error.code === 'DOCX_TEXT_TRANSACTION_REJECTED');
+  } finally { await fs.rm(directory, { recursive: true, force: true }); }
+});
 test('edited DOCX text transaction refuses to run without an unchanged layout baseline', async () => {
   const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'brightdesk-docx-layout-guard-'));
   try {
