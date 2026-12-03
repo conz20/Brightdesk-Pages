@@ -1,10 +1,10 @@
 # Brightdesk Pages — WordCraft Reference and Parity Plan
 
-**Status:** Reference and implementation plan, refreshed 2 December 2026. The current-main-based draft branch contains initial slices for local recovery, document navigation, paragraph styles, Find & Replace, a metric page ruler, multi-page flow, document design presets, a linked contents list, dark workspace and local Read Aloud. These features are **not yet merged or verified on the current head**; do not describe them as release-ready.  
-**Reference reviewed:** eight public Craft Wiki WordCraft guides supplied by the product owner  
+**Status:** Active Brightdesk Pages feature plan, refreshed 3 December 2026. The current `main` branch includes initial implementation slices for local recovery, document navigation, paragraph styles, Find & Replace, a metric page ruler, multi-page flow, document design presets, a linked table of contents, dark workspace and local Read Aloud. The exact-main `npm ci` and full `npm test` checks passed on commit `281fe5e71abfde831cf417b9f7f916cd791c798e`; dependency-lock and README checks also passed. Live Electron visual review, real crash/relaunch testing and native Windows/macOS/Linux installer acceptance remain outstanding. Do not describe incomplete capabilities as release-ready.  
+**Reference reviewed:** all nine supplied Craft Wiki WordCraft guides, the WordCraft product page and upstream repository, and Microsoft Word support documentation  
 **Target repository:** `conz20/Brightdesk-Pages`  
 **Target product:** Brightdesk Pages  
-**Baseline inspected:** upgraded `main` at `f659732e09defb43d2c0611315d4f612df8c4774`
+**Baseline inspected:** pre-parity `main` at `f659732e09defb43d2c0611315d4f612df8c4774`; current verified source head: `281fe5e71abfde831cf417b9f7f916cd791c798e`
 
 This document turns the supplied WordCraft guides into a Brightdesk Pages implementation plan. It is not a claim that the listed features have already been implemented or verified.
 
@@ -25,9 +25,9 @@ The target is a polished desktop word processor with the familiar ribbon-and-doc
 - Brightdesk-AI remains private engineering/tooling, not an eleventh customer product. Any future Pages agent bridge must be local, opt-in, permission-bounded and must not upload document text to a hosted model.
 - Do not add Microsoft or Adobe dependencies, logos, code or copied assets. Use original Brightdesk artwork.
 
-## Baseline audit — what Pages already has
+## Baseline audit — Pages before the parity work
 
-The current main-branch implementation is a useful foundation, but it is not yet WordCraft-level word processing.
+This table records the starting point at pre-parity commit `f659732e09defb43d2c0611315d4f612df8c4774`. It is historical baseline evidence, not a description of the current `main` branch.
 
 | Area | Evidence in current Pages source | Current assessment |
 |---|---|---|
@@ -43,31 +43,31 @@ The current main-branch implementation is a useful foundation, but it is not yet
 | Language UI | Four bundled interface translations: en-AU, fr-FR, de-DE and es-ES | Useful start; not 27-language parity |
 | Proofing | Bundled language packs and a Hunspell dictionary service are present | Audit catalogue entries, legally approved packs and actual installed pack coverage separately; catalogue entries are not proof of installed packs |
 | Zotero | No Zotero integration found in the audited Pages source | Missing |
-| Document recovery | No recovery workflow on audited `main`; the feature branch now adds a local single-document recovery slice | In implementation; automated checks pending |
+| Document recovery | No recovery workflow at the audited baseline | A bounded local, single-active-document recovery slice is now on `main`; automated tests pass, while crash/relaunch and multi-document acceptance remain outstanding |
 | AI/automation | No Pages-specific local CLI/MCP document command surface found in the audited source | Missing |
 | Troubleshooting | Existing engineering/release documentation; no complete customer troubleshooting guide matching the reference | Missing |
 
 **Audit boundary:** This is a source inspection of the Pages default branch and the named files, not a running-build test. “Not found” means not found in the inspected source; it is not a claim about every branch or uninspected dependency.
 
-## Current implementation progress on the draft branch
+## Current implementation progress on `main` — 3 December 2026
 
-The feature branch now contains two initial, reviewable implementation slices. They are not merged into `main`, and no release build includes them yet.
+The following first implementation slices are present on the current Pages `main`. The full automated test suite passed on exact commit `281fe5e71abfde831cf417b9f7f916cd791c798e`; this is automated-test evidence, not a substitute for live Electron visual review or native-platform acceptance.
 
-| Slice | Code on the branch | Verification boundary |
+| Slice | Implementation on current `main` | Verification boundary |
 |---|---|---|
-| Local recovery | Recovery service, size/shape validation, safe local files, sender-validated IPC, a Recover/Discard prompt, 10-second snapshots and blur/hidden attempts | Unit and UI tests added; exact-head CI is pending. Only the active Pages document is covered. |
-| Document navigation | A left outline lists Heading 1–3 paragraphs, supports heading search and jumps to a selected heading | Static regression test added; exact-head CI and running-window inspection are pending. |
-| Paragraph styles | Home ribbon shortcuts apply Normal, Title, Heading 1 and Heading 2 block formatting | Static regression test added; this is not yet a full style manager or live style-preview engine. |
-| Find & Replace | Local document search, Find next, Replace and Replace all; match-case and whole-word options; matches across inline runs in a paragraph | Pure search helper and UI regression tests added; exact-head CI and live desktop interaction checks pending. Regular expressions, match highlighting and cross-document search are not included. |
-| Page ruler | Optional metric ruler aligned to the selected paper size/orientation, with half-centimetre ticks, labels and shaded margin areas | Pure ruler-scale and UI tests added; draggable markers are not included; exact-head CI and live desktop visual inspection pending. |
-| Multi-page editing | Vertically stacked paper surfaces; whole-block automatic flow; explicit paragraph-boundary page breaks; selected page size and orientation carried into PDF export | Pure block-packing and UI regression tests added; long individual blocks are not split and can extend a page. Electron interaction and actual PDF output checks are pending. |
-| Document design presets | Design tab with Brightdesk, Editorial and Modern preview cards; local Draft and Confidential watermark settings; metadata preserved by local recovery | Pure normalisation and UI integration tests added; exact-head CI and live Electron visual inspection are pending. Full user-editable styles remain future work. |
-| Table of contents | References tab builds a linked contents block from Heading 1–3, assigns safe local heading IDs, updates an existing contents block and preserves only approved internal links during sanitisation | Pure heading-entry tests and UI/security assertions added; exact-head CI pending. Footnotes/citations/bibliography and cross-reference fields remain future work. |
-| Home style gallery | Six visible paragraph-style preview cards for Normal, No Spacing, Heading 1, Title, Heading 2 and Subtitle; Heading 3 remains available as a command | Paragraph style mapping, sanitiser allowlist and responsive gallery styles have regression tests; exact-head CI and running-window visual comparison remain pending. |
-| Dark workspace | View tab switches the Pages shell/ribbon/navigation/ruler into a dark theme while keeping document paper light; preference is local to the computer | Theme normalisation and UI/CSS regression tests added; live Electron appearance check remains outstanding. |
-| Read Aloud | Review tab reads the active Pages document using only system voices marked local; supports pause, resume and stop | Text chunking and voice selection have pure tests; live Electron voice availability is platform-dependent and remains unverified. |
+| Local recovery | Recovery service, size/shape validation, safe local files, sender-validated IPC, a Recover/Discard prompt, 10-second snapshots and blur/hidden attempts | Included in the passing exact-main automated suite. Only the active Pages document is covered; crash/relaunch and multi-document acceptance remain outstanding. |
+| Document navigation | A left outline lists Heading 1–3 paragraphs, supports heading search and jumps to a selected heading | Automated regression tests pass on current `main`; live keyboard, focus and running-window inspection remain outstanding. |
+| Paragraph styles | Home ribbon shortcuts apply Normal, Title, Heading 1 and Heading 2 block formatting | Automated regression tests pass; this is not yet a full style manager or live style-preview engine. |
+| Find & Replace | Local document search, Find next, Replace and Replace all; match-case and whole-word options; matches across inline runs in a paragraph | Automated helper and UI regression tests pass on current `main`. Regular expressions, match highlighting and cross-document search are not included; live desktop interaction review remains outstanding. |
+| Page ruler | Optional metric ruler aligned to the selected paper size/orientation, with half-centimetre ticks, labels and shaded margin areas | Automated ruler-scale and UI tests pass; draggable markers are not included and live desktop visual inspection remains outstanding. |
+| Multi-page editing | Vertically stacked paper surfaces; whole-block automatic flow; explicit paragraph-boundary page breaks; selected page size and orientation carried into PDF export | Automated block-packing and UI tests pass. Long individual blocks are not split and can extend a page; live Electron interaction and actual PDF-output inspection remain outstanding. |
+| Document design presets | Design tab with Brightdesk, Editorial and Modern preview cards; local Draft and Confidential watermark settings; metadata preserved by local recovery | Automated normalisation and UI integration tests pass; live Electron visual inspection remains outstanding. Full user-editable styles remain future work. |
+| Table of contents | References tab builds a linked contents block from Heading 1–3, assigns safe local heading IDs, updates an existing contents block and preserves only approved internal links during sanitisation | Automated helper, UI and sanitiser regression tests pass. Footnotes/citations/bibliography and cross-reference fields remain future work. |
+| Home style gallery | Six visible paragraph-style preview cards for Normal, No Spacing, Heading 1, Title, Heading 2 and Subtitle; Heading 3 remains available as a command | Automated style-mapping, sanitiser and UI regression tests pass; running-window visual comparison remains outstanding. |
+| Dark workspace | View tab switches the Pages shell/ribbon/navigation/ruler into a dark theme while keeping document paper light; preference is local to the computer | Automated theme and UI/CSS regression tests pass; live Electron appearance check remains outstanding. |
+| Read Aloud | Review tab reads the active Pages document using only system voices marked local; supports pause, resume and stop | Text chunking and local-voice selection tests pass; actual voice availability and playback must still be checked on each supported operating system. |
 
-No feature is described as release-ready until the exact current branch checks pass and the Electron workspace has been captured and visually inspected.
+These first slices are present in `main`, and the exact-main automated checks pass. Do not call the product release-ready until the Electron workspace has been captured and visually inspected, critical workflows have been exercised on desktop, and native Windows/macOS/Linux installer acceptance has passed.
 
 ## Dark workspace and page appearance correction
 
@@ -75,25 +75,25 @@ The Pages View tab includes a saved Light/Dark switch. Dark mode changes the app
 
 ## References implementation slice
 
-The draft branch now includes a References tab with an **Insert or update table of contents** command. It extracts visible Heading 1–3 entries, assigns safe generated heading IDs where needed, and creates internal links. Running the command again refreshes the existing contents block. Reopening a document preserves only heading IDs and internal anchor URLs matching the Pages allowlist; external URLs and arbitrary HTML attributes are stripped by the document sanitizer. The contents list is kept as document HTML, not an external index or cloud service.
+The current `main` branch includes a References tab with an **Insert or update table of contents** command. It extracts visible Heading 1–3 entries, assigns safe generated heading IDs where needed, and creates internal links. Running the command again refreshes the existing contents block. Reopening a document preserves only heading IDs and internal anchor URLs matching the Pages allowlist; external URLs and arbitrary HTML attributes are stripped by the document sanitizer. The contents list is kept as document HTML, not an external index or cloud service.
 
-Pure helper tests cover safe IDs, heading levels, whitespace, duplicate IDs and internal-only links. UI and sanitizer regression tests cover the actual tab wiring. Exact-head CI and running-Electron interaction review remain outstanding. This first contents block is one page-layout block and is not split across pages. Footnotes, citation management, bibliography, captions, index and generated page-number fields remain future work.
+Automated tests on current `main` cover safe IDs, heading levels, whitespace, duplicate IDs, internal-only links, UI wiring and sanitisation. The live running-Electron interaction review remains outstanding. This first contents block is one page-layout block and is not split across pages. Footnotes, citation management, bibliography, captions, index and generated page-number fields remain future work.
 
 ## Latest visual implementation slice
 
-The draft branch now includes the Pages Design tab. The selectable Brightdesk, Editorial and Modern cards preview their type treatment before application. Draft and Confidential watermark choices, page colour and page border are stored with the local document and recovery snapshot. Presets are implemented with system-safe fonts and original Brightdesk colour treatments; no third-party font, image, icon or brand asset is introduced. The source model rejects unknown preset and watermark identifiers by falling back to Brightdesk and no watermark.
+The current `main` branch includes the Pages Design tab. The selectable Brightdesk, Editorial and Modern cards preview their type treatment before application. Draft and Confidential watermark choices, page colour and page border are stored with the local document and recovery snapshot. Presets are implemented with system-safe fonts and original Brightdesk colour treatments; no third-party font, image, icon or brand asset is introduced. The source model rejects unknown preset and watermark identifiers by falling back to Brightdesk and no watermark.
 
-The new pure-model and UI regression tests are in the branch. Exact-head CI and a visual inspection of the running Electron window remain pending. The screenshot runner successfully captured a real Electron workspace on its previous baseline, but GitHub artifact storage quota prevented the image upload; no screenshot visual review is claimed.
+The pure-model and UI regression tests pass as part of the current-main suite. A visual inspection of the running Electron window remains pending. The screenshot runner successfully captured a real Electron workspace on its previous baseline, but GitHub artifact storage quota prevented the image upload; no screenshot visual review is claimed.
 
-## Feature target derived from the eight supplied guides
+## Feature target derived from the nine supplied guides and supporting references
 
 ### 1. Overview and everyday writing
 
-**Multi-page editing slice on the draft branch:** Pages now groups content into vertically stacked paper surfaces using measured top-level block heights, automatically moves following blocks to the next page when they no longer fit, and preserves explicit **Insert → Page break** markers. Page wrappers are transient: document HTML stored in local state and exports is flattened back to the original content blocks. PDF export receives the selected A4/Letter/Legal size and portrait/landscape setting, and print CSS isolates the page surfaces. Ctrl+Enter (Windows/Linux) and Command+Enter (macOS) invoke the same page-break command from the document editor. This is not yet full paginated word-processing: a single long paragraph, table or other oversized block is kept intact and may extend its page rather than being split. Page sections, headers/footers and draggable margins are not yet implemented. Exact-head CI, real Electron interaction and visual PDF inspection remain outstanding.
+**Multi-page editing slice on current `main`:** Pages now groups content into vertically stacked paper surfaces using measured top-level block heights, automatically moves following blocks to the next page when they no longer fit, and preserves explicit **Insert → Page break** markers. Page wrappers are transient: document HTML stored in local state and exports is flattened back to the original content blocks. PDF export receives the selected A4/Letter/Legal size and portrait/landscape setting, and print CSS isolates the page surfaces. Ctrl+Enter (Windows/Linux) and Command+Enter (macOS) invoke the same page-break command from the document editor. This is not yet full paginated word-processing: a single long paragraph, table or other oversized block is kept intact and may extend its page rather than being split. Page sections, headers/footers and draggable margins are not yet implemented. Automated tests pass on current `main`; real Electron interaction and visual PDF inspection remain outstanding.
 
-**First ruler slice on the draft branch:** the Pages View tab now has an accessible Show ruler toggle. It renders a horizontal centimetre scale for the selected paper width and orientation, with half-centimetre ticks and shaded page margins. The scale recalculates when page settings change. It is a visual measuring aid only; draggable margin/indent markers and vertical rulers remain planned. Tests cover metric and inch scale calculations and the View toggle, but the exact-head checks and live desktop visual review are still outstanding.
+**First ruler slice on current `main`:** the Pages View tab now has an accessible Show ruler toggle. It renders a horizontal centimetre scale for the selected paper width and orientation, with half-centimetre ticks and shaded page margins. The scale recalculates when page settings change. It is a visual measuring aid only; draggable margin/indent markers and vertical rulers remain planned. Tests for metric and inch scale calculations and the View toggle pass on current `main`; live desktop visual review is still outstanding.
 
-**First Find & Replace slice on the draft branch:** Pages now has a Home-ribbon command that opens local Find & Replace controls. It supports Find next, Replace, Replace all, match case and whole-word matching. The range mapper supports inline formatting runs without joining separate paragraphs. This is a first literal-search implementation; regular expressions, search-result highlighting, document-wide navigation and cross-document search remain planned. Added unit and UI regression tests; no pass is claimed until the current-head workflow completes.
+**First Find & Replace slice on current `main`:** Pages now has a Home-ribbon command that opens local Find & Replace controls. It supports Find next, Replace, Replace all, match case and whole-word matching. The range mapper supports inline formatting runs without joining separate paragraphs. This is a first literal-search implementation; regular expressions, search-result highlighting, document-wide navigation and cross-document search remain planned. Unit and UI regression tests pass on current `main`; live Electron interaction review remains outstanding.
 
 Build toward:
 - A familiar ribbon with Home, Insert, Draw, Design, Layout, References, Mailings, Review, View, Developer and Help; show contextual tabs only when relevant.
@@ -158,7 +158,7 @@ Plan an optional local integration with the Zotero desktop application:
 
 Implement local recovery for unsaved drafts and documents with unsaved changes:
 
-**First Pages implementation on the current-main-based draft branch (not yet merged or verified):** the branch adds a bounded local recovery service, sender-validated Electron IPC, a 10-second dirty-snapshot cycle, extra attempts on window blur/hidden state, and a non-blocking Recover copy/Discard prompt. The snapshot is stored under the Pages user-data folder. Restore sanitises the saved HTML and opens it as an unsaved Pages working copy; it does not replace the original file. The service rejects unsafe IDs, unsupported products, oversized HTML, corrupt snapshots and symlink files. The README now documents its current limits. Automated branch tests are pending; do not describe it as release-ready.
+**Current Pages implementation on `main`:** a bounded local recovery service uses sender-validated Electron IPC, a 10-second dirty-snapshot cycle, extra attempts on window blur/hidden state, and a non-blocking Recover copy/Discard prompt. The snapshot is stored under the Pages user-data folder. Restore sanitises the saved HTML and opens it as an unsaved Pages working copy; it does not replace the original file. The service rejects unsafe IDs, unsupported products, oversized HTML, corrupt snapshots and symlink files. Automated recovery tests pass on the current main head. Current limits remain: only the active Pages document is recovered; real crash/relaunch, disk-full and simultaneous-document scenarios still need acceptance testing.
 
 **Remaining parity work:**
 - Write a recovery snapshot no more often than every 10 seconds, and only after content changes.
@@ -223,18 +223,29 @@ Brightdesk should follow the same overall information architecture and interacti
 6. **Integrations and automation:** local Zotero bridge and permission-bounded CLI/MCP command surface.
 7. **Reliability and release:** recovery, print, diagnostics, customer help and native Windows/macOS/Linux acceptance.
 
-Each phase must add behaviour tests before implementation, update the README in the same change, capture genuine running Pages screenshots after the interface is built, and verify the current branch head. For the visual implementation, capture the same Home, Review, References, Design, Layout, Dark and File states from the actual Pages desktop runtime. Keep incomplete capabilities labelled as planned rather than implemented.
+Each new phase must add behaviour tests before implementation, update the README in the same change, capture genuine running Pages screenshots after the interface is built, and verify the exact current `main` head before completion. For the visual implementation, capture the same Home, Review, References, Design, Layout, Dark and File states from the actual Pages desktop runtime. Keep incomplete capabilities labelled as planned rather than implemented.
 
 ## Reference material and screenshot sources
 
-- The eight supplied Craft Wiki WordCraft guides are listed below and are the product/feature specification.
-- The WordCraft upstream README describes its own UI-test-rendered screenshots and the visible details above: [storytold/wordcraft README](https://github.com/storytold/wordcraft#-a-tour) and [screenshot assets](https://github.com/storytold/wordcraft/tree/main/docs/images).
-- The AI integration guide's folder-root limits, stdio transport and optional control port are useful architectural references only. Brightdesk must default to local stdio, restrict read/write folders, and must not silently expose a network port or upload document content.
-- The WordCraft project itself is a feature reference, not a dependency or source-code donor. Brightdesk's independent implementation and licensing review remain required.
+The references below have different roles. WordCraft and its guides are feature/workflow references; Microsoft Word support is a task-discovery and help-structure reference. None authorises copying another product's code, branding, assets or proprietary implementation.
 
-## Reference pages
+- WordCraft's product page describes its advertised feature set and positioning: [ArtCraft WordCraft product page](https://getartcraft.com/apps/wordcraft).
+- The WordCraft upstream repository provides its README, implementation context, project status and UI-tour screenshots: [storytold/wordcraft](https://github.com/storytold/wordcraft), [README UI tour](https://github.com/storytold/wordcraft#-a-tour), and [screenshot assets](https://github.com/storytold/wordcraft/tree/main/docs/images). Treat the repository as read-only research. Do not copy its code or assets into Brightdesk.
+- Microsoft's Word support centre is useful for identifying common user tasks and help topics such as creating, formatting, printing, reviewing and recovering documents: [Microsoft Word support](https://support.microsoft.com/en-us/word/). Use it only as a workflow and documentation benchmark; do not add Microsoft dependencies, accounts, cloud services, Copilot or copied assets.
+- The WordCraft AI-agent guide's folder-root limits, stdio transport and optional control port are architectural references only. Brightdesk must default to local stdio, restrict read/write folders, require explicit opt-in, and must not silently expose a network port or upload document content.
+- The WordCraft language, recovery and troubleshooting guides inform requirements, but Brightdesk must meet its own offline, privacy, licensing, recovery and platform acceptance criteria before claiming equivalent behaviour.
 
-- [WordCraft overview](https://craft.wiki/apps/wordcraft/overview/)
+## Full reference inventory
+
+### WordCraft product and source
+
+- [WordCraft product page](https://getartcraft.com/apps/wordcraft)
+- [WordCraft upstream GitHub repository](https://github.com/storytold/wordcraft)
+
+### Craft Wiki — all nine supplied WordCraft guides
+
+- [Getting started](https://craft.wiki/apps/wordcraft/getting-started/)
+- [Overview](https://craft.wiki/apps/wordcraft/overview/)
 - [Install and update](https://craft.wiki/apps/wordcraft/install-update/)
 - [Workflows](https://craft.wiki/apps/wordcraft/workflows/)
 - [Languages and spelling](https://craft.wiki/apps/wordcraft/languages/)
@@ -243,9 +254,18 @@ Each phase must add behaviour tests before implementation, update the README in 
 - [AI agents](https://craft.wiki/apps/wordcraft/ai-agents/)
 - [Troubleshooting](https://craft.wiki/apps/wordcraft/troubleshooting/)
 
+### Additional workflow/help benchmark
 
-## Current-main port and verification boundary — 2 December 2026
+- [Microsoft Word support centre](https://support.microsoft.com/en-us/word/)
 
-The work in this document has been ported to a fresh branch from the upgraded Pages `main` at `f659732e09defb43d2c0611315d4f612df8c4774`. The port preserves the Node.js 26.14.0 / Electron 45.6.0 / electron-builder 26.18.1 toolchain and the shared local preview fallback. It is intended for review and exact-head CI, not evidence that the features have already passed.
+## Current-main verification boundary — 3 December 2026
 
-The prior feature branch was 52 commits behind current `main`; it must not be merged wholesale. The current-main port preserves the useful feature implementation while keeping runtime, workflow and shared-shell changes from current main. Exact-head Node.js 26.14.0 tests, release preflight, dependency audit and README freshness are required before considering a merge. The live Electron visual review and native Windows/macOS/Linux acceptance remain separate release gates.
+The current source baseline is Pages `main` at `281fe5e71abfde831cf417b9f7f916cd791c798e`, using Node.js 26.14.0, Electron 45.6.0 and electron-builder 26.18.1.
+
+- [Pages exact-main check run 46899638664](https://github.com/conz20/Brightdesk-Pages/actions/runs/46899638664): `npm ci` and the full `npm test` suite passed.
+- [Dependency lock verification run 46899638873](https://github.com/conz20/Brightdesk-Pages/actions/runs/46899638873): exact locked install, high-severity advisory check and unchanged-lock verification passed.
+- [README freshness run 46899638607](https://github.com/conz20/Brightdesk-Pages/actions/runs/46899638607): passed.
+- The native installer-build matrix and release-publish job in the Pages workflow were skipped. No native installer acceptance or release publication is claimed.
+- Live Electron visual review, real-world recovery testing and native Windows/macOS/Linux installation, upgrade and removal acceptance remain separate gates.
+
+The earlier draft feature branch is not a safe source for a wholesale merge: its Pages implementation files now match current `main`, while the branch retains older maintenance, README and dependency snapshots. Continue new work from current `main` and keep the updated feature plan here.
