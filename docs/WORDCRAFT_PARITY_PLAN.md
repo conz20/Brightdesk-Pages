@@ -85,7 +85,7 @@ Main now includes the Pages Design tab. The selectable Brightdesk, Editorial and
 
 The pure-model and UI regression tests are included in the 391-test feature commit. A visual inspection of the running Electron window remains pending. The screenshot runner successfully captured a real Electron workspace on its previous baseline, but GitHub artifact storage quota prevented the image upload; no screenshot visual review is claimed.
 
-## Feature target derived from the eight supplied guides
+## Feature target derived from the nine supplied guides
 
 ### 1. Overview and everyday writing
 
