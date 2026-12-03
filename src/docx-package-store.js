@@ -32,6 +32,9 @@ class DocxPackageStore {
     this.maxTotalBytes = Number.isSafeInteger(options.maxTotalBytes) && options.maxTotalBytes > 0
       ? Math.min(options.maxTotalBytes, MAX_DOCX_SOURCE_STORAGE_BYTES)
       : MAX_DOCX_SOURCE_STORAGE_BYTES;
+    // The Electron main process shares one store instance. Serialising writes
+    // prevents simultaneous imports from both passing the aggregate-size check.
+    this.storeQueue = Promise.resolve();
   }
 
   packagePath(id) {
@@ -53,7 +56,7 @@ class DocxPackageStore {
     let totalBytes = 0;
     for (const entry of entries) {
       if (!entry.name.endsWith('.docx')) continue;
-      if (entry.isSymbolicLink() || !entry.isFile() || !/^[a-f0-9]{64}\.docx$/.test(entry.name)) {
+      if (entry.isSymbolicLink() || !entry.isFile() || !/^[a-f0-9]{64}\\.docx$/.test(entry.name)) {
         throw new Error('The retained DOCX package folder contains an unexpected entry.');
       }
       const info = await fs.lstat(path.join(this.directory, entry.name));
@@ -68,16 +71,23 @@ class DocxPackageStore {
     return totalBytes;
   }
 
-  async store(value) {
-    const bytes = Buffer.isBuffer(value)
-      ? value
-      : value instanceof Uint8Array
-        ? Buffer.from(value.buffer, value.byteOffset, value.byteLength)
-        : null;
+  store(value) {
+    // Copy caller-owned memory before the first await so the identifier and
+    // bytes written to disk cannot diverge if the caller reuses its buffer.
+    const bytes = Buffer.isBuffer(value) || value instanceof Uint8Array
+      ? Buffer.from(value)
+      : null;
     if (!bytes || bytes.length === 0 || bytes.length > this.maxFileBytes) {
-      throw new Error('The original DOCX package is empty or exceeds the local retention limit.');
+      return Promise.reject(new Error('The original DOCX package is empty or exceeds the local retention limit.'));
     }
 
+    const operation = () => this.storeOnce(bytes);
+    const pending = this.storeQueue.then(operation, operation);
+    this.storeQueue = pending.then(() => undefined, () => undefined);
+    return pending;
+  }
+
+  async storeOnce(bytes) {
     await this.ensureDirectory();
     const id = packageIdForBytes(bytes);
     const destination = this.packagePath(id);
