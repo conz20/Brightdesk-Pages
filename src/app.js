@@ -333,6 +333,7 @@ function setFileBackstage(open) {
   $('workspace').classList.toggle('file-backstage-open', fileBackstageOpen);
   document.body.classList.toggle('pages-file-backstage-open', fileBackstageOpen);
   $('pages-file-backstage').hidden = !fileBackstageOpen;
+  $('pages-file-document-title').textContent = $('doc-title').value || 'Untitled document';
   renderToolbar();
   if (fileBackstageOpen) $('pages-file-back').focus();
   else $('ribbon-tabs').querySelector('.ribbon-file-tab')?.focus();
