@@ -4,7 +4,7 @@ const fs = require('node:fs/promises');
 const os = require('node:os');
 const path = require('node:path');
 const JSZip = require('jszip');
-const { assertDocxPackageSize, openOfficeFile } = require('../src/file-service');
+const { assertDocxPackageSize, openOfficeFile, exportOfficeFile } = require('../src/file-service');
 
 function archiveWithSizes(...sizes) {
   return { files: Object.fromEntries(sizes.map((size, index) => [
