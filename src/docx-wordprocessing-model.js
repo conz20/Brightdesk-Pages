@@ -496,10 +496,7 @@ function parseBlocks(container, counters, depth = 0) {
   for (const [key, value] of Object.entries(container || {})) {
     if (key.startsWith('@_') || key === '#text') continue;
     const element = localName(key);
-    if (['pPr', 'rPr', 'tblPr', 'tblPrEx', 'tblGrid', 'trPr', 'tcPr', 'sectPr'].includes(element)) {
-      if (element === 'sectPr') counters.sections.push(parseSection(value));
-      continue;
-    }
+    if (['pPr', 'rPr', 'tblPr', 'tblPrEx', 'tblGrid', 'trPr', 'tcPr'].includes(element)) continue;
     const instances = Array.isArray(value) ? value : [value];
 
     for (const instance of instances) {
