@@ -4,7 +4,7 @@
 **Repository:** `conz20/Brightdesk-Pages` only.  
 **Primary product reference:** Microsoft Word desktop.  
 **Supporting implementation reference:** WordCraft and its public documentation.  
-**Status:** Source-based product and engineering assessment, refreshed 3 December 2026; not a feature-completion claim. The initial editor and recovery slices landed in commit `c592651611b9f47ee2858fd88db25b190730146f`; a subsequent correction maps Heading 3 to the corresponding DOCX style in commit `336c31c5a58daf93d60b9118b5657e860c7ad049`. Related exact-head CI checks passed, but these results do not establish full current-main acceptance, DOCX round-trip fidelity, visual quality or native Windows/macOS/Linux parity.
+**Status:** Source-based product and engineering assessment, refreshed 4 December 2026; not a feature-completion claim. The initial editor and recovery slices landed in commit `c592651611b9f47ee2858fd88db25b190730146f`; a subsequent correction maps Heading 3 to the corresponding DOCX style in commit `336c31c5a58daf93d60b9118b5657e860c7ad049`. Related exact-head CI checks passed, but these results do not establish full current-main acceptance, DOCX round-trip fidelity, visual quality or native Windows/macOS/Linux parity.
 
 ## Product direction and non-negotiable boundaries
 
@@ -68,8 +68,8 @@ The largest capability gaps are document-model and layout fidelity, robust DOCX 
 | PDF | Export, print preview, selectable text, links and bookmarks | Partial; PDF/print path exists | Verify real output, page size, text selection, links, bookmarks, images, fonts, headers/footers and pagination |
 | Printing | OS print dialog, printer choice, page ranges, duplex and preview | Partial / native validation needed | Use visible OS print flow; validate Windows/macOS/Linux, margins, scaling, paper and failure messages |
 | Proofreading | Spelling, grammar, thesaurus, word count, language and suggestions | Partial; local Hunspell/dictionary groundwork | Local spellcheck, mixed-language ranges, suggestions, personal dictionary, thesaurus decision and language-resource status |
-| Dictation | Live speech-to-text inserted at cursor, pause/resume and voice commands | Not found / planned | Separate local offline speech engine; microphone permissions/device choice; language models; punctuation commands; edit/correction; clear listening state |
-| Transcription | Convert an existing recording into text | Not found / planned | Separate optional local transcription workflow; file format/size controls, progress, speaker labels only if supported, and no upload |
+| Dictation | Live speech-to-text inserted at cursor, pause/resume and voice commands | Not implemented; offline engine evaluation documented 4 December 2026. sherpa-onnx is the leading POC candidate, not an approved production dependency | Prove Electron native/WASM packaging, en-AU WER/latency, model licence, explicit microphone permissions, local processing, pause/resume/stop, punctuation and undoable caret insertion on Windows/macOS/Linux |
+| Transcription | Convert an existing recording into text | Not implemented; whisper.cpp is a comparison candidate only | Separate optional local audio-file workflow; supported format/size limits, progress, transcript editing, optional speaker labels only if verified, and no upload |
 | Read Aloud | Speak selected text/document using available voices | Present on main; initial local system-voice slice | Test local-only voice enumeration, language matching, pause/resume/stop, selection start and accessibility controls on each OS |
 | Accessibility | Screen readers, keyboard navigation, focus order, contrast, alt text, accessible tables and checker | Research needed / not established | WCAG-informed app accessibility plus document accessibility checker; test NVDA, VoiceOver and Orca as applicable |
 | Comments and Track Changes | Anchored comments and revision records with accept/reject | Not found / planned | Revision data model that survives save/reopen and DOCX import/export; multiple authors without collaboration service |
@@ -113,6 +113,18 @@ Dictation and transcription are separate product capabilities:
 - **Transcription:** an existing audio file is processed into a transcript.
 
 For Brightdesk, investigate offline speech engines and redistributable language models before selecting a dependency. The user must see microphone state and permission status, select an available input device and language, pause/resume/stop, and correct inserted text. Voice punctuation and formatting commands must be explicit, discoverable and reversible. Never send audio or document text to an external service. Do not claim offline support until models are packaged or explicitly installed through an approved Brightdesk-controlled resource flow and verified without network access.
+
+### Offline engine evaluation — 4 December 2026
+
+The detailed comparison and proof-of-concept gates are in [Pages offline speech engine evaluation](PAGES_OFFLINE_SPEECH_ENGINE_EVALUATION.md). Current position:
+
+- Evaluate sherpa-onnx 2.0.3 first for streaming dictation, comparing its native Node addon with the single-threaded WebAssembly binding. Do not add it to production dependencies until Electron 45.6.0 runtime and packaged native-library loading are proven on all three operating systems.
+- The candidate English streaming Zipformer is generic LibriSpeech English, not an Australian-English model. Its selected int8 model files total approximately 73 MB, but no en-AU accuracy or latency result has been measured.
+- Model-card metadata is tagged Apache-2.0, but the upstream weight-licensing discussion and CC-BY-4.0 LibriSpeech provenance require exact-revision review and explicit attribution before redistribution. The engine licence does not automatically settle every model's licence.
+- Use a legally usable Common Voice en-AU subset for local evaluation only; obey its no-speaker-identification and no-rehosting terms. Keep evaluation audio/transcripts out of Git, CI artifacts, logs and releases.
+- Compare whisper.cpp 1.9.6 for later offline file transcription. Vosk is not the current en-AU first choice because the published English model catalogue reviewed lists US and Indian English, not Australian English.
+
+The next step is a POC, not a release dependency. Australian English support must remain unclaimed until measured WER/CER and latency pass on Windows, macOS and Linux.
 
 ## Visual and interaction reference checklist
 
