@@ -1963,7 +1963,8 @@ async function openFile(){
     render();
     if(state.app==='pages' && state.docs.pages.docxSourceId && !state.docs.pages.docxSourceFingerprint){
       state.docs.pages.html=serializePagesDocument();
-      const fingerprint=await fingerprintPagesDocxState(state.docs.pages);
+      let fingerprint=null;
+      try { fingerprint=await fingerprintPagesDocxState(state.docs.pages); } catch {}
       if(fingerprint) state.docs.pages.docxSourceFingerprint=fingerprint;
       else {
         delete state.docs.pages.docxSourceId;
