@@ -119,6 +119,25 @@ test('DOCX edit map rejects multiple runs, mixed formatting and non-text inline 
   }
 });
 
+test('DOCX edit map rejects special Word text items and mismatched flattened runs', () => {
+  const special = paragraph('Hyphen');
+  special.inlines[0].items[0].special = 'noBreakHyphen';
+  const mismatched = paragraph('Original');
+  mismatched.runs[0].text = 'Different';
+  for (const item of [special, mismatched]) {
+    const result = createDocxSourceParagraphBindings(model([item]), [projection('p', item.plainText)]);
+    assert.equal(result.supported, false);
+  }
+});
+
+test('DOCX edit map rejects tabs and line breaks before producing a text transaction', () => {
+  const source = model([paragraph('Original')]);
+  const result = buildDocxTextEditsFromProjection(source, [
+    projection('p', 'Changed\nparagraph', { sourceParagraphIndex: 0 })
+  ]);
+  assert.equal(result.supported, false);
+  assert.match(result.reason, /tabs and line breaks/i);
+});
 test('DOCX edit map rejects unsupported paragraph properties and numbering', () => {
   const aligned = paragraph('Aligned');
   aligned.paragraphProperties.alignment = 'center';
