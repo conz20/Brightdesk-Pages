@@ -144,9 +144,11 @@ function validateProject(project) {
       if (doc.docxSourceModel !== undefined) validateWordprocessingModel(doc.docxSourceModel);
       const hasSourceId = doc.docxSourceId !== undefined;
       const hasFingerprint = doc.docxSourceFingerprint !== undefined;
+      const hasLayoutFingerprint = doc.docxSourceLayoutFingerprint !== undefined;
       if (hasSourceId !== hasFingerprint ||
           (hasSourceId && (typeof doc.docxSourceId !== 'string' || !/^[a-f0-9]{64}$/.test(doc.docxSourceId))) ||
-          (hasFingerprint && (typeof doc.docxSourceFingerprint !== 'string' || !/^[a-f0-9]{64}$/.test(doc.docxSourceFingerprint)))) {
+          (hasFingerprint && (typeof doc.docxSourceFingerprint !== 'string' || !/^[a-f0-9]{64}$/.test(doc.docxSourceFingerprint))) ||
+          (hasLayoutFingerprint && (!hasSourceId || !hasFingerprint || typeof doc.docxSourceLayoutFingerprint !== 'string' || !/^[a-f0-9]{64}$/.test(doc.docxSourceLayoutFingerprint)))) {
         throw new Error('The Brightdesk Pages document has invalid retained DOCX package metadata.');
       }
     }
