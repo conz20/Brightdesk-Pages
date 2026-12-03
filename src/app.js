@@ -380,6 +380,7 @@ function renderRibbonTabs() {
     button.addEventListener('click', () => {
       fileBackstageOpen = false;
       $('workspace').classList.remove('file-backstage-open');
+      document.body.classList.remove('pages-file-backstage-open');
       $('pages-file-backstage').hidden = true;
       state.ribbonTab = tabKey;
       ribbonPeekOpen = ribbonCollapsed;
