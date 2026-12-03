@@ -7,6 +7,7 @@ const { openOfficeFile, exportOfficeFile, cleanFileName, ensureExtension } = req
 const { BUILTIN_LANGUAGES, validateLanguagePack, getBuiltinLanguage } = require('./language-service');
 const { DictionaryService } = require('./dictionary-service');
 const { RecoveryService } = require('./recovery-service');
+const { DocxPackageStore } = require('./docx-package-store');
 const { getDocxExportWarning } = require('./docx-export-policy');
 let mainWindow;
 let agreementWindow;
@@ -17,6 +18,7 @@ let updateCheckInProgress = false;
 let lastUpdateCheckAt = 0;
 let dictionaryService;
 let recoveryService;
+let docxPackageStore;
 const productNames = {
   pages: 'Pages', sheets: 'Sheets', slides: 'Decks', notes: 'Notes',
   database: 'Database', forms: 'Forms', lists: 'Lists', planner: 'Planner',
@@ -271,7 +273,12 @@ ipcMain.handle('file:open', async event => {
     filters: [{ name: 'Office files', extensions: ['docx','xlsx','xlsm','csv','tsv','pptx','txt','md','html','bdesk'] }, { name: 'All files', extensions: ['*'] }]
   });
   if (result.canceled || !result.filePaths[0]) return null;
-  return openOfficeFile(result.filePaths[0]);
+  return openOfficeFile(result.filePaths[0], {
+    retainDocxPackage: bytes => {
+      if (!docxPackageStore) throw new Error('Local DOCX package storage is not ready.');
+      return docxPackageStore.store(bytes);
+    }
+  });
 });
 ipcMain.handle('file:export', async (event, payload) => {
   if (!senderIsMain(event)) throw new Error('Invalid sender.');
@@ -285,7 +292,8 @@ ipcMain.handle('file:export', async (event, payload) => {
   const result = await dialog.showSaveDialog(mainWindow, { defaultPath: cleanFileName(payload.title), filters });
   if (result.canceled || !result.filePath) return { canceled: true };
   const filePath = ensureExtension(result.filePath, filters[0]?.extensions?.[0]);
-  const lossWarning = getDocxExportWarning(payload, path.extname(filePath));
+  const preservingOriginalDocx = payload.kind === 'pages' && path.extname(filePath).toLowerCase() === '.docx' && payload.docxSourceId && payload.docxSourceUnchanged === true;
+  const lossWarning = preservingOriginalDocx ? null : getDocxExportWarning(payload, path.extname(filePath));
   if (lossWarning) {
     const confirmation = await dialog.showMessageBox(mainWindow, {
       type: 'warning',
@@ -299,7 +307,7 @@ ipcMain.handle('file:export', async (event, payload) => {
     });
     if (confirmation.response !== 1) return { canceled: true };
   }
-  await exportOfficeFile(payload, filePath);
+  await exportOfficeFile(payload, filePath, { docxPackageStore });
   return { canceled: false, filePath };
 });
 ipcMain.handle('project:save', async (event, project) => {
@@ -354,5 +362,5 @@ ipcMain.handle('updates:check', async event => { if (!senderIsMain(event)) throw
 ipcMain.handle('updates:download', async event => { if (!senderIsMain(event)) throw new Error('Invalid sender.'); if (!autoUpdater) return { ok: false }; await autoUpdater.downloadUpdate(); return { ok: true }; });
 ipcMain.handle('updates:install', async event => { if (!senderIsMain(event)) throw new Error('Invalid sender.'); if (!autoUpdater) return { ok: false }; autoUpdater.quitAndInstall(); return { ok: true }; });
 
-app.whenReady().then(async () => { app.setName(packageConfig.productName || 'Brightdesk'); dictionaryService = new DictionaryService(app.getPath('userData')); recoveryService = new RecoveryService(app.getPath('userData')); Menu.setApplicationMenu(null); termsAccepted = await hasCurrentTermsAcceptance(); if (termsAccepted) { createWindow(); initUpdater(); } else { createAgreementWindow(); } app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) { if (termsAccepted) createWindow(); else createAgreementWindow(); } }); });
+app.whenReady().then(async () => { app.setName(packageConfig.productName || 'Brightdesk'); docxPackageStore = new DocxPackageStore(app.getPath('userData')); dictionaryService = new DictionaryService(app.getPath('userData')); recoveryService = new RecoveryService(app.getPath('userData')); Menu.setApplicationMenu(null); termsAccepted = await hasCurrentTermsAcceptance(); if (termsAccepted) { createWindow(); initUpdater(); } else { createAgreementWindow(); } app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) { if (termsAccepted) createWindow(); else createAgreementWindow(); } }); });
 app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
