@@ -110,9 +110,9 @@ test('DOCX edit map rejects multiple runs, mixed formatting and non-text inline 
   multipleRuns.inlines.push({ kind: 'run', properties: {}, text: ' second', items: [{ kind: 'text', text: ' second' }] });
   multipleRuns.runs.push(multipleRuns.inlines[1]);
   const formatted = paragraph('Bold');
-  formatted.runs[0].properties = { bold: true };
+  formatted.inlines[0].properties = { bold: true };
   const structural = paragraph('Line');
-  structural.runs[0].items = [{ kind: 'break' }];
+  structural.inlines[0].items = [{ kind: 'break' }];
   for (const item of [multipleRuns, formatted, structural]) {
     const result = createDocxSourceParagraphBindings(model([item]), [projection('p', item.plainText)]);
     assert.equal(result.supported, false);
