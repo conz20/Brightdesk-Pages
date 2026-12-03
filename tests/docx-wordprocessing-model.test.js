@@ -115,7 +115,7 @@ test('WordprocessingML reader resolves style definitions and numbering levels th
 });
 
 test('WordprocessingML reader builds table row and cell structure and marks unsupported drawings', async () => {
-  const documentXml = `<w:document xmlns:w="${WORD_NS}" xmlns:r="${OFFICE_REL_NS}"><w:body>
+  const documentXml = `<w:document xmlns:w="${WORD_NS}" xmlns:r="${OFFICE_REL_NS}" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"><w:body>
     <w:tbl><w:tblPr><w:tblStyle w:val="TableGrid"/></w:tblPr><w:tblGrid><w:gridCol w:w="2400"/><w:gridCol w:w="3600"/></w:tblGrid>
       <w:tr><w:tc><w:p><w:r><w:t>A1</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:t>B1</w:t></w:r></w:p></w:tc></w:tr>
       <w:tr><w:tc><w:p><w:r><w:t>A2</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:drawing><wp:inline/></w:drawing></w:r></w:p></w:tc></w:tr>
@@ -176,11 +176,11 @@ test('WordprocessingML reader marks revision and field elements instead of silen
   </w:body></w:document>`;
   const zip = await makeWordPackage({ documentXml });
   const model = await readWordprocessingDocument(zip);
-  const runs = model.body.blocks[0].runs;
-  const items = runs.filter(run => run.kind === 'run').flatMap(run => run.items);
+  const paragraph = model.body.blocks[0];
+  const items = paragraph.runs.flatMap(run => run.items);
 
-  assert.ok(runs.some(run => run.kind === 'revision' && run.revisionType === 'insert'));
-  assert.ok(runs.some(run => run.kind === 'revision' && run.revisionType === 'delete'));
+  assert.ok(paragraph.inlines.some(inline => inline.kind === 'revision' && inline.revisionType === 'insert'));
+  assert.ok(paragraph.inlines.some(inline => inline.kind === 'revision' && inline.revisionType === 'delete'));
   assert.ok(items.some(item => item.kind === 'field-instruction' && item.text.trim() === 'PAGE'));
   assert.ok(items.some(item => item.kind === 'field-control' && item.fieldType === 'begin'));
 });
