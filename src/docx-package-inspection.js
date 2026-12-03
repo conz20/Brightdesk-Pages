@@ -56,11 +56,6 @@ async function readXmlPart(zip, name, limit) {
   return { exists: true, tooLarge: false, content };
 }
 
-function containsTag(xml, localName) {
-  const escaped = localName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  return new RegExp('<(?:[A-Za-z_][\\w.-]*:)?' + escaped + '(?:\\s|/?>)', 'i').test(xml);
-}
-
 async function inspectDocxPackage(zip) {
   const names = namesInPackage(zip);
   const nameSet = new Set(names);
@@ -71,43 +66,41 @@ async function inspectDocxPackage(zip) {
     addWarning(warnings, 'document-xml-not-inspected');
   } else {
     const xml = documentPart.content;
-    if (/<(?:[A-Za-z_][\\w.-]*:)?(?:ins|del|moveFrom|moveTo)\\b/i.test(xml)) {
+    if (/<(?:[A-Za-z_][\w.-]*:)?(?:ins|del|moveFrom|moveTo)\b/i.test(xml)) {
       addWarning(warnings, 'tracked-changes');
     }
-    if (/<(?:[A-Za-z_][\\w.-]*:)?commentRange(?:Start|End)\\b/i.test(xml) || nameSet.has('word/comments.xml')) {
+    if (/<(?:[A-Za-z_][\w.-]*:)?commentRange(?:Start|End)\b/i.test(xml) || nameSet.has('word/comments.xml')) {
       addWarning(warnings, 'comments');
     }
-    if (/<(?:[A-Za-z_][\\w.-]*:)?(?:fldSimple|instrText)\\b/i.test(xml)) {
+    if (/<(?:[A-Za-z_][\w.-]*:)?(?:fldSimple|instrText)\b/i.test(xml)) {
       addWarning(warnings, 'fields');
     }
-    if (/<(?:[A-Za-z_][\\w.-]*:)?sdt\\b/i.test(xml)) {
+    if (/<(?:[A-Za-z_][\w.-]*:)?sdt\b/i.test(xml)) {
       addWarning(warnings, 'content-controls');
     }
-    if (/<(?:[A-Za-z_][\\w.-]*:)?(?:drawing|pict)\\b/i.test(xml)) {
+    if (/<(?:[A-Za-z_][\w.-]*:)?(?:drawing|pict)\b/i.test(xml)) {
       addWarning(warnings, 'pictures');
     }
-    const sectionCount = (xml.match(/<(?:[A-Za-z_][\\w.-]*:)?sectPr\\b/gi) || []).length;
-    const hasMultipleColumns = /<(?:[A-Za-z_][\\w.-]*:)?cols\\b[^>]*\\bnum=["'](?:[2-9]|[1-9]\\d+)["']/i.test(xml);
+    const sectionCount = (xml.match(/<(?:[A-Za-z_][\w.-]*:)?sectPr\b/gi) || []).length;
+    const hasMultipleColumns = /<(?:[A-Za-z_][\w.-]*:)?cols\b[^>]*\bnum=["'](?:[2-9]|[1-9]\d+)["']/i.test(xml);
     if (sectionCount > 1 || hasMultipleColumns) addWarning(warnings, 'complex-sections');
   }
 
-  if (names.some(name => /^word\\/(?:header|footer)\\d*\\.xml$/i.test(name))) {
-    addWarning(warnings, 'headers-footers');
-  }
-  if (names.some(name => /^word\\/footnotes\\.xml$/i.test(name))) addWarning(warnings, 'footnotes');
-  if (names.some(name => /^word\\/endnotes\\.xml$/i.test(name))) addWarning(warnings, 'endnotes');
-  if (names.some(name => /^word\\/media\\//i.test(name))) addWarning(warnings, 'pictures');
-  if (names.some(name => /^word\\/charts\\//i.test(name))) addWarning(warnings, 'charts');
-  if (names.some(name => /^word\\/diagrams\\//i.test(name))) addWarning(warnings, 'diagrams');
-  if (names.some(name => /^word\\/embeddings\\//i.test(name))) addWarning(warnings, 'embedded-objects');
-  if (names.some(name => /^word\\/vbaProject\\.bin$/i.test(name))) addWarning(warnings, 'macros');
-  if (names.some(name => /^word\\/activeX\\//i.test(name))) addWarning(warnings, 'activex');
-  if (names.some(name => /^_xmlsignatures\\//i.test(name))) addWarning(warnings, 'digital-signatures');
-  if (names.some(name => /^customXml\\//i.test(name))) addWarning(warnings, 'custom-xml');
+  if (names.some(name => /^word\/(?:header|footer)\d*\.xml$/i.test(name))) addWarning(warnings, 'headers-footers');
+  if (names.some(name => /^word\/footnotes\.xml$/i.test(name))) addWarning(warnings, 'footnotes');
+  if (names.some(name => /^word\/endnotes\.xml$/i.test(name))) addWarning(warnings, 'endnotes');
+  if (names.some(name => /^word\/media\//i.test(name))) addWarning(warnings, 'pictures');
+  if (names.some(name => /^word\/charts\//i.test(name))) addWarning(warnings, 'charts');
+  if (names.some(name => /^word\/diagrams\//i.test(name))) addWarning(warnings, 'diagrams');
+  if (names.some(name => /^word\/embeddings\//i.test(name))) addWarning(warnings, 'embedded-objects');
+  if (names.some(name => /^word\/vbaProject\.bin$/i.test(name))) addWarning(warnings, 'macros');
+  if (names.some(name => /^word\/activeX\//i.test(name))) addWarning(warnings, 'activex');
+  if (names.some(name => /^_xmlsignatures\//i.test(name))) addWarning(warnings, 'digital-signatures');
+  if (names.some(name => /^customXml\//i.test(name))) addWarning(warnings, 'custom-xml');
 
   let relationshipBytes = 0;
   let relationshipScanIncomplete = false;
-  for (const name of names.filter(item => /(?:^|\\/)\\_rels\\/[^/]+\\.rels$/i.test(item))) {
+  for (const name of names.filter(item => /(?:^|\/)_rels\/[^/]+\.rels$/i.test(item))) {
     const entry = zip.file(name);
     const size = partSize(entry);
     if (size !== null && (size > MAX_INSPECTED_RELATIONSHIP_XML_BYTES || relationshipBytes + size > MAX_TOTAL_RELATIONSHIP_XML_BYTES)) {
@@ -120,7 +113,7 @@ async function inspectDocxPackage(zip) {
       continue;
     }
     relationshipBytes += Buffer.byteLength(part.content, 'utf8');
-    if (/\\bTargetMode\\s*=\\s*["']External["']/i.test(part.content)) {
+    if (/\bTargetMode\s*=\s*["']External["']/i.test(part.content)) {
       addWarning(warnings, 'external-relationships');
     }
     if (relationshipBytes > MAX_TOTAL_RELATIONSHIP_XML_BYTES) {
