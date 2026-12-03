@@ -304,8 +304,51 @@ ipcMain.handle('file:export', async (event, payload) => {
   const result = await dialog.showSaveDialog(mainWindow, { defaultPath: cleanFileName(payload.title), filters });
   if (result.canceled || !result.filePath) return { canceled: true };
   const filePath = ensureExtension(result.filePath, filters[0]?.extensions?.[0]);
-  let preservingOriginalDocx = payload.kind === 'pages' && path.extname(filePath).toLowerCase() === '.docx' && payload.docxSourceId && payload.docxSourceUnchanged === true;
+  const isDocxExport = payload.kind === 'pages' && path.extname(filePath).toLowerCase() === '.docx';
+  let preservingOriginalDocx = isDocxExport && payload.docxSourceId && payload.docxSourceUnchanged === true;
+  let applyingDocxTextTransaction = false;
   let exportPayload = payload;
+
+  if (isDocxExport && payload.docxSourceId && payload.docxSourceUnchanged !== true) {
+    const transaction = payload.docxTextTransaction;
+    let sourceAvailable = false;
+    let modelAvailable = false;
+    try {
+      sourceAvailable = Boolean(docxPackageStore && await docxPackageStore.has(payload.docxSourceId));
+      modelAvailable = Boolean(docxPackageStore && await docxPackageStore.hasModel(payload.docxSourceId));
+    } catch {
+      sourceAvailable = false;
+      modelAvailable = false;
+    }
+
+    const validTransaction = transaction &&
+      typeof transaction === 'object' &&
+      transaction.sourceId === payload.docxSourceId &&
+      transaction.mappingVersion === 1 &&
+      Array.isArray(transaction.edits) &&
+      transaction.edits.length > 0;
+
+    if (!sourceAvailable || !modelAvailable || !validTransaction) {
+      await dialog.showMessageBox(mainWindow, {
+        type: 'warning',
+        title: 'This Word edit cannot be saved safely yet',
+        message: 'Pages has not changed your original Word file.',
+        detail: !sourceAvailable
+          ? 'The retained original DOCX package is unavailable or failed its integrity check. Pages cannot safely update this Word document. Save a copy as HTML instead.'
+          : !modelAvailable
+            ? 'The structured Word source model is unavailable. Pages cannot safely map the editor text back to the original Word runs. Save a copy as HTML instead.'
+            : 'This document contains formatting, layout or structural changes outside the supported text-only Word edit path. Pages will not rebuild the DOCX and risk losing Word content. Save a copy as HTML instead.',
+        buttons: ['Cancel export'],
+        defaultId: 0,
+        cancelId: 0,
+        noLink: true
+      });
+      return { canceled: true, blocked: true };
+    }
+
+    applyingDocxTextTransaction = true;
+  }
+
   if (preservingOriginalDocx) {
     let sourceAvailable = false;
     try { sourceAvailable = Boolean(docxPackageStore && await docxPackageStore.has(payload.docxSourceId)); } catch {}
@@ -321,7 +364,10 @@ ipcMain.handle('file:export', async (event, payload) => {
       };
     }
   }
-  const lossWarning = preservingOriginalDocx ? null : getDocxExportWarning(exportPayload, path.extname(filePath));
+
+  const lossWarning = (preservingOriginalDocx || applyingDocxTextTransaction)
+    ? null
+    : getDocxExportWarning(exportPayload, path.extname(filePath));
   if (lossWarning) {
     const confirmation = await dialog.showMessageBox(mainWindow, {
       type: 'warning',
@@ -336,7 +382,17 @@ ipcMain.handle('file:export', async (event, payload) => {
     if (confirmation.response !== 1) return { canceled: true };
   }
   const exportResult = await exportOfficeFile(exportPayload, filePath, { docxPackageStore });
-  return { canceled: false, filePath, ...(exportResult?.preservedSourcePackage ? { preservedSourcePackage: true } : {}) };
+  return {
+    canceled: false,
+    filePath,
+    ...(exportResult?.preservedSourcePackage ? { preservedSourcePackage: true } : {}),
+    ...(exportResult?.copyOnWriteTextTransaction ? {
+      copyOnWriteTextTransaction: true,
+      changedRunCount: exportResult.changedRunCount,
+      changedParagraphCount: exportResult.changedParagraphCount,
+      preservedPartCount: exportResult.preservedPartCount
+    } : {})
+  };
 });
 ipcMain.handle('project:save', async (event, project) => {
   if (!senderIsMain(event)) throw new Error('Invalid sender.');
