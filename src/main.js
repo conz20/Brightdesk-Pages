@@ -9,6 +9,7 @@ const { DictionaryService } = require('./dictionary-service');
 const { RecoveryService } = require('./recovery-service');
 const { DocxPackageStore } = require('./docx-package-store');
 const { getDocxExportWarning } = require('./docx-export-policy');
+const { createDocxSourceParagraphBindings, buildDocxTextEditsFromProjection } = require('./docx-edit-map');
 let mainWindow;
 let agreementWindow;
 let termsAccepted = false;
@@ -292,6 +293,16 @@ ipcMain.handle('docx:read-source-model', async (event, sourceId) => {
   if (!docxPackageStore) throw new Error('Local DOCX package storage is not ready.');
   return docxPackageStore.readModel(sourceId);
 });
+ipcMain.handle('docx:bind-source-paragraphs', async (event, payload) => {
+  if (!senderIsMain(event)) throw new Error('Invalid sender.');
+  if (selectedProductId && selectedProductId !== 'pages') throw new Error('DOCX source mapping is available only in Brightdesk Pages.');
+  if (!docxPackageStore) throw new Error('Local DOCX package storage is not ready.');
+  if (!payload || typeof payload.sourceId !== 'string' || !Array.isArray(payload.projection)) {
+    throw new Error('The DOCX source mapping request is invalid.');
+  }
+  const model = await docxPackageStore.readModel(payload.sourceId);
+  return createDocxSourceParagraphBindings(model, payload.projection);
+});
 ipcMain.handle('file:export', async (event, payload) => {
   if (!senderIsMain(event)) throw new Error('Invalid sender.');
   if (!payload || !['pages','sheets','slides','notes'].includes(payload.kind)) throw new Error('Unsupported export request.');
@@ -305,6 +316,7 @@ ipcMain.handle('file:export', async (event, payload) => {
   if (result.canceled || !result.filePath) return { canceled: true };
   const filePath = ensureExtension(result.filePath, filters[0]?.extensions?.[0]);
   let preservingOriginalDocx = payload.kind === 'pages' && path.extname(filePath).toLowerCase() === '.docx' && payload.docxSourceId && payload.docxSourceUnchanged === true;
+  let applyingDocxTextTransaction = false;
   let exportPayload = payload;
   if (preservingOriginalDocx) {
     let sourceAvailable = false;
@@ -321,7 +333,23 @@ ipcMain.handle('file:export', async (event, payload) => {
       };
     }
   }
-  const lossWarning = preservingOriginalDocx ? null : getDocxExportWarning(exportPayload, path.extname(filePath));
+  if (!preservingOriginalDocx && payload.kind === 'pages' && path.extname(filePath).toLowerCase() === '.docx' &&
+      payload.docxSourceId && payload.docxSourceUnchanged === false && payload.docxSourceLayoutUnchanged === true &&
+      Array.isArray(payload.docxProjection)) {
+    try {
+      if (!docxPackageStore || typeof docxPackageStore.readModel !== 'function') throw new Error('The retained Word source model is unavailable.');
+      const sourceModel = await docxPackageStore.readModel(payload.docxSourceId);
+      const mapped = buildDocxTextEditsFromProjection(sourceModel, payload.docxProjection);
+      if (mapped.supported && mapped.edits.length > 0) {
+        const { docxProjection, ...withoutProjection } = payload;
+        exportPayload = { ...withoutProjection, docxTextEdits: mapped.edits };
+        applyingDocxTextTransaction = true;
+      }
+    } catch {
+      applyingDocxTextTransaction = false;
+    }
+  }
+  const lossWarning = preservingOriginalDocx || applyingDocxTextTransaction ? null : getDocxExportWarning(exportPayload, path.extname(filePath));
   if (lossWarning) {
     const confirmation = await dialog.showMessageBox(mainWindow, {
       type: 'warning',
@@ -336,7 +364,7 @@ ipcMain.handle('file:export', async (event, payload) => {
     if (confirmation.response !== 1) return { canceled: true };
   }
   const exportResult = await exportOfficeFile(exportPayload, filePath, { docxPackageStore });
-  return { canceled: false, filePath, ...(exportResult?.preservedSourcePackage ? { preservedSourcePackage: true } : {}) };
+  return { canceled: false, filePath, ...(exportResult?.preservedSourcePackage ? { preservedSourcePackage: true } : {}), ...(exportResult?.appliedDocxTextTransaction ? { appliedDocxTextTransaction: true, changedRunCount: exportResult.changedRunCount, changedParagraphCount: exportResult.changedParagraphCount } : {}) };
 });
 ipcMain.handle('project:save', async (event, project) => {
   if (!senderIsMain(event)) throw new Error('Invalid sender.');
