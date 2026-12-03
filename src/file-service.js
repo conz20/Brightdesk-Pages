@@ -285,8 +285,8 @@ async function openOfficeFile(filePath, options = {}) {
     catch { throw new Error('This DOCX file is not a valid Office Open XML package.'); }
     assertSafeDocxEntryNames(zip);
     assertDocxPackageSize(zip);
-    if (!zip.file('[Content_Types].xml')) {
-      throw new Error('This DOCX file is missing its Office Open XML content-types part.');
+    if (!zip.file('[Content_Types].xml') || !zip.file('_rels/.rels')) {
+      throw new Error('This DOCX file is missing required Office Open XML package parts.');
     }
     const inventory = await inspectDocxOpcPackage(zip);
     let docxSourceModel = null;
