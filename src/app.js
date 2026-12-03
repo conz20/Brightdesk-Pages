@@ -2071,7 +2071,19 @@ async function openFile(){
       }
     }
     if(state.app==='pages' && state.docs.pages.docxSourceId && !data?.docs && !state.docs.pages.docxSourceLayoutFingerprint){
-      try { state.docs.pages.docxSourceLayoutFingerprint=await fingerprintPagesDocxLayoutState(state.docs.pages); } catch {}
+      const modelAvailable = await refreshPagesDocxSourceModel();
+      if (modelAvailable && window.BrightdeskDocxTextEditMapper) {
+        const baselineMapping = window.BrightdeskDocxTextEditMapper.mapDocxTextEdits(
+          pagesDocxSourceModel,
+          collectPagesDocxEditorBlocks(serializePagesDocument()),
+          { layoutUnchanged: true }
+        );
+        // Store an edit baseline only when the initial HTML projection exactly
+        // matches the source text model. Otherwise DOCX edits remain blocked.
+        if (baselineMapping.supported && baselineMapping.edits.length === 0) {
+          try { state.docs.pages.docxSourceLayoutFingerprint=await fingerprintPagesDocxLayoutState(state.docs.pages); } catch {}
+        }
+      }
     }
     if(state.app==='pages') await refreshPagesDocxSourceModel();
     persist();
