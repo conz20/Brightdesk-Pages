@@ -26,19 +26,25 @@ function getSimpleSourceRun(paragraph) {
   }
 
   const inline = paragraph.inlines[0];
+  const flatRun = paragraph.runs[0];
   if (!inline || inline.kind !== 'run' ||
       !Array.isArray(inline.items) || inline.items.length !== 1 ||
       !inline.items[0] || inline.items[0].kind !== 'text' ||
       typeof inline.items[0].text !== 'string' ||
       inline.items[0].revision !== undefined ||
+      inline.items[0].special !== undefined ||
       typeof inline.text !== 'string' ||
       paragraph.plainText !== inline.text ||
-      inline.items[0].text !== inline.text) {
+      inline.items[0].text !== inline.text ||
+      !flatRun || flatRun.text !== inline.text ||
+      !Array.isArray(flatRun.items) || flatRun.items.length !== 1 ||
+      flatRun.items[0]?.kind !== 'text' || flatRun.items[0]?.text !== inline.text) {
     return null;
   }
 
   const properties = inline.properties || {};
-  if (Object.keys(properties).length !== 0) return null;
+  const flatProperties = flatRun.properties || {};
+  if (Object.keys(properties).length !== 0 || Object.keys(flatProperties).length !== 0) return null;
   const paragraphProperties = paragraph.paragraphProperties || {};
   if (Object.keys(paragraphProperties).some(key => key !== 'styleId')) return null;
   if (paragraphProperties.styleId !== undefined && paragraphProperties.styleId !== null &&
