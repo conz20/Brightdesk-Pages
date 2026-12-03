@@ -263,10 +263,11 @@ test('edited DOCX export rebuilds from current Pages content instead of copying 
 });
 
 test('Brightdesk Pages project validation checks retained DOCX package metadata', () => {
-  const valid = { docs: { pages: { html: '<p>Saved</p>', docxSourceId: 'e'.repeat(64), docxSourceFingerprint: 'f'.repeat(64) } } };
+  const valid = { docs: { pages: { html: '<p>Saved</p>', docxSourceId: 'e'.repeat(64), docxSourceFingerprint: 'f'.repeat(64), docxSourceLayoutFingerprint: 'a'.repeat(64) } } };
   assert.doesNotThrow(() => validateProject(valid));
   assert.throws(() => validateProject({ docs: { pages: { docxSourceId: '../outside' } } }), /retained DOCX package metadata/);
   assert.throws(() => validateProject({ docs: { pages: { docxSourceId: 'e'.repeat(64) } } }), /retained DOCX package metadata/);
+  assert.throws(() => validateProject({ docs: { pages: { docxSourceId: 'e'.repeat(64), docxSourceFingerprint: 'f'.repeat(64), docxSourceLayoutFingerprint: '../bad' } } }), /retained DOCX package metadata/);
 });
 
 
