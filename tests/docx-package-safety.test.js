@@ -143,3 +143,21 @@ test('percent-encoded path separators are rejected in DOCX relationship targets'
   );
   await assert.rejects(assertSafeDocxRelationships(zip), /invalid encoded path segment/i);
 });
+
+test('DOCX import rejects internal relationship traversal before document conversion', async () => {
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'brightdesk-docx-relationship-escape-'));
+  const filePath = path.join(directory, 'relationship-escape.docx');
+  const zip = new JSZip();
+  zip.file('[Content_Types].xml', `<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"/>`);
+  zip.file('word/document.xml', '<w:document xmlns:w="urn:w"><w:body><w:p/></w:body></w:document>');
+  zip.file(
+    'word/_rels/document.xml.rels',
+    `<Relationships xmlns="${RELATIONSHIPS_NS}"><Relationship Id="rId1" Type="urn:example:custom" Target="../../outside.xml"/></Relationships>`
+  );
+  try {
+    await fs.writeFile(filePath, await zip.generateAsync({ type: 'nodebuffer' }));
+    await assert.rejects(openOfficeFile(filePath), /escapes the package root/i);
+  } finally {
+    await fs.rm(directory, { recursive: true, force: true });
+  }
+});
