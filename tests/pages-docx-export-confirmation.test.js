@@ -41,3 +41,12 @@ test('an unchanged DOCX source skips conversion-loss confirmation and is passed 
   assert.match(main, /exportOfficeFile\(payload, filePath, \{ docxPackageStore \}\)/);
   assert.match(main, /preservedSourcePackage: true/);
 });
+
+test('missing or corrupted local DOCX source requires a warning before conversion fallback', () => {
+  const main = read('main.js');
+  assert.match(main, /docxPackageStore && await docxPackageStore\.has\(payload\.docxSourceId\)/);
+  assert.match(main, /retained original DOCX package is not available or failed its integrity check/);
+  assert.match(main, /docxSourceUnchanged: false/);
+  assert.match(main, /getDocxExportWarning\(exportPayload, path\.extname\(filePath\)\)/);
+  assert.match(main, /exportOfficeFile\(exportPayload, filePath, \{ docxPackageStore \}\)/);
+});
