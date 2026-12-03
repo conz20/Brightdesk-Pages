@@ -93,8 +93,8 @@ function assertRootNamespace(parsed, elementName, expectedNamespace, label) {
   }
   const [key, root] = entry;
   const prefix = key.includes(':') ? key.split(':')[0] : '';
-  const namespaceName = prefix ? `xmlns:${prefix}` : 'xmlns';
-  if (attribute(root, namespaceName) !== expectedNamespace) {
+  const namespaceAttribute = prefix ? `@_xmlns:${prefix}` : '@_xmlns';
+  if (root[namespaceAttribute] !== expectedNamespace) {
     throw new Error(`The Word document ${label} uses an unsupported XML namespace.`);
   }
   return root;
@@ -496,6 +496,10 @@ function parseBlocks(container, counters, depth = 0) {
   for (const [key, value] of Object.entries(container || {})) {
     if (key.startsWith('@_') || key === '#text') continue;
     const element = localName(key);
+    if (['pPr', 'rPr', 'tblPr', 'tblPrEx', 'tblGrid', 'trPr', 'tcPr', 'sectPr'].includes(element)) {
+      if (element === 'sectPr') counters.sections.push(parseSection(value));
+      continue;
+    }
     const instances = Array.isArray(value) ? value : [value];
 
     for (const instance of instances) {
@@ -636,7 +640,6 @@ async function readWordprocessingDocument(zip, inventory) {
       targetPart: item.targetPart,
       targetMode: item.targetMode
     })),
-    sourcePreservation: 'retained-original-package'
   };
 }
 
