@@ -4,6 +4,7 @@ const { TextDecoder } = require('node:util');
 const appCatalog = require('./app-catalog');
 const { inspectDocxPackage } = require('./docx-package-inspection');
 const { inspectDocxOpcPackage } = require('./docx-opc-inventory');
+const { readWordprocessingDocument, validateWordprocessingModel } = require('./docx-wordprocessing-model');
 const { assertDocxZipEntryCount } = require('./docx-zip-preflight');
 
 const MAX_PROJECT_BYTES = 50 * 1024 * 1024;
@@ -137,6 +138,7 @@ function validateProject(project) {
       throw new Error('The Brightdesk Pages document content is invalid or exceeds the 10 MB limit.');
     }
     if (appId === 'pages') {
+      if (doc.docxSourceModel !== undefined) validateWordprocessingModel(doc.docxSourceModel);
       const hasSourceId = doc.docxSourceId !== undefined;
       const hasFingerprint = doc.docxSourceFingerprint !== undefined;
       if (hasSourceId !== hasFingerprint ||
@@ -285,7 +287,14 @@ async function openOfficeFile(filePath, options = {}) {
     if (!zip.file('[Content_Types].xml') || !zip.file('word/document.xml')) {
       throw new Error('This DOCX file is missing required Office Open XML package parts.');
     }
-    await inspectDocxOpcPackage(zip);
+    const inventory = await inspectDocxOpcPackage(zip);
+    let docxSourceModel = null;
+    try {
+      docxSourceModel = await readWordprocessingDocument(zip, inventory);
+    } catch {
+      // Structured source extraction is an additive read-only capability.
+      // The existing HTML conversion remains available if a feature is not yet modelled.
+    }
     const inspection = await inspectDocxPackage(zip);
     const mammoth = require('mammoth');
     const result = await mammoth.convertToHtml({ buffer });
@@ -293,7 +302,11 @@ async function openOfficeFile(filePath, options = {}) {
     const importWarnings = [
       ...inspection.warnings.map(item => item.message),
       ...result.messages.slice(0, 10).map(item => `DOCX conversion note: ${String(item.message || 'An unsupported document feature was encountered.').slice(0, 800)}`)
-    ].filter(Boolean).slice(0, 20);
+    ].filter(Boolean);
+    if (!docxSourceModel) {
+      importWarnings.push('Pages could not build a structured Word source model for every element in this document. The original package remains the preservation reference; unsupported editing is not enabled.');
+    }
+    const boundedImportWarnings = importWarnings.slice(0, 20);
     let docxSourceId;
     if (typeof options.retainDocxPackage === 'function') {
       try {
@@ -302,7 +315,14 @@ async function openOfficeFile(filePath, options = {}) {
         importWarnings.push('The original DOCX package could not be retained locally. The document is still available, but later DOCX export will use conversion and may lose unsupported Word content.');
       }
     }
-    return { kind: 'pages', title: path.basename(filePath, ext), html: result.value, importWarnings, ...(docxSourceId ? { docxSourceId } : {}) };
+    return {
+      kind: 'pages',
+      title: path.basename(filePath, ext),
+      html: result.value,
+      importWarnings: boundedImportWarnings,
+      ...(docxSourceId ? { docxSourceId } : {}),
+      ...(docxSourceModel ? { docxSourceModel } : {})
+    };
   }
   if (ext === '.xlsx' || ext === '.xlsm') {
     const ExcelJS = require('exceljs');
