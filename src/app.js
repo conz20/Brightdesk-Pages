@@ -338,11 +338,12 @@ function setFileBackstage(open) {
   if (fileBackstageOpen) $('pages-file-back').focus();
   else $('ribbon-tabs').querySelector('.ribbon-file-tab')?.focus();
 }
-function toggleRibbonCollapsed() {
+function toggleRibbonCollapsed(focusTabKey = null) {
   if (fileBackstageOpen || state.app !== 'pages') return;
   ribbonCollapsed = !ribbonCollapsed;
   ribbonPeekOpen = false;
   renderToolbar();
+  if (focusTabKey) $('ribbon-tabs').querySelector(`[data-tab="${focusTabKey}"]`)?.focus();
 }
 function undoPagesEdit() {
   if (state.app !== 'pages') return;
@@ -376,6 +377,7 @@ function renderRibbonTabs() {
     const tab = t(`ribbon.${tabKey}`);
     const selected = !fileBackstageOpen && state.ribbonTab === tabKey;
     const button = document.createElement('button'); button.className = 'ribbon-tab'; button.textContent = tab;
+    button.dataset.tab = tabKey;
     button.setAttribute('role', 'tab'); button.setAttribute('aria-selected', String(selected));
     button.classList.toggle('active', selected);
     button.addEventListener('click', () => {
@@ -386,8 +388,9 @@ function renderRibbonTabs() {
       state.ribbonTab = tabKey;
       ribbonPeekOpen = ribbonCollapsed;
       renderToolbar();
+      $('ribbon-tabs').querySelector(`[data-tab="${tabKey}"]`)?.focus();
     });
-    button.addEventListener('dblclick', event => { event.preventDefault(); toggleRibbonCollapsed(); });
+    button.addEventListener('dblclick', event => { event.preventDefault(); toggleRibbonCollapsed(tabKey); });
     tabs.append(button);
   });
 }
