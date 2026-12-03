@@ -1965,6 +1965,7 @@ function collectDocxBlocks() {
 async function exportPayload(){
   const doc=activeDoc(),title=$('doc-title').value||'Brightdesk file';doc.title=title;
   if(state.app==='pages'){
+    const sourceProjection = doc.docxSourceId && doc.docxSourceLayoutFingerprint ? collectDocxSourceProjection() : undefined;
     const html=serializePagesDocument();
     let docxSourceUnchanged=false;
     let docxSourceLayoutUnchanged=false;
@@ -1976,7 +1977,7 @@ async function exportPayload(){
     if(doc.docxSourceId && doc.docxSourceLayoutFingerprint){
       try {
         docxSourceLayoutUnchanged=await fingerprintPagesDocxLayoutState(doc)===doc.docxSourceLayoutFingerprint;
-        if(docxSourceLayoutUnchanged && !docxSourceUnchanged) docxProjection=collectDocxSourceProjection();
+        if(docxSourceLayoutUnchanged && !docxSourceUnchanged) docxProjection=sourceProjection;
       } catch { docxSourceLayoutUnchanged=false; }
     }
     return {
