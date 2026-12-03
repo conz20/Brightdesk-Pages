@@ -10,24 +10,42 @@ const { openOfficeFile } = require('../src/file-service');
 const { assertDocxZipEntryCount, MAX_DOCX_ZIP_ENTRIES } = require('../src/docx-zip-preflight');
 
 const EOCD = Buffer.from('504b0506', 'hex');
+const LOCAL = Buffer.from('504b0304', 'hex');
+const CENTRAL = Buffer.from('504b0102', 'hex');
+
+function makeLocalFile() {
+  const name = Buffer.from('a');
+  const header = Buffer.alloc(30);
+  LOCAL.copy(header, 0);
+  header.writeUInt16LE(20, 4);
+  header.writeUInt16LE(name.length, 26);
+  return Buffer.concat([header, name]);
+}
+
+function makeCentralFile() {
+  const name = Buffer.from('a');
+  const header = Buffer.alloc(46);
+  CENTRAL.copy(header, 0);
+  header.writeUInt16LE(45, 4);
+  header.writeUInt16LE(45, 6);
+  header.writeUInt16LE(name.length, 28);
+  return Buffer.concat([header, name]);
+}
+
+function repeatBuffer(value, count) {
+  const output = Buffer.alloc(value.length * count);
+  for (let index = 0; index < count; index++) {
+    value.copy(output, index * value.length);
+  }
+  return output;
+}
 
 function zip64EntryCountSample(entries, { classicCount = 0xffff, classicSize = 0xffffffff, classicOffset = 0xffffffff } = {}) {
-  const name = Buffer.from('a');
-  const local = Buffer.alloc(30);
-  Buffer.from('504b0304', 'hex').copy(local, 0);
-  local.writeUInt16LE(20, 4);
-  local.writeUInt16LE(name.length, 26);
-  const localFile = Buffer.concat([local, name]);
-
-  const central = Buffer.alloc(46);
-  Buffer.from('504b0102', 'hex').copy(central, 0);
-  central.writeUInt16LE(45, 4);
-  central.writeUInt16LE(45, 6);
-  central.writeUInt16LE(name.length, 28);
-  const centralFile = Buffer.concat([central, name]);
-
+  const localFile = makeLocalFile();
+  const centralFile = makeCentralFile();
+  const centralFiles = repeatBuffer(centralFile, entries);
   const centralOffset = localFile.length;
-  const centralSize = centralFile.length;
+  const centralSize = centralFiles.length;
   const zip64Offset = centralOffset + centralSize;
 
   const zip64 = Buffer.alloc(56);
@@ -52,7 +70,22 @@ function zip64EntryCountSample(entries, { classicCount = 0xffff, classicSize = 0
   eocd.writeUInt32LE(classicSize, 12);
   eocd.writeUInt32LE(classicOffset, 16);
 
-  return Buffer.concat([localFile, centralFile, zip64, locator, eocd]);
+  return Buffer.concat([localFile, centralFiles, zip64, locator, eocd]);
+}
+
+function classicZipWithCentralEntries(actualEntries, declaredEntries) {
+  const localFile = makeLocalFile();
+  const centralFile = makeCentralFile();
+  const centralFiles = repeatBuffer(centralFile, actualEntries);
+  const centralOffset = localFile.length;
+  const centralSize = centralFiles.length;
+  const eocd = Buffer.alloc(22);
+  EOCD.copy(eocd, 0);
+  eocd.writeUInt16LE(declaredEntries, 8);
+  eocd.writeUInt16LE(declaredEntries, 10);
+  eocd.writeUInt32LE(centralSize, 12);
+  eocd.writeUInt32LE(centralOffset, 16);
+  return Buffer.concat([localFile, centralFiles, eocd]);
 }
 
 async function normalZip() {
@@ -79,7 +112,7 @@ test('ZIP preflight rejects an excessive classic ZIP entry count before indexing
   assert.throws(() => assertDocxZipEntryCount(bytes), /entry count limit/i);
 });
 
-test('ZIP preflight accepts a ZIP64 archive within the entry limit', () => {
+test('ZIP preflight accepts ZIP64 entries within the limit', () => {
   assert.equal(assertDocxZipEntryCount(zip64EntryCountSample(3)), true);
 });
 
@@ -96,6 +129,11 @@ test('ZIP64 entry count is checked when only the classic directory-size field is
     classicSize: 0xffffffff,
     classicOffset: 31
   });
+  assert.throws(() => assertDocxZipEntryCount(bytes), /entry count limit/i);
+});
+
+test('ZIP preflight counts actual central-directory headers when the end record under-reports them', () => {
+  const bytes = classicZipWithCentralEntries(MAX_DOCX_ZIP_ENTRIES + 1, 1);
   assert.throws(() => assertDocxZipEntryCount(bytes), /entry count limit/i);
 });
 
