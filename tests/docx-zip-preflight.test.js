@@ -3,6 +3,10 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const JSZip = require('jszip');
+const fs = require('node:fs/promises');
+const os = require('node:os');
+const path = require('node:path');
+const { openOfficeFile } = require('../src/file-service');
 const { assertDocxZipEntryCount, MAX_DOCX_ZIP_ENTRIES } = require('../src/docx-zip-preflight');
 
 const EOCD = Buffer.from('504b0506', 'hex');
@@ -102,4 +106,23 @@ test('ZIP preflight refuses excessive plausible end records', () => {
   record.writeUInt16LE(1, 10);
   const bytes = Buffer.concat(Array.from({ length: 17 }, () => record));
   assert.throws(() => assertDocxZipEntryCount(bytes), /too many end records/i);
+});
+
+test('DOCX import runs ZIP entry-count preflight before JSZip conversion', async () => {
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'brightdesk-docx-entry-limit-'));
+  const filePath = path.join(directory, 'too-many-parts.docx');
+  const zip = new JSZip();
+  zip.file('[Content_Types].xml', '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"/>');
+  zip.file('word/document.xml', '<w:document xmlns:w="urn:w"><w:body><w:p/></w:body></w:document>');
+  try {
+    const bytes = Buffer.from(await zip.generateAsync({ type: 'nodebuffer' }));
+    const eocdAt = bytes.lastIndexOf(EOCD);
+    assert.ok(eocdAt >= 0);
+    bytes.writeUInt16LE(MAX_DOCX_ZIP_ENTRIES + 1, eocdAt + 8);
+    bytes.writeUInt16LE(MAX_DOCX_ZIP_ENTRIES + 1, eocdAt + 10);
+    await fs.writeFile(filePath, bytes);
+    await assert.rejects(openOfficeFile(filePath), /entry count limit/i);
+  } finally {
+    await fs.rm(directory, { recursive: true, force: true });
+  }
 });
