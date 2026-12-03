@@ -333,6 +333,8 @@ function setFileBackstage(open) {
   $('workspace').classList.toggle('file-backstage-open', fileBackstageOpen);
   $('pages-file-backstage').hidden = !fileBackstageOpen;
   renderToolbar();
+  if (fileBackstageOpen) $('pages-file-back').focus();
+  else $('ribbon-tabs').querySelector('.ribbon-file-tab')?.focus();
 }
 function toggleRibbonCollapsed() {
   if (fileBackstageOpen || state.app !== 'pages') return;
@@ -358,6 +360,8 @@ function renderRibbonTabs() {
   if (state.app === 'pages') {
     const fileButton = document.createElement('button');
     fileButton.type = 'button';
+    fileButton.id = 'pages-file-tab';
+    fileButton.setAttribute('aria-controls', 'pages-file-backstage');
     fileButton.className = 'ribbon-tab ribbon-file-tab';
     fileButton.textContent = t('ribbon.file');
     fileButton.setAttribute('role', 'tab');
@@ -1895,6 +1899,7 @@ async function changeProofingLanguage(code) {
 }
 
 function render() {
+  if (state.app !== 'pages') { fileBackstageOpen = false; ribbonPeekOpen = false; }
   applyPagesTheme();
   window.BrightdeskI18n.localizeStaticElements();
   document.querySelectorAll('.nav[data-app]').forEach(btn => {
