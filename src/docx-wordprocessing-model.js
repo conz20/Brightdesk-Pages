@@ -517,7 +517,10 @@ function parseBlocks(container, counters, depth = 0) {
         }
         const paragraph = parseParagraph(instance, counters);
         const section = firstChild(firstChild(instance, 'pPr'), 'sectPr');
-        if (section) paragraph.sectionAfter = parseSection(section);
+        if (section) {
+          paragraph.sectionAfter = parseSection(section);
+          counters.sections.push(paragraph.sectionAfter);
+        }
         blocks.push(paragraph);
       } else if (element === 'tbl') {
         counters.blocks++;
@@ -602,7 +605,7 @@ function validateWordprocessingModel(value) {
     typeof value.mainDocumentPart !== 'string' ||
     !value.mainDocumentPart ||
     value.mainDocumentPart.startsWith('/') ||
-    value.mainDocumentPart.includes('\\\\') ||
+    value.mainDocumentPart.includes(String.fromCharCode(92)) ||
     value.mainDocumentPart.split('/').some(segment => !segment || segment === '.' || segment === '..') ||
     !value.body || typeof value.body !== 'object' || !Array.isArray(value.body.blocks) ||
     !Array.isArray(value.body.sections) ||
