@@ -900,7 +900,7 @@ function renderToolbar() {
   $('workspace').classList.toggle('file-backstage-open', inFileBackstage);
   $('workspace').classList.toggle('ribbon-collapsed', app === 'pages' && ribbonCollapsed);
   const collapseButton = $('pages-ribbon-collapse');
-  collapseButton.hidden = app !== 'pages';
+  collapseButton.hidden = app !== 'pages' || inFileBackstage;
   collapseButton.textContent = ribbonCollapsed ? '⌄' : '⌃';
   collapseButton.title = t(ribbonCollapsed ? 'ribbon.expand' : 'ribbon.collapse');
   collapseButton.setAttribute('aria-label', collapseButton.title);
