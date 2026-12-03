@@ -50,3 +50,14 @@ test('missing or corrupted local DOCX source requires a warning before conversio
   assert.match(main, /getDocxExportWarning\(exportPayload, path\.extname\(filePath\)\)/);
   assert.match(main, /exportOfficeFile\(exportPayload, filePath, \{ docxPackageStore \}\)/);
 });
+
+
+test('source-backed edited DOCX files use copy-on-write or are blocked from destructive rebuilds', () => {
+  const main = read('main.js');
+  assert.match(main, /payload\.docxSourceUnchanged !== true/);
+  assert.match(main, /docxPackageStore && await docxPackageStore\.hasModel\(payload\.docxSourceId\)/);
+  assert.match(main, /transaction\.mappingVersion === 1/);
+  assert.match(main, /This document contains formatting, layout or structural changes outside the supported text-only Word edit path/);
+  assert.match(main, /return \{ canceled: true, blocked: true \}/);
+  assert.match(main, /copyOnWriteTextTransaction: true/);
+});
