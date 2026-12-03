@@ -80,7 +80,7 @@ function validateEdits(value) {
       throw new Error('A DOCX text transaction exceeds the 10 MB total edit limit.');
     }
     assertValidXmlText(edit.text);
-    if (/[\\t\\r\\n]/u.test(edit.text)) {
+    if (/[\t\r\n]/u.test(edit.text)) {
       throw new Error('Tabs and line breaks require structural editing and are not supported by this text-only DOCX transaction.');
     }
     return {
