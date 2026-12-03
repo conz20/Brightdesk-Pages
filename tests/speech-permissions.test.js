@@ -56,6 +56,15 @@ test('main process gates permission requests with the Pages window and explicit 
   assert.match(main, /speechMicrophoneIsArmed\(\)/);
 });
 
+test('both Electron permission handlers use the expiring microphone arm state', () => {
+  const main = fs.readFileSync(path.join(__dirname, '..', 'src', 'main.js'), 'utf8');
+  const handler = main.slice(main.indexOf("setPermissionRequestHandler"), main.indexOf("function termsFilePath"));
+  assert.match(handler, /armed: speechMicrophoneIsArmed\(\)/);
+  assert.doesNotMatch(handler, /armed: speechMicrophoneArmed,/);
+  assert.match(main, /speechMicrophoneArmedUntil = Date\.now\(\) \+ 10_000/);
+  assert.match(main, /function speechMicrophoneIsArmed\(\) \{ return Date\.now\(\) < speechMicrophoneArmedUntil; \}/);
+});
+
 test('preload exposes only explicit arm/disarm microphone methods, not arbitrary media grants', () => {
   const preload = fs.readFileSync(path.join(__dirname, '..', 'src', 'preload.js'), 'utf8');
   assert.match(preload, /window\.navigator\?\.userActivation\?\.isActive !== true/);
