@@ -161,6 +161,25 @@
     "language.allInstalled": "All language packs in this catalogue are installed.",
     "common.words": "words",
     "common.zoomIn": "Zoom in",
-    "common.zoomOut": "Zoom out"
+    "common.zoomOut": "Zoom out",
+    "ribbon.file": "File",
+    "ribbon.collapse": "Collapse ribbon",
+    "ribbon.expand": "Expand ribbon",
+    "quickAccess.label": "Quick Access Toolbar",
+    "quickAccess.saveProject": "Save project",
+    "quickAccess.print": "Print",
+    "file.backToDocument": "← Back to document",
+    "file.eyebrow": "FILE",
+    "file.title": "File",
+    "file.description": "Manage your document on this device.",
+    "file.open": "Open",
+    "file.saveProject": "Save project",
+    "file.export": "Export",
+    "file.exportPdf": "Export PDF",
+    "file.print": "Print",
+    "file.document": "Document",
+    "file.storage": "Storage",
+    "file.localStorage": "On this device",
+    "file.localNote": "Your work stays on this device. Export a Word document or PDF when you need to share a copy."
   }
 }
