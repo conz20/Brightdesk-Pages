@@ -50,7 +50,7 @@ async function readXmlPart(zip, name, limit) {
   const entry = typeof zip.file === 'function' ? zip.file(name) : null;
   if (!entry) return { exists: false, content: '' };
   const size = partSize(entry);
-  if (size !== null && size > limit) return { exists: true, tooLarge: true, content: '' };
+  if (size === null || size > limit) return { exists: true, tooLarge: true, content: '' };
   const content = await entry.async('string');
   if (Buffer.byteLength(content, 'utf8') > limit) return { exists: true, tooLarge: true, content: '' };
   return { exists: true, tooLarge: false, content };
