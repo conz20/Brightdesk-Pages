@@ -50,7 +50,8 @@ test('Pages retains structured Word source models only in its private main-proce
   const root = path.resolve(__dirname, '..');
   const main = fs.readFileSync(path.join(root, 'src', 'main.js'), 'utf8');
   const preload = fs.readFileSync(path.join(root, 'src', 'preload.js'), 'utf8');
-  assert.match(main, /retainDocxModel:\s*\(sourceId, model\)\s*=>\s*docxPackageStore\.storeModel\(sourceId, model\)/);
+  assert.match(main, /retainDocxModel:\s*\(sourceId, model\)\s*=>\s*\{/);
+  assert.match(main, /return docxPackageStore\.storeModel\(sourceId, model\)/);
   assert.match(main, /ipcMain\.handle\('docx:read-source-model'/);
   assert.match(main, /selectedProductId && selectedProductId !== 'pages'/);
   assert.match(main, /return docxPackageStore\.readModel\(sourceId\)/);
