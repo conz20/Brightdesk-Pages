@@ -8,11 +8,9 @@ function unsupported(reason) {
 
 function expectedParagraphTag(paragraph, styles) {
   const styleId = String(paragraph.paragraphProperties?.styleId || '');
-  const style = (styles || []).find(item => item.styleId === styleId);
   const normalizedId = styleId.replace(/[^a-z0-9]/gi, '').toLowerCase();
-  const normalizedName = String(style?.name || '').replace(/[^a-z0-9]/gi, '').toLowerCase();
-  if (!styleId || normalizedId === 'normal' || normalizedName === 'normal') return 'p';
-  const heading = normalizedId.match(/^heading([1-3])$/) || normalizedName.match(/^heading([1-3])$/);
+  if (!styleId || normalizedId === 'normal') return 'p';
+  const heading = normalizedId.match(/^heading([1-3])$/);
   if (heading) return `h${heading[1]}`;
   return null;
 }
