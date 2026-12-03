@@ -237,6 +237,10 @@ async function inspectDocxOpcPackage(zip, options = {}) {
   if (!contentTypesPart) {
     throw new Error('The DOCX package is missing [Content_Types].xml.');
   }
+  // Reject hostile relationship targets before interpreting content types or
+  // the document body. This keeps the existing security boundary first.
+  await assertSafeDocxRelationships(zip);
+
   const contentTypesXml = await readBoundedText(
     contentTypesPart.entry,
     MAX_DOCX_OPC_CONTENT_TYPES_BYTES,
@@ -267,10 +271,6 @@ async function inspectDocxOpcPackage(zip, options = {}) {
   if (!rootRelationships) {
     throw new Error('The DOCX package is missing its package-level relationships part.');
   }
-
-  // The shared relationship validator runs before the inventory is built. It
-  // rejects unsafe targets and DTDs while leaving all external targets inert.
-  await assertSafeDocxRelationships(zip);
 
   const relationshipParts = packageParts.filter(part => isRelationshipPart(part.name));
   let totalRelationshipBytes = 0;
