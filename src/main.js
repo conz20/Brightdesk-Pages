@@ -292,8 +292,24 @@ ipcMain.handle('file:export', async (event, payload) => {
   const result = await dialog.showSaveDialog(mainWindow, { defaultPath: cleanFileName(payload.title), filters });
   if (result.canceled || !result.filePath) return { canceled: true };
   const filePath = ensureExtension(result.filePath, filters[0]?.extensions?.[0]);
-  const preservingOriginalDocx = payload.kind === 'pages' && path.extname(filePath).toLowerCase() === '.docx' && payload.docxSourceId && payload.docxSourceUnchanged === true;
-  const lossWarning = preservingOriginalDocx ? null : getDocxExportWarning(payload, path.extname(filePath));
+  let preservingOriginalDocx = payload.kind === 'pages' && path.extname(filePath).toLowerCase() === '.docx' && payload.docxSourceId && payload.docxSourceUnchanged === true;
+  let exportPayload = payload;
+  if (preservingOriginalDocx) {
+    let sourceAvailable = false;
+    try { sourceAvailable = Boolean(docxPackageStore && await docxPackageStore.has(payload.docxSourceId)); } catch {}
+    if (!sourceAvailable) {
+      preservingOriginalDocx = false;
+      exportPayload = {
+        ...payload,
+        docxSourceUnchanged: false,
+        importWarnings: [
+          ...(Array.isArray(payload.importWarnings) ? payload.importWarnings : []),
+          'The retained original DOCX package is not available or failed its integrity check. DOCX export must rebuild the file and may lose unsupported Word content.'
+        ]
+      };
+    }
+  }
+  const lossWarning = preservingOriginalDocx ? null : getDocxExportWarning(exportPayload, path.extname(filePath));
   if (lossWarning) {
     const confirmation = await dialog.showMessageBox(mainWindow, {
       type: 'warning',
@@ -307,7 +323,7 @@ ipcMain.handle('file:export', async (event, payload) => {
     });
     if (confirmation.response !== 1) return { canceled: true };
   }
-  const exportResult = await exportOfficeFile(payload, filePath, { docxPackageStore });
+  const exportResult = await exportOfficeFile(exportPayload, filePath, { docxPackageStore });
   return { canceled: false, filePath, ...(exportResult?.preservedSourcePackage ? { preservedSourcePackage: true } : {}) };
 });
 ipcMain.handle('project:save', async (event, project) => {
