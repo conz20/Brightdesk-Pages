@@ -1,5 +1,7 @@
 'use strict';
 
+const { TextDecoder } = require('node:util');
+
 const MAX_DOCX_ZIP_ENTRIES = 20_000;
 const MAX_EOCD_RECORDS = 16;
 const MAX_DOCX_CENTRAL_DIRECTORY_BYTES = 32 * 1024 * 1024;
@@ -43,6 +45,27 @@ function toSafeNumber(value, label) {
   return Number(value);
 }
 
+
+function assertSafePackagePartName(name) {
+  if (
+    !name ||
+    name.startsWith('/') ||
+    name.includes('\\\\') ||
+    /[\\u0000-\\u001f\\u007f]/.test(name)
+  ) {
+    throw new Error('The DOCX ZIP package contains an unsafe part name.');
+  }
+
+  const segments = name.split('/');
+  for (let index = 0; index < segments.length; index++) {
+    const segment = segments[index];
+    const isTrailingDirectorySeparator = index === segments.length - 1 && segment === '' && name.endsWith('/');
+    if (segment === '.' || segment === '..' || (!segment && !isTrailingDirectorySeparator)) {
+      throw new Error('The DOCX ZIP package contains an unsafe part path.');
+    }
+  }
+}
+
 function inspectCentralDirectory(bytes, offset, size, declaredEntries, endRecordOffset) {
   if (
     !Number.isSafeInteger(offset) ||
@@ -60,6 +83,8 @@ function inspectCentralDirectory(bytes, offset, size, declaredEntries, endRecord
   let cursor = offset;
   let entries = 0;
   let digitalSignatureSeen = false;
+  const partNames = new Set();
+  const decoder = new TextDecoder('utf-8', { fatal: true });
 
   while (cursor < directoryEnd) {
     if (hasSignature(bytes, cursor, CENTRAL_DIRECTORY_SIGNATURE)) {
@@ -88,6 +113,18 @@ function inspectCentralDirectory(bytes, offset, size, declaredEntries, endRecord
       if (!Number.isSafeInteger(entryEnd) || entryEnd > directoryEnd) {
         throw new Error('The DOCX ZIP package contains a central-directory entry outside its declared bounds.');
       }
+
+      let partName;
+      try {
+        partName = decoder.decode(bytes.subarray(cursor + 46, cursor + 46 + nameLength));
+      } catch {
+        throw new Error('The DOCX ZIP package contains a part name that is not valid UTF-8.');
+      }
+      assertSafePackagePartName(partName);
+      if (partNames.has(partName)) {
+        throw new Error('The DOCX ZIP package contains duplicate part names.');
+      }
+      partNames.add(partName);
 
       entries++;
       assertEntryCount(BigInt(entries));
