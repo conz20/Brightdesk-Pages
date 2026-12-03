@@ -4,6 +4,7 @@ const { TextDecoder } = require('node:util');
 const appCatalog = require('./app-catalog');
 const { inspectDocxPackage } = require('./docx-package-inspection');
 const { assertSafeDocxRelationships } = require('./docx-relationship-safety');
+const { assertDocxZipEntryCount } = require('./docx-zip-preflight');
 
 const MAX_PROJECT_BYTES = 50 * 1024 * 1024;
 const MAX_DOCUMENT_TEXT_BYTES = 10 * 1024 * 1024;
@@ -265,6 +266,7 @@ async function openOfficeFile(filePath) {
   if (stat.size > 50 * 1024 * 1024) throw new Error('This file is over the 50 MB import limit.');
   const buffer = await fs.readFile(filePath);
   if (ext === '.docx') {
+    assertDocxZipEntryCount(buffer);
     const JSZip = require('jszip');
     let zip;
     try { zip = await JSZip.loadAsync(buffer); }
