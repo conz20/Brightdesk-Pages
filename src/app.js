@@ -1905,8 +1905,8 @@ function render() {
   $('manage-apps').classList.toggle('active', manager);
   $('manage-languages').classList.toggle('active', languages);
 }
-function collectDocxSourceProjection() {
-  return getPagesSourceNodes().map(node => {
+function projectDocxSourceNodes(nodes) {
+  return nodes.map(node => {
     const tagName = node.nodeType === Node.ELEMENT_NODE ? node.tagName.toLowerCase() : '';
     const rawIndex = node.nodeType === Node.ELEMENT_NODE ? node.getAttribute('data-bd-docx-source-paragraph') : null;
     const hasValidIndex = rawIndex !== null && /^(0|[1-9]\d{0,5})$/.test(rawIndex) && Number(rawIndex) <= 100000;
@@ -1917,11 +1917,14 @@ function collectDocxSourceProjection() {
     return { tagName, text: node.textContent || '', simpleText, ...(hasValidIndex ? { sourceParagraphIndex: Number(rawIndex) } : {}) };
   });
 }
+function collectDocxSourceProjection() {
+  return projectDocxSourceNodes(getPagesSourceNodes());
+}
 async function bindPagesDocxSourceParagraphs(doc) {
   const layoutFingerprint = await fingerprintPagesDocxLayoutState(doc);
   if (!layoutFingerprint || !window.brightdesk.bindDocxSourceParagraphs) return false;
   const nodes = getPagesSourceNodes();
-  const projection = collectDocxSourceProjection();
+  const projection = projectDocxSourceNodes(nodes);
   const result = await window.brightdesk.bindDocxSourceParagraphs(doc.docxSourceId, projection);
   if (!result?.supported || !Array.isArray(result.bindings) || result.bindings.length !== nodes.length) {
     doc.importWarnings = normalisePagesImportWarnings([...normalisePagesImportWarnings(doc.importWarnings), result?.reason || 'This Word document cannot use safe text-only DOCX editing. Edited export will require the existing loss-warning confirmation.']);
