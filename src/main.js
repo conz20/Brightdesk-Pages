@@ -373,7 +373,36 @@ ipcMain.handle('file:export', async (event, payload) => {
     });
     if (confirmation.response !== 1) return { canceled: true };
   }
-  const exportResult = await exportOfficeFile(exportPayload, filePath, { docxPackageStore });
+  let exportResult;
+  try {
+    exportResult = await exportOfficeFile(exportPayload, filePath, { docxPackageStore });
+  } catch (error) {
+    if (!applyingDocxTextTransaction || error?.code !== 'DOCX_TEXT_TRANSACTION_REJECTED') throw error;
+    const fallbackPayload = {
+      ...payload,
+      docxSourceUnchanged: false,
+      importWarnings: [
+        ...(Array.isArray(payload.importWarnings) ? payload.importWarnings : []),
+        `The safe text-only DOCX transaction could not be applied: ${String(error.message || 'The source mapping was rejected.').slice(0, 500)}`
+      ]
+    };
+    const fallbackWarning = getDocxExportWarning(fallbackPayload, path.extname(filePath));
+    if (fallbackWarning) {
+      const confirmation = await dialog.showMessageBox(mainWindow, {
+        type: 'warning',
+        title: fallbackWarning.title,
+        message: fallbackWarning.message,
+        detail: fallbackWarning.detail,
+        buttons: fallbackWarning.buttons,
+        defaultId: fallbackWarning.defaultId,
+        cancelId: fallbackWarning.cancelId,
+        noLink: true
+      });
+      if (confirmation.response !== 1) return { canceled: true };
+    }
+    applyingDocxTextTransaction = false;
+    exportResult = await exportOfficeFile(fallbackPayload, filePath, { docxPackageStore });
+  }
   return { canceled: false, filePath, ...(exportResult?.preservedSourcePackage ? { preservedSourcePackage: true } : {}), ...(exportResult?.appliedDocxTextTransaction ? { appliedDocxTextTransaction: true, changedRunCount: exportResult.changedRunCount, changedParagraphCount: exportResult.changedParagraphCount } : {}) };
 });
 ipcMain.handle('project:save', async (event, project) => {
