@@ -61,11 +61,14 @@ async function readXmlPart(zip, name, limit) {
   return { exists: true, tooLarge: false, content };
 }
 
-async function inspectDocxPackage(zip) {
+async function inspectDocxPackage(zip, options = {}) {
   const names = namesInPackage(zip);
   const nameSet = new Set(names);
   const warnings = [];
-  const documentPart = await readXmlPart(zip, 'word/document.xml', MAX_INSPECTED_DOCUMENT_XML_BYTES);
+  const mainDocumentPart = typeof options.mainDocumentPart === 'string' && options.mainDocumentPart
+    ? options.mainDocumentPart
+    : 'word/document.xml';
+  const documentPart = await readXmlPart(zip, mainDocumentPart, MAX_INSPECTED_DOCUMENT_XML_BYTES);
 
   if (documentPart.tooLarge) {
     addWarning(warnings, 'document-xml-not-inspected');
