@@ -58,7 +58,7 @@ function assertSafeDocxEntryNames(zip) {
       name.startsWith('/') ||
       name.startsWith('\\') ||
       name.includes('\\') ||
-      /[\\u0000-\\u001f\\u007f]/.test(name) ||
+      /[\u0000-\u001f\u007f]/.test(name) ||
       hasInvalidSegment
     ) {
       throw new Error('The DOCX package contains an unsafe package part path.');
