@@ -65,8 +65,20 @@ function relationshipAttributes(xml, partName) {
 
   const items = Array.isArray(root[relationshipKey]) ? root[relationshipKey] : [root[relationshipKey]];
   return items.map(item => {
-    if (!item || typeof item !== 'object' || typeof item['@_Target'] !== 'string' || !item['@_Target']) {
-      throw new Error(`The DOCX package contains an invalid relationship target in ${partName}.`);
+    const id = item && item['@_Id'];
+    const type = item && item['@_Type'];
+    const target = item && item['@_Target'];
+    if (
+      !item ||
+      typeof item !== 'object' ||
+      typeof id !== 'string' ||
+      !/^[A-Za-z_][A-Za-z0-9_.-]*$/.test(id) ||
+      typeof type !== 'string' ||
+      !/^[A-Za-z][A-Za-z0-9+.-]*:/.test(type) ||
+      typeof target !== 'string' ||
+      !target
+    ) {
+      throw new Error(`The DOCX package contains an invalid relationship entry in ${partName}.`);
     }
 
     const mode = item['@_TargetMode'] || 'Internal';
@@ -74,7 +86,7 @@ function relationshipAttributes(xml, partName) {
       throw new Error(`The DOCX package contains an invalid relationship target mode in ${partName}.`);
     }
 
-    return { target: item['@_Target'], mode };
+    return { id, type, target, mode };
   });
 }
 
@@ -178,6 +190,8 @@ async function assertSafeDocxRelationships(zip) {
 module.exports = {
   MAX_RELATIONSHIP_PART_BYTES,
   MAX_TOTAL_RELATIONSHIP_BYTES,
+  RELATIONSHIP_NAMESPACE,
+  relationshipAttributes,
   assertSafeDocxRelationships,
   isRelationshipPart,
   resolveInternalRelationshipTarget,
