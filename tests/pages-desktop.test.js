@@ -67,3 +67,13 @@ test('Pages loads its DOCX text mapper before the editor application', () => {
   assert.ok(mapperIndex >= 0);
   assert.ok(appIndex > mapperIndex);
 });
+
+
+test('Pages maps DOCX source edits only from plain attributed-free editor paragraphs', () => {
+  const app = fs.readFileSync(path.join(__dirname, '..', 'src', 'app.js'), 'utf8');
+  assert.match(app, /node\.attributes\.length === 0 && node\.childNodes\.length === 1/);
+  assert.match(app, /docxSourceLayoutFingerprint/);
+  assert.match(app, /fingerprintPagesDocxLayoutState/);
+  assert.match(app, /mapDocxTextEdits\(/);
+  assert.match(app, /mapping\.supported && !?mapping\.edits\.length/);
+});
