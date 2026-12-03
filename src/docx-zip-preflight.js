@@ -137,18 +137,14 @@ function assertDocxZipEntryCount(value) {
       directoryOffset === 0xffffffff;
 
     if (usesZip64) {
-      // A false EOCD signature can occur inside a ZIP comment. Without the
-      // immediately preceding locator it is not a usable ZIP64 end record.
-      if (hasSignature(bytes, eocdOffset - 20, ZIP64_LOCATOR_SIGNATURE)) {
-        checkZip64EntryCount(bytes, eocdOffset);
-      }
+      checkZip64EntryCount(bytes, eocdOffset);
       continue;
     }
 
-    if (totalEntries === 0) return true;
     if (diskNumber !== 0 || directoryDisk !== 0 || entriesOnDisk !== totalEntries) {
       throw new Error('Multi-disk DOCX ZIP packages are not supported.');
     }
+    if (totalEntries === 0) return true;
 
     if (totalEntries > MAX_DOCX_ZIP_ENTRIES && directoryOffset < eocdOffset) {
       const centralHeaderAt = bytes.indexOf(CENTRAL_DIRECTORY_SIGNATURE, directoryOffset);
