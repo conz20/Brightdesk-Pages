@@ -2,6 +2,7 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const { TextDecoder } = require('node:util');
 const appCatalog = require('./app-catalog');
+const { inspectDocxPackage } = require('./docx-package-inspection');
 
 const MAX_PROJECT_BYTES = 50 * 1024 * 1024;
 const MAX_DOCUMENT_TEXT_BYTES = 10 * 1024 * 1024;
@@ -236,10 +237,15 @@ async function openOfficeFile(filePath) {
     if (!zip.file('[Content_Types].xml') || !zip.file('word/document.xml')) {
       throw new Error('This DOCX file is missing required Office Open XML package parts.');
     }
+    const inspection = await inspectDocxPackage(zip);
     const mammoth = require('mammoth');
     const result = await mammoth.convertToHtml({ buffer });
     assertDocumentTextLimit(Buffer.byteLength(result.value, 'utf8'));
-    return { kind: 'pages', title: path.basename(filePath, ext), html: result.value, warnings: result.messages.map(m => m.message) };
+    const importWarnings = [
+      ...inspection.warnings.map(item => item.message),
+      ...result.messages.slice(0, 10).map(item => `DOCX conversion note: ${String(item.message || 'An unsupported document feature was encountered.').slice(0, 800)}`)
+    ].filter(Boolean).slice(0, 20);
+    return { kind: 'pages', title: path.basename(filePath, ext), html: result.value, importWarnings };
   }
   if (ext === '.xlsx' || ext === '.xlsm') {
     const ExcelJS = require('exceljs');

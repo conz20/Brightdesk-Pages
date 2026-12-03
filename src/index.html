@@ -8,6 +8,7 @@
   <title>Brightdesk Pages</title>
   <link rel="icon" type="image/svg+xml" href="assets/brand/brightdesk-mark.svg">
   <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="pages-import-warning.css" />
   <link rel="stylesheet" href="design-system.css" />
   <link rel="stylesheet" href="motion.css" />
   <link rel="stylesheet" href="vendor/brightdesk-design-system/placeholder.css" />
@@ -49,6 +50,14 @@
           <button id="recovery-open" class="primary" type="button">Recover copy</button>
           <button id="recovery-discard" class="secondary" type="button">Discard</button>
         </div>
+      </section>
+      <section id="pages-import-warning" class="pages-import-warning" aria-labelledby="pages-import-warning-title" role="status" aria-live="polite" hidden>
+        <div class="pages-import-warning-heading">
+          <strong id="pages-import-warning-title">Some Word features may not be preserved</strong>
+          <span>DOCX import notice</span>
+        </div>
+        <p>Pages can open and edit the readable document content, but this file contains features that may change or be omitted during DOCX export. Keep the original DOCX when you need to retain those features.</p>
+        <ul id="pages-import-warning-list"></ul>
       </section>
       <div class="pages-editor-layout">
         <aside id="pages-navigation-pane" class="pages-navigation-pane" aria-label="Document navigation">

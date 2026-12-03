@@ -90,7 +90,8 @@ function pageHasRecoverableState(doc) {
     || pagesStyleSets.normalizeStyleSet(doc.styleSet) !== pagesStyleSets.DEFAULT_STYLE_SET
     || pagesStyleSets.normalizeWatermark(doc.watermark) !== 'none'
     || pagesStyleSets.normalizePageColor(doc.pageColor) !== 'white'
-    || pagesStyleSets.normalizePageBorder(doc.pageBorder) !== 'subtle';
+    || pagesStyleSets.normalizePageBorder(doc.pageBorder) !== 'subtle'
+    || normalisePagesImportWarnings(doc.importWarnings).length > 0;
 }
 function markPageRecoveryDirty() {
   const doc = state.docs.pages;
@@ -109,6 +110,31 @@ function renderRecoveryBanner() {
   const dateText = Number.isNaN(savedAt.getTime()) ? 'Saved previously' : `Saved ${savedAt.toLocaleString()}`;
   $('recovery-summary').textContent = `${recoveryCandidate.title} · ${dateText}. This copy is stored only on this device.`;
 }
+function normalisePagesImportWarnings(value) {
+  if (!Array.isArray(value)) return [];
+  const seen = new Set();
+  return value
+    .filter(item => typeof item === 'string')
+    .map(item => item.trim().slice(0, 1000))
+    .filter(item => item && !seen.has(item) && seen.add(item))
+    .slice(0, 20);
+}
+function renderPagesImportWarning() {
+  const panel = $('pages-import-warning');
+  const list = $('pages-import-warning-list');
+  if (!panel || !list) return;
+  const warnings = normalisePagesImportWarnings(state.docs.pages?.importWarnings);
+  const visible = state.view === 'workspace' && state.app === 'pages' && warnings.length > 0;
+  panel.hidden = !visible;
+  list.replaceChildren();
+  if (!visible) return;
+  for (const warning of warnings) {
+    const item = document.createElement('li');
+    item.textContent = warning;
+    list.append(item);
+  }
+}
+
 async function refreshRecoveryCandidate() {
   if (!window.brightdesk.listRecoveries) return;
   try {
@@ -146,7 +172,8 @@ async function flushPageRecovery() {
     styleSet: pagesStyleSets.normalizeStyleSet(doc.styleSet),
     watermark: pagesStyleSets.normalizeWatermark(doc.watermark),
     pageColor: pagesStyleSets.normalizePageColor(doc.pageColor),
-    pageBorder: pagesStyleSets.normalizePageBorder(doc.pageBorder)
+    pageBorder: pagesStyleSets.normalizePageBorder(doc.pageBorder),
+    importWarnings: normalisePagesImportWarnings(doc.importWarnings)
   };
   const pending = window.brightdesk.saveRecovery(payload);
   pageRecoveryInFlight = pending;
@@ -1837,6 +1864,7 @@ function render() {
     $('workspace').classList.toggle('focus-mode', state.focusMode);
   }
   renderRecoveryBanner();
+  renderPagesImportWarning();
   syncAppNavigation();
   document.querySelectorAll('.nav[data-app]').forEach(btn => {
     const visible = launchAppId ? btn.dataset.app === launchAppId : installedApp(btn.dataset.app); btn.hidden = !visible; btn.classList.toggle('active', !manager && !languages && btn.dataset.app === state.app);
@@ -1873,6 +1901,7 @@ function importProject(data){
   if(data?.docs && typeof data.docs === 'object'){
     state.docs={...clone(defaults),...data.docs};
     for (const id of Object.keys(configs)) if (!state.docs[id] || typeof state.docs[id] !== 'object') state.docs[id] = clone(defaults[id]);
+    state.docs.pages.importWarnings = normalisePagesImportWarnings(state.docs.pages.importWarnings);
     const preferred = configs[state.app] ? state.app : 'pages';
     const target = state.setupComplete && installedApp(preferred) ? preferred : 'pages';
     if (!state.setupComplete || !installedApp(target)) { state.installedApps = [target]; state.setupComplete = true; }
@@ -1881,7 +1910,7 @@ function importProject(data){
   }
   const kind=data?.kind;if(!configs[kind])throw new Error('This file could not be imported.');
   if (!installedApp(kind)) { state.installedApps.push(kind); state.setupComplete = true; saveAppSetup(); }
-  if(kind==='pages')state.docs.pages={title:data.title||'Imported document',html:data.html?safeHtml(data.html):`<p>${escapeHtml(data.text||'')}</p>`};
+  if(kind==='pages')state.docs.pages={title:data.title||'Imported document',html:data.html?safeHtml(data.html):`<p>${escapeHtml(data.text||'')}</p>`,importWarnings:normalisePagesImportWarnings(data.importWarnings)};
   if(kind==='sheets')state.docs.sheets={title:data.title||'Imported spreadsheet',cells:(data.cells||[]).map(row=>row.map(v=>String(v??'')))};
   if(kind==='slides')state.docs.slides={title:data.title||'Imported presentation',slides:data.slides||clone(defaults.slides.slides),current:0};
   if(kind==='notes')state.docs.notes={title:data.title||'Imported note',text:data.text||''};
@@ -1937,7 +1966,7 @@ $('recovery-open').addEventListener('click',async()=>{
   try{
     const record=await window.brightdesk.readRecovery(recoveryCandidate.id);
     if(!record||record.productId!=='pages')throw new Error('This recovery copy is no longer available.');
-    state.docs.pages={title:record.title,html:safeHtml(record.html),pageSettings:pageLayout.normalizePageLayout(record.pageSettings||{}),styleSet:pagesStyleSets.normalizeStyleSet(record.styleSet),watermark:pagesStyleSets.normalizeWatermark(record.watermark),pageColor:pagesStyleSets.normalizePageColor(record.pageColor),pageBorder:pagesStyleSets.normalizePageBorder(record.pageBorder)};
+    state.docs.pages={title:record.title,html:safeHtml(record.html),pageSettings:pageLayout.normalizePageLayout(record.pageSettings||{}),styleSet:pagesStyleSets.normalizeStyleSet(record.styleSet),watermark:pagesStyleSets.normalizeWatermark(record.watermark),pageColor:pagesStyleSets.normalizePageColor(record.pageColor),pageBorder:pagesStyleSets.normalizePageBorder(record.pageBorder),importWarnings:normalisePagesImportWarnings(record.importWarnings)};
     pageRecoveryHasSnapshot=true;
     state.app='pages';state.view='workspace';state.ribbonTab='home';state.focusMode=false;
     recoveryDismissed=true;persist();render();

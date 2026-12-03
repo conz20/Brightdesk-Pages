@@ -85,6 +85,25 @@ test('recovery snapshots are removed only when explicitly deleted', async () => 
 });
 
 
+test('recovery snapshots retain bounded DOCX import fidelity warnings', async () => {
+  await withRecoveryService(async service => {
+    const saved = await service.saveSnapshot({
+      id: 'pages-active',
+      productId: 'pages',
+      title: 'Imported report',
+      html: '<p>Report text</p>',
+      importWarnings: ['Comments may not be preserved.', '<img src=x onerror=alert(1)>', 'Comments may not be preserved.', 42, 'x'.repeat(1200)]
+    });
+    assert.deepEqual(saved.importWarnings, [
+      'Comments may not be preserved.',
+      '<img src=x onerror=alert(1)>',
+      'x'.repeat(1000)
+    ]);
+    const reopened = await service.readSnapshot('pages-active');
+    assert.deepEqual(reopened.importWarnings, saved.importWarnings);
+  });
+});
+
 test('recovery snapshots preserve validated Pages design settings', async () => {
   await withRecoveryService(async service => {
     const saved = await service.saveSnapshot({
