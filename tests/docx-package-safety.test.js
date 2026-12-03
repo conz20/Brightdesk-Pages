@@ -64,7 +64,7 @@ test('DOCX import rejects ZIP entries whose original paths contain traversal com
   zip.file('../outside.xml', '<outside/>');
   try {
     await fs.writeFile(filePath, await zip.generateAsync({ type: 'nodebuffer' }));
-    await assert.rejects(openOfficeFile(filePath), /unsafe package part path/i);
+    await assert.rejects(openOfficeFile(filePath), /unsafe (?:package )?part path/i);
   } finally {
     await fs.rm(directory, { recursive: true, force: true });
   }
