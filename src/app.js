@@ -2038,6 +2038,7 @@ async function openFile(){
       if(fingerprint) state.docs.pages.docxSourceFingerprint=fingerprint;
       else {
         delete state.docs.pages.docxSourceId;
+        delete state.docs.pages.docxSourceLayoutFingerprint;
         state.docs.pages.importWarnings.push('This runtime could not verify the original DOCX package against the current document. DOCX export will use conversion.');
       }
     }
