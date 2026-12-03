@@ -109,5 +109,29 @@ test('oversized document XML is not loaded for feature inspection', async () => 
   const zip = await makePackage({ documentXml: `<w:document>${'x'.repeat(MAX_INSPECTED_DOCUMENT_XML_BYTES + 1)}</w:document>` });
   const report = await inspectDocxPackage(zip);
   assert.ok(warningCodes(report).includes('document-xml-not-inspected'));
-  assert.equal(report.warnings.some(item => /partial/i.test(item.message)), true);
+  assert.equal(report.warnings.some(item => /incomplete/i.test(item.message)), true);
+});
+
+
+test('DOCX import exposes clear warnings for features outside current conversion fidelity', async () => {
+  const { openOfficeFile, exportOfficeFile } = require('../src/file-service');
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'brightdesk-docx-warning-'));
+  const filePath = path.join(directory, 'with-header.docx');
+  try {
+    await exportOfficeFile({
+      kind: 'pages',
+      title: 'Header warning',
+      blocks: [{ type: 'paragraph', text: 'Main document text' }]
+    }, filePath);
+    const archive = await JSZip.loadAsync(await fs.readFile(filePath));
+    archive.file('word/header1.xml', '<w:hdr xmlns:w="urn:w"><w:p><w:r><w:t>Header</w:t></w:r></w:p></w:hdr>');
+    await fs.writeFile(filePath, await archive.generateAsync({ type: 'nodebuffer' }));
+    const imported = await openOfficeFile(filePath);
+    assert.equal(imported.kind, 'pages');
+    assert.ok(Array.isArray(imported.importWarnings));
+    assert.ok(imported.importWarnings.some(message => /headers or footers/i.test(message)));
+    assert.match(imported.html, /Main document text/);
+  } finally {
+    await fs.rm(directory, { recursive: true, force: true });
+  }
 });
