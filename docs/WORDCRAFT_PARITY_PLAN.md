@@ -1,5 +1,7 @@
 # Brightdesk Pages — WordCraft Reference and Parity Plan
 
+**Companion specification:** [Microsoft Word parity matrix](MICROSOFT_WORD_PARITY_MATRIX.md) records the feature-by-feature Pages assessment, engineering gaps and acceptance requirements. Microsoft Word is the primary product/workflow reference; WordCraft is the supporting feature and technical reference.
+
 **Status:** Active Brightdesk Pages feature plan, refreshed 3 December 2026. The current `main` branch includes initial implementation slices for local recovery, document navigation, paragraph styles, Find & Replace, a metric page ruler, multi-page flow, document design presets, a linked table of contents, dark workspace and local Read Aloud. The exact-main `npm ci` and full `npm test` checks passed on commit `281fe5e71abfde831cf417b9f7f916cd791c798e`; dependency-lock and README checks also passed. Live Electron visual review, real crash/relaunch testing and native Windows/macOS/Linux installer acceptance remain outstanding. Do not describe incomplete capabilities as release-ready.  
 **Reference reviewed:** all nine supplied Craft Wiki WordCraft guides, the WordCraft product page and upstream repository, and Microsoft Word support documentation  
 **Target repository:** `conz20/Brightdesk-Pages`  
@@ -260,7 +262,9 @@ The references below have different roles. WordCraft and its guides are feature/
 
 ## Current-main verification boundary — 3 December 2026
 
-The current source baseline is Pages `main` at `281fe5e71abfde831cf417b9f7f916cd791c798e`, using Node.js 26.14.0, Electron 45.6.0 and electron-builder 26.18.1.
+The companion [Microsoft Word parity matrix](MICROSOFT_WORD_PARITY_MATRIX.md) is the current feature inventory. Treat CI evidence from individual pull-request heads as scoped to those exact commits; no native platform acceptance is inferred from a passing unit-test workflow.
+
+The current source baseline is Pages `main` at `a605aedcbc278764041f758a06a9facf06893012`, using Node.js 26.14.0, Electron 45.6.0 and electron-builder 26.18.1. This head includes the Heading 3 DOCX export correction and the refreshed WordCraft reference plan.
 
 - [Pages exact-main check run 46899638664](https://github.com/conz20/Brightdesk-Pages/actions/runs/46899638664): `npm ci` and the full `npm test` suite passed.
 - [Dependency lock verification run 46899638873](https://github.com/conz20/Brightdesk-Pages/actions/runs/46899638873): exact locked install, high-severity advisory check and unchanged-lock verification passed.
