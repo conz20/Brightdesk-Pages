@@ -327,3 +327,99 @@ test('unchanged DOCX round-trip preserves comments, custom XML and media package
     await fs.rm(directory, { recursive: true, force: true });
   }
 });
+
+
+test('DOCX export applies supported copy-on-write text edits and preserves original source parts', async () => {
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'brightdesk-docx-text-export-'));
+  const userData = path.join(directory, 'user-data');
+  const sourcePath = path.join(directory, 'source.docx');
+  const outputPath = path.join(directory, 'edited.docx');
+  const relationshipsNamespace = 'http://schemas.openxmlformats.org/package/2006/relationships';
+  const wordNamespace = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+  const zip = new JSZip();
+  zip.file('[Content_Types].xml',
+    '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
+    '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
+    '<Default Extension="xml" ContentType="application/xml"/>' +
+    '<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>' +
+    '</Types>');
+  zip.file('_rels/.rels',
+    `<Relationships xmlns="${relationshipsNamespace}"><Relationship Id="rIdOffice" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>`);
+  zip.file('word/document.xml',
+    `<w:document xmlns:w="${wordNamespace}"><w:body><w:p><w:r><w:t>Original text</w:t></w:r></w:p><w:sectPr/></w:body></w:document>`);
+  zip.file('customXml/item1.xml', '<fixture><opaque>Leave unchanged</opaque></fixture>');
+  zip.file('word/media/opaque.bin', Buffer.from([0, 1, 2, 3, 240, 255]));
+
+  try {
+    const original = await zip.generateAsync({ type: 'nodebuffer' });
+    await fs.writeFile(sourcePath, original);
+    const packageStore = new DocxPackageStore(userData);
+    const imported = await openOfficeFile(sourcePath, {
+      retainDocxPackage: bytes => packageStore.store(bytes),
+      retainDocxModel: (id, model) => packageStore.storeModel(id, model)
+    });
+    const exported = await exportOfficeFile({
+      kind: 'pages',
+      title: 'Edited Word document',
+      docxSourceId: imported.docxSourceId,
+      docxTextTransaction: {
+        sourceId: imported.docxSourceId,
+        mappingVersion: 1,
+        edits: [{ paragraphIndex: 0, runIndex: 0, expectedText: 'Original text', text: 'Edited text' }]
+      }
+    }, outputPath, { docxPackageStore: packageStore });
+
+    assert.equal(exported.copyOnWriteTextTransaction, true);
+    assert.equal(exported.changedRunCount, 1);
+    const edited = await JSZip.loadAsync(await fs.readFile(outputPath));
+    assert.match(await edited.file('word/document.xml').async('string'), /Edited text/);
+    assert.equal(await edited.file('customXml/item1.xml').async('string'), '<fixture><opaque>Leave unchanged</opaque></fixture>');
+    assert.deepEqual(await edited.file('word/media/opaque.bin').async('nodebuffer'), Buffer.from([0, 1, 2, 3, 240, 255]));
+    assert.deepEqual(await packageStore.read(imported.docxSourceId), original);
+  } finally {
+    await fs.rm(directory, { recursive: true, force: true });
+  }
+});
+
+test('DOCX export rejects invalid copy-on-write edits without falling back to package rebuild', async () => {
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'brightdesk-docx-text-reject-'));
+  const userData = path.join(directory, 'user-data');
+  const sourcePath = path.join(directory, 'source.docx');
+  const outputPath = path.join(directory, 'should-not-exist.docx');
+  const relationshipsNamespace = 'http://schemas.openxmlformats.org/package/2006/relationships';
+  const wordNamespace = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+  const zip = new JSZip();
+  zip.file('[Content_Types].xml',
+    '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
+    '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
+    '<Default Extension="xml" ContentType="application/xml"/>' +
+    '<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>' +
+    '</Types>');
+  zip.file('_rels/.rels',
+    `<Relationships xmlns="${relationshipsNamespace}"><Relationship Id="rIdOffice" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>`);
+  zip.file('word/document.xml',
+    `<w:document xmlns:w="${wordNamespace}"><w:body><w:p><w:r><w:t>Original text</w:t></w:r></w:p><w:sectPr/></w:body></w:document>`);
+
+  try {
+    await fs.writeFile(sourcePath, await zip.generateAsync({ type: 'nodebuffer' }));
+    const packageStore = new DocxPackageStore(userData);
+    const imported = await openOfficeFile(sourcePath, {
+      retainDocxPackage: bytes => packageStore.store(bytes),
+      retainDocxModel: (id, model) => packageStore.storeModel(id, model)
+    });
+    await assert.rejects(exportOfficeFile({
+      kind: 'pages',
+      title: 'Invalid stale text',
+      docxSourceId: imported.docxSourceId,
+      docxTextTransaction: {
+        sourceId: imported.docxSourceId,
+        mappingVersion: 1,
+        edits: [{ paragraphIndex: 0, runIndex: 0, expectedText: 'Stale text', text: 'Would lose content' }]
+      },
+      blocks: [{ type: 'paragraph', text: 'Would lose content' }]
+    }, outputPath, { docxPackageStore: packageStore }), /changed since the edit transaction was prepared/i);
+    await assert.rejects(fs.stat(outputPath), { code: 'ENOENT' });
+  } finally {
+    await fs.rm(directory, { recursive: true, force: true });
+  }
+});
