@@ -19,7 +19,7 @@ test('DOCX export cancellation returns before writing the new file', () => {
   const main = read('main.js');
   const confirmAt = main.indexOf('const lossWarning = preservingOriginalDocx || applyingDocxTextTransaction ? null : getDocxExportWarning(exportPayload, path.extname(filePath));');
   const cancelAt = main.indexOf('if (confirmation.response !== 1) return { canceled: true };', confirmAt);
-  const exportAt = main.indexOf('const exportResult = await exportOfficeFile(exportPayload, filePath, { docxPackageStore });', confirmAt);
+  const exportAt = main.indexOf('exportResult = await exportOfficeFile(exportPayload, filePath, { docxPackageStore });', confirmAt);
   assert.ok(confirmAt >= 0);
   assert.ok(cancelAt > confirmAt);
   assert.ok(exportAt > cancelAt);
