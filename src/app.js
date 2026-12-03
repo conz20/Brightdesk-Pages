@@ -90,7 +90,8 @@ function pageHasRecoverableState(doc) {
     || pagesStyleSets.normalizeStyleSet(doc.styleSet) !== pagesStyleSets.DEFAULT_STYLE_SET
     || pagesStyleSets.normalizeWatermark(doc.watermark) !== 'none'
     || pagesStyleSets.normalizePageColor(doc.pageColor) !== 'white'
-    || pagesStyleSets.normalizePageBorder(doc.pageBorder) !== 'subtle';
+    || pagesStyleSets.normalizePageBorder(doc.pageBorder) !== 'subtle'
+    || normalisePagesImportWarnings(doc.importWarnings).length > 0;
 }
 function markPageRecoveryDirty() {
   const doc = state.docs.pages;
@@ -171,7 +172,8 @@ async function flushPageRecovery() {
     styleSet: pagesStyleSets.normalizeStyleSet(doc.styleSet),
     watermark: pagesStyleSets.normalizeWatermark(doc.watermark),
     pageColor: pagesStyleSets.normalizePageColor(doc.pageColor),
-    pageBorder: pagesStyleSets.normalizePageBorder(doc.pageBorder)
+    pageBorder: pagesStyleSets.normalizePageBorder(doc.pageBorder),
+    importWarnings: normalisePagesImportWarnings(doc.importWarnings)
   };
   const pending = window.brightdesk.saveRecovery(payload);
   pageRecoveryInFlight = pending;
@@ -1964,7 +1966,7 @@ $('recovery-open').addEventListener('click',async()=>{
   try{
     const record=await window.brightdesk.readRecovery(recoveryCandidate.id);
     if(!record||record.productId!=='pages')throw new Error('This recovery copy is no longer available.');
-    state.docs.pages={title:record.title,html:safeHtml(record.html),pageSettings:pageLayout.normalizePageLayout(record.pageSettings||{}),styleSet:pagesStyleSets.normalizeStyleSet(record.styleSet),watermark:pagesStyleSets.normalizeWatermark(record.watermark),pageColor:pagesStyleSets.normalizePageColor(record.pageColor),pageBorder:pagesStyleSets.normalizePageBorder(record.pageBorder)};
+    state.docs.pages={title:record.title,html:safeHtml(record.html),pageSettings:pageLayout.normalizePageLayout(record.pageSettings||{}),styleSet:pagesStyleSets.normalizeStyleSet(record.styleSet),watermark:pagesStyleSets.normalizeWatermark(record.watermark),pageColor:pagesStyleSets.normalizePageColor(record.pageColor),pageBorder:pagesStyleSets.normalizePageBorder(record.pageBorder),importWarnings:normalisePagesImportWarnings(record.importWarnings)};
     pageRecoveryHasSnapshot=true;
     state.app='pages';state.view='workspace';state.ribbonTab='home';state.focusMode=false;
     recoveryDismissed=true;persist();render();
