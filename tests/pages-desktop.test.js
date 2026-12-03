@@ -75,5 +75,5 @@ test('Pages maps DOCX source edits only from plain attributed-free editor paragr
   assert.match(app, /docxSourceLayoutFingerprint/);
   assert.match(app, /fingerprintPagesDocxLayoutState/);
   assert.match(app, /mapDocxTextEdits\(/);
-  assert.match(app, /mapping\.supported && !?mapping\.edits\.length/);
+  assert.match(app, /!mapping\.supported \|\| !mapping\.edits\.length/);
 });
