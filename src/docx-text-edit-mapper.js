@@ -1,6 +1,10 @@
-'use strict';
+(function attachDocxTextEditMapper(root, factory) {
+  const api = factory();
+  if (typeof module === 'object' && module !== null && module.exports) module.exports = api;
+  if (root && typeof root.document === 'object') root.BrightdeskDocxTextEditMapper = Object.freeze(api);
+})(typeof globalThis === 'object' ? globalThis : this, function buildDocxTextEditMapper() {
+  'use strict';
 
-const { validateWordprocessingModel } = require('./docx-wordprocessing-model');
 
 function expectedHtmlTag(paragraph, styles) {
   const styleId = paragraph.paragraphProperties?.styleId;
@@ -20,7 +24,13 @@ function hasOnlyStyleProperty(properties) {
 }
 
 function mapDocxTextEdits(model, editorBlocks, options = {}) {
-  const source = validateWordprocessingModel(model);
+  if (!model || typeof model !== 'object' || model.schemaVersion !== 1 ||
+      !['strict', 'transitional'].includes(model.conformance) ||
+      !model.body || !Array.isArray(model.body.blocks) ||
+      !Array.isArray(model.styles)) {
+    return { supported: false, reason: 'The original Word source model is not available or is not supported by this editing path.' };
+  }
+  const source = model;
   if (options.layoutUnchanged !== true) {
     return {
       supported: false,
@@ -91,4 +101,5 @@ function mapDocxTextEdits(model, editorBlocks, options = {}) {
   return { supported: true, edits };
 }
 
-module.exports = { mapDocxTextEdits, expectedHtmlTag };
+  return { mapDocxTextEdits, expectedHtmlTag };
+});
