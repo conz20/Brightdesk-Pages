@@ -40,19 +40,19 @@
     <section class="workspace" id="workspace">
       <div class="document-bar"><input id="doc-title" value="Untitled document" aria-label="Document title" /><span class="local-tag" data-i18n="top.storedLocally">● Stored locally</span></div>
       <div id="pages-quick-access-toolbar" class="pages-quick-access-toolbar" role="toolbar" data-i18n-aria-label="quickAccess.label" aria-label="Quick Access Toolbar" hidden>
-        <button id="pages-quick-save-project" class="pages-quick-button" type="button" data-i18n-title="quickAccess.saveProject" title="Save project" aria-label="Save project"><svg class="pages-quick-svg" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 3.5h11l3 3V17H3z"/><path d="M6 3.5v5h8v-5"/><path d="M6 17v-5h8v5"/></svg><span data-i18n="top.saveProject">Save project</span></button>
+        <button id="pages-quick-save-project" class="pages-quick-button" type="button" data-i18n-title="quickAccess.saveProject" data-i18n-aria-label="quickAccess.saveProject" title="Save project" aria-label="Save project"><svg class="pages-quick-svg" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 3.5h11l3 3V17H3z"/><path d="M6 3.5v5h8v-5"/><path d="M6 17v-5h8v5"/></svg><span data-i18n="top.saveProject">Save project</span></button>
         <span class="pages-quick-separator" aria-hidden="true"></span>
         <button id="pages-quick-undo" class="pages-quick-button pages-quick-icon-only" type="button" data-i18n-title="common.undo" title="Undo" data-i18n-aria-label="common.undo" aria-label="Undo"><svg class="pages-quick-svg" viewBox="0 0 20 20" aria-hidden="true"><path d="M7 4 2.5 8.5 7 13"/><path d="M3 8.5h6.5a5 5 0 1 1 0 10H8"/></svg></button>
         <button id="pages-quick-redo" class="pages-quick-button pages-quick-icon-only" type="button" data-i18n-title="common.redo" title="Redo" data-i18n-aria-label="common.redo" aria-label="Redo"><svg class="pages-quick-svg" viewBox="0 0 20 20" aria-hidden="true"><path d="m13 4 4.5 4.5L13 13"/><path d="M17 8.5h-6.5a5 5 0 1 0 0 10H12"/></svg></button>
         <span class="pages-quick-separator" aria-hidden="true"></span>
-        <button id="pages-quick-print" class="pages-quick-button" type="button" data-i18n-title="quickAccess.print" title="Print" aria-label="Print"><svg class="pages-quick-svg" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 7V3h10v4"/><path d="M5 14H3V8h14v6h-2"/><path d="M6 12h8v5H6z"/><path d="M14 10h1"/></svg><span data-i18n="file.print">Print</span></button>
+        <button id="pages-quick-print" class="pages-quick-button" type="button" data-i18n-title="quickAccess.print" data-i18n-aria-label="quickAccess.print" title="Print" aria-label="Print"><svg class="pages-quick-svg" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 7V3h10v4"/><path d="M5 14H3V8h14v6h-2"/><path d="M6 12h8v5H6z"/><path d="M14 10h1"/></svg><span data-i18n="file.print">Print</span></button>
       </div>
       <div id="ribbon-tabs-row" class="ribbon-tabs-row">
         <div id="ribbon-tabs" class="ribbon-tabs" role="tablist" data-i18n-aria-label="ribbon.tabs" aria-label="Ribbon tabs"></div>
         <button id="pages-ribbon-collapse" class="pages-ribbon-collapse" type="button" aria-label="Collapse ribbon" title="Collapse ribbon" aria-expanded="true">⌃</button>
       </div>
       <div id="toolbar" class="toolbar" aria-label="Ribbon commands"></div>
-      <section id="pages-file-backstage" class="pages-file-backstage" data-i18n-aria-label="file.backstage" aria-label="File backstage" hidden>
+      <section id="pages-file-backstage" class="pages-file-backstage" role="tabpanel" aria-labelledby="pages-file-tab" data-i18n-aria-label="file.backstage" aria-label="File backstage" hidden>
         <aside class="pages-file-sidebar">
           <button id="pages-file-back" class="pages-file-back" type="button" data-i18n="file.backToDocument">← Back to document</button>
           <nav class="pages-file-menu" data-i18n-aria-label="file.actions" aria-label="File actions">
