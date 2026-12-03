@@ -588,6 +588,79 @@ function parseNumberingDefinitions(xml) {
   return { abstractNumbers, instances };
 }
 
+const MAX_WORDPROCESSING_MODEL_BYTES = 32 * 1024 * 1024;
+const MAX_WORDPROCESSING_MODEL_NODES = 1_500_000;
+const MAX_WORDPROCESSING_MODEL_DEPTH = 64;
+
+function validateWordprocessingModel(value) {
+  if (!value || typeof value !== 'object' || Array.isArray(value) ||
+      ![Object.prototype, null].includes(Object.getPrototypeOf(value))) {
+    throw new Error('The Word document source model is invalid.');
+  }
+  if (
+    value.schemaVersion !== 1 ||
+    typeof value.mainDocumentPart !== 'string' ||
+    !value.mainDocumentPart ||
+    value.mainDocumentPart.startsWith('/') ||
+    value.mainDocumentPart.includes('\\\\') ||
+    value.mainDocumentPart.split('/').some(segment => !segment || segment === '.' || segment === '..') ||
+    !value.body || typeof value.body !== 'object' || !Array.isArray(value.body.blocks) ||
+    !Array.isArray(value.body.sections) ||
+    !Array.isArray(value.styles) ||
+    !value.numbering || typeof value.numbering !== 'object' ||
+    !Array.isArray(value.numbering.abstractNumbers) ||
+    !Array.isArray(value.numbering.instances) ||
+    !Array.isArray(value.relationships)
+  ) {
+    throw new Error('The Word document source model has an unsupported or incomplete structure.');
+  }
+  if (
+    value.body.blocks.length > MAX_DOCUMENT_BLOCKS ||
+    value.relationships.length > 40_000 ||
+    value.styles.length > 20_000 ||
+    value.numbering.abstractNumbers.length > 20_000 ||
+    value.numbering.instances.length > 40_000
+  ) {
+    throw new Error('The Word document source model exceeds its structural limits.');
+  }
+
+  let nodeCount = 0;
+  const inspect = (item, depth) => {
+    nodeCount++;
+    if (nodeCount > MAX_WORDPROCESSING_MODEL_NODES || depth > MAX_WORDPROCESSING_MODEL_DEPTH) {
+      throw new Error('The Word document source model exceeds its nesting or node-count limit.');
+    }
+    if (
+      item === null ||
+      typeof item === 'string' ||
+      typeof item === 'boolean' ||
+      (typeof item === 'number' && Number.isFinite(item))
+    ) return;
+    if (Array.isArray(item)) {
+      for (const child of item) inspect(child, depth + 1);
+      return;
+    }
+    if (!item || typeof item !== 'object' || ![Object.prototype, null].includes(Object.getPrototypeOf(item))) {
+      throw new Error('The Word document source model contains an unsupported value.');
+    }
+    for (const [key, child] of Object.entries(item)) {
+      if (key === '__proto__' || key === 'constructor' || key === 'prototype') {
+        throw new Error('The Word document source model contains an unsafe property name.');
+      }
+      inspect(child, depth + 1);
+    }
+  };
+  inspect(value, 0);
+
+  let serialized;
+  try { serialized = JSON.stringify(value); }
+  catch { throw new Error('The Word document source model cannot be saved as JSON.'); }
+  if (Buffer.byteLength(serialized, 'utf8') > MAX_WORDPROCESSING_MODEL_BYTES) {
+    throw new Error('The Word document source model exceeds the 32 MB limit.');
+  }
+  return value;
+}
+
 async function relatedPartXml(zip, relationships, mainPart, relationshipSuffix, maxBytes, label) {
   const relationship = relationships.find(item =>
     item.sourcePart === mainPart &&
@@ -628,7 +701,7 @@ async function readWordprocessingDocument(zip, inventory) {
     relatedPartXml(zip, validatedInventory.relationships, validatedInventory.mainDocumentPart, '/numbering', MAX_WORDPROCESSING_NUMBERING_XML_BYTES, 'numbering')
   ]);
 
-  return {
+  return validateWordprocessingModel({
     schemaVersion: 1,
     mainDocumentPart: validatedInventory.mainDocumentPart,
     body: {
@@ -648,7 +721,7 @@ async function readWordprocessingDocument(zip, inventory) {
       targetPart: item.targetPart,
       targetMode: item.targetMode
     })),
-  };
+  });
 }
 
 module.exports = {
@@ -660,6 +733,10 @@ module.exports = {
   MAX_NESTED_TABLE_DEPTH,
   MAX_DOCUMENT_BLOCKS,
   MAX_DOCUMENT_RUNS,
+  MAX_WORDPROCESSING_MODEL_BYTES,
+  MAX_WORDPROCESSING_MODEL_NODES,
+  MAX_WORDPROCESSING_MODEL_DEPTH,
+  validateWordprocessingModel,
   readWordprocessingDocument,
   parseParagraphProperties,
   parseRunProperties,
