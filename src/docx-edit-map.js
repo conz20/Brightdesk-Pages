@@ -38,7 +38,8 @@ function getSimpleSourceRun(paragraph) {
       inline.items[0].text !== inline.text ||
       !flatRun || flatRun.text !== inline.text ||
       !Array.isArray(flatRun.items) || flatRun.items.length !== 1 ||
-      flatRun.items[0]?.kind !== 'text' || flatRun.items[0]?.text !== inline.text) {
+      flatRun.items[0]?.kind !== 'text' || flatRun.items[0]?.text !== inline.text ||
+      flatRun.items[0]?.special !== undefined || flatRun.items[0]?.revision !== undefined) {
     return null;
   }
 
@@ -123,6 +124,9 @@ function buildDocxTextEditsFromProjection(model, projection) {
       return unsupported('The editor paragraphs were added, removed, reordered, reformatted or structurally changed.');
     }
     const expectedText = validated.runs[index].text;
+    if (/[\t\r\n]/u.test(item.text)) {
+      return unsupported('Tabs and line breaks require structural Word editing and are outside this text-only mapping.');
+    }
     if (item.text !== expectedText) {
       edits.push({
         paragraphIndex: index,
