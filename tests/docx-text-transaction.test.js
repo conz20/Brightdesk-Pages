@@ -215,3 +215,30 @@ test('DOCX text transaction rejects tabs and line breaks that require Word struc
     edits: [{ paragraphIndex: 0, runIndex: 0, expectedText: 'Hello', text: 'First\tSecond' }]
   }), /tabs and line breaks require structural editing/i);
 });
+
+
+test('DOCX text transaction resolves Word namespace aliases and a non-standard main document part', async () => {
+  const alternatePath = 'alternate/main.xml';
+  const xml = `<?xml version="1.0"?>
+  <doc:document xmlns:doc="${WORD_NS}" xmlns:body="${WORD_NS}" xmlns:para="${WORD_NS}" xmlns:run="${WORD_NS}">
+    <body:body><para:p><run:r><run:t>Aliased namespace</run:t></run:r></para:p><body:sectPr/></body:body>
+  </doc:document>`;
+  const zip = new JSZip();
+  zip.file('[Content_Types].xml', `<Types xmlns="${CONTENT_TYPES_NS}">
+    <Default Extension="rels" ContentType="${RELS_CONTENT_TYPE}"/>
+    <Default Extension="xml" ContentType="application/xml"/>
+    <Override PartName="/${alternatePath}" ContentType="${MAIN_CONTENT_TYPE}"/>
+  </Types>`);
+  zip.file('_rels/.rels', relationshipXml([
+    { id: 'rIdOffice', type: `${OFFICE_REL_NS}/officeDocument`, target: alternatePath }
+  ]));
+  zip.file(alternatePath, xml);
+  const bytes = await zip.generateAsync({ type: 'nodebuffer' });
+  const result = await applyDocxTextTransaction(bytes, {
+    edits: [{ paragraphIndex: 0, runIndex: 0, expectedText: 'Aliased namespace', text: 'Namespace-aware edit' }]
+  });
+  const output = String(await readPackagePart(result.buffer, alternatePath));
+
+  assert.equal(result.mainDocumentPart, alternatePath);
+  assert.match(output, /<run:t>Namespace-aware edit<\/run:t>/);
+});
