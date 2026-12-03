@@ -18,7 +18,8 @@ let updateCheckInProgress = false;
 let lastUpdateCheckAt = 0;
 let dictionaryService;
 let recoveryService;
-let speechMicrophoneArmed = false;
+let speechMicrophoneArmedUntil = 0;
+function speechMicrophoneIsArmed() { return Date.now() < speechMicrophoneArmedUntil; }
 const productNames = {
   pages: 'Pages', sheets: 'Sheets', slides: 'Decks', notes: 'Notes',
   database: 'Database', forms: 'Forms', lists: 'Lists', planner: 'Planner',
@@ -41,7 +42,7 @@ function createWindow() {
   mainWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   mainWindow.webContents.on('will-navigate', event => event.preventDefault());
   installSpeechPermissionHandlers();
-  mainWindow.on('closed', () => { speechMicrophoneArmed = false; });
+  mainWindow.on('closed', () => { speechMicrophoneArmedUntil = 0; });
   mainWindow.on('focus', () => { if (autoUpdater) checkForUpdates({ quiet: true }); });
 }
 function senderIsMain(event) { return mainWindow && event.sender === mainWindow.webContents; }
@@ -54,7 +55,7 @@ function installSpeechPermissionHandlers() {
     canCheckSpeechMediaPermission({
       webContentsIsMain: Boolean(mainWindow && webContents === mainWindow.webContents),
       permission,
-      armed: speechMicrophoneArmed,
+      armed: speechMicrophoneIsArmed(),
       isMainFrame: details.isMainFrame === true,
       requestingUrl: details.requestingUrl,
       expectedUrl: mainWindow && !mainWindow.isDestroyed() ? mainWindow.webContents.getURL() : '',
@@ -136,12 +137,12 @@ ipcMain.handle('app:version', event => { if (!senderIsMain(event)) throw new Err
 ipcMain.handle('speech:arm-microphone', event => {
   if (!senderIsMainFrame(event)) throw new Error('Invalid speech permission request.');
   if (selectedProductId !== 'pages') throw new Error('Microphone access is available only in Brightdesk Pages.');
-  speechMicrophoneArmed = true;
-  return { armed: true };
+  speechMicrophoneArmedUntil = Date.now() + 10_000;
+  return { armed: true, expiresAt: speechMicrophoneArmedUntil };
 });
 ipcMain.handle('speech:disarm-microphone', event => {
   if (!senderIsMainFrame(event)) throw new Error('Invalid speech permission request.');
-  speechMicrophoneArmed = false;
+  speechMicrophoneArmedUntil = 0;
   return { armed: false };
 });
 
