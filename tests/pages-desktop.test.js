@@ -58,3 +58,12 @@ test('Pages retains structured Word source models only in its private main-proce
   assert.match(preload, /readDocxSourceModel:\s*\(sourceId\)\s*=>\s*ipcRenderer\.invoke\('docx:read-source-model', sourceId\)/);
   assert.doesNotMatch(preload, /readDocxSourceModel:\s*\(.*\)\s*=>\s*ipcRenderer\.send/);
 });
+
+
+test('Pages loads its DOCX text mapper before the editor application', () => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'src', 'index.html'), 'utf8');
+  const mapperIndex = html.indexOf('<script src="docx-text-edit-mapper.js"></script>');
+  const appIndex = html.indexOf('<script src="app.js"></script>');
+  assert.ok(mapperIndex >= 0);
+  assert.ok(appIndex > mapperIndex);
+});
