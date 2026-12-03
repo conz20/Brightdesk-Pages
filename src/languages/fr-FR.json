@@ -180,6 +180,9 @@
     "file.document": "Document",
     "file.storage": "Stockage",
     "file.localStorage": "Sur cet appareil",
-    "file.localNote": "Votre travail reste sur cet appareil. Exportez un document Word ou un PDF lorsque vous souhaitez partager une copie."
+    "file.localNote": "Votre travail reste sur cet appareil. Exportez un document Word ou un PDF lorsque vous souhaitez partager une copie.",
+    "ribbon.tabs": "Onglets du ruban",
+    "file.backstage": "Vue Fichier",
+    "file.actions": "Actions du fichier"
   }
 }
