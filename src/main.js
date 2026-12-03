@@ -385,6 +385,7 @@ ipcMain.handle('project:open', async event => {
     if (!sourceAvailable) {
       delete pagesDocument.docxSourceId;
       delete pagesDocument.docxSourceFingerprint;
+      delete pagesDocument.docxSourceLayoutFingerprint;
       const warnings = Array.isArray(pagesDocument.importWarnings) ? pagesDocument.importWarnings : [];
       warnings.push('The original DOCX package copy is not available in this Brightdesk installation. DOCX export will use conversion and may lose unsupported Word content.');
       pagesDocument.importWarnings = [...new Set(warnings)].slice(0, 20);
