@@ -33,6 +33,41 @@ function assertDocumentTextLimit(byteLength) {
   }
 }
 
+function assertSafeDocxEntryNames(zip) {
+  if (!zip || !zip.files || typeof zip.files !== 'object') {
+    throw new Error('This DOCX file is not a valid Office Open XML package.');
+  }
+
+  for (const entry of Object.values(zip.files)) {
+    if (!entry || typeof entry.name !== 'string') {
+      throw new Error('The DOCX package contains an invalid package part name.');
+    }
+
+    const name = entry.name;
+    const originalName = entry.unsafeOriginalName;
+    const segments = name.split('/');
+    const hasInvalidSegment = segments.some((segment, index) =>
+      segment === '.' ||
+      segment === '..' ||
+      (segment === '' && !(entry.dir === true && index === segments.length - 1))
+    );
+
+    if (
+      !name ||
+      (typeof originalName === 'string' && originalName !== name) ||
+      name.startsWith('/') ||
+      name.startsWith('\\') ||
+      name.includes('\\') ||
+      /[\\u0000-\\u001f\\u007f]/.test(name) ||
+      hasInvalidSegment
+    ) {
+      throw new Error('The DOCX package contains an unsafe package part path.');
+    }
+  }
+
+  return true;
+}
+
 function assertDocxPackageSize(zip) {
   if (!zip || !zip.files || typeof zip.files !== 'object') {
     throw new Error('This DOCX file is not a valid Office Open XML package.');
@@ -233,6 +268,7 @@ async function openOfficeFile(filePath) {
     let zip;
     try { zip = await JSZip.loadAsync(buffer); }
     catch { throw new Error('This DOCX file is not a valid Office Open XML package.'); }
+    assertSafeDocxEntryNames(zip);
     assertDocxPackageSize(zip);
     if (!zip.file('[Content_Types].xml') || !zip.file('word/document.xml')) {
       throw new Error('This DOCX file is missing required Office Open XML package parts.');
@@ -355,4 +391,4 @@ async function exportOfficeFile(payload, filePath) {
   if (kind === 'notes' && (ext === '.md' || ext === '.txt')) { await fs.writeFile(filePath, payload.text || '', 'utf8'); return; }
   throw new Error(`This export format is not available for ${kind}.`);
 }
-module.exports = { cleanFileName, parseCsv, parseTsv, ensureExtension, openOfficeFile, exportOfficeFile, validateProject, assertSheetDimensions, assertDocxPackageSize };
+module.exports = { cleanFileName, parseCsv, parseTsv, ensureExtension, openOfficeFile, exportOfficeFile, validateProject, assertSheetDimensions, assertDocxPackageSize, assertSafeDocxEntryNames };
