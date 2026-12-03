@@ -53,3 +53,18 @@ test('DOCX import rejects ZIP archives missing required package parts', async ()
     await fs.rm(directory, { recursive: true, force: true });
   }
 });
+
+test('DOCX import rejects ZIP entries whose original paths contain traversal components', async () => {
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'brightdesk-unsafe-docx-path-'));
+  const filePath = path.join(directory, 'unsafe.docx');
+  const zip = new JSZip();
+  zip.file('[Content_Types].xml', '<Types/>');
+  zip.file('word/document.xml', '<w:document xmlns:w="urn:w"><w:body/></w:document>');
+  zip.file('../outside.xml', '<outside/>');
+  try {
+    await fs.writeFile(filePath, await zip.generateAsync({ type: 'nodebuffer' }));
+    await assert.rejects(openOfficeFile(filePath), /unsafe package part path/i);
+  } finally {
+    await fs.rm(directory, { recursive: true, force: true });
+  }
+});
