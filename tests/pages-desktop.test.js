@@ -44,3 +44,17 @@ test('Brightdesk Pages macOS installer resolves to the expected release file', (
   assert.equal(download.filename, 'Brightdesk-Pages-0.1.0-universal.dmg');
   assert.match(download.url, /Brightdesk-Pages-0\.1\.0-universal\.dmg$/);
 });
+
+
+test('Pages retains structured Word source models only in its private main-process store', () => {
+  const root = path.resolve(__dirname, '..');
+  const main = fs.readFileSync(path.join(root, 'src', 'main.js'), 'utf8');
+  const preload = fs.readFileSync(path.join(root, 'src', 'preload.js'), 'utf8');
+  assert.match(main, /retainDocxModel:\s*\(sourceId, model\)\s*=>\s*\{/);
+  assert.match(main, /return docxPackageStore\.storeModel\(sourceId, model\)/);
+  assert.match(main, /ipcMain\.handle\('docx:read-source-model'/);
+  assert.match(main, /selectedProductId && selectedProductId !== 'pages'/);
+  assert.match(main, /return docxPackageStore\.readModel\(sourceId\)/);
+  assert.match(preload, /readDocxSourceModel:\s*\(sourceId\)\s*=>\s*ipcRenderer\.invoke\('docx:read-source-model', sourceId\)/);
+  assert.doesNotMatch(preload, /readDocxSourceModel:\s*\(.*\)\s*=>\s*ipcRenderer\.send/);
+});

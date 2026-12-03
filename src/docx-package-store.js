@@ -4,9 +4,12 @@ const fs = require('node:fs/promises');
 const fsConstants = require('node:fs').constants;
 const path = require('node:path');
 const crypto = require('node:crypto');
+const { validateWordprocessingModel } = require('./docx-wordprocessing-model');
 
 const MAX_DOCX_SOURCE_FILE_BYTES = 50 * 1024 * 1024;
 const MAX_DOCX_SOURCE_STORAGE_BYTES = 500 * 1024 * 1024;
+const MAX_DOCX_MODEL_FILE_BYTES = 32 * 1024 * 1024;
+const MAX_DOCX_MODEL_STORAGE_BYTES = 500 * 1024 * 1024;
 const PACKAGE_ID_PATTERN = /^[a-f0-9]{64}$/;
 
 function packageIdForBytes(bytes) {
@@ -35,6 +38,7 @@ class DocxPackageStore {
     // The Electron main process shares one store instance. Serialising writes
     // prevents simultaneous imports from both passing the aggregate-size check.
     this.storeQueue = Promise.resolve();
+    this.modelStoreQueue = Promise.resolve();
   }
 
   packagePath(id) {
@@ -49,6 +53,144 @@ class DocxPackageStore {
     }
     await fs.chmod(this.directory, 0o700).catch(() => {});
     return this.directory;
+  }
+
+  modelPath(id) {
+    return path.join(this.directory, `${assertPackageId(id)}.model.json`);
+  }
+
+  async readModelDirectoryUsage() {
+    const entries = await fs.readdir(this.directory, { withFileTypes: true });
+    let totalBytes = 0;
+    for (const entry of entries) {
+      if (!entry.name.endsWith('.model.json')) continue;
+      if (entry.isSymbolicLink() || !entry.isFile() || !/^[a-f0-9]{64}\.model\.json$/.test(entry.name)) {
+        throw new Error('The retained DOCX model folder contains an unexpected entry.');
+      }
+      const info = await fs.lstat(path.join(this.directory, entry.name));
+      if (info.isSymbolicLink() || !info.isFile() || info.size <= 0 || info.size > MAX_DOCX_MODEL_FILE_BYTES) {
+        throw new Error('A retained DOCX model has invalid file metadata.');
+      }
+      totalBytes += info.size;
+      if (totalBytes > MAX_DOCX_MODEL_STORAGE_BYTES) {
+        throw new Error('Retained DOCX models exceed the local storage limit.');
+      }
+    }
+    return totalBytes;
+  }
+
+  storeModel(id, value) {
+    const sourceId = assertPackageId(id);
+    const operation = () => this.storeModelOnce(sourceId, value);
+    const pending = this.modelStoreQueue.then(operation, operation);
+    this.modelStoreQueue = pending.then(() => undefined, () => undefined);
+    return pending;
+  }
+
+  async storeModelOnce(id, value) {
+    await this.ensureDirectory();
+    // A model is meaningful only beside the exact source package it describes.
+    await this.read(id);
+    const model = validateWordprocessingModel(value);
+    const modelJson = JSON.stringify(model);
+    const modelSha256 = crypto.createHash('sha256').update(modelJson).digest('hex');
+    const bytes = Buffer.from(JSON.stringify({
+      schemaVersion: 1,
+      sourcePackageId: id,
+      modelSha256,
+      model
+    }), 'utf8');
+    if (bytes.length > MAX_DOCX_MODEL_FILE_BYTES) {
+      throw new Error('The structured DOCX source model exceeds the 32 MB local retention limit.');
+    }
+
+    try {
+      const existing = await this.readModel(id);
+      const existingJson = JSON.stringify(existing);
+      if (crypto.createHash('sha256').update(existingJson).digest('hex') === modelSha256) return id;
+    } catch (error) {
+      if (error.code !== 'ENOENT') throw error;
+    }
+
+    const usedBytes = await this.readModelDirectoryUsage();
+    if (usedBytes + bytes.length > MAX_DOCX_MODEL_STORAGE_BYTES) {
+      throw new Error('Local DOCX model retention is full. The original document remains retained.');
+    }
+
+    const destination = this.modelPath(id);
+    const temporary = path.join(this.directory, `.${id}.model.${process.pid}.${crypto.randomBytes(8).toString('hex')}.tmp`);
+    let handle;
+    try {
+      handle = await fs.open(temporary, 'wx', 0o600);
+      await handle.writeFile(bytes);
+      await handle.sync();
+      await handle.close();
+      handle = null;
+      await fs.rename(temporary, destination);
+      await fs.chmod(destination, 0o600).catch(() => {});
+      return id;
+    } catch (error) {
+      if (handle) await handle.close().catch(() => {});
+      await fs.unlink(temporary).catch(() => {});
+      throw error;
+    }
+  }
+
+  async readModel(id) {
+    await this.read(id);
+    const destination = this.modelPath(id);
+    const beforeOpen = await fs.lstat(destination);
+    if (beforeOpen.isSymbolicLink() || !beforeOpen.isFile()) {
+      throw new Error('The retained DOCX model must be a regular file, not a symbolic link.');
+    }
+    if (beforeOpen.size <= 0 || beforeOpen.size > MAX_DOCX_MODEL_FILE_BYTES) {
+      throw new Error('The retained DOCX model is empty or exceeds its file-size limit.');
+    }
+
+    let handle;
+    try {
+      handle = await fs.open(destination, fsConstants.O_RDONLY | (fsConstants.O_NOFOLLOW || 0));
+      const opened = await handle.stat();
+      if (!opened.isFile() || opened.dev !== beforeOpen.dev || opened.ino !== beforeOpen.ino) {
+        throw new Error('The retained DOCX model changed while it was being opened.');
+      }
+      const bytes = await handle.readFile();
+      if (bytes.length !== beforeOpen.size) {
+        throw new Error('The retained DOCX model changed while it was being read.');
+      }
+
+      let record;
+      try { record = JSON.parse(bytes.toString('utf8')); }
+      catch { throw new Error('The retained DOCX model contains invalid JSON.'); }
+      if (
+        !record ||
+        record.schemaVersion !== 1 ||
+        record.sourcePackageId !== id ||
+        typeof record.modelSha256 !== 'string' ||
+        !/^[a-f0-9]{64}$/.test(record.modelSha256)
+      ) {
+        throw new Error('The retained DOCX model metadata is invalid.');
+      }
+      const model = validateWordprocessingModel(record.model);
+      const modelJson = JSON.stringify(model);
+      const digest = crypto.createHash('sha256').update(modelJson).digest('hex');
+      if (digest !== record.modelSha256) {
+        throw new Error('The retained DOCX model failed its integrity check.');
+      }
+      return model;
+    } finally {
+      if (handle) await handle.close();
+    }
+  }
+
+  async hasModel(id) {
+    try {
+      await this.readModel(id);
+      return true;
+    } catch (error) {
+      if (error.code === 'ENOENT') return false;
+      throw error;
+    }
   }
 
   async readDirectoryUsage() {
@@ -171,6 +313,8 @@ module.exports = {
   DocxPackageStore,
   MAX_DOCX_SOURCE_FILE_BYTES,
   MAX_DOCX_SOURCE_STORAGE_BYTES,
+  MAX_DOCX_MODEL_FILE_BYTES,
+  MAX_DOCX_MODEL_STORAGE_BYTES,
   PACKAGE_ID_PATTERN,
   assertPackageId,
   packageIdForBytes

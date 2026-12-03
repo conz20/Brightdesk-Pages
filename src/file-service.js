@@ -4,6 +4,9 @@ const { TextDecoder } = require('node:util');
 const appCatalog = require('./app-catalog');
 const { inspectDocxPackage } = require('./docx-package-inspection');
 const { inspectDocxOpcPackage } = require('./docx-opc-inventory');
+const { assertSafeDocxRelationships } = require('./docx-relationship-safety');
+const { readWordprocessingDocument, validateWordprocessingModel } = require('./docx-wordprocessing-model');
+const { wordprocessingModelToHtml } = require('./docx-wordprocessing-html');
 const { assertDocxZipEntryCount } = require('./docx-zip-preflight');
 
 const MAX_PROJECT_BYTES = 50 * 1024 * 1024;
@@ -137,6 +140,7 @@ function validateProject(project) {
       throw new Error('The Brightdesk Pages document content is invalid or exceeds the 10 MB limit.');
     }
     if (appId === 'pages') {
+      if (doc.docxSourceModel !== undefined) validateWordprocessingModel(doc.docxSourceModel);
       const hasSourceId = doc.docxSourceId !== undefined;
       const hasFingerprint = doc.docxSourceFingerprint !== undefined;
       if (hasSourceId !== hasFingerprint ||
@@ -282,18 +286,66 @@ async function openOfficeFile(filePath, options = {}) {
     catch { throw new Error('This DOCX file is not a valid Office Open XML package.'); }
     assertSafeDocxEntryNames(zip);
     assertDocxPackageSize(zip);
-    if (!zip.file('[Content_Types].xml') || !zip.file('word/document.xml')) {
+    if (!zip.file('[Content_Types].xml')) {
       throw new Error('This DOCX file is missing required Office Open XML package parts.');
     }
-    await inspectDocxOpcPackage(zip);
-    const inspection = await inspectDocxPackage(zip);
-    const mammoth = require('mammoth');
-    const result = await mammoth.convertToHtml({ buffer });
-    assertDocumentTextLimit(Buffer.byteLength(result.value, 'utf8'));
-    const importWarnings = [
-      ...inspection.warnings.map(item => item.message),
-      ...result.messages.slice(0, 10).map(item => `DOCX conversion note: ${String(item.message || 'An unsupported document feature was encountered.').slice(0, 800)}`)
-    ].filter(Boolean).slice(0, 20);
+    // Validate untrusted relationship targets before reporting missing package
+    // parts so an unsafe target cannot be hidden by an otherwise incomplete ZIP.
+    await assertSafeDocxRelationships(zip);
+    if (!zip.file('_rels/.rels')) {
+      throw new Error('This DOCX file is missing required Office Open XML package parts.');
+    }
+    const inventory = await inspectDocxOpcPackage(zip);
+    let docxSourceModel = null;
+    try {
+      docxSourceModel = await readWordprocessingDocument(zip, inventory);
+    } catch {
+      // Structured source extraction is an additive read-only capability.
+      // The existing HTML conversion remains available if a feature is not yet modelled.
+    }
+    const inspection = await inspectDocxPackage(zip, {
+      mainDocumentPart: inventory.mainDocumentPart
+    });
+    const importWarnings = inspection.warnings.map(item => item.message).filter(Boolean);
+    let html = null;
+    let conversionMessages = [];
+
+    // Mammoth's converter expects the conventional /word/document.xml path and
+    // Transitional markup. Strict files and valid packages with a different
+    // main-part location use Pages' explicit, escaped source-model projection.
+    const canUseMammoth = inventory.mainDocumentPart === 'word/document.xml' &&
+      docxSourceModel?.conformance === 'transitional';
+    if (canUseMammoth) {
+      try {
+        const mammoth = require('mammoth');
+        const result = await mammoth.convertToHtml(
+          { buffer },
+          { includeEmbeddedStyleMap: false }
+        );
+        html = result.value;
+        conversionMessages = result.messages.slice(0, 10)
+          .map(item => `DOCX conversion note: ${String(item.message || 'An unsupported document feature was encountered.').slice(0, 800)}`);
+      } catch (error) {
+        if (!docxSourceModel) throw new Error(`This DOCX file could not be converted: ${error.message}`);
+        importWarnings.push('Pages used its structured Word source projection because the HTML conversion engine could not read this file. Some advanced layout, numbering and visual features are shown as a simplified preview; the original package is retained separately.');
+      }
+    } else if (docxSourceModel) {
+      importWarnings.push(docxSourceModel.conformance === 'strict'
+        ? 'This is a Strict OOXML document. Pages built a simplified local preview from its structured source model; advanced drawing, layout, field and numbering presentation is not yet fully rendered.'
+        : 'This document uses a non-standard main document part location. Pages built a simplified local preview from its structured source model.');
+    }
+
+    if (!html) {
+      if (!docxSourceModel) {
+        throw new Error('Pages could not build a structured preview for this DOCX package. The document has not been edited or changed.');
+      }
+      html = wordprocessingModelToHtml(docxSourceModel);
+    }
+    assertDocumentTextLimit(Buffer.byteLength(html, 'utf8'));
+    importWarnings.push(...conversionMessages);
+    if (!docxSourceModel) {
+      importWarnings.push('Pages could not build a structured Word source model for every element in this document. The original package remains the preservation reference; unsupported editing is not enabled.');
+    }
     let docxSourceId;
     if (typeof options.retainDocxPackage === 'function') {
       try {
@@ -302,7 +354,20 @@ async function openOfficeFile(filePath, options = {}) {
         importWarnings.push('The original DOCX package could not be retained locally. The document is still available, but later DOCX export will use conversion and may lose unsupported Word content.');
       }
     }
-    return { kind: 'pages', title: path.basename(filePath, ext), html: result.value, importWarnings, ...(docxSourceId ? { docxSourceId } : {}) };
+    if (docxSourceId && docxSourceModel && typeof options.retainDocxModel === 'function') {
+      try {
+        await options.retainDocxModel(docxSourceId, docxSourceModel);
+      } catch {
+        importWarnings.push('Pages could not retain its structured Word source model locally. The original DOCX package is still preserved; the model can be rebuilt when the file is imported again.');
+      }
+    }
+    return {
+      kind: 'pages',
+      title: path.basename(filePath, ext),
+      html,
+      importWarnings: importWarnings.slice(0, 20),
+      ...(docxSourceId ? { docxSourceId } : {})
+    };
   }
   if (ext === '.xlsx' || ext === '.xlsm') {
     const ExcelJS = require('exceljs');
