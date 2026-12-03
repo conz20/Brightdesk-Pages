@@ -7,6 +7,7 @@ const { inspectDocxOpcPackage } = require('./docx-opc-inventory');
 const { assertSafeDocxRelationships } = require('./docx-relationship-safety');
 const { readWordprocessingDocument, validateWordprocessingModel } = require('./docx-wordprocessing-model');
 const { wordprocessingModelToHtml } = require('./docx-wordprocessing-html');
+const { applyDocxTextTransaction } = require('./docx-text-transaction');
 const { assertDocxZipEntryCount } = require('./docx-zip-preflight');
 
 const MAX_PROJECT_BYTES = 50 * 1024 * 1024;
@@ -440,6 +441,34 @@ async function exportOfficeFile(payload, filePath, options = {}) {
     return;
   }
   if (kind === 'pages' && ext === '.docx') {
+    if (payload.docxTextTransaction !== undefined) {
+      const transaction = payload.docxTextTransaction;
+      if (
+        !payload.docxSourceId ||
+        !transaction ||
+        typeof transaction !== 'object' ||
+        transaction.sourceId !== payload.docxSourceId ||
+        transaction.mappingVersion !== 1 ||
+        !Array.isArray(transaction.edits) ||
+        transaction.edits.length === 0
+      ) {
+        throw new Error('The requested Word text transaction is invalid or does not match the retained source package.');
+      }
+      if (!options.docxPackageStore || typeof options.docxPackageStore.read !== 'function') {
+        throw new Error('The retained original DOCX package is not available for a safe text edit.');
+      }
+      const originalPackage = await options.docxPackageStore.read(payload.docxSourceId);
+      const editedPackage = await applyDocxTextTransaction(originalPackage, {
+        edits: transaction.edits
+      });
+      await fs.writeFile(filePath, editedPackage.buffer);
+      return {
+        copyOnWriteTextTransaction: true,
+        changedRunCount: editedPackage.changedRunCount,
+        changedParagraphCount: editedPackage.changedParagraphCount,
+        preservedPartCount: editedPackage.preservedPartCount
+      };
+    }
     if (payload.docxSourceUnchanged === true && payload.docxSourceId) {
       if (!options.docxPackageStore || typeof options.docxPackageStore.read !== 'function') {
         throw new Error('The retained original DOCX package is not available on this device.');
