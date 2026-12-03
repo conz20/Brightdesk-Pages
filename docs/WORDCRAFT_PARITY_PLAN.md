@@ -10,9 +10,9 @@ This document turns the supplied WordCraft guides into a Brightdesk Pages implem
 
 ## Product direction
 
-Use WordCraft as the close feature, interaction and visual-quality benchmark. Keep Brightdesk Pages recognisably Brightdesk: original product name, SVGs, typography, icons, accent colour, source code and interface details. Do not copy Craft/ArtCraft branding, proprietary assets, source code or distinctive trade dress.
+Use Microsoft Word as the primary product, workflow and interface inspiration: a familiar ribbon, document canvas, start/open experience, contextual tools and a comprehensive set of professional writing workflows. Use WordCraft as the additional open-source feature, interaction and technical reference for studying how a modern Word-style editor can be structured. Microsoft Word is the product experience to learn from; WordCraft is a useful implementation and parity reference. Keep Brightdesk Pages recognisably Brightdesk: original product name, SVGs, typography, icons, accent colour, source code and interface details. Do not copy Craft/ArtCraft branding, proprietary assets, source code or distinctive trade dress.
 
-The target is a polished desktop word processor with the familiar ribbon-and-document workflow shown in the WordCraft references. Do not deliberately simplify the target just because the current Pages editor is smaller.
+The target is a polished desktop word processor with the familiar ribbon-and-document workflow associated with Microsoft Word, informed by WordCraft's concrete feature examples. Do not deliberately simplify the target just because the current Pages editor is smaller.
 
 ## Brightdesk requirements that remain in force
 
@@ -231,6 +231,7 @@ The references below have different roles. WordCraft and its guides are feature/
 
 - WordCraft's product page describes its advertised feature set and positioning: [ArtCraft WordCraft product page](https://getartcraft.com/apps/wordcraft).
 - The WordCraft upstream repository provides its README, implementation context, project status and UI-tour screenshots: [storytold/wordcraft](https://github.com/storytold/wordcraft), [README UI tour](https://github.com/storytold/wordcraft#-a-tour), and [screenshot assets](https://github.com/storytold/wordcraft/tree/main/docs/images). Treat the repository as read-only research. Do not copy its code or assets into Brightdesk.
+- Microsoft's Australian Word product page is the primary product-experience reference for document creation, templates, dictation, Editor, reading, accessibility and other Word workflows: [Microsoft Word for Microsoft 365 — Australia](https://www.microsoft.com/en-au/microsoft-365/word/word-processor). The page currently redirects to Microsoft's canonical Word page. Use it for product direction, not as permission to add subscriptions, accounts, cloud services, Copilot or collaboration.
 - Microsoft's Word support centre is useful for identifying common user tasks and help topics such as creating, formatting, printing, sharing, reviewing and recovering documents: [Microsoft Word support](https://support.microsoft.com/en-us/word/). Use it only as a workflow and documentation benchmark; do not add Microsoft dependencies, accounts, cloud services, Copilot or copied assets.
 - The WordCraft AI-agent guide's folder-root limits, stdio transport and optional control port are architectural references only. Brightdesk must default to local stdio, restrict read/write folders, require explicit opt-in, and must not silently expose a network port or upload document content.
 - The WordCraft language, recovery and troubleshooting guides inform requirements, but Brightdesk must meet its own offline, privacy, licensing, recovery and platform acceptance criteria before claiming equivalent behaviour.
@@ -254,8 +255,9 @@ The references below have different roles. WordCraft and its guides are feature/
 - [AI agents](https://craft.wiki/apps/wordcraft/ai-agents/)
 - [Troubleshooting](https://craft.wiki/apps/wordcraft/troubleshooting/)
 
-### Additional workflow/help benchmark
+### Microsoft Word — primary product inspiration and workflow reference
 
+- [Microsoft Word for Microsoft 365 — Australia](https://www.microsoft.com/en-au/microsoft-365/word/word-processor)
 - [Microsoft Word support centre](https://support.microsoft.com/en-us/word/)
 
 ## Current-main port and verification boundary — 2 December 2026
