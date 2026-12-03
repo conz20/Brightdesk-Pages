@@ -8,6 +8,7 @@ const { assertSafeDocxRelationships } = require('./docx-relationship-safety');
 const { readWordprocessingDocument, validateWordprocessingModel } = require('./docx-wordprocessing-model');
 const { wordprocessingModelToHtml } = require('./docx-wordprocessing-html');
 const { assertDocxZipEntryCount } = require('./docx-zip-preflight');
+const { applyDocxTextTransaction } = require('./docx-text-transaction');
 
 const MAX_PROJECT_BYTES = 50 * 1024 * 1024;
 const MAX_DOCUMENT_TEXT_BYTES = 10 * 1024 * 1024;
@@ -437,6 +438,25 @@ async function exportOfficeFile(payload, filePath, options = {}) {
     return;
   }
   if (kind === 'pages' && ext === '.docx') {
+    if (payload.docxTextEdits !== undefined) {
+      if (!Array.isArray(payload.docxTextEdits) || payload.docxTextEdits.length === 0 ||
+          typeof payload.docxSourceId !== 'string' || payload.docxSourceUnchanged !== false ||
+          payload.docxSourceLayoutUnchanged !== true) {
+        throw new Error('A DOCX text transaction requires a verified source package, one or more edits and an unchanged layout baseline.');
+      }
+      if (!options.docxPackageStore || typeof options.docxPackageStore.read !== 'function') {
+        throw new Error('The retained original DOCX package is not available for safe text editing.');
+      }
+      const originalPackage = await options.docxPackageStore.read(payload.docxSourceId);
+      const transaction = await applyDocxTextTransaction(originalPackage, { edits: payload.docxTextEdits });
+      await fs.writeFile(filePath, transaction.buffer);
+      return {
+        appliedDocxTextTransaction: true,
+        changedRunCount: transaction.changedRunCount,
+        changedParagraphCount: transaction.changedParagraphCount,
+        preservedPartCount: transaction.preservedPartCount
+      };
+    }
     if (payload.docxSourceUnchanged === true && payload.docxSourceId) {
       if (!options.docxPackageStore || typeof options.docxPackageStore.read !== 'function') {
         throw new Error('The retained original DOCX package is not available on this device.');
