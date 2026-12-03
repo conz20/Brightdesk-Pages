@@ -40,3 +40,25 @@ test('DOCX export warning includes an explicit cancel-first confirmation', () =>
   assert.equal(warning.defaultId, 0);
   assert.equal(warning.cancelId, 0);
 });
+
+test('an unchanged imported DOCX suppresses conversion-loss confirmation', () => {
+  assert.equal(getDocxExportWarning({
+    kind: 'pages',
+    docxSourceId: 'a'.repeat(64),
+    docxSourceUnchanged: true,
+    importWarnings: ['Tracked changes will be preserved in the original package.']
+  }, '.docx'), null);
+});
+
+test('an edited imported DOCX requires confirmation even without detected feature warnings', () => {
+  const warning = getDocxExportWarning({
+    kind: 'pages',
+    docxSourceId: 'a'.repeat(64),
+    docxSourceUnchanged: false,
+    importWarnings: []
+  }, '.docx');
+  assert.equal(warning.warningCount, 1);
+  assert.match(warning.detail, /has been edited/);
+  assert.match(warning.detail, /original package/);
+  assert.deepEqual(warning.buttons, ['Cancel export', 'Export anyway']);
+});

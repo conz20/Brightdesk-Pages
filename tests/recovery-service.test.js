@@ -142,3 +142,34 @@ test('recovery snapshots safely default unknown visual settings', async () => {
     assert.equal(saved.pageBorder, 'subtle');
   });
 });
+
+test('recovery snapshots retain validated DOCX package identity and edit baseline', async () => {
+  await withRecoveryService(async service => {
+    const saved = await service.saveSnapshot({
+      id: 'pages-active',
+      productId: 'pages',
+      title: 'Untouched Word file',
+      html: '<p>Original text</p>',
+      docxSourceId: 'a'.repeat(64),
+      docxSourceFingerprint: 'b'.repeat(64)
+    });
+    assert.equal(saved.docxSourceId, 'a'.repeat(64));
+    assert.equal(saved.docxSourceFingerprint, 'b'.repeat(64));
+    const reopened = await service.readSnapshot('pages-active');
+    assert.equal(reopened.docxSourceId, saved.docxSourceId);
+    assert.equal(reopened.docxSourceFingerprint, saved.docxSourceFingerprint);
+  });
+});
+
+test('recovery snapshots reject malformed or incomplete DOCX source metadata', async () => {
+  await withRecoveryService(async service => {
+    await assert.rejects(service.saveSnapshot({
+      id: 'pages-active', productId: 'pages', title: 'Invalid source',
+      html: '<p>x</p>', docxSourceId: '../outside'
+    }), /retained DOCX package metadata/);
+    await assert.rejects(service.saveSnapshot({
+      id: 'pages-active', productId: 'pages', title: 'Missing fingerprint',
+      html: '<p>x</p>', docxSourceId: 'a'.repeat(64)
+    }), /retained DOCX package metadata/);
+  });
+});

@@ -136,6 +136,15 @@ function validateProject(project) {
     if (appId === 'pages' && doc.html !== undefined && (typeof doc.html !== 'string' || Buffer.byteLength(doc.html, 'utf8') > MAX_DOCUMENT_TEXT_BYTES)) {
       throw new Error('The Brightdesk Pages document content is invalid or exceeds the 10 MB limit.');
     }
+    if (appId === 'pages') {
+      const hasSourceId = doc.docxSourceId !== undefined;
+      const hasFingerprint = doc.docxSourceFingerprint !== undefined;
+      if (hasSourceId !== hasFingerprint ||
+          (hasSourceId && (typeof doc.docxSourceId !== 'string' || !/^[a-f0-9]{64}$/.test(doc.docxSourceId))) ||
+          (hasFingerprint && (typeof doc.docxSourceFingerprint !== 'string' || !/^[a-f0-9]{64}$/.test(doc.docxSourceFingerprint)))) {
+        throw new Error('The Brightdesk Pages document has invalid retained DOCX package metadata.');
+      }
+    }
     if (appId === 'notes' && doc.text !== undefined && (typeof doc.text !== 'string' || Buffer.byteLength(doc.text, 'utf8') > MAX_DOCUMENT_TEXT_BYTES)) {
       throw new Error('The Brightdesk Notes content is invalid or exceeds the 10 MB limit.');
     }
@@ -260,7 +269,7 @@ function collectXmlText(value, output = []) {
   }
   return output;
 }
-async function openOfficeFile(filePath) {
+async function openOfficeFile(filePath, options = {}) {
   const ext = path.extname(filePath).toLowerCase();
   const stat = await fs.stat(filePath);
   if (stat.size > 50 * 1024 * 1024) throw new Error('This file is over the 50 MB import limit.');
@@ -285,7 +294,15 @@ async function openOfficeFile(filePath) {
       ...inspection.warnings.map(item => item.message),
       ...result.messages.slice(0, 10).map(item => `DOCX conversion note: ${String(item.message || 'An unsupported document feature was encountered.').slice(0, 800)}`)
     ].filter(Boolean).slice(0, 20);
-    return { kind: 'pages', title: path.basename(filePath, ext), html: result.value, importWarnings };
+    let docxSourceId;
+    if (typeof options.retainDocxPackage === 'function') {
+      try {
+        docxSourceId = await options.retainDocxPackage(buffer);
+      } catch {
+        importWarnings.push('The original DOCX package could not be retained locally. The document is still available, but later DOCX export will use conversion and may lose unsupported Word content.');
+      }
+    }
+    return { kind: 'pages', title: path.basename(filePath, ext), html: result.value, importWarnings, ...(docxSourceId ? { docxSourceId } : {}) };
   }
   if (ext === '.xlsx' || ext === '.xlsm') {
     const ExcelJS = require('exceljs');
@@ -346,7 +363,7 @@ function htmlToBlocks(html) {
   const noTags = stripped.replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"');
   return noTags.split(/\n+/).map(text => text.trim()).filter(Boolean);
 }
-async function exportOfficeFile(payload, filePath) {
+async function exportOfficeFile(payload, filePath, options = {}) {
   const kind = payload.kind;
   const ext = path.extname(filePath).toLowerCase();
   if (ext === '.bdesk') {
@@ -355,6 +372,14 @@ async function exportOfficeFile(payload, filePath) {
     return;
   }
   if (kind === 'pages' && ext === '.docx') {
+    if (payload.docxSourceUnchanged === true && payload.docxSourceId) {
+      if (!options.docxPackageStore || typeof options.docxPackageStore.read !== 'function') {
+        throw new Error('The retained original DOCX package is not available on this device.');
+      }
+      const originalPackage = await options.docxPackageStore.read(payload.docxSourceId);
+      await fs.writeFile(filePath, originalPackage);
+      return { preservedSourcePackage: true };
+    }
     const { Document, Packer, Paragraph, TextRun, HeadingLevel } = require('docx');
     const blocks = payload.blocks?.length ? payload.blocks : htmlToBlocks(payload.html).map(text => ({ text, type: 'paragraph' }));
     const children = blocks.map(block => new Paragraph({
