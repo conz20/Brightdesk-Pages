@@ -35,9 +35,9 @@ test('Word source HTML projection escapes text and maps basic Word typography', 
   const model = await readWordprocessingDocument(zip);
   const html = wordprocessingModelToHtml(model);
 
-  assert.match(html, /^<h1><u><em><strong>/);
-  assert.match(html, /&lt;script&gt;safe &amp; sound&lt;/script&gt;/);
-  assert.doesNotMatch(html, /<script>/i);
+  assert.ok(html.startsWith('<h1><u><em><strong>'));
+  assert.ok(html.includes('&lt;script&gt;safe &amp; sound&lt;/script&gt;'));
+  assert.ok(!html.toLowerCase().includes('<script>'));
 });
 
 test('Word source HTML projection keeps table rows/cells and nested paragraphs', async () => {
@@ -49,7 +49,7 @@ test('Word source HTML projection keeps table rows/cells and nested paragraphs',
   const model = await readWordprocessingDocument(zip);
   const html = wordprocessingModelToHtml(model);
 
-  assert.match(html, /<table><tbody><tr><td><p>First</p></td><td><p>Second</p></td></tr></tbody></table>/);
+  assert.ok(html.includes('<table><tbody><tr><td><p>First</p></td><td><p>Second</p></td></tr></tbody></table>'));
 });
 
 test('Word source HTML projection keeps hyperlink text inert and shows explicit placeholders for unknown objects', async () => {
@@ -62,7 +62,7 @@ test('Word source HTML projection keeps hyperlink text inert and shows explicit 
   const model = await readWordprocessingDocument(zip);
   const html = wordprocessingModelToHtml(model);
 
-  assert.match(html, /External target/);
-  assert.match(html, /<span>[Word object]</span>/);
-  assert.doesNotMatch(html, /href=/i);
+  assert.ok(html.includes('External target'));
+  assert.ok(html.includes('<span>[Word object]</span>'));
+  assert.ok(!html.toLowerCase().includes('href='));
 });
