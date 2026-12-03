@@ -344,9 +344,19 @@ ipcMain.handle('file:export', async (event, payload) => {
         const { docxProjection, ...withoutProjection } = payload;
         exportPayload = { ...withoutProjection, docxTextEdits: mapped.edits };
         applyingDocxTextTransaction = true;
+      } else {
+        const reason = mapped.reason || 'Pages could not identify a supported text-only edit in the current document.';
+        exportPayload = {
+          ...payload,
+          importWarnings: [...(Array.isArray(payload.importWarnings) ? payload.importWarnings : []), reason]
+        };
       }
     } catch {
       applyingDocxTextTransaction = false;
+      exportPayload = {
+        ...payload,
+        importWarnings: [...(Array.isArray(payload.importWarnings) ? payload.importWarnings : []), 'The retained Word source model could not be verified for safe text-only editing.']
+      };
     }
   }
   const lossWarning = preservingOriginalDocx || applyingDocxTextTransaction ? null : getDocxExportWarning(exportPayload, path.extname(filePath));
