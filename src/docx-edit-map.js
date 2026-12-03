@@ -6,7 +6,7 @@ function unsupported(reason) {
   return { supported: false, reason, bindings: [], edits: [] };
 }
 
-function expectedParagraphTag(paragraph, styles) {
+function expectedParagraphTag(paragraph) {
   const styleId = String(paragraph.paragraphProperties?.styleId || '');
   const normalizedId = styleId.replace(/[^a-z0-9]/gi, '').toLowerCase();
   if (!styleId || normalizedId === 'normal') return 'p';
@@ -89,7 +89,7 @@ function createDocxSourceParagraphBindings(model, projection) {
   for (let index = 0; index < projection.length; index++) {
     const item = projection[index];
     const paragraph = validated.source.body.blocks[index];
-    const expectedTag = expectedParagraphTag(paragraph, validated.source.styles);
+    const expectedTag = expectedParagraphTag(paragraph);
     if (!expectedTag || !isSimpleProjectionParagraph(item) || item.tagName.toLowerCase() !== expectedTag ||
         item.text !== validated.runs[index].text) {
       return unsupported('The editor projection does not exactly match the original simple Word paragraphs.');
