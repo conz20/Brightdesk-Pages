@@ -146,6 +146,8 @@ The Pages Controller runs on standard GitHub-hosted runners; it does not require
 
 The [Microsoft Word parity matrix](docs/MICROSOFT_WORD_PARITY_MATRIX.md) tracks current Pages coverage, gaps and acceptance requirements. The [WordCraft reference and Pages implementation plan](docs/WORDCRAFT_PARITY_PLAN.md) records supporting workflows, local-first constraints and staged engineering work. These documents are research and planning references, not a claim of complete Word feature parity.
 
+The [offline speech engine evaluation](docs/PAGES_OFFLINE_SPEECH_ENGINE_EVALUATION.md) records the current offline dictation/transcription research and the cross-platform proof-of-concept requirements. Offline dictation is not implemented or verified yet.
+
 ## Current desktop runtime
 
 Brightdesk Pages uses Electron **45.6.0** (stable) with electron-builder **26.18.1**. The development runtime is Node.js **26.14.0 LTS**. Electron bundles Node.js **24.23.0** internally; that embedded runtime is separate from the development runtime. Customers do not need Node.js installed to use the desktop application.
