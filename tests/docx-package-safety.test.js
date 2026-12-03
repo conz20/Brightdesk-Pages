@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { assertDocxPackageSize } = require('../src/file-service');
+const { assertDocxPackageSize, openOfficeFile } = require('../src/file-service');
 
 function archiveWithSizes(...sizes) {
   return { files: Object.fromEntries(sizes.map((size, index) => [
