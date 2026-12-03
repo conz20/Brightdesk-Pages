@@ -194,3 +194,7 @@ This refresh changes only the public request and documentation on this draft bra
 ### 4 December 2026 — Common Actions support head correction
 
 Common Actions PR #14 advanced after a fixture-only test correction to exact head `a0225c16ced40f8762106635cf00f159052af4f5`, preserving base `a55942cd6d51ea27ed081570b5946235bc33c637`. The support request now pins this latest head. The change adds the missing `visual-quality.yml` fixture to both temporary contract-test roots so permission-policy tests can reach the intended assertions instead of failing with a missing fixture file.
+
+### 4 December 2026 — Common Actions Windows portability fix
+
+Common Actions PR #14 advanced to exact head `2277b3b20cc6aafc46b6a6678c2a39c5bc81c0f9`, preserving base `a55942cd6d51ea27ed081570b5946235bc33c637`. Its two temporary permission-contract test fixtures now normalize CRLF workflow files to LF before applying string replacements. The earlier public-runner attempt passed Linux and macOS but failed Windows during the private contract-test stage; that Windows-specific fixture issue is the target of this correction. The public validation request is pinned to the new head; no validation result is claimed for it yet.
