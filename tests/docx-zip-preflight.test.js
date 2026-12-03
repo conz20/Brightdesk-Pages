@@ -22,8 +22,8 @@ function makeLocalFile() {
   return Buffer.concat([header, name]);
 }
 
-function makeCentralFile() {
-  const name = Buffer.from('a');
+function makeCentralFile(value = 'a') {
+  const name = Buffer.from(value);
   const header = Buffer.alloc(46);
   CENTRAL.copy(header, 0);
   header.writeUInt16LE(45, 4);
@@ -42,8 +42,7 @@ function repeatBuffer(value, count) {
 
 function zip64EntryCountSample(entries, { classicCount = 0xffff, classicSize = 0xffffffff, classicOffset = 0xffffffff } = {}) {
   const localFile = makeLocalFile();
-  const centralFile = makeCentralFile();
-  const centralFiles = repeatBuffer(centralFile, entries);
+  const centralFiles = Buffer.concat(Array.from({ length: entries }, (_, index) => makeCentralFile(`part-${index}`)));
   const centralOffset = localFile.length;
   const centralSize = centralFiles.length;
   const zip64Offset = centralOffset + centralSize;
@@ -73,10 +72,9 @@ function zip64EntryCountSample(entries, { classicCount = 0xffff, classicSize = 0
   return Buffer.concat([localFile, centralFiles, zip64, locator, eocd]);
 }
 
-function classicZipWithCentralEntries(actualEntries, declaredEntries) {
+function classicZipWithCentralNames(names, declaredEntries = names.length) {
   const localFile = makeLocalFile();
-  const centralFile = makeCentralFile();
-  const centralFiles = repeatBuffer(centralFile, actualEntries);
+  const centralFiles = Buffer.concat(names.map(name => makeCentralFile(name)));
   const centralOffset = localFile.length;
   const centralSize = centralFiles.length;
   const eocd = Buffer.alloc(22);
@@ -86,6 +84,11 @@ function classicZipWithCentralEntries(actualEntries, declaredEntries) {
   eocd.writeUInt32LE(centralSize, 12);
   eocd.writeUInt32LE(centralOffset, 16);
   return Buffer.concat([localFile, centralFiles, eocd]);
+}
+
+function classicZipWithCentralEntries(actualEntries, declaredEntries) {
+  const names = Array.from({ length: actualEntries }, (_, index) => `part-${index}`);
+  return classicZipWithCentralNames(names, declaredEntries);
 }
 
 async function normalZip() {
@@ -135,6 +138,16 @@ test('ZIP64 entry count is checked when only the classic directory-size field is
 test('ZIP preflight counts actual central-directory headers when the end record under-reports them', () => {
   const bytes = classicZipWithCentralEntries(MAX_DOCX_ZIP_ENTRIES + 1, 1);
   assert.throws(() => assertDocxZipEntryCount(bytes), /entry count limit/i);
+});
+
+test('ZIP preflight rejects duplicate central-directory part names before JSZip indexes them', () => {
+  const bytes = classicZipWithCentralNames(['same.xml', 'same.xml']);
+  assert.throws(() => assertDocxZipEntryCount(bytes), /duplicate part names/i);
+});
+
+test('ZIP preflight rejects traversal-based central-directory part names before JSZip indexes them', () => {
+  const bytes = classicZipWithCentralNames(['../outside.xml']);
+  assert.throws(() => assertDocxZipEntryCount(bytes), /unsafe part path/i);
 });
 
 test('ZIP preflight refuses excessive plausible end records', () => {
