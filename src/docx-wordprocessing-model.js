@@ -632,7 +632,7 @@ async function readWordprocessingDocument(zip, inventory) {
     },
     styles: parseStyleDefinitions(stylesXml),
     numbering: parseNumberingDefinitions(numberingXml),
-    relationships: inventory.relationships.map(item => ({
+    relationships: validatedInventory.relationships.map(item => ({
       sourcePart: item.sourcePart,
       id: item.id,
       type: item.type,
