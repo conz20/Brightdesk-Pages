@@ -307,8 +307,8 @@ ipcMain.handle('file:export', async (event, payload) => {
     });
     if (confirmation.response !== 1) return { canceled: true };
   }
-  await exportOfficeFile(payload, filePath, { docxPackageStore });
-  return { canceled: false, filePath };
+  const exportResult = await exportOfficeFile(payload, filePath, { docxPackageStore });
+  return { canceled: false, filePath, ...(exportResult?.preservedSourcePackage ? { preservedSourcePackage: true } : {}) };
 });
 ipcMain.handle('project:save', async (event, project) => {
   if (!senderIsMain(event)) throw new Error('Invalid sender.');
