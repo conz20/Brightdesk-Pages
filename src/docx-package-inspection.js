@@ -69,7 +69,7 @@ async function inspectDocxPackage(zip) {
     if (/<(?:[A-Za-z_][\w.-]*:)?(?:ins|del|moveFrom|moveTo)\b/i.test(xml)) {
       addWarning(warnings, 'tracked-changes');
     }
-    if (/<(?:[A-Za-z_][\w.-]*:)?commentRange(?:Start|End)\b/i.test(xml) || nameSet.has('word/comments.xml')) {
+    if (/<(?:[A-Za-z_][\w.-]*:)?commentRange(?:Start|End)\b/i.test(xml)) {
       addWarning(warnings, 'comments');
     }
     if (/<(?:[A-Za-z_][\w.-]*:)?(?:fldSimple|instrText)\b/i.test(xml)) {
@@ -86,6 +86,7 @@ async function inspectDocxPackage(zip) {
     if (sectionCount > 1 || hasMultipleColumns) addWarning(warnings, 'complex-sections');
   }
 
+  if (nameSet.has('word/comments.xml')) addWarning(warnings, 'comments');
   if (names.some(name => /^word\/(?:header|footer)\d*\.xml$/i.test(name))) addWarning(warnings, 'headers-footers');
   if (names.some(name => /^word\/footnotes\.xml$/i.test(name))) addWarning(warnings, 'footnotes');
   if (names.some(name => /^word\/endnotes\.xml$/i.test(name))) addWarning(warnings, 'endnotes');
