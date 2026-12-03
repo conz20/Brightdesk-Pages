@@ -50,8 +50,8 @@ function assertSafePackagePartName(name) {
   if (
     !name ||
     name.startsWith('/') ||
-    name.includes('\\\\') ||
-    /[\\u0000-\\u001f\\u007f]/.test(name)
+    name.includes('\\') ||
+    /[\u0000-\u001f\u007f]/.test(name)
   ) {
     throw new Error('The DOCX ZIP package contains an unsafe part name.');
   }
