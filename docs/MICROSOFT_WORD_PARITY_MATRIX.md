@@ -4,31 +4,7 @@
 **Repository:** `conz20/Brightdesk-Pages` only.  
 **Primary product reference:** Microsoft Word desktop.  
 **Supporting implementation reference:** WordCraft and its public documentation.  
-**Status:** Source-based product and engineering assessment, refreshed 4 December 2026; not a feature-completion claim. The initial editor and recovery slices landed in commit `c592651611b9f47ee2858fd88db25b190730146f`; a subsequent correction maps Heading 3 to the corresponding DOCX style in commit `336c31c5a58daf93d60b9118b5657e860c7ad049`. Related exact-head CI checks passed, but these results do not establish full current-main acceptance, DOCX round-trip fidelity, visual quality or native Windows/macOS/Linux parity.
-
-## Product direction and non-negotiable boundaries
-
-Microsoft Word is the primary reference for product workflows, interface hierarchy and breadth of capability. WordCraft is a supporting reference for concrete editor workflows, recovery, language resources, references and implementation patterns. Pages must implement its own code, interaction details, visual identity, icons, typography and artwork. Neither product is a code or asset donor.
-
-Pages remains a desktop product for Windows, macOS and Linux and one of the ten approved Brightdesk products. Keep document editing, storage, recovery, proofing and speech features local by default and usable offline. Do not add subscriptions, accounts, sign-in, telemetry, advertising, cloud document storage, collaboration services, hosted AI, or customer-document/audio uploads. The only approved customer internet use remains official Brightdesk updates and Brightdesk-controlled language-resource discovery/download/update. No Microsoft or Adobe runtime dependency, logo, source code or copied asset.
-
-## Status vocabulary
-
-- **Present on main (source):** found in the inspected default-branch source; not automatically proof of good UX or passing runtime behaviour.
-- **Partial on main:** a limited implementation exists, but important Word workflows or fidelity are missing.
-- **Present on main (partial):** initial implementation is merged and has automated test evidence; this does not establish complete Word parity or visual/native acceptance.
-- **Not found / planned:** not found in the inspected source; requires design, implementation and tests.
-- **Research needed:** the exact Word behaviour, compatibility contract or safe local implementation still needs investigation.
-
-A source search is not a runtime test. No item becomes complete until automated tests, real Electron interaction, exported-file inspection and applicable platform acceptance pass.
-
-## Executive assessment
-
-Pages already has a desktop editor shell, a basic ribbon, rich-text editing, local document storage, basic page setup, DOCX conversion, print/PDF paths and basic proofing. It is a useful foundation, not a complete Word replacement.
-
-The main branch contains initial slices for outline navigation, styles, Find & Replace, a ruler, limited multi-page flow, design presets, a linked table of contents, dark application chrome, local Read Aloud and single-document local recovery. The feature commit records 391 automated tests (389 passed, 0 failed, 2 skipped). These are still partial capabilities; visual Electron review, DOCX/PDF output validation and native OS acceptance remain outstanding.
-
-The largest capability gaps are document-model and layout fidelity, robust DOCX round-tripping, full table/object editing, headers/footers/sections, review workflows, dictation, accessibility, references beyond a basic TOC, templates/start page, printing verification, and comprehensive help.
+**Status:** Source-based product and engineering assessment, refreshed 4 December 2026; not a feature-completion claim. Main now contains the DOCX copy-on-write text transaction and strict source-paragraph mapper (PRs #178 and #179). PR #180 is integrating a restricted text-only export path for simple paragraphs, with a separate layout baseline and recovery persistence. Exact-head CI is pending. The overall application still requires substantial Word UI/UX, feature, document-model, visual and native-platform work.
 
 ## Feature-by-feature parity matrix
 
@@ -61,8 +37,8 @@ The largest capability gaps are document-model and layout fidelity, robust DOCX 
 | Headers and footers | First/even/odd pages, section-specific content, fields and page numbering | Not found / planned | Section-aware header/footer parts, links-to-previous behaviour, fields and page-number formats |
 | Page and section management | Page/section breaks, columns, different first page, odd/even, orientation per section | Partial; branch only adds basic page breaks and block-level flow | True section model; page breaks within long blocks; repeatable headers/footers; page numbering and stable repagination |
 | Equations and symbols | Equation editor, math notation and symbol catalogue | Not found / planned | Accessible equation editing and editable OOXML math; symbol insertion with Unicode-safe fonts |
-| DOCX import/export | Open, edit and save modern Office Open XML documents | Partial on main: Mammoth import and docx-based export paths | Structured OOXML reader/writer; preserve styles, numbering, sections, fields, comments, revisions, relationships and unknown parts where feasible |
-| DOCX package fidelity | ZIP package parts, relationships, content types, styles, numbering, media, comments and metadata | Research needed; current conversion path is not proof of full package preservation | Test package round trips; preserve unsupported parts; warn before lossy conversion; never silently claim perfect fidelity |
+| DOCX import/export | Open, edit and save modern Office Open XML documents | Partial: original package retention for unchanged files; restricted copy-on-write text edits for eligible simple paragraphs are being integrated; complex edits still use a cancel-first conversion warning | Expand the source model and edit map incrementally; add open → edit → save → reopen fixtures before broadening support |
+| DOCX package fidelity | ZIP package parts, relationships, content types, styles, numbering, media, comments and metadata | Partial: unchanged DOCX can reuse the retained source package; eligible plain-text run edits use copy-on-write and preserve unrelated parts; complex body structures are not yet editable | Expand only with explicit source mappings and fixture evidence; preserve unsupported parts; warn before lossy conversion; never silently claim perfect fidelity |
 | Legacy DOC | Older binary Word format | Not found / planned | Decide safe import-only support through reviewed local libraries; clear unsupported-feature warnings |
 | Other formats | ODT, RTF, HTML, Markdown, TeX, TXT and PDF | Partial; formats differ by current converters and exporters | Publish a tested import/export matrix per format; preserve semantics where possible and report losses |
 | PDF | Export, print preview, selectable text, links and bookmarks | Partial; PDF/print path exists | Verify real output, page size, text selection, links, bookmarks, images, fonts, headers/footers and pagination |
@@ -92,7 +68,7 @@ DOCX is an Office Open XML package, not plain text. A typical package contains c
 
 ### Current DOCX import safety on main
 
-Pages `main` includes a pre-conversion ZIP package check (merged in commit `c6fa33e135be482336ec60a57f7bdc88990781ea`): the existing 50 MB compressed-file limit still applies; malformed ZIP packages and packages missing `[Content_Types].xml` or `word/document.xml` are rejected; and the sum of declared uncompressed package-part sizes is capped at 200 MB before Mammoth conversion. This is an import resource-safety boundary, not malware detection and not DOCX fidelity. The editor still converts DOCX content to HTML and exports a newly generated DOCX package; unknown source parts, relationships, review markup and complex layout are not yet guaranteed to round-trip.
+Pages `main` includes a pre-conversion ZIP package check (merged in commit `c6fa33e135be482336ec60a57f7bdc88990781ea`): the existing 50 MB compressed-file limit still applies; malformed ZIP packages and packages missing `[Content_Types].xml` or `word/document.xml` are rejected; and the sum of declared uncompressed package-part sizes is capped at 200 MB before Mammoth conversion. This is an import resource-safety boundary, not malware detection and not DOCX fidelity. Pages retains a content-addressed copy of the original package and a validated WordprocessingML source model. Unchanged files can export the retained original package. A narrow copy-on-write transaction now supports only eligible simple paragraph text edits, after a source-paragraph mapping and unchanged page-layout baseline are verified; the main process rechecks expected text against the original package. Other package parts and relationships remain preserved by that transaction. Complex body structures, formatting and structural edits remain unsupported and use the cancel-first loss warning and explicit conversion fallback.
 
 Pages must not equate “text extracted successfully” with “document preserved.” Build a corpus of real, legally usable DOCX fixtures covering:
 - Paragraph and character styles, custom styles and themes.

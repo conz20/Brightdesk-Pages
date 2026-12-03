@@ -6,15 +6,13 @@ function unsupported(reason) {
   return { supported: false, reason, bindings: [], edits: [] };
 }
 
-function expectedParagraphTag(paragraph, styles) {
+function expectedParagraphTag(paragraph) {
   const styleId = String(paragraph.paragraphProperties?.styleId || '');
-  const style = (styles || []).find(item => item.styleId === styleId);
-  const identity = `${styleId} ${style?.name || ''}`.toLowerCase();
-  const heading = identity.match(/(?:heading|heading\s*)([1-3])\b/);
+  const normalizedId = styleId.replace(/[^a-z0-9]/gi, '').toLowerCase();
+  if (!styleId || normalizedId === 'normal') return 'p';
+  const heading = normalizedId.match(/^heading([1-3])$/);
   if (heading) return `h${heading[1]}`;
-  if (/\btitle\b/.test(identity)) return 'h1';
-  if (/\bsubtitle\b/.test(identity)) return 'h2';
-  return 'p';
+  return null;
 }
 
 function getSimpleSourceRun(paragraph) {
@@ -91,16 +89,15 @@ function createDocxSourceParagraphBindings(model, projection) {
   for (let index = 0; index < projection.length; index++) {
     const item = projection[index];
     const paragraph = validated.source.body.blocks[index];
-    const expectedTag = expectedParagraphTag(paragraph, validated.source.styles);
-    if (!isSimpleProjectionParagraph(item) || item.tagName.toLowerCase() !== expectedTag ||
+    const expectedTag = expectedParagraphTag(paragraph);
+    if (!expectedTag || !isSimpleProjectionParagraph(item) || item.tagName.toLowerCase() !== expectedTag ||
         item.text !== validated.runs[index].text) {
       return unsupported('The editor projection does not exactly match the original simple Word paragraphs.');
     }
     bindings.push({
       sourceParagraphIndex: index,
       sourceRunIndex: 0,
-      tagName: expectedTag,
-      expectedText: validated.runs[index].text
+      tagName: expectedTag
     });
   }
   return { supported: true, reason: null, bindings, edits: [] };
@@ -118,7 +115,7 @@ function buildDocxTextEditsFromProjection(model, projection) {
     const item = projection[index];
     const paragraph = validated.source.body.blocks[index];
     const expectedTag = expectedParagraphTag(paragraph, validated.source.styles);
-    if (!isSimpleProjectionParagraph(item) ||
+    if (!expectedTag || !isSimpleProjectionParagraph(item) ||
         item.sourceParagraphIndex !== index ||
         item.tagName.toLowerCase() !== expectedTag) {
       return unsupported('The editor paragraphs were added, removed, reordered, reformatted or structurally changed.');

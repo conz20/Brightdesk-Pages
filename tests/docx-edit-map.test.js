@@ -50,8 +50,8 @@ test('DOCX edit map binds unchanged plain paragraphs to their original source ru
 
   assert.equal(result.supported, true);
   assert.deepEqual(result.bindings, [
-    { sourceParagraphIndex: 0, sourceRunIndex: 0, tagName: 'p', expectedText: 'First' },
-    { sourceParagraphIndex: 1, sourceRunIndex: 0, tagName: 'p', expectedText: 'Second' }
+    { sourceParagraphIndex: 0, sourceRunIndex: 0, tagName: 'p' },
+    { sourceParagraphIndex: 1, sourceRunIndex: 0, tagName: 'p' }
   ]);
 });
 
@@ -105,6 +105,19 @@ test('DOCX edit map rejects tables and other non-paragraph source blocks', () =>
   assert.match(result.reason, /only simple Word paragraphs/i);
 });
 
+test('DOCX edit map rejects custom paragraph styles whose visual changes cannot be verified', () => {
+  const source = model([paragraph('Custom style', 'CustomBody')], [
+    { styleId: 'CustomBody', name: 'Custom Body' }
+  ]);
+  const result = createDocxSourceParagraphBindings(source, [projection('p', 'Custom style')]);
+  const disguised = model([paragraph('Disguised heading', 'HeadingCustom')], [
+    { styleId: 'HeadingCustom', name: 'Heading 1' }
+  ]);
+  const disguisedResult = createDocxSourceParagraphBindings(disguised, [projection('h1', 'Disguised heading')]);
+  assert.equal(result.supported, false);
+  assert.equal(disguisedResult.supported, false);
+  assert.match(result.reason, /simple Word paragraphs|original simple Word paragraphs/i);
+});
 test('DOCX edit map rejects multiple runs, mixed formatting and non-text inline items', () => {
   const multipleRuns = paragraph('First');
   multipleRuns.inlines.push({ kind: 'run', properties: {}, text: ' second', items: [{ kind: 'text', text: ' second' }] });

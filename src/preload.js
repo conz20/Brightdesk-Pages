@@ -11,6 +11,7 @@ contextBridge.exposeInMainWorld('brightdesk', {
   getVersion: () => ipcRenderer.invoke('app:version'),
   openFile: () => ipcRenderer.invoke('file:open'),
   readDocxSourceModel: (sourceId) => ipcRenderer.invoke('docx:read-source-model', sourceId),
+  bindDocxSourceParagraphs: (sourceId, projection) => ipcRenderer.invoke('docx:bind-source-paragraphs', { sourceId, projection }),
   exportFile: (payload) => ipcRenderer.invoke('file:export', payload),
   saveProject: (project) => ipcRenderer.invoke('project:save', project),
   loadProject: () => ipcRenderer.invoke('project:open'),

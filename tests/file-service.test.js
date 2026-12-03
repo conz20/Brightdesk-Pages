@@ -262,11 +262,88 @@ test('edited DOCX export rebuilds from current Pages content instead of copying 
   } finally { await fs.rm(directory, { recursive: true, force: true }); }
 });
 
+test('HTML export removes internal DOCX source paragraph markers', async () => {
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'brightdesk-html-docx-marker-'));
+  const filePath = path.join(directory, 'export.html');
+  try {
+    await exportOfficeFile({ kind: 'pages', html: '<p data-bd-docx-source-paragraph="0">Hello</p>' }, filePath);
+    assert.equal(await fs.readFile(filePath, 'utf8'), '<p>Hello</p>');
+  } finally { await fs.rm(directory, { recursive: true, force: true }); }
+});
+test('edited DOCX export applies verified text edits to a copy of the retained package', async () => {
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'brightdesk-docx-text-export-'));
+  const userData = path.join(directory, 'user-data');
+  const outputPath = path.join(directory, 'edited.docx');
+  const relationshipsNamespace = 'http://schemas.openxmlformats.org/package/2006/relationships';
+  const wordNamespace = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+  const officeRelationshipNamespace = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+  const zip = new JSZip();
+  zip.file('[Content_Types].xml',
+    '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
+    '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
+    '<Default Extension="xml" ContentType="application/xml"/>' +
+    '<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>' +
+    '<Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/>' +
+    '</Types>');
+  zip.file('_rels/.rels',
+    `<Relationships xmlns="${relationshipsNamespace}"><Relationship Id="rIdOffice" Type="${officeRelationshipNamespace}/officeDocument" Target="word/document.xml"/></Relationships>`);
+  zip.file('word/_rels/document.xml.rels',
+    `<Relationships xmlns="${relationshipsNamespace}"><Relationship Id="rIdStyles" Type="${officeRelationshipNamespace}/styles" Target="styles.xml"/></Relationships>`);
+  zip.file('word/document.xml',
+    `<w:document xmlns:w="${wordNamespace}"><w:body><w:p><w:r><w:t>Original text</w:t></w:r></w:p><w:sectPr/></w:body></w:document>`);
+  zip.file('word/styles.xml', `<w:styles xmlns:w="${wordNamespace}"><w:style w:type="paragraph" w:styleId="Normal"/></w:styles>`);
+  zip.file('customXml/item1.xml', '<fixture>Preserve untouched custom XML</fixture>');
+  try {
+    const original = await zip.generateAsync({ type: 'nodebuffer' });
+    const store = new DocxPackageStore(userData);
+    const sourceId = await store.store(original);
+    const result = await exportOfficeFile({
+      kind: 'pages',
+      title: 'Edited Word document',
+      docxSourceId: sourceId,
+      docxSourceUnchanged: false,
+      docxSourceLayoutUnchanged: true,
+      docxTextEdits: [{ paragraphIndex: 0, runIndex: 0, expectedText: 'Original text', text: 'Updated text' }]
+    }, outputPath, { docxPackageStore: store });
+    const output = await JSZip.loadAsync(await fs.readFile(outputPath));
+    assert.equal(result.appliedDocxTextTransaction, true);
+    assert.equal(result.changedRunCount, 1);
+    assert.equal(result.changedParagraphCount, 1);
+    assert.match(await output.file('word/document.xml').async('string'), /Updated text/);
+    assert.equal(await output.file('customXml/item1.xml').async('string'), '<fixture>Preserve untouched custom XML</fixture>');
+    assert.deepEqual(await store.read(sourceId), original);
+  } finally { await fs.rm(directory, { recursive: true, force: true }); }
+});
+
+test('rejected DOCX text transaction is classified for explicit fallback confirmation', async () => {
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'brightdesk-docx-transaction-rejected-'));
+  try {
+    await assert.rejects(exportOfficeFile({
+      kind: 'pages', docxSourceId: 'a'.repeat(64), docxSourceUnchanged: false,
+      docxSourceLayoutUnchanged: true,
+      docxTextEdits: [{ paragraphIndex: 0, runIndex: 0, expectedText: 'A', text: 'B' }]
+    }, path.join(directory, 'edited.docx'), { docxPackageStore: { async read() { return Buffer.from('not a DOCX package'); } } }),
+    error => error.code === 'DOCX_TEXT_TRANSACTION_REJECTED');
+  } finally { await fs.rm(directory, { recursive: true, force: true }); }
+});
+test('edited DOCX text transaction refuses to run without an unchanged layout baseline', async () => {
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'brightdesk-docx-layout-guard-'));
+  try {
+    await assert.rejects(exportOfficeFile({
+      kind: 'pages', docxSourceId: 'a'.repeat(64), docxSourceUnchanged: false,
+      docxSourceLayoutUnchanged: false,
+      docxTextEdits: [{ paragraphIndex: 0, runIndex: 0, expectedText: 'A', text: 'B' }]
+    }, path.join(directory, 'edited.docx'), { docxPackageStore: { async read() { throw new Error('must not read'); } } }),
+    /layout baseline/);
+  } finally { await fs.rm(directory, { recursive: true, force: true }); }
+});
 test('Brightdesk Pages project validation checks retained DOCX package metadata', () => {
-  const valid = { docs: { pages: { html: '<p>Saved</p>', docxSourceId: 'e'.repeat(64), docxSourceFingerprint: 'f'.repeat(64) } } };
+  const valid = { docs: { pages: { html: '<p>Saved</p>', docxSourceId: 'e'.repeat(64), docxSourceFingerprint: 'f'.repeat(64), docxSourceLayoutFingerprint: 'a'.repeat(64) } } };
   assert.doesNotThrow(() => validateProject(valid));
   assert.throws(() => validateProject({ docs: { pages: { docxSourceId: '../outside' } } }), /retained DOCX package metadata/);
   assert.throws(() => validateProject({ docs: { pages: { docxSourceId: 'e'.repeat(64) } } }), /retained DOCX package metadata/);
+  assert.throws(() => validateProject({ docs: { pages: { docxSourceLayoutFingerprint: 'a'.repeat(64) } } }), /retained DOCX package metadata/);
+  assert.throws(() => validateProject({ docs: { pages: { docxSourceId: 'e'.repeat(64), docxSourceFingerprint: 'f'.repeat(64), docxSourceLayoutFingerprint: 'bad' } } }), /retained DOCX package metadata/);
 });
 
 

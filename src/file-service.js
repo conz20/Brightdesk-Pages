@@ -8,6 +8,7 @@ const { assertSafeDocxRelationships } = require('./docx-relationship-safety');
 const { readWordprocessingDocument, validateWordprocessingModel } = require('./docx-wordprocessing-model');
 const { wordprocessingModelToHtml } = require('./docx-wordprocessing-html');
 const { assertDocxZipEntryCount } = require('./docx-zip-preflight');
+const { applyDocxTextTransaction } = require('./docx-text-transaction');
 
 const MAX_PROJECT_BYTES = 50 * 1024 * 1024;
 const MAX_DOCUMENT_TEXT_BYTES = 10 * 1024 * 1024;
@@ -143,9 +144,11 @@ function validateProject(project) {
       if (doc.docxSourceModel !== undefined) validateWordprocessingModel(doc.docxSourceModel);
       const hasSourceId = doc.docxSourceId !== undefined;
       const hasFingerprint = doc.docxSourceFingerprint !== undefined;
+      const hasLayoutFingerprint = doc.docxSourceLayoutFingerprint !== undefined;
       if (hasSourceId !== hasFingerprint ||
           (hasSourceId && (typeof doc.docxSourceId !== 'string' || !/^[a-f0-9]{64}$/.test(doc.docxSourceId))) ||
-          (hasFingerprint && (typeof doc.docxSourceFingerprint !== 'string' || !/^[a-f0-9]{64}$/.test(doc.docxSourceFingerprint)))) {
+          (hasFingerprint && (typeof doc.docxSourceFingerprint !== 'string' || !/^[a-f0-9]{64}$/.test(doc.docxSourceFingerprint))) ||
+          (hasLayoutFingerprint && (!hasSourceId || !hasFingerprint || typeof doc.docxSourceLayoutFingerprint !== 'string' || !/^[a-f0-9]{64}$/.test(doc.docxSourceLayoutFingerprint)))) {
         throw new Error('The Brightdesk Pages document has invalid retained DOCX package metadata.');
       }
     }
@@ -437,6 +440,29 @@ async function exportOfficeFile(payload, filePath, options = {}) {
     return;
   }
   if (kind === 'pages' && ext === '.docx') {
+    if (payload.docxTextEdits !== undefined) {
+      if (!Array.isArray(payload.docxTextEdits) || payload.docxTextEdits.length === 0 ||
+          typeof payload.docxSourceId !== 'string' || payload.docxSourceUnchanged !== false ||
+          payload.docxSourceLayoutUnchanged !== true) {
+        throw new Error('A DOCX text transaction requires a verified source package, one or more edits and an unchanged layout baseline.');
+      }
+      if (!options.docxPackageStore || typeof options.docxPackageStore.read !== 'function') {
+        throw new Error('The retained original DOCX package is not available for safe text editing.');
+      }
+      let originalPackage;
+      try { originalPackage = await options.docxPackageStore.read(payload.docxSourceId); }
+      catch (error) { error.code = 'DOCX_TEXT_TRANSACTION_REJECTED'; throw error; }
+      let transaction;
+      try { transaction = await applyDocxTextTransaction(originalPackage, { edits: payload.docxTextEdits }); }
+      catch (error) { error.code = 'DOCX_TEXT_TRANSACTION_REJECTED'; throw error; }
+      await fs.writeFile(filePath, transaction.buffer);
+      return {
+        appliedDocxTextTransaction: true,
+        changedRunCount: transaction.changedRunCount,
+        changedParagraphCount: transaction.changedParagraphCount,
+        preservedPartCount: transaction.preservedPartCount
+      };
+    }
     if (payload.docxSourceUnchanged === true && payload.docxSourceId) {
       if (!options.docxPackageStore || typeof options.docxPackageStore.read !== 'function') {
         throw new Error('The retained original DOCX package is not available on this device.');
@@ -481,7 +507,11 @@ async function exportOfficeFile(payload, filePath, options = {}) {
     }
     await pptx.writeFile({ fileName: filePath }); return;
   }
-  if (kind === 'pages' && ext === '.html') { await fs.writeFile(filePath, payload.html || '', 'utf8'); return; }
+  if (kind === 'pages' && ext === '.html') {
+    const html = String(payload.html || '').replace(/\sdata-bd-docx-source-paragraph="(?:0|[1-9]\d{0,5})"/g, '');
+    await fs.writeFile(filePath, html, 'utf8');
+    return;
+  }
   if (kind === 'notes' && (ext === '.md' || ext === '.txt')) { await fs.writeFile(filePath, payload.text || '', 'utf8'); return; }
   throw new Error(`This export format is not available for ${kind}.`);
 }
