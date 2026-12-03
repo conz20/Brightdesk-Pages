@@ -127,3 +127,19 @@ test('relationship XML with a DTD is rejected before parsing', async () => {
   );
   await assert.rejects(assertSafeDocxRelationships(zip), /DOCTYPE|DTD/i);
 });
+
+test('percent-encoded parent segments cannot escape the DOCX package root', async () => {
+  const zip = await relationshipPackage(
+    'word/_rels/document.xml.rels',
+    `<Relationships xmlns="${RELATIONSHIPS_NS}"><Relationship Id="rId1" Type="urn:example:custom" Target="%2e%2e/%2e%2e/outside.xml"/></Relationships>`
+  );
+  await assert.rejects(assertSafeDocxRelationships(zip), /escapes the package root/i);
+});
+
+test('percent-encoded path separators are rejected in DOCX relationship targets', async () => {
+  const zip = await relationshipPackage(
+    'word/_rels/document.xml.rels',
+    `<Relationships xmlns="${RELATIONSHIPS_NS}"><Relationship Id="rId1" Type="urn:example:custom" Target="../customXml%2fitem1.xml"/></Relationships>`
+  );
+  await assert.rejects(assertSafeDocxRelationships(zip), /invalid encoded path segment/i);
+});
