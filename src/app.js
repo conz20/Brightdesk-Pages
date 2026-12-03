@@ -46,6 +46,8 @@ let pageRecoveryDirty = false;
 let pageRecoveryHasSnapshot = false;
 let pageRecoveryRevision = 0;
 let pageRecoveryInFlight = null;
+let pagesDocxSourceModel = null;
+let pagesDocxSourceModelId = null;
 let pagesReadAloudQueue = [];
 let pagesReadAloudIndex = 0;
 let pagesReadAloudVoice = null;
@@ -80,6 +82,42 @@ async function fingerprintPagesDocxState(doc) {
   const bytes = new TextEncoder().encode(JSON.stringify(pagesDocxFingerprintInput(doc)));
   const digest = await window.crypto.subtle.digest('SHA-256', bytes);
   return Array.from(new Uint8Array(digest), value => value.toString(16).padStart(2, '0')).join('');
+}
+function pagesDocxLayoutFingerprintInput(doc) {
+  return {
+    pageSettings: pageLayout.normalizePageLayout(doc.pageSettings || {}),
+    styleSet: pagesStyleSets.normalizeStyleSet(doc.styleSet),
+    watermark: pagesStyleSets.normalizeWatermark(doc.watermark),
+    pageColor: pagesStyleSets.normalizePageColor(doc.pageColor),
+    pageBorder: pagesStyleSets.normalizePageBorder(doc.pageBorder)
+  };
+}
+async function fingerprintPagesDocxLayoutState(doc) {
+  if (!window.crypto?.subtle || typeof TextEncoder !== 'function') return null;
+  const bytes = new TextEncoder().encode(JSON.stringify(pagesDocxLayoutFingerprintInput(doc)));
+  const digest = await window.crypto.subtle.digest('SHA-256', bytes);
+  return Array.from(new Uint8Array(digest), value => value.toString(16).padStart(2, '0')).join('');
+}
+async function refreshPagesDocxSourceModel() {
+  const sourceId = state.docs.pages?.docxSourceId;
+  if (!sourceId) {
+    pagesDocxSourceModel = null;
+    pagesDocxSourceModelId = null;
+    return false;
+  }
+  if (pagesDocxSourceModel && pagesDocxSourceModelId === sourceId) return true;
+  pagesDocxSourceModel = null;
+  pagesDocxSourceModelId = null;
+  try {
+    const model = await window.brightdesk.readDocxSourceModel(sourceId);
+    if (!model || model.schemaVersion !== 1) throw new Error('The retained Word source model is unavailable.');
+    pagesDocxSourceModel = model;
+    pagesDocxSourceModelId = sourceId;
+    return true;
+  } catch (error) {
+    console.warn('The retained Word source model could not be loaded for copy-on-write editing.', error);
+    return false;
+  }
 }
 function activeDoc() { return state.docs[state.app]; }
 function setStatus(message) { $('save-status').textContent = message; }
@@ -192,7 +230,8 @@ async function flushPageRecovery() {
     importWarnings: normalisePagesImportWarnings(doc.importWarnings),
     ...(doc.docxSourceId && doc.docxSourceFingerprint ? {
       docxSourceId: doc.docxSourceId,
-      docxSourceFingerprint: doc.docxSourceFingerprint
+      docxSourceFingerprint: doc.docxSourceFingerprint,
+      ...(doc.docxSourceLayoutFingerprint ? { docxSourceLayoutFingerprint: doc.docxSourceLayoutFingerprint } : {})
     } : {})
   };
   const pending = window.brightdesk.saveRecovery(payload);
@@ -1893,6 +1932,60 @@ function render() {
   $('manage-apps').classList.toggle('active', manager);
   $('manage-languages').classList.toggle('active', languages);
 }
+function collectPagesDocxEditorBlocks(html) {
+  const container = document.createElement('div');
+  container.innerHTML = html;
+  const nodes = [];
+  const visit = node => {
+    if (node.nodeType === Node.TEXT_NODE) {
+      if (node.textContent.trim()) nodes.push({ tag: null, text: node.textContent, plainText: false });
+      return;
+    }
+    if (node.nodeType !== Node.ELEMENT_NODE) return;
+    if (node.classList?.contains('pages-document-page')) {
+      for (const child of node.childNodes) visit(child);
+      return;
+    }
+    const tag = node.tagName.toLowerCase();
+    const plainText = node.childNodes.length === 1 && node.firstChild.nodeType === Node.TEXT_NODE;
+    nodes.push({
+      tag,
+      text: node.textContent || '',
+      plainText
+    });
+  };
+  for (const child of container.childNodes) visit(child);
+  return nodes;
+}
+
+async function preparePagesDocxTextTransaction(doc, html) {
+  if (!doc.docxSourceId ||
+      !doc.docxSourceLayoutFingerprint ||
+      !pagesDocxSourceModel ||
+      pagesDocxSourceModelId !== doc.docxSourceId ||
+      !window.BrightdeskDocxTextEditMapper) {
+    return null;
+  }
+
+  let layoutUnchanged = false;
+  try {
+    layoutUnchanged = await fingerprintPagesDocxLayoutState({ ...doc, html }) === doc.docxSourceLayoutFingerprint;
+  } catch {
+    layoutUnchanged = false;
+  }
+  const mapping = window.BrightdeskDocxTextEditMapper.mapDocxTextEdits(
+    pagesDocxSourceModel,
+    collectPagesDocxEditorBlocks(html),
+    { layoutUnchanged }
+  );
+  if (!mapping.supported || !mapping.edits.length) return null;
+  return {
+    sourceId: doc.docxSourceId,
+    mappingVersion: 1,
+    edits: mapping.edits
+  };
+}
+
 function collectDocxBlocks() {
   const blocks=[];
   const walk=(el,type='paragraph')=>{
@@ -1916,10 +2009,14 @@ async function exportPayload(){
       try { docxSourceUnchanged=await fingerprintPagesDocxState({ ...doc, html })===doc.docxSourceFingerprint; }
       catch { docxSourceUnchanged=false; }
     }
+    const docxTextTransaction = doc.docxSourceId && !docxSourceUnchanged
+      ? await preparePagesDocxTextTransaction(doc, html)
+      : null;
     return {
       kind:'pages',title,html,blocks:collectDocxBlocks(),
       importWarnings:normalisePagesImportWarnings(doc.importWarnings),
-      ...(doc.docxSourceId ? { docxSourceId:doc.docxSourceId, docxSourceUnchanged } : {})
+      ...(doc.docxSourceId ? { docxSourceId:doc.docxSourceId, docxSourceUnchanged } : {}),
+      ...(docxTextTransaction ? { docxTextTransaction } : {})
     };
   }
   if(state.app==='sheets')return {kind:'sheets',title,rows:doc.cells||[]};
@@ -1968,9 +2065,15 @@ async function openFile(){
       if(fingerprint) state.docs.pages.docxSourceFingerprint=fingerprint;
       else {
         delete state.docs.pages.docxSourceId;
+        delete state.docs.pages.docxSourceFingerprint;
+        delete state.docs.pages.docxSourceLayoutFingerprint;
         state.docs.pages.importWarnings.push('This runtime could not verify the original DOCX package against the current document. DOCX export will use conversion.');
       }
     }
+    if(state.app==='pages' && state.docs.pages.docxSourceId && !data?.docs && !state.docs.pages.docxSourceLayoutFingerprint){
+      try { state.docs.pages.docxSourceLayoutFingerprint=await fingerprintPagesDocxLayoutState(state.docs.pages); } catch {}
+    }
+    if(state.app==='pages') await refreshPagesDocxSourceModel();
     persist();
     setStatus('File opened');
   }catch(error){alert(`Could not open file: ${error.message}`);}
@@ -2033,10 +2136,12 @@ $('recovery-open').addEventListener('click',async()=>{
       importWarnings:normalisePagesImportWarnings(record.importWarnings),
       ...(record.docxSourceId && record.docxSourceFingerprint ? {
         docxSourceId:record.docxSourceId,
-        docxSourceFingerprint:record.docxSourceFingerprint
+        docxSourceFingerprint:record.docxSourceFingerprint,
+        ...(record.docxSourceLayoutFingerprint ? { docxSourceLayoutFingerprint:record.docxSourceLayoutFingerprint } : {})
       } : {})
     };
     pageRecoveryHasSnapshot=true;
+    await refreshPagesDocxSourceModel();
     state.app='pages';state.view='workspace';state.ribbonTab='home';state.focusMode=false;
     recoveryDismissed=true;persist();render();
     setStatus('Recovered copy opened. Save or export it as a new document.');
@@ -2139,5 +2244,6 @@ loadLocal();$('platform').textContent=`Desktop app · ${window.brightdesk.platfo
   try { await refreshLanguageData(); } catch(error) { console.error('Language packs could not be loaded.',error); }
   try { await refreshDictionaries(); } catch(error) { console.error('Spelling dictionaries could not be loaded.',error); }
   try { await refreshRecoveryCandidate(); } catch(error) { console.error('Recovery copies could not be checked.',error); }
+  try { await refreshPagesDocxSourceModel(); } catch(error) { console.error('The retained Word source model could not be loaded.',error); }
   render();
 })();
