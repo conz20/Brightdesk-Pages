@@ -1,6 +1,7 @@
 'use strict';
 
 const { XMLParser, XMLValidator } = require('fast-xml-parser');
+const { inspectDocxOpcPackage } = require('./docx-opc-inventory');
 
 const WORDPROCESSING_NAMESPACE = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
 const OFFICE_RELATIONSHIP_NAMESPACE = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
@@ -592,13 +593,14 @@ async function readWordprocessingDocument(zip, inventory) {
   if (!zip || typeof zip.file !== 'function') {
     throw new Error('A loaded DOCX package is required for WordprocessingML model extraction.');
   }
-  if (!inventory || typeof inventory.mainDocumentPart !== 'string' || !Array.isArray(inventory.relationships)) {
+  const validatedInventory = inventory || await inspectDocxOpcPackage(zip);
+  if (typeof validatedInventory.mainDocumentPart !== 'string' || !Array.isArray(validatedInventory.relationships)) {
     throw new Error('A validated OPC inventory is required for WordprocessingML model extraction.');
   }
 
   const xml = await readBoundedXml(
     zip,
-    inventory.mainDocumentPart,
+    validatedInventory.mainDocumentPart,
     MAX_WORDPROCESSING_DOCUMENT_XML_BYTES,
     'document'
   );
@@ -613,13 +615,13 @@ async function readWordprocessingDocument(zip, inventory) {
   const finalSection = counters.sections.at(-1) || null;
 
   const [stylesXml, numberingXml] = await Promise.all([
-    relatedPartXml(zip, inventory.relationships, inventory.mainDocumentPart, '/styles', MAX_WORDPROCESSING_STYLES_XML_BYTES, 'styles'),
-    relatedPartXml(zip, inventory.relationships, inventory.mainDocumentPart, '/numbering', MAX_WORDPROCESSING_NUMBERING_XML_BYTES, 'numbering')
+    relatedPartXml(zip, validatedInventory.relationships, validatedInventory.mainDocumentPart, '/styles', MAX_WORDPROCESSING_STYLES_XML_BYTES, 'styles'),
+    relatedPartXml(zip, validatedInventory.relationships, validatedInventory.mainDocumentPart, '/numbering', MAX_WORDPROCESSING_NUMBERING_XML_BYTES, 'numbering')
   ]);
 
   return {
     schemaVersion: 1,
-    mainDocumentPart: inventory.mainDocumentPart,
+    mainDocumentPart: validatedInventory.mainDocumentPart,
     body: {
       blocks,
       sections: counters.sections,
