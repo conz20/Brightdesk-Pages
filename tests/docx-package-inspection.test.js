@@ -3,6 +3,9 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const JSZip = require('jszip');
+const fs = require('node:fs/promises');
+const os = require('node:os');
+const path = require('node:path');
 const { inspectDocxPackage, MAX_INSPECTED_DOCUMENT_XML_BYTES } = require('../src/docx-package-inspection');
 
 const MINIMAL_DOCUMENT = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
