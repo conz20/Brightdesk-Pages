@@ -144,7 +144,7 @@ The Pages Controller runs on standard GitHub-hosted runners; it does not require
 
 ## WordCraft reference plan
 
-The [WordCraft reference and Pages implementation plan](docs/WORDCRAFT_PARITY_PLAN.md) records the public workflow references, current Pages gaps, local-first constraints and staged acceptance requirements. It is a product plan, not a claim of complete Word feature parity.
+The [Microsoft Word parity matrix](docs/MICROSOFT_WORD_PARITY_MATRIX.md) tracks current Pages coverage, gaps and acceptance requirements. The [WordCraft reference and Pages implementation plan](docs/WORDCRAFT_PARITY_PLAN.md) records supporting workflows, local-first constraints and staged engineering work. These documents are research and planning references, not a claim of complete Word feature parity.
 
 ## Current desktop runtime
 
