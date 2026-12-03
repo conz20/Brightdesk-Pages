@@ -2102,6 +2102,7 @@ async function openFile(){
     importProject(data);
     fileBackstageOpen = false; ribbonPeekOpen = false;
     $('workspace').classList.remove('file-backstage-open');
+    document.body.classList.remove('pages-file-backstage-open');
     render();
     if(freshDocxImport && state.app==='pages' && state.docs.pages.docxSourceId && !state.docs.pages.docxSourceFingerprint){
       try { await bindPagesDocxSourceParagraphs(state.docs.pages); }
