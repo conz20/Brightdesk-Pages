@@ -212,6 +212,27 @@ function assertDocxZipEntryCount(value) {
     ? value
     : Buffer.from(value.buffer, value.byteOffset, value.byteLength);
 
+  // Count structurally plausible end records before validating any one candidate.
+  // Otherwise an early fake record can fail central-directory validation before
+  // the bounded scan notices an archive containing too many candidate records.
+  let candidateSearchEnd = bytes.length;
+  let plausibleEndRecords = 0;
+  while (candidateSearchEnd > 0) {
+    const candidateOffset = bytes.lastIndexOf(EOCD_SIGNATURE, candidateSearchEnd - 1);
+    if (candidateOffset < 0) break;
+    candidateSearchEnd = candidateOffset;
+    const candidateCommentLength = readUInt16(bytes, candidateOffset + 20);
+    if (
+      candidateCommentLength !== null &&
+      candidateOffset + 22 + candidateCommentLength <= bytes.length
+    ) {
+      plausibleEndRecords++;
+      if (plausibleEndRecords > MAX_EOCD_RECORDS) {
+        throw new Error(`The DOCX ZIP package contains too many end records (limit: ${MAX_EOCD_RECORDS}).`);
+      }
+    }
+  }
+
   let searchEnd = bytes.length;
   let seenEndRecords = 0;
 
