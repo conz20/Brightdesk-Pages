@@ -1930,14 +1930,14 @@ async function bindPagesDocxSourceParagraphs(doc) {
     doc.importWarnings = normalisePagesImportWarnings([...normalisePagesImportWarnings(doc.importWarnings), result?.reason || 'This Word document cannot use safe text-only DOCX editing. Edited export will require the existing loss-warning confirmation.']);
     return false;
   }
-  for (let index = 0; index < nodes.length; index++) {
-    const binding = result.bindings[index];
-    if (binding?.sourceParagraphIndex !== index || binding?.sourceRunIndex !== 0 || !['p', 'h1', 'h2', 'h3'].includes(binding.tagName)) {
-      doc.importWarnings = normalisePagesImportWarnings([...normalisePagesImportWarnings(doc.importWarnings), 'Pages could not verify the Word paragraph mapping. Edited DOCX export will require the existing loss-warning confirmation.']);
-      return false;
-    }
-    nodes[index].setAttribute('data-bd-docx-source-paragraph', String(index));
+  const bindingsAreValid = result.bindings.every((binding, index) =>
+    binding?.sourceParagraphIndex === index && binding?.sourceRunIndex === 0 &&
+    ['p', 'h1', 'h2', 'h3'].includes(binding.tagName));
+  if (!bindingsAreValid) {
+    doc.importWarnings = normalisePagesImportWarnings([...normalisePagesImportWarnings(doc.importWarnings), 'Pages could not verify the Word paragraph mapping. Edited DOCX export will require the existing loss-warning confirmation.']);
+    return false;
   }
+  nodes.forEach((node, index) => node.setAttribute('data-bd-docx-source-paragraph', String(index)));
   doc.docxSourceLayoutFingerprint = layoutFingerprint;
   doc.html = serializePagesDocument();
   return true;
