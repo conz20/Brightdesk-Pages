@@ -110,7 +110,7 @@ function findTagEnd(xml, start) {
 function parseStartTagAttributes(source, nameLength) {
   const attributes = [];
   const remainder = source.slice(nameLength);
-  const pattern = /([^\\s=]+)\\s*=\\s*(?:"([^"]*)"|'([^']*)')/g;
+  const pattern = /([^\s=]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g;
   let match;
   while ((match = pattern.exec(remainder)) !== null) {
     attributes.push([match[1], match[2] ?? match[3] ?? '']);
