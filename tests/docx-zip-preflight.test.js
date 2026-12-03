@@ -32,14 +32,6 @@ function makeCentralFile(value = 'a') {
   return Buffer.concat([header, name]);
 }
 
-function repeatBuffer(value, count) {
-  const output = Buffer.alloc(value.length * count);
-  for (let index = 0; index < count; index++) {
-    value.copy(output, index * value.length);
-  }
-  return output;
-}
-
 function zip64EntryCountSample(entries, { classicCount = 0xffff, classicSize = 0xffffffff, classicOffset = 0xffffffff } = {}) {
   const localFile = makeLocalFile();
   const centralFiles = Buffer.concat(Array.from({ length: entries }, (_, index) => makeCentralFile(`part-${index}`)));
