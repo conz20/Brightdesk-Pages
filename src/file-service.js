@@ -503,7 +503,11 @@ async function exportOfficeFile(payload, filePath, options = {}) {
     }
     await pptx.writeFile({ fileName: filePath }); return;
   }
-  if (kind === 'pages' && ext === '.html') { await fs.writeFile(filePath, payload.html || '', 'utf8'); return; }
+  if (kind === 'pages' && ext === '.html') {
+    const html = String(payload.html || '').replace(/\sdata-bd-docx-source-paragraph="(?:0|[1-9]\d{0,5})"/g, '');
+    await fs.writeFile(filePath, html, 'utf8');
+    return;
+  }
   if (kind === 'notes' && (ext === '.md' || ext === '.txt')) { await fs.writeFile(filePath, payload.text || '', 'utf8'); return; }
   throw new Error(`This export format is not available for ${kind}.`);
 }
