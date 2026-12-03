@@ -3,6 +3,10 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const JSZip = require('jszip');
+const fs = require('node:fs/promises');
+const os = require('node:os');
+const path = require('node:path');
+const { openOfficeFile } = require('../src/file-service');
 const {
   readWordprocessingDocument,
   MAX_WORDPROCESSING_DOCUMENT_XML_BYTES
@@ -207,4 +211,34 @@ test('WordprocessingML reader rejects oversized document XML before parsing', as
     documentXml: `<w:document xmlns:w="${WORD_NS}"><w:body>${'x'.repeat(MAX_WORDPROCESSING_DOCUMENT_XML_BYTES + 1)}</w:body></w:document>`
   });
   await assert.rejects(readWordprocessingDocument(zip), /document XML exceeds the safe inspection limit/i);
+});
+
+
+test('DOCX import sends the structured source model to local retention without returning it to the renderer', async () => {
+  const zip = await makeWordPackage({ documentXml: MINIMAL_DOCUMENT });
+  const bytes = await zip.generateAsync({ type: 'nodebuffer' });
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'brightdesk-docx-model-import-'));
+  const filePath = path.join(directory, 'source.docx');
+  const sourceId = 'a'.repeat(64);
+  let savedModel = null;
+  try {
+    await fs.writeFile(filePath, bytes);
+    const imported = await openOfficeFile(filePath, {
+      retainDocxPackage: async value => {
+        assert.deepEqual(value, bytes);
+        return sourceId;
+      },
+      retainDocxModel: async (id, model) => {
+        assert.equal(id, sourceId);
+        savedModel = model;
+      }
+    });
+
+    assert.equal(imported.docxSourceId, sourceId);
+    assert.equal(imported.docxSourceModel, undefined);
+    assert.equal(savedModel.schemaVersion, 1);
+    assert.equal(savedModel.body.blocks[0].plainText, 'Hello from Pages');
+  } finally {
+    await fs.rm(directory, { recursive: true, force: true });
+  }
 });
