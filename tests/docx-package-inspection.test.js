@@ -105,6 +105,13 @@ test('external relationships are reported without exposing or fetching their tar
   assert.equal(JSON.stringify(report).includes(externalTarget), false);
 });
 
+test('document XML with unknown size metadata is not loaded for feature inspection', async () => {
+  const zip = await makePackage();
+  zip.files['word/document.xml']._data.uncompressedSize = undefined;
+  const report = await inspectDocxPackage(zip);
+  assert.ok(warningCodes(report).includes('document-xml-not-inspected'));
+});
+
 test('oversized document XML is not loaded for feature inspection', async () => {
   const zip = await makePackage({ documentXml: `<w:document>${'x'.repeat(MAX_INSPECTED_DOCUMENT_XML_BYTES + 1)}</w:document>` });
   const report = await inspectDocxPackage(zip);
