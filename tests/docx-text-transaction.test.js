@@ -69,6 +69,7 @@ test('DOCX text transaction edits one existing run and preserves every other pac
       'docProps/custom.xml': '<properties><property name="Local"/></properties>'
     }
   });
+  const originalBytes = Buffer.from(bytes);
   const before = await JSZip.loadAsync(bytes);
   const expectedParts = new Map();
   for (const [name, entry] of Object.entries(before.files)) {
@@ -91,7 +92,7 @@ test('DOCX text transaction edits one existing run and preserves every other pac
   for (const [name, originalBytes] of expectedParts) {
     assert.deepEqual(await readPackagePart(result.buffer, name), originalBytes, name);
   }
-  assert.deepEqual(bytes, await (async () => Buffer.from(bytes))());
+  assert.deepEqual(bytes, originalBytes);
 });
 
 test('DOCX text transaction can update multiple existing runs while retaining their independent formatting', async () => {
