@@ -185,6 +185,23 @@ test('WordprocessingML reader marks revision and field elements instead of silen
   assert.ok(items.some(item => item.kind === 'field-control' && item.fieldType === 'begin'));
 });
 
+test('WordprocessingML model validation rejects malformed source references and excessive depth', async () => {
+  const valid = {
+    schemaVersion: 1,
+    mainDocumentPart: 'word/document.xml',
+    body: { blocks: [], sections: [], finalSection: null, plainText: '' },
+    styles: [],
+    numbering: { abstractNumbers: [], instances: [] },
+    relationships: []
+  };
+  const { validateWordprocessingModel } = require('../src/docx-wordprocessing-model');
+  assert.equal(validateWordprocessingModel(valid), valid);
+  assert.throws(() => validateWordprocessingModel({ ...valid, mainDocumentPart: '../outside.xml' }), /unsupported or incomplete structure/i);
+  let deeplyNested = { value: true };
+  for (let i = 0; i < 70; i++) deeplyNested = { child: deeplyNested };
+  assert.throws(() => validateWordprocessingModel({ ...valid, body: { ...valid.body, blocks: [deeplyNested] } }), /nesting or node-count limit/i);
+});
+
 test('WordprocessingML reader rejects oversized document XML before parsing', async () => {
   const zip = await makeWordPackage({
     documentXml: `<w:document xmlns:w="${WORD_NS}"><w:body>${'x'.repeat(MAX_WORDPROCESSING_DOCUMENT_XML_BYTES + 1)}</w:body></w:document>`
