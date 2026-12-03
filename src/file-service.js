@@ -3,6 +3,7 @@ const path = require('node:path');
 const { TextDecoder } = require('node:util');
 const appCatalog = require('./app-catalog');
 const { inspectDocxPackage } = require('./docx-package-inspection');
+const { assertSafeDocxPackagePaths } = require('./docx-opc-package');
 
 const MAX_PROJECT_BYTES = 50 * 1024 * 1024;
 const MAX_DOCUMENT_TEXT_BYTES = 10 * 1024 * 1024;
@@ -233,6 +234,7 @@ async function openOfficeFile(filePath) {
     let zip;
     try { zip = await JSZip.loadAsync(buffer); }
     catch { throw new Error('This DOCX file is not a valid Office Open XML package.'); }
+    assertSafeDocxPackagePaths(zip);
     assertDocxPackageSize(zip);
     if (!zip.file('[Content_Types].xml') || !zip.file('word/document.xml')) {
       throw new Error('This DOCX file is missing required Office Open XML package parts.');
