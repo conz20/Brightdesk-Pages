@@ -180,7 +180,7 @@
     "file.document": "Dokument",
     "file.storage": "Speicherort",
     "file.localStorage": "Auf diesem Gerät",
-    "file.localNote": "Ihre Arbeit bleibt auf diesem Gerät. Exportieren Sie ein Word-Dokument oder PDF, wenn Sie eine Kopie teilen möchten.",
+    "file.localNote": "Mit „Projekt speichern“ wird eine Brightdesk-.bdesk-Datei erstellt. Beim Export entsteht eine Word- oder PDF-Kopie.",
     "ribbon.tabs": "Menübandregister",
     "file.backstage": "Datei-Backstage",
     "file.actions": "Dateiaktionen"
