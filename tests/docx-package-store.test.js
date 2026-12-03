@@ -106,6 +106,7 @@ test('DOCX package store copies caller-owned bytes before asynchronous retention
 function sampleWordprocessingModel() {
   return {
     schemaVersion: 1,
+    conformance: 'transitional',
     mainDocumentPart: 'word/document.xml',
     body: { blocks: [], sections: [], finalSection: null, plainText: '' },
     styles: [],
