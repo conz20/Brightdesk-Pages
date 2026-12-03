@@ -11,15 +11,15 @@ test('Pages passes detected DOCX warnings into the native export flow', () => {
   const app = read('app.js');
   assert.match(app, /importWarnings:normalisePagesImportWarnings\(doc\.importWarnings\)/);
   const main = read('main.js');
-  assert.match(main, /getDocxExportWarning\(payload, path\.extname\(filePath\)\)/);
+  assert.match(main, /getDocxExportWarning\(exportPayload, path\.extname\(filePath\)\)/);
   assert.match(main, /dialog\.showMessageBox\(mainWindow/);
 });
 
 test('DOCX export cancellation returns before writing the new file', () => {
   const main = read('main.js');
-  const confirmAt = main.indexOf('const lossWarning = getDocxExportWarning(payload, path.extname(filePath));');
+  const confirmAt = main.indexOf('const lossWarning = preservingOriginalDocx ? null : getDocxExportWarning(exportPayload, path.extname(filePath));');
   const cancelAt = main.indexOf('if (confirmation.response !== 1) return { canceled: true };', confirmAt);
-  const exportAt = main.indexOf('await exportOfficeFile(payload, filePath);', confirmAt);
+  const exportAt = main.indexOf('const exportResult = await exportOfficeFile(exportPayload, filePath, { docxPackageStore });', confirmAt);
   assert.ok(confirmAt >= 0);
   assert.ok(cancelAt > confirmAt);
   assert.ok(exportAt > cancelAt);
@@ -31,5 +31,22 @@ test('lossy DOCX export confirmation defaults to cancel and does not alter HTML 
   assert.match(policy, /defaultId: 0/);
   assert.match(policy, /cancelId: 0/);
   assert.match(policy, /buttons: \['Cancel export', 'Export anyway'\]/);
-  assert.match(main, /getDocxExportWarning\(payload, path\.extname\(filePath\)\)/);
+  assert.match(main, /getDocxExportWarning\(exportPayload, path\.extname\(filePath\)\)/);
+});
+
+test('an unchanged DOCX source skips conversion-loss confirmation and is passed to the package store', () => {
+  const main = read('main.js');
+  assert.match(main, /preservingOriginalDocx\s*=\s*payload\.kind === 'pages'[\s\S]*?payload\.docxSourceUnchanged === true/);
+  assert.match(main, /preservingOriginalDocx \? null : getDocxExportWarning/);
+  assert.match(main, /exportOfficeFile\(exportPayload, filePath, \{ docxPackageStore \}\)/);
+  assert.match(main, /preservedSourcePackage: true/);
+});
+
+test('missing or corrupted local DOCX source requires a warning before conversion fallback', () => {
+  const main = read('main.js');
+  assert.match(main, /docxPackageStore && await docxPackageStore\.has\(payload\.docxSourceId\)/);
+  assert.match(main, /retained original DOCX package is not available or failed its integrity check/);
+  assert.match(main, /docxSourceUnchanged: false/);
+  assert.match(main, /getDocxExportWarning\(exportPayload, path\.extname\(filePath\)\)/);
+  assert.match(main, /exportOfficeFile\(exportPayload, filePath, \{ docxPackageStore \}\)/);
 });
