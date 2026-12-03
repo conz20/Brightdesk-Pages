@@ -1,10 +1,10 @@
 # Brightdesk Pages — WordCraft Reference and Parity Plan
 
-**Status:** Reference and implementation plan, refreshed 2 December 2026. The current-main-based draft branch contains initial slices for local recovery, document navigation, paragraph styles, Find & Replace, a metric page ruler, multi-page flow, document design presets, a linked contents list, dark workspace and local Read Aloud. These features are **not yet merged or verified on the current head**; do not describe them as release-ready.  
+**Status:** Reference and implementation plan, refreshed 3 December 2026. The current-main-based draft branch contains initial slices for local recovery, document navigation, paragraph styles, Find & Replace, a metric page ruler, multi-page flow, document design presets, a linked contents list, dark workspace and local Read Aloud. These features are **not yet merged or verified on the current head**; do not describe them as release-ready.  
 **Reference reviewed:** all nine supplied Craft Wiki WordCraft guides, the WordCraft product page and upstream repository, and Microsoft Word support documentation  
 **Target repository:** `conz20/Brightdesk-Pages`  
 **Target product:** Brightdesk Pages  
-**Baseline inspected:** upgraded `main` at `f659732e09defb43d2c0611315d4f612df8c4774`
+**Initial port baseline:** `main` at `f659732e09defb43d2c0611315d4f612df8c4774`; latest inspected `main`: `281fe5e71abfde831cf417b9f7f916cd791c798e`
 
 This document turns the supplied WordCraft guides into a Brightdesk Pages implementation plan. It is not a claim that the listed features have already been implemented or verified.
 
