@@ -19,6 +19,16 @@ function assertRecoveryId(id) {
   return id;
 }
 
+function normalizeImportWarnings(value) {
+  if (!Array.isArray(value)) return [];
+  const seen = new Set();
+  return value
+    .filter(item => typeof item === 'string')
+    .map(item => item.trim().slice(0, 1000))
+    .filter(item => item && !seen.has(item) && seen.add(item))
+    .slice(0, 20);
+}
+
 function validateSnapshot(value) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) {
     throw new Error('Recovery snapshot is invalid.');
@@ -42,6 +52,7 @@ function validateSnapshot(value) {
     productId: 'pages',
     title: value.title,
     html: value.html,
+    importWarnings: normalizeImportWarnings(value.importWarnings),
     pageSettings: normalizePageLayout(value.pageSettings || {}),
     styleSet: normalizeStyleSet(value.styleSet),
     watermark: normalizeWatermark(value.watermark),
@@ -107,6 +118,7 @@ class RecoveryService {
       productId: payload?.productId,
       title: payload?.title,
       html: payload?.html,
+      importWarnings: payload?.importWarnings,
       pageSettings: payload?.pageSettings || {},
       styleSet: payload?.styleSet,
       watermark: payload?.watermark,
