@@ -54,7 +54,7 @@ test('DOCX package store enforces the per-file and aggregate local retention lim
   }, { maxFileBytes: 8, maxTotalBytes: 10 });
   await withStore(async store => {
     await store.store(Buffer.from('123456'));
-    await assert.rejects(store.store(Buffer.from('abcdef')), /storage is full/);
+    await assert.rejects(store.store(Buffer.from('abcdef')), /retention is full/);
   }, { maxFileBytes: 8, maxTotalBytes: 10 });
 });
 
