@@ -262,6 +262,14 @@ test('edited DOCX export rebuilds from current Pages content instead of copying 
   } finally { await fs.rm(directory, { recursive: true, force: true }); }
 });
 
+test('HTML export removes internal DOCX source paragraph markers', async () => {
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'brightdesk-html-docx-marker-'));
+  const filePath = path.join(directory, 'export.html');
+  try {
+    await exportOfficeFile({ kind: 'pages', html: '<p data-bd-docx-source-paragraph="0">Hello</p>' }, filePath);
+    assert.equal(await fs.readFile(filePath, 'utf8'), '<p>Hello</p>');
+  } finally { await fs.rm(directory, { recursive: true, force: true }); }
+});
 test('edited DOCX export applies verified text edits to a copy of the retained package', async () => {
   const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'brightdesk-docx-text-export-'));
   const userData = path.join(directory, 'user-data');
