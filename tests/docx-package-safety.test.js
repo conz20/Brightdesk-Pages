@@ -25,3 +25,27 @@ test('DOCX package size guard rejects invalid ZIP entry size metadata', () => {
   archive.files['part-0.xml']._data.uncompressedSize = -1;
   assert.throws(() => assertDocxPackageSize(archive), /invalid uncompressed size/);
 });
+
+test('DOCX import rejects malformed ZIP data with a readable error', async () => {
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'brightdesk-invalid-docx-'));
+  const filePath = path.join(directory, 'broken.docx');
+  try {
+    await fs.writeFile(filePath, 'not a ZIP archive');
+    await assert.rejects(openOfficeFile(filePath), /not a valid Office Open XML package/);
+  } finally {
+    await fs.rm(directory, { recursive: true, force: true });
+  }
+});
+
+test('DOCX import rejects ZIP archives missing required package parts', async () => {
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'brightdesk-incomplete-docx-'));
+  const filePath = path.join(directory, 'incomplete.docx');
+  const zip = new JSZip();
+  zip.file('[Content_Types].xml', '<Types/>');
+  try {
+    await fs.writeFile(filePath, await zip.generateAsync({ type: 'nodebuffer' }));
+    await assert.rejects(openOfficeFile(filePath), /missing required Office Open XML package parts/);
+  } finally {
+    await fs.rm(directory, { recursive: true, force: true });
+  }
+});
