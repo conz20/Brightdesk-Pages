@@ -99,8 +99,7 @@ function createDocxSourceParagraphBindings(model, projection) {
     bindings.push({
       sourceParagraphIndex: index,
       sourceRunIndex: 0,
-      tagName: expectedTag,
-      expectedText: validated.runs[index].text
+      tagName: expectedTag
     });
   }
   return { supported: true, reason: null, bindings, edits: [] };
