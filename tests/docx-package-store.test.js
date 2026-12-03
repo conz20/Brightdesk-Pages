@@ -148,3 +148,18 @@ test('DOCX model store rejects a modified sidecar and never returns unverified m
     await assert.rejects(store.hasModel(id), /integrity check/i);
   });
 });
+
+
+test('DOCX model storage accounts for multiple retained model sidecars', async () => {
+  await withStore(async store => {
+    const firstId = await store.store(Buffer.from('first source package'));
+    const secondId = await store.store(Buffer.from('second source package'));
+    await store.storeModel(firstId, sampleWordprocessingModel());
+    await store.storeModel(secondId, sampleWordprocessingModel());
+
+    const usage = await store.readModelDirectoryUsage();
+    assert.ok(usage > 0);
+    assert.equal(await store.hasModel(firstId), true);
+    assert.equal(await store.hasModel(secondId), true);
+  });
+});
