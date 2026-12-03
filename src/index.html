@@ -39,8 +39,41 @@
     <section class="welcome" id="welcome"><div><div class="eyebrow" data-i18n="welcome.eyebrow">YOUR WORK. ONE DESKTOP SUITE.</div><h2 id="welcome-title">Make room for your ideas.</h2><p id="welcome-desc">Create, edit and keep your work together in one place.</p></div><div class="welcome-orb">✳</div></section>
     <section class="workspace" id="workspace">
       <div class="document-bar"><input id="doc-title" value="Untitled document" aria-label="Document title" /><span class="local-tag" data-i18n="top.storedLocally">● Stored locally</span></div>
-      <div id="ribbon-tabs" class="ribbon-tabs" role="tablist" aria-label="Ribbon tabs"></div>
+      <div id="pages-quick-access-toolbar" class="pages-quick-access-toolbar" role="toolbar" data-i18n-aria-label="quickAccess.label" aria-label="Quick Access Toolbar" hidden>
+        <button id="pages-quick-save-project" class="pages-quick-button" type="button" data-i18n-title="quickAccess.saveProject" title="Save project" aria-label="Save project"><span class="pages-quick-icon" aria-hidden="true">▣</span><span data-i18n="top.saveProject">Save project</span></button>
+        <span class="pages-quick-separator" aria-hidden="true"></span>
+        <button id="pages-quick-undo" class="pages-quick-button pages-quick-icon-only" type="button" data-i18n-title="common.undo" title="Undo" data-i18n-aria-label="common.undo" aria-label="Undo"><span aria-hidden="true">↶</span></button>
+        <button id="pages-quick-redo" class="pages-quick-button pages-quick-icon-only" type="button" data-i18n-title="common.redo" title="Redo" data-i18n-aria-label="common.redo" aria-label="Redo"><span aria-hidden="true">↷</span></button>
+        <span class="pages-quick-separator" aria-hidden="true"></span>
+        <button id="pages-quick-print" class="pages-quick-button" type="button" data-i18n-title="quickAccess.print" title="Print" aria-label="Print"><span class="pages-quick-icon" aria-hidden="true">⎙</span><span data-i18n="file.print">Print</span></button>
+      </div>
+      <div class="ribbon-tabs-row">
+        <div id="ribbon-tabs" class="ribbon-tabs" role="tablist" aria-label="Ribbon tabs"></div>
+        <button id="pages-ribbon-collapse" class="pages-ribbon-collapse" type="button" aria-label="Collapse ribbon" title="Collapse ribbon" aria-expanded="true">⌃</button>
+      </div>
       <div id="toolbar" class="toolbar" aria-label="Ribbon commands"></div>
+      <section id="pages-file-backstage" class="pages-file-backstage" aria-label="File backstage" hidden>
+        <aside class="pages-file-sidebar">
+          <button id="pages-file-back" class="pages-file-back" type="button" data-i18n="file.backToDocument">← Back to document</button>
+          <nav class="pages-file-menu" aria-label="File actions">
+            <button id="pages-file-open" type="button" data-i18n="top.open">Open</button>
+            <button id="pages-file-save-project" type="button" data-i18n="top.saveProject">Save project</button>
+            <button id="pages-file-export" type="button" data-i18n="top.export">Export</button>
+            <button id="pages-file-export-pdf" type="button" data-i18n="file.exportPdf">Export PDF</button>
+            <button id="pages-file-print" type="button" data-i18n="file.print">Print</button>
+          </nav>
+        </aside>
+        <div class="pages-file-main">
+          <div class="eyebrow" data-i18n="file.eyebrow">FILE</div>
+          <h2 data-i18n="file.title">File</h2>
+          <p class="pages-file-description" data-i18n="file.description">Manage your document on this device.</p>
+          <div class="pages-file-info">
+            <span data-i18n="file.document">Document</span><strong id="pages-file-document-title">Untitled document</strong>
+            <span data-i18n="file.storage">Storage</span><strong data-i18n="file.localStorage">On this device</strong>
+          </div>
+          <p class="pages-file-local-note" data-i18n="file.localNote">Your work stays on this device. Export a Word document or PDF when you need to share a copy.</p>
+        </div>
+      </section>
       <section id="recovery-banner" class="recovery-banner" aria-label="Recovered document" role="status" aria-live="polite" hidden>
         <div class="recovery-copy">
           <strong>We found a recovered Pages document.</strong>
