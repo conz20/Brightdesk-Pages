@@ -110,7 +110,12 @@ test('DOCX edit map rejects custom paragraph styles whose visual changes cannot 
     { styleId: 'CustomBody', name: 'Custom Body' }
   ]);
   const result = createDocxSourceParagraphBindings(source, [projection('p', 'Custom style')]);
+  const disguised = model([paragraph('Disguised heading', 'HeadingCustom')], [
+    { styleId: 'HeadingCustom', name: 'Heading 1' }
+  ]);
+  const disguisedResult = createDocxSourceParagraphBindings(disguised, [projection('h1', 'Disguised heading')]);
   assert.equal(result.supported, false);
+  assert.equal(disguisedResult.supported, false);
   assert.match(result.reason, /simple Word paragraphs|original simple Word paragraphs/i);
 });
 test('DOCX edit map rejects multiple runs, mixed formatting and non-text inline items', () => {
