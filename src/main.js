@@ -56,21 +56,21 @@ function installSpeechPermissionHandlers() {
       webContentsIsMain: Boolean(mainWindow && webContents === mainWindow.webContents),
       permission,
       armed: speechMicrophoneIsArmed(),
-      isMainFrame: details.isMainFrame === true,
-      requestingUrl: details.requestingUrl,
+      isMainFrame: details?.isMainFrame === true,
+      requestingUrl: details?.requestingUrl,
       expectedUrl: mainWindow && !mainWindow.isDestroyed() ? mainWindow.webContents.getURL() : '',
-      mediaType: details.mediaType
+      mediaType: details?.mediaType
     })
   );
   mediaSession.setPermissionRequestHandler((webContents, permission, callback, details = {}) => {
     const allowed = canGrantSpeechMediaPermission({
       webContentsIsMain: Boolean(mainWindow && webContents === mainWindow.webContents),
       permission,
-      armed: speechMicrophoneArmed,
+      armed: speechMicrophoneIsArmed(),
       isMainFrame: details.isMainFrame === true,
       requestingUrl: details.requestingUrl,
       expectedUrl: mainWindow && !mainWindow.isDestroyed() ? mainWindow.webContents.getURL() : '',
-      mediaTypes: details.mediaTypes
+      mediaTypes: details?.mediaTypes
     });
     callback(allowed);
   });
