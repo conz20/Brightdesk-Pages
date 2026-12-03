@@ -17,12 +17,12 @@ const parser = new XMLParser({
 });
 
 function isRelationshipPart(name) {
-  return typeof name === 'string' && /(?:^|\\/)_rels\\/[^/]*\\.rels$/i.test(name);
+  return typeof name === 'string' && /(?:^|\/)_rels\/[^/]*\.rels$/i.test(name);
 }
 
 function sourcePartForRelationshipsPart(name) {
   if (name === '_rels/.rels') return '';
-  const match = name.match(/^(.*\\/)?_rels\\/([^/]+)\\.rels$/i);
+  const match = name.match(/^(.*\/)?_rels\/([^/]+)\.rels$/i);
   if (!match) throw new Error('The DOCX package contains an invalid relationships part name.');
   return (match[1] || '') + match[2];
 }
@@ -32,7 +32,7 @@ function localName(name) {
 }
 
 function relationshipAttributes(xml, partName) {
-  if (/<!\\s*(?:DOCTYPE|ENTITY)\\b/i.test(xml)) {
+  if (/<!\s*(?:DOCTYPE|ENTITY)\b/i.test(xml)) {
     throw new Error('DOCX relationship XML must not contain a DOCTYPE or DTD entity declaration.');
   }
 
@@ -79,7 +79,7 @@ function relationshipAttributes(xml, partName) {
 }
 
 function resolveInternalRelationshipTarget(sourcePart, target) {
-  if (typeof target !== 'string' || !target || /[\\u0000-\\u001f\\u007f]/.test(target) || target.includes('\\\\')) {
+  if (typeof target !== 'string' || !target || /[\u0000-\u001f\u007f]/.test(target) || target.includes('\\')) {
     throw new Error('A DOCX internal relationship contains an invalid target URI.');
   }
 
@@ -116,7 +116,7 @@ function resolveInternalRelationshipTarget(sourcePart, target) {
 
     if (
       segment.includes('/') ||
-      segment.includes('\\\\') ||
+      segment.includes('\\') ||
       /[\\u0000-\\u001f\\u007f]/.test(segment)
     ) {
       throw new Error('A DOCX internal relationship target contains an invalid encoded path segment.');
