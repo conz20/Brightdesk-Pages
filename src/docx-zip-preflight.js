@@ -71,10 +71,15 @@ function checkZip64EntryCount(bytes, eocdOffset) {
       recordSize >= 44n &&
       recordEnd === BigInt(locatorOffset)
     ) {
+      const diskNumber = readUInt32(bytes, signatureAt + 16);
+      const directoryDisk = readUInt32(bytes, signatureAt + 20);
       const entriesOnDisk = readUInt64(bytes, signatureAt + 24);
       const totalEntries = readUInt64(bytes, signatureAt + 32);
-      if (entriesOnDisk !== null && totalEntries !== null) {
-        assertEntryCount(entriesOnDisk > totalEntries ? entriesOnDisk : totalEntries);
+      if (diskNumber !== null && directoryDisk !== null && entriesOnDisk !== null && totalEntries !== null) {
+        if (diskNumber !== 0 || directoryDisk !== 0 || entriesOnDisk !== totalEntries) {
+          throw new Error('Multi-disk DOCX ZIP packages are not supported.');
+        }
+        assertEntryCount(totalEntries);
         foundRecord = true;
       }
     }
@@ -124,7 +129,6 @@ function assertDocxZipEntryCount(value) {
       continue;
     }
 
-    const locatorPresent = hasSignature(bytes, eocdOffset - 20, ZIP64_LOCATOR_SIGNATURE);
     const usesZip64 = diskNumber === 0xffff ||
       directoryDisk === 0xffff ||
       entriesOnDisk === 0xffff ||
@@ -132,12 +136,19 @@ function assertDocxZipEntryCount(value) {
       directorySize === 0xffffffff ||
       directoryOffset === 0xffffffff;
 
-    if (usesZip64 || locatorPresent) {
-      checkZip64EntryCount(bytes, eocdOffset);
+    if (usesZip64) {
+      // A false EOCD signature can occur inside a ZIP comment. Without the
+      // immediately preceding locator it is not a usable ZIP64 end record.
+      if (hasSignature(bytes, eocdOffset - 20, ZIP64_LOCATOR_SIGNATURE)) {
+        checkZip64EntryCount(bytes, eocdOffset);
+      }
       continue;
     }
 
     if (totalEntries === 0) return true;
+    if (diskNumber !== 0 || directoryDisk !== 0 || entriesOnDisk !== totalEntries) {
+      throw new Error('Multi-disk DOCX ZIP packages are not supported.');
+    }
 
     if (totalEntries > MAX_DOCX_ZIP_ENTRIES && directoryOffset < eocdOffset) {
       const centralHeaderAt = bytes.indexOf(CENTRAL_DIRECTORY_SIGNATURE, directoryOffset);
