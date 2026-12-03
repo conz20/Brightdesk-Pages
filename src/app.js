@@ -1900,7 +1900,7 @@ async function changeProofingLanguage(code) {
 }
 
 function render() {
-  if (state.app !== 'pages') { fileBackstageOpen = false; ribbonPeekOpen = false; document.body.classList.remove('pages-file-backstage-open'); }
+  if (state.app !== 'pages' || state.view !== 'workspace') { fileBackstageOpen = false; ribbonPeekOpen = false; document.body.classList.remove('pages-file-backstage-open'); }
   applyPagesTheme();
   window.BrightdeskI18n.localizeStaticElements();
   document.querySelectorAll('.nav[data-app]').forEach(btn => {
