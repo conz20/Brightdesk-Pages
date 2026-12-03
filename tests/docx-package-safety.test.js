@@ -15,7 +15,7 @@ test('DOCX package size guard accepts packages within the uncompressed limit', (
 
 test('DOCX package size guard rejects packages above the uncompressed limit', () => {
   assert.throws(
-    () => assertDocxPackageSize(archiveWithSizes(100 * 1024 * 1024, 1)),
+    () => assertDocxPackageSize(archiveWithSizes(200 * 1024 * 1024 + 1)),
     /uncompressed size limit/
   );
 });
