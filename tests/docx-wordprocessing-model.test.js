@@ -9,7 +9,8 @@ const path = require('node:path');
 const { openOfficeFile } = require('../src/file-service');
 const {
   readWordprocessingDocument,
-  MAX_WORDPROCESSING_DOCUMENT_XML_BYTES
+  MAX_WORDPROCESSING_DOCUMENT_XML_BYTES,
+  assertXmlDepth
 } = require('../src/docx-wordprocessing-model');
 
 const CONTENT_TYPES_NS = 'http://schemas.openxmlformats.org/package/2006/content-types';
@@ -189,9 +190,35 @@ test('WordprocessingML reader marks revision and field elements instead of silen
   assert.ok(items.some(item => item.kind === 'field-control' && item.fieldType === 'begin'));
 });
 
+test('WordprocessingML reader accepts the Strict ISO 29500 namespace and records conformance', async () => {
+  const strictNamespace = 'http://purl.oclc.org/ooxml/wordprocessingml/main';
+  const strictOfficeRel = 'http://purl.oclc.org/ooxml/relationships/officeDocument';
+  const zip = new JSZip();
+  zip.file('[Content_Types].xml', `<Types xmlns="${CONTENT_TYPES_NS}">
+    <Default Extension="rels" ContentType="${RELS_CONTENT_TYPE}"/>
+    <Override PartName="/custom/main.xml" ContentType="${MAIN_CONTENT_TYPE}"/>
+  </Types>`);
+  zip.file('_rels/.rels', relationships([
+    { id: 'rIdOffice', type: strictOfficeRel, target: 'custom/main.xml' }
+  ]));
+  zip.file('custom/main.xml', `<w:document xmlns:w="${strictNamespace}"><w:body><w:p><w:r><w:t>Strict document</w:t></w:r></w:p></w:body></w:document>`);
+  const loaded = await JSZip.loadAsync(await zip.generateAsync({ type: 'nodebuffer' }));
+  const model = await readWordprocessingDocument(loaded);
+
+  assert.equal(model.conformance, 'strict');
+  assert.equal(model.mainDocumentPart, 'custom/main.xml');
+  assert.equal(model.body.blocks[0].plainText, 'Strict document');
+});
+
+test('WordprocessingML XML reader rejects excessive nesting before parser traversal', () => {
+  const nested = '<w:customXml>'.repeat(70) + '</w:customXml>'.repeat(70);
+  assert.throws(() => assertXmlDepth(nested, 'document'), /safe nesting limit/i);
+});
+
 test('WordprocessingML model validation rejects malformed source references and excessive depth', async () => {
   const valid = {
     schemaVersion: 1,
+    conformance: 'transitional',
     mainDocumentPart: 'word/document.xml',
     body: { blocks: [], sections: [], finalSection: null, plainText: '' },
     styles: [],
