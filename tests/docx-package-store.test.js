@@ -77,3 +77,27 @@ test('DOCX package store rejects a symbolic-link storage folder', async () => {
     await assert.rejects(new DocxPackageStore(link).store(Buffer.from('bytes')), /real directory/);
   } finally { await fs.rm(directory, { recursive: true, force: true }); }
 });
+
+
+test('DOCX package store serializes concurrent imports against the aggregate storage limit', async () => {
+  await withStore(async store => {
+    const results = await Promise.allSettled([
+      store.store(Buffer.from('123456')),
+      store.store(Buffer.from('abcdef'))
+    ]);
+    assert.equal(results.filter(result => result.status === 'fulfilled').length, 1);
+    assert.equal(results.filter(result => result.status === 'rejected').length, 1);
+    assert.equal(await store.readDirectoryUsage(), 6);
+  }, { maxFileBytes: 8, maxTotalBytes: 10 });
+});
+
+test('DOCX package store copies caller-owned bytes before asynchronous retention', async () => {
+  await withStore(async store => {
+    const expected = Buffer.from('mutable input');
+    const source = new Uint8Array(expected);
+    const pending = store.store(source);
+    source.fill(0);
+    const id = await pending;
+    assert.deepEqual(await store.read(id), expected);
+  });
+});
