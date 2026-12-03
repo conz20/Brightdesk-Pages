@@ -1,6 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const JSZip = require('jszip');
+const { DocxPackageStore } = require('../src/docx-package-store');
 const fs = require('node:fs/promises');
 const os = require('node:os');
 const path = require('node:path');
@@ -264,4 +265,63 @@ test('Brightdesk Pages project validation checks retained DOCX package metadata'
   assert.doesNotThrow(() => validateProject(valid));
   assert.throws(() => validateProject({ docs: { pages: { docxSourceId: '../outside' } } }), /retained DOCX package metadata/);
   assert.throws(() => validateProject({ docs: { pages: { docxSourceId: 'e'.repeat(64) } } }), /retained DOCX package metadata/);
+});
+
+
+test('unchanged DOCX round-trip preserves comments, custom XML and media package parts byte-for-byte', async () => {
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'brightdesk-docx-opaque-noop-'));
+  const userData = path.join(directory, 'user-data');
+  const sourcePath = path.join(directory, 'source.docx');
+  const outputPath = path.join(directory, 'preserved.docx');
+  const relationshipsNamespace = 'http://schemas.openxmlformats.org/package/2006/relationships';
+  const wordNamespace = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+  const zip = new JSZip();
+  zip.file('[Content_Types].xml',
+    '<?xml version="1.0" encoding="UTF-8"?>' +
+    '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
+    '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
+    '<Default Extension="xml" ContentType="application/xml"/>' +
+    '<Default Extension="png" ContentType="image/png"/>' +
+    '<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>' +
+    '<Override PartName="/word/comments.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.comments+xml"/>' +
+    '</Types>');
+  zip.file('_rels/.rels',
+    `<?xml version="1.0"?><Relationships xmlns="${relationshipsNamespace}"><Relationship Id="rIdOffice" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>`);
+  zip.file('word/document.xml',
+    `<?xml version="1.0"?><w:document xmlns:w="${wordNamespace}"><w:body><w:p><w:r><w:t>Original content</w:t></w:r></w:p><w:sectPr/></w:body></w:document>`);
+  zip.file('word/_rels/document.xml.rels',
+    `<?xml version="1.0"?><Relationships xmlns="${relationshipsNamespace}"><Relationship Id="rIdComments" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/comments" Target="comments.xml"/></Relationships>`);
+  zip.file('word/comments.xml',
+    `<?xml version="1.0"?><w:comments xmlns:w="${wordNamespace}"><w:comment w:id="0" w:author="Fixture"><w:p><w:r><w:t>Original review note</w:t></w:r></w:p></w:comment></w:comments>`);
+  zip.file('customXml/item1.xml', '<fixture><opaque>Preserve this custom XML</opaque></fixture>');
+  zip.file('word/media/image1.png', Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x01, 0x02, 0x03]));
+  try {
+    const original = await zip.generateAsync({ type: 'nodebuffer' });
+    await fs.writeFile(sourcePath, original);
+    const packageStore = new DocxPackageStore(userData);
+    const imported = await openOfficeFile(sourcePath, {
+      retainDocxPackage: bytes => packageStore.store(bytes)
+    });
+    assert.equal(imported.kind, 'pages');
+    assert.match(imported.html, /Original content/);
+    assert.match(imported.importWarnings.join(' '), /comments|custom XML/i);
+    assert.match(imported.docxSourceId, /^[a-f0-9]{64}$/);
+
+    const exported = await exportOfficeFile({
+      kind: 'pages',
+      title: 'Unchanged fixture',
+      html: imported.html,
+      docxSourceId: imported.docxSourceId,
+      docxSourceUnchanged: true
+    }, outputPath, { docxPackageStore: packageStore });
+
+    assert.deepEqual(exported, { preservedSourcePackage: true });
+    assert.deepEqual(await fs.readFile(outputPath), original);
+    const reopened = await JSZip.loadAsync(await fs.readFile(outputPath));
+    assert.equal(await reopened.file('word/comments.xml').async('string'), await zip.file('word/comments.xml').async('string'));
+    assert.equal(await reopened.file('customXml/item1.xml').async('string'), '<fixture><opaque>Preserve this custom XML</opaque></fixture>');
+    assert.deepEqual(await reopened.file('word/media/image1.png').async('nodebuffer'), Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x01, 0x02, 0x03]));
+  } finally {
+    await fs.rm(directory, { recursive: true, force: true });
+  }
 });
