@@ -1947,7 +1947,7 @@ function collectPagesDocxEditorBlocks(html) {
       return;
     }
     const tag = node.tagName.toLowerCase();
-    const plainText = node.childNodes.length === 1 && node.firstChild.nodeType === Node.TEXT_NODE;
+    const plainText = node.attributes.length === 0 && node.childNodes.length === 1 && node.firstChild.nodeType === Node.TEXT_NODE;
     nodes.push({
       tag,
       text: node.textContent || '',
