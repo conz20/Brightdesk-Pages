@@ -331,6 +331,7 @@ function setFileBackstage(open) {
   fileBackstageOpen = Boolean(open) && state.app === 'pages';
   ribbonPeekOpen = false;
   $('workspace').classList.toggle('file-backstage-open', fileBackstageOpen);
+  document.body.classList.toggle('pages-file-backstage-open', fileBackstageOpen);
   $('pages-file-backstage').hidden = !fileBackstageOpen;
   renderToolbar();
   if (fileBackstageOpen) $('pages-file-back').focus();
@@ -1899,7 +1900,7 @@ async function changeProofingLanguage(code) {
 }
 
 function render() {
-  if (state.app !== 'pages') { fileBackstageOpen = false; ribbonPeekOpen = false; }
+  if (state.app !== 'pages') { fileBackstageOpen = false; ribbonPeekOpen = false; document.body.classList.remove('pages-file-backstage-open'); }
   applyPagesTheme();
   window.BrightdeskI18n.localizeStaticElements();
   document.querySelectorAll('.nav[data-app]').forEach(btn => {
