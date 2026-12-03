@@ -161,6 +161,25 @@
     "language.allInstalled": "Alle Sprachpakete in diesem Katalog sind installiert.",
     "common.words": "Wörter",
     "common.zoomIn": "Vergrößern",
-    "common.zoomOut": "Verkleinern"
+    "common.zoomOut": "Verkleinern",
+    "ribbon.file": "Datei",
+    "ribbon.collapse": "Menüband einklappen",
+    "ribbon.expand": "Menüband ausklappen",
+    "quickAccess.label": "Symbolleiste für den Schnellzugriff",
+    "quickAccess.saveProject": "Projekt speichern",
+    "quickAccess.print": "Drucken",
+    "file.backToDocument": "← Zurück zum Dokument",
+    "file.eyebrow": "DATEI",
+    "file.title": "Datei",
+    "file.description": "Verwalten Sie Ihr Dokument auf diesem Gerät.",
+    "file.open": "Öffnen",
+    "file.saveProject": "Projekt speichern",
+    "file.export": "Exportieren",
+    "file.exportPdf": "Als PDF exportieren",
+    "file.print": "Drucken",
+    "file.document": "Dokument",
+    "file.storage": "Speicherort",
+    "file.localStorage": "Auf diesem Gerät",
+    "file.localNote": "Ihre Arbeit bleibt auf diesem Gerät. Exportieren Sie ein Word-Dokument oder PDF, wenn Sie eine Kopie teilen möchten."
   }
 }
