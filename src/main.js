@@ -277,8 +277,20 @@ ipcMain.handle('file:open', async event => {
     retainDocxPackage: bytes => {
       if (!docxPackageStore) throw new Error('Local DOCX package storage is not ready.');
       return docxPackageStore.store(bytes);
+    },
+    retainDocxModel: (sourceId, model) => {
+      if (!docxPackageStore) throw new Error('Local DOCX package storage is not ready.');
+      return docxPackageStore.storeModel(sourceId, model);
     }
   });
+});
+ipcMain.handle('docx:read-source-model', async (event, sourceId) => {
+  if (!senderIsMain(event)) throw new Error('Invalid sender.');
+  if (selectedProductId && selectedProductId !== 'pages') {
+    throw new Error('Structured Word source models are available only in Brightdesk Pages.');
+  }
+  if (!docxPackageStore) throw new Error('Local DOCX package storage is not ready.');
+  return docxPackageStore.readModel(sourceId);
 });
 ipcMain.handle('file:export', async (event, payload) => {
   if (!senderIsMain(event)) throw new Error('Invalid sender.');
