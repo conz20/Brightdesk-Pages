@@ -1938,8 +1938,14 @@ async function bindPagesDocxSourceParagraphs(doc) {
     return false;
   }
   nodes.forEach((node, index) => node.setAttribute('data-bd-docx-source-paragraph', String(index)));
+  const boundHtml = serializePagesDocument();
+  if (new TextEncoder().encode(boundHtml).byteLength > 10 * 1024 * 1024) {
+    nodes.forEach(node => node.removeAttribute?.('data-bd-docx-source-paragraph'));
+    doc.importWarnings = normalisePagesImportWarnings([...normalisePagesImportWarnings(doc.importWarnings), 'This Word document is too large for safe text-only source markers. Edited DOCX export will require the existing loss-warning confirmation.']);
+    return false;
+  }
   doc.docxSourceLayoutFingerprint = layoutFingerprint;
-  doc.html = serializePagesDocument();
+  doc.html = boundHtml;
   return true;
 }
 function collectDocxBlocks() {
