@@ -90,7 +90,7 @@ test('WordprocessingML reader maps paragraph and character formatting without fl
   assert.equal(paragraph.runs[0].properties.fonts.ascii, 'Aptos');
   assert.equal(paragraph.runs[0].properties.fontSizeHalfPoints, 28);
   assert.equal(paragraph.runs[1].properties.underline, 'single');
-  assert.equal(paragraph.runs[1].preserveSpace, true);
+  assert.equal(paragraph.runs[1].items[0].preserveSpace, true);
 });
 
 test('WordprocessingML reader resolves style definitions and numbering levels through package relationships', async () => {
