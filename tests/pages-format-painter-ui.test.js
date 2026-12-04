@@ -22,3 +22,7 @@ test('provides a labelled one-shot Format Painter control and editor application
   assert.match(app, /editor\.addEventListener\('keyup'/);
   assert.match(css, /\.pages-format-painter\[aria-pressed="true"\]/);
 });
+
+test('Escape cancels the active Format Painter mode', () => {
+  assert.match(app, /event\.key === 'Escape'.*stopPagesFormatPainter/);
+});
