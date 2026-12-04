@@ -35,7 +35,7 @@ test('Pages applies a selected style using the existing paragraph style engine a
   assert.ok(app.includes('function applyPagesParagraphStyle(styleKey)'));
   assert.ok(app.includes('restorePagesEditorSelection()'));
   assert.ok(app.includes("button.addEventListener('pointerdown', rememberPagesEditorSelection)"));
-  assert.ok(app.includes('applyPagesParagraphStyle(button.dataset.pagesStyleKey)'));
+  assert.ok(app.includes('button.addEventListener(\'click\', () => applyPagesParagraphStyle(style.styleKey))'));
   assert.ok(app.includes('finishPagesFormattingChange()'));
 });
 
