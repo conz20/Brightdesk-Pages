@@ -39,5 +39,31 @@
     });
   }
 
-  return Object.freeze({ getNextTabKey, getPresentationState });
+  function executeQuickCommand(command, adapters) {
+    if (!adapters || adapters.appId !== 'pages') return false;
+    if (typeof adapters.getDocument !== 'function'
+      || typeof adapters.serializeDocument !== 'function'
+      || typeof adapters.persist !== 'function') return false;
+
+    const documentState = adapters.getDocument();
+    if (!documentState) return false;
+
+    if (command === 'save') {
+      documentState.title = String(adapters.title || '');
+      documentState.html = adapters.serializeDocument();
+      return adapters.persist();
+    }
+    if (command !== 'undo' && command !== 'redo') return false;
+    if (typeof adapters.focusEditor !== 'function' || typeof adapters.execCommand !== 'function') return false;
+
+    adapters.focusEditor();
+    adapters.execCommand(command);
+    documentState.html = adapters.serializeDocument();
+    const saved = adapters.persist();
+    if (typeof adapters.refreshOutline === 'function') adapters.refreshOutline();
+    if (typeof adapters.schedulePagination === 'function') adapters.schedulePagination();
+    return saved;
+  }
+
+  return Object.freeze({ getNextTabKey, getPresentationState, executeQuickCommand });
 });
