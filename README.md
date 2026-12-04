@@ -52,6 +52,9 @@ These are configured build targets, not confirmation that a package has passed i
 
 ## Current first-use workflows
 
+- Use the Pages Quick Access Toolbar to save the current document locally or run Undo and Redo without changing ribbon tabs.
+- Collapse or expand the ribbon with its control or Ctrl+F1; the display preference is stored locally on this device.
+- Move between ribbon tabs with the Left/Right Arrow keys, or jump to the first/last tab with Home and End.
 - Write and format documents with headings, lists, tables and the existing document editor.
 - Browse a document outline of Heading 1–3 paragraphs, search headings and jump to a selected section.
 - Find text locally and use Find next, Replace and Replace all, with match-case and whole-word options.
