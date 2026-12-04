@@ -2220,9 +2220,9 @@ document.querySelectorAll('#pages-quick-access [data-pages-command]').forEach(bu
     if (editor === document.activeElement || editor.contains(document.activeElement)) event.preventDefault();
   });
 });
-$('pages-quick-access [data-pages-command="save"]').addEventListener('click', () => executePagesQuickCommand('save'));
-$('pages-quick-access [data-pages-command="undo"]').addEventListener('click', () => executePagesQuickCommand('undo'));
-$('pages-quick-access [data-pages-command="redo"]').addEventListener('click', () => executePagesQuickCommand('redo'));
+document.querySelector('#pages-quick-access [data-pages-command="save"]').addEventListener('click', () => executePagesQuickCommand('save'));
+document.querySelector('#pages-quick-access [data-pages-command="undo"]').addEventListener('click', () => executePagesQuickCommand('undo'));
+document.querySelector('#pages-quick-access [data-pages-command="redo"]').addEventListener('click', () => executePagesQuickCommand('redo'));
 $('pages-ribbon-toggle').addEventListener('click', togglePagesRibbon);
 $('export-button').addEventListener('click',exportCurrent);$('open-button').addEventListener('click',openFile);$('save-project').addEventListener('click',saveProject);
 function setUpdateMessage(message, loading = false) {
