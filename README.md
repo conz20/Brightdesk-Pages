@@ -56,7 +56,8 @@ These are configured build targets, not confirmation that a package has passed i
 - Search supported Pages commands locally with Alt+Q; use the arrow keys to choose a result, Enter to run it and Escape to close search.
 - Collapse or expand the ribbon with its control or Ctrl+F1; the display preference is stored locally on this device.
 - Move between ribbon tabs with the Left/Right Arrow keys, or jump to the first/last tab with Home and End.
-- Check the live Pages status bar for the current page, total page count, word count and document zoom; use its controls to zoom in, zoom out or return to 100%.\n- Write and format documents with headings, lists, tables and the existing document editor.
+- Check the live Pages status bar for the current page, total page count, word count and document zoom; use its controls to zoom in, zoom out or return to 100%.
+- Keep Heading 1–3 paragraphs with the following paragraph during automatic page flow so headings are not left alone at the bottom of a page.\n- Write and format documents with headings, lists, tables and the existing document editor.
 - Apply a local system font family, point size, text colour and highlight colour to selected text from the Home ribbon.
 - Align paragraphs left, centre, right or justified, change indentation, and use bullets, numbering and quotation formatting.
 - Browse a document outline of Heading 1–3 paragraphs, search headings and jump to a selected section.
