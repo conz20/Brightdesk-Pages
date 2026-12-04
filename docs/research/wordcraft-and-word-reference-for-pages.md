@@ -39,16 +39,21 @@ Potential Brightdesk ribbon groups, subject to implementation and design review:
 
 The most valuable engineering lesson is WordCraft's separation of the document model, layout, DOCX/format adapters, editing engine and UI. Its DOCX tests include passthrough checks for parts the editor does not model: unknown package parts, relationships and content types can survive a save.
 
-Brightdesk's current DOCX path is still conversion-based:
+Brightdesk has moved beyond the original conversion-only path in a series of merged milestones:
 
-1. JSZip loads and inspects the DOCX package.
-2. Mammoth converts the source document to HTML.
-3. Pages edits the HTML-derived representation.
-4. The `docx` package creates a new DOCX from a limited set of blocks.
+1. PR #171 hardens ZIP part names and relationship handling; PR #173 adds bounded raw ZIP preflight before JSZip indexes package entries.
+2. PR #174 retains the validated original DOCX locally and reuses it byte-for-byte for unchanged documents.
+3. PR #176 adds a bounded OPC inventory of content types, relationships, main document part and opaque package parts.
+4. PR #177 adds a bounded WordprocessingML source model for paragraphs/runs, styles, numbering, tables, sections, hyperlinks, revisions and fields.
+5. PR #178 adds a copy-on-write transaction for existing direct Word text runs, preserving run properties and unrelated package parts.
+6. PR #179 adds a strict source paragraph edit map.
+7. PR #181 connects the map and transaction to the Pages editor/export path.
 
-The existing safety checks and loss warnings are useful, but they do not provide package preservation. A newly generated DOCX cannot be assumed to retain unsupported source parts, relationships, revision markup, comments, fields, embedded media or Word-specific formatting.
+**Current verified capability on main:** eligible plain-text edits in simple, single-run paragraphs using Normal or built-in Heading 1–3 styles can be written back by patching the retained source package. The mapping and exact expected source text are revalidated in the main process. Page/design settings must remain unchanged. The original retained DOCX remains the preservation source; unrelated package parts are not rebuilt by this supported text-only operation.
 
-The active engineering target is issue [#163 — loss-aware OOXML and DOCX round-trip support](https://github.com/conz20/Brightdesk-Pages/issues/163). The architecture should provide:
+**Important limitations:** this is not full DOCX round-trip parity. Multi-run paragraphs, direct character formatting, tables, hyperlinks, tracked revisions, fields, drawings, numbering, page breaks, tabs/line breaks, structural edits and page/layout changes are outside the first supported text-edit path. Unsupported changes retain an explicit cancel-first conversion warning; if the user chooses the conversion fallback, the simplified Mammoth/HTML-to-DOCX path may not preserve unsupported content. Keep the original file and never describe this fallback as lossless.
+
+The active engineering parent remains issue [#163 — loss-aware OOXML and DOCX round-trip support](https://github.com/conz20/Brightdesk-Pages/issues/163). The architecture still needs to provide:
 
 - A package inventory for every part, content type and relationship.
 - Safe, bounded ZIP and XML parsing.
@@ -56,11 +61,11 @@ The active engineering target is issue [#163 — loss-aware OOXML and DOCX round
 - No execution of macros, ActiveX or embedded code.
 - Opaque preservation of parts Pages cannot yet interpret.
 - A canonical document model separate from the editor's HTML projection.
-- Copy-on-write saves that replace only parts Pages deliberately edits.
+- Copy-on-write saves for every deliberately supported edit type.
 - A structured loss report and a strict mode for operations that would discard content.
-- Fixture-based open, edit, save and reopen tests.
+- A legally usable fixture corpus with open → edit → save → reopen comparisons, including real Word interoperability checks.
 
-WordCraft's own roadmap still calls for real-world DOCX corpus testing and work to preserve unsupported content. This is a difficult compatibility problem even for a dedicated word processor; Brightdesk must not claim full Word fidelity based on a handful of synthetic files.
+The exact-head test suites for PR #178, #179 and #181 passed, but native Windows/macOS/Linux runtime and installer acceptance, broad real-world DOCX fixture coverage and Word interoperability remain outstanding. WordCraft's own roadmap still calls for real-world DOCX corpus testing and work to preserve unsupported content. This is a difficult compatibility problem even for a dedicated word processor; Brightdesk must not claim full Word fidelity based on a handful of synthetic files.
 
 ### 2.3 Writing, formatting and layout
 
