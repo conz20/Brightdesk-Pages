@@ -845,11 +845,15 @@ const PAGES_BUILT_IN_STYLES = Object.freeze([
 ]);
 
 function getPagesActiveParagraphBlock() {
-  let range = pagesSavedEditorRange;
-  if (!range) {
-    const selection = window.getSelection();
-    if (selection?.rangeCount && editor.contains(selection.anchorNode)) range = selection.getRangeAt(0);
-  }
+  const selection = window.getSelection();
+  const liveRange = selection?.rangeCount && editor.contains(selection.anchorNode)
+    ? selection.getRangeAt(0)
+    : null;
+  const savedRange = pagesSavedEditorRange?.startContainer?.isConnected
+    && editor.contains(pagesSavedEditorRange.startContainer)
+    ? pagesSavedEditorRange
+    : null;
+  const range = liveRange || savedRange;
   let node = range?.startContainer || null;
   if (node?.nodeType === Node.TEXT_NODE) node = node.parentElement;
   while (node && node !== editor && !['P','H1','H2','H3','DIV','BLOCKQUOTE'].includes(node.tagName)) node = node.parentElement;
