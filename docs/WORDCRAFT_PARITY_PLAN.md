@@ -2,11 +2,11 @@
 
 **Companion specification:** [Microsoft Word parity matrix](MICROSOFT_WORD_PARITY_MATRIX.md) records the feature-by-feature Pages assessment, engineering gaps and acceptance requirements. Microsoft Word is the primary product/workflow reference; WordCraft is the supporting feature and technical reference.
 
-**Status:** Active Brightdesk Pages feature plan, refreshed 4 December 2026. Main includes the copy-on-write DOCX text transaction (PR #178, merge b1cc65b60a710d9df3c7779aa976ca5966c431a0), strict source-paragraph edit map (PR #179, merge e88f56c963394666db9c0665d40ebfbcb24bc797), and editor-integrated safe text-only DOCX export (PR #181, merge 63a8a7a5c6b52e426aa8f06f9db8dd6aa230cc5c). PR #181 exact-head validation passed 530 tests: 528 passed, 0 failed, 2 skipped; README freshness and archive checks passed. Post-merge checks are running. The capability supports only simple direct-text paragraphs with Normal or built-in Heading 1–3 styles; it is not full DOCX round-trip parity. Visual review and native Windows/macOS/Linux acceptance remain outstanding.  
+**Status:** Active Brightdesk Pages feature plan, refreshed 5 December 2026. Main includes the copy-on-write DOCX text transaction (PR #178, merge b1cc65b60a710d9df3c7779aa976ca5966c431a0), strict source-paragraph edit map (PR #179, merge e88f56c963394666db9c0665d40ebfbcb24bc797), and editor-integrated safe text-only DOCX export (PR #181, merge 63a8a7a5c6b52e426aa8f06f9db8dd6aa230cc5c). PR #181 exact-head validation passed 530 tests: 528 passed, 0 failed, 2 skipped; README freshness and archive checks passed. The current main documentation follow-up is commit `c437f59f517570edf0c9552e65ee5f54dfaf903a`; native installer and visual acceptance remain separate gates. The capability supports only simple direct-text paragraphs with Normal or built-in Heading 1–3 styles; it is not full DOCX round-trip parity. Visual review and native Windows/macOS/Linux acceptance remain outstanding.  
 **Reference reviewed:** all nine supplied Craft Wiki WordCraft guides, the WordCraft product page and upstream repository, and Microsoft Word support documentation  
 **Target repository:** `conz20/Brightdesk-Pages`  
 **Target product:** Brightdesk Pages  
-**Baseline inspected:** pre-parity `main` at `f659732e09defb43d2c0611315d4f612df8c4774`; current verified source head: `b1cc65b60a710d9df3c7779aa976ca5966c431a0`
+**Baseline inspected:** pre-parity `main` at `f659732e09defb43d2c0611315d4f612df8c4774`; current verified source head: `c437f59f517570edf0c9552e65ee5f54dfaf903a`
 
 This document turns the supplied WordCraft guides into a Brightdesk Pages implementation plan. It is not a claim that the listed features have already been implemented or verified.
 
