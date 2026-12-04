@@ -157,3 +157,20 @@ Every implementation slice must start with behaviour tests, keep the README and 
 - [Troubleshooting](https://craft.wiki/apps/wordcraft/troubleshooting/)
 
 The references are for independent research and requirements only. Recheck current product/version behaviour before implementation because Word editions and platforms differ.
+
+
+## Familiar Word-style desktop shell — 5 December 2026
+
+The detailed shell specification is [PAGES_WORD_STYLE_WORKSPACE_SPEC.md](PAGES_WORD_STYLE_WORKSPACE_SPEC.md), tracked by [issue #183](https://github.com/conz20/Brightdesk-Pages/issues/183).
+
+| Shell area | Current source evidence | Next acceptance target |
+|---|---|---|
+| File/backstage | Global Open, Save project and Export buttons exist; a dedicated File workspace is not present | Local New/Open/Save/Save As/Export/Print/Info flow with clear overwrite and privacy behaviour |
+| Quick Access Toolbar | Not found in current main markup | Save/Undo/Redo with stable command IDs, keyboard and screen-reader support |
+| Ribbon | Basic Home/Insert/Design/Layout/References/Review/View tabs and grouped commands exist | Consistent functional groups, keyboard navigation, collapse/expand, responsive overflow and truthful disabled states |
+| Command search | Not found in current main source | Local-only command catalogue with keyboard focus and direct execution of real enabled commands |
+| Document canvas | Editor, ruler and navigation pane exist; multi-page flow is partial | Accurate page boundaries, margins, reliable pagination and selection/focus preservation |
+| Status bar | No persistent Pages status bar found in current markup | Accurate page/word count, proofing language, view and keyboard-accessible zoom controls |
+| Visual/platform proof | Source tests exist; no current cross-platform visual acceptance demonstrated | Actual Electron screenshots and native Windows/macOS/Linux acceptance tied to exact commits |
+
+Do not expose Mailings, Draw, Developer, Zotero or contextual object tabs merely to match a reference product. Add them only when Pages has a real, tested workflow. The product must feel familiar while retaining original Brightdesk branding and implementation.

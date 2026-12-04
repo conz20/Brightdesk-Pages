@@ -2,11 +2,11 @@
 
 **Companion specification:** [Microsoft Word parity matrix](MICROSOFT_WORD_PARITY_MATRIX.md) records the feature-by-feature Pages assessment, engineering gaps and acceptance requirements. Microsoft Word is the primary product/workflow reference; WordCraft is the supporting feature and technical reference.
 
-**Status:** Active Brightdesk Pages feature plan, refreshed 4 December 2026. Main includes the copy-on-write DOCX text transaction (PR #178, merge b1cc65b60a710d9df3c7779aa976ca5966c431a0), strict source-paragraph edit map (PR #179, merge e88f56c963394666db9c0665d40ebfbcb24bc797), and editor-integrated safe text-only DOCX export (PR #181, merge 63a8a7a5c6b52e426aa8f06f9db8dd6aa230cc5c). PR #181 exact-head validation passed 530 tests: 528 passed, 0 failed, 2 skipped; README freshness and archive checks passed. Post-merge checks are running. The capability supports only simple direct-text paragraphs with Normal or built-in Heading 1–3 styles; it is not full DOCX round-trip parity. Visual review and native Windows/macOS/Linux acceptance remain outstanding.  
+**Status:** Active Brightdesk Pages feature plan, refreshed 5 December 2026. Main includes the copy-on-write DOCX text transaction (PR #178, merge b1cc65b60a710d9df3c7779aa976ca5966c431a0), strict source-paragraph edit map (PR #179, merge e88f56c963394666db9c0665d40ebfbcb24bc797), and editor-integrated safe text-only DOCX export (PR #181, merge 63a8a7a5c6b52e426aa8f06f9db8dd6aa230cc5c). PR #181 exact-head validation passed 530 tests: 528 passed, 0 failed, 2 skipped; README freshness and archive checks passed. The current main documentation follow-up is commit `c437f59f517570edf0c9552e65ee5f54dfaf903a`; native installer and visual acceptance remain separate gates. The capability supports only simple direct-text paragraphs with Normal or built-in Heading 1–3 styles; it is not full DOCX round-trip parity. Visual review and native Windows/macOS/Linux acceptance remain outstanding.  
 **Reference reviewed:** all nine supplied Craft Wiki WordCraft guides, the WordCraft product page and upstream repository, and Microsoft Word support documentation  
 **Target repository:** `conz20/Brightdesk-Pages`  
 **Target product:** Brightdesk Pages  
-**Baseline inspected:** pre-parity `main` at `f659732e09defb43d2c0611315d4f612df8c4774`; current verified source head: `b1cc65b60a710d9df3c7779aa976ca5966c431a0`
+**Baseline inspected:** pre-parity `main` at `f659732e09defb43d2c0611315d4f612df8c4774`; current verified source head: `c437f59f517570edf0c9552e65ee5f54dfaf903a`
 
 This document turns the supplied WordCraft guides into a Brightdesk Pages implementation plan. It is not a claim that the listed features have already been implemented or verified.
 
@@ -295,3 +295,14 @@ Active integration: [PR #181](https://github.com/conz20/Brightdesk-Pages/pull/18
 - Visual implementation remains incomplete. Capture genuine Pages runtime states for Home, Insert, Design, Layout, References, Review, View/Dark and File/start, then compare hierarchy, spacing, grouping, page canvas, navigation and Quick Access behaviour against the supplied references. Do not copy WordCraft screenshots or assets.
 
 The reference set includes all nine supplied Craft Wiki WordCraft guides, [WordCraft upstream](https://github.com/storytold/wordcraft), [ArtCraft WordCraft product page](https://getartcraft.com/apps/wordcraft), and the Microsoft Word desktop/support sources listed above.
+
+
+## Familiar desktop workspace — specification opened 5 December 2026
+
+The next product-facing milestone is tracked in [issue #183](https://github.com/conz20/Brightdesk-Pages/issues/183). Its detailed interaction and layout specification is [PAGES_WORD_STYLE_WORKSPACE_SPEC.md](PAGES_WORD_STYLE_WORKSPACE_SPEC.md).
+
+The target is a recognisable desktop word-processing workflow: File/backstage, Quick Access Toolbar, grouped and keyboard-accessible ribbon, local command search, page-oriented document canvas, navigation/ruler and persistent status/zoom bar. Use Microsoft Word as the primary workflow benchmark and WordCraft as a supporting interaction/engineering reference. Keep all Brightdesk branding, assets, code and visual details original.
+
+The current main source already has a basic Home/Insert/Design/Layout/References/Review/View tab strip, grouped toolbar, document title/local-save bar, navigation/Find & Replace pane, centimetre ruler and zoom controls. File/backstage, Quick Access Toolbar, persistent status bar, local command search and complete ribbon keyboard/collapse behaviour are not yet evidenced as implemented. The new specification separates target design from current implementation; it does not claim these gaps are already closed.
+
+Existing PRs #42/#43 (older design-contract alignment) and #62 (real Electron screenshot capture) require current-head and runner-policy review before reuse. Do not merge stale branches blindly or make a private self-hosted Mac runner a required dependency.
