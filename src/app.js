@@ -2134,7 +2134,7 @@ async function saveProject(){
 function renderPagesFileDetails() {
   const doc = state.docs.pages || defaults.pages;
   $('pages-file-title').textContent = String(doc.title || defaults.pages.title);
-  $('pages-file-word-count').textContent = String((editor.innerText.trim().match(/\\S+/g) || []).length);
+  $('pages-file-word-count').textContent = String((editor.innerText.trim().match(/\S+/g) || []).length);
   const pageCount = editor.querySelectorAll('.pages-document-page').length;
   $('pages-file-page-count').textContent = pageCount ? String(pageCount) : 'Not available';
 }
