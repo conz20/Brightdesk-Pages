@@ -986,7 +986,7 @@ function readPagesCustomStyleForm() {
   const lineSpacing = $('pages-custom-style-line-spacing').value;
   if (fontFamily) properties.fontFamily = fontFamily;
   if (fontSize) properties.fontSize = Number(fontSize);
-  if (color && color.toLowerCase() !== '#333333') properties.color = color;
+  if (color) properties.color = color;
   if (textAlign) properties.textAlign = textAlign;
   if (marginTop !== '') properties.marginTop = Number(marginTop);
   if (marginBottom !== '') properties.marginBottom = Number(marginBottom);
@@ -1075,12 +1075,13 @@ function savePagesCustomStyle(event) {
       ? pagesCustomStyles.updateCustomStyle(activeDoc().customStyles, editedId, definition)
       : pagesCustomStyles.createCustomStyle(activeDoc().customStyles, definition);
     if (editedId) {
-      const declarations = pagesCustomStyles.toSafeBlockStyle(pagesCustomStyles.resolveCustomStyle(activeDoc().customStyles, editedId));
       editor.querySelectorAll('[data-pages-custom-style]').forEach(block => {
-        if (block.dataset.pagesCustomStyle === editedId) {
+        const appliedId = block.dataset.pagesCustomStyle;
+        try {
+          const declarations = pagesCustomStyles.toSafeBlockStyle(pagesCustomStyles.resolveCustomStyle(activeDoc().customStyles, appliedId));
           if (declarations) block.setAttribute('style', declarations);
           else block.removeAttribute('style');
-        }
+        } catch { block.removeAttribute('data-pages-custom-style'); block.removeAttribute('style'); }
       });
     }
     pagesEditingCustomStyleId = null;
