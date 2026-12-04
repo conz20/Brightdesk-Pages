@@ -16,10 +16,10 @@ test('Pages Home ribbon exposes real font family, font size, text colour and hig
   assert.ok(app.includes('pages-font-size'));
   assert.ok(app.includes('pages-font-color'));
   assert.ok(app.includes('pages-font-highlight'));
-  assert.ok(app.includes("applyPagesInlineFormat('font-family'"));
-  assert.ok(app.includes("applyPagesInlineFormat('font-size'"));
-  assert.ok(app.includes("applyPagesInlineFormat('color'"));
-  assert.ok(app.includes("applyPagesInlineFormat('background-color'"));
+  assert.ok(app.includes("addChoice('pages-font-family'"));
+  assert.ok(app.includes("addChoice('pages-font-size'"));
+  assert.ok(app.includes("addColour('pages-font-color'"));
+  assert.ok(app.includes("addColour('pages-font-highlight'"));
   assert.ok(styles.includes('.pages-font-controls'));
   assert.ok(styles.includes('.pages-format-select'));
 });
@@ -29,14 +29,16 @@ test('Pages saves and restores the editor selection while ribbon controls receiv
   assert.ok(app.includes('function rememberPagesEditorSelection()'));
   assert.ok(app.includes('function restorePagesEditorSelection()'));
   assert.ok(app.includes('pagesSavedEditorRange'));
-  assert.ok(app.includes("control.addEventListener('pointerdown', rememberPagesEditorSelection)"));
-  assert.ok(app.includes("control.addEventListener('focus', rememberPagesEditorSelection)"));
+  assert.ok(app.includes("select.addEventListener('pointerdown', rememberPagesEditorSelection)"));
+  assert.ok(app.includes("input.addEventListener('pointerdown', rememberPagesEditorSelection)"));
+  assert.ok(app.includes("button.addEventListener('pointerdown', rememberPagesEditorSelection)"));
+  assert.ok(app.includes("editor.addEventListener('blur', rememberPagesEditorSelection)"));
   assert.ok(app.includes('restorePagesEditorSelection()'));
 });
 
 test('Pages applies selected text formatting through a safe inline wrapper and persists it', () => {
   const app = read('app.js');
-  assert.ok(app.includes('range.extractContents()'));
+  assert.ok(app.includes('segment.surroundContents(span)'));
   assert.ok(app.includes("span.style.setProperty(property, value)"));
   assert.ok(app.includes('activeDoc().html = serializePagesDocument()'));
   assert.ok(app.includes('schedulePagesPagination()'));
