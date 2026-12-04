@@ -847,3 +847,9 @@ html.pages-dark-mode .pages-custom-style-form{background:#242833;border-color:#4
 html.pages-dark-mode .pages-custom-style-form label{color:#c0c6d3}
 html.pages-dark-mode .pages-custom-style-form input,html.pages-dark-mode .pages-custom-style-form select{background:#1b1f28;border-color:#454c5b;color:#e3e6ed}
 @media(max-width:540px){.pages-custom-style-properties{grid-template-columns:1fr}.pages-custom-style-row{grid-template-columns:minmax(0,1fr) auto auto}}
+
+
+/* Paragraph Format Painter state */
+.pages-format-painter{min-height:36px;align-self:center;padding:7px 10px;font-size:10px;white-space:nowrap}
+.pages-format-painter[aria-pressed="true"]{border-color:#7772d0;background:#eeedff;color:#403b9c;box-shadow:inset 0 0 0 1px #7772d0}
+html.pages-dark-mode .pages-format-painter[aria-pressed="true"]{background:#38364f;border-color:#a6a1ef;color:#e1dfff}
