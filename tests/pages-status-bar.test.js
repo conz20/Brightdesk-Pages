@@ -55,3 +55,13 @@ test('Pages status zoom buttons invoke the existing bounded zoom controls', () =
   assert.ok(app.includes('changeEditorZoom(Number(button.dataset.pagesZoom))'));
   assert.ok(app.includes('applyEditorZoom()'));
 });
+
+
+test('Pages chooses the caret page first and otherwise falls back to the page nearest the viewport centre', () => {
+  const app = read('app.js');
+  assert.ok(app.includes('const selection = window.getSelection()'));
+  assert.ok(app.includes("anchor?.closest?.('.pages-document-page[data-page-number]')"));
+  assert.ok(app.includes("const column = editor.closest('.pages-editor-column')"));
+  assert.ok(app.includes('const viewportCentre = columnRect.top'));
+  assert.ok(app.includes('Math.abs(centre - viewportCentre)'));
+});
