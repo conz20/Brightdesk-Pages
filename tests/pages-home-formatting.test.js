@@ -63,3 +63,23 @@ test('Pages Home paragraph controls provide accessible alignment and indentation
   }
   assert.ok(app.includes('aria-label'));
 });
+
+
+test('Pages font controls use finite system font and point-size choices, not remote font assets', () => {
+  const app = read('app.js');
+  assert.ok(app.includes("Aptos: 'Aptos, Arial, sans-serif'"));
+  assert.ok(app.includes("Arial: 'Arial, sans-serif'"));
+  assert.ok(app.includes("Georgia: 'Georgia, serif'"));
+  assert.ok(app.includes("'Times New Roman': '\"Times New Roman\", serif'"));
+  assert.ok(app.includes("new Set(['8pt','9pt','10pt','11pt','12pt'"));
+  assert.ok(app.includes("input.type = 'color'"));
+  assert.ok(!app.includes('https://fonts.googleapis.com'));
+});
+
+test('Pages style sanitiser rejects unapproved CSS properties and keeps paragraph alignment values bounded', () => {
+  const app = read('app.js');
+  assert.ok(app.includes("if (property === 'color' || property === 'background-color') return SAFE_PAGES_TEXT_COLORS.test(normalValue);"));
+  assert.ok(app.includes("if (property === 'text-align') return SAFE_PAGES_BLOCK_ALIGNMENTS.has(rawValue);"));
+  assert.ok(app.includes("if (property === 'margin-left' || property === 'margin-right')"));
+  assert.ok(app.includes("return false;"));
+});
