@@ -41,6 +41,7 @@
 
   function executeQuickCommand(command, adapters) {
     if (!adapters || adapters.appId !== 'pages') return false;
+    if (command !== 'save' && command !== 'undo' && command !== 'redo') return false;
     if (typeof adapters.getDocument !== 'function'
       || typeof adapters.serializeDocument !== 'function'
       || typeof adapters.persist !== 'function') return false;
