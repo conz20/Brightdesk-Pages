@@ -47,3 +47,13 @@ test('refuses to delete a style that another custom style inherits from', () => 
   assert.throws(() => styles.deleteCustomStyle(definitions, 'custom-base'), /used by/i);
   assert.equal(styles.deleteCustomStyle(definitions, 'custom-child').length, 1);
 });
+
+test('does not allow custom styles to shadow built-in style names', () => {
+  assert.throws(() => styles.createCustomStyle([], { name: 'Normal' }), /built-in style/i);
+});
+
+test('updating a custom style can clear a previously set property', () => {
+  const original = [{ id: 'custom-note', name: 'Note', basedOn: 'normal', properties: { fontSize: 11, color: '#112233' } }];
+  const updated = styles.updateCustomStyle(original, 'custom-note', { properties: { fontSize: 13 } });
+  assert.deepEqual(updated[0].properties, { fontSize: 13 });
+});
