@@ -1,0 +1,38 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const html = fs.readFileSync(path.join(__dirname, '../src/index.html'), 'utf8');
+const app = fs.readFileSync(path.join(__dirname, '../src/app.js'), 'utf8');
+
+test('loads the custom style model before the Pages application', () => {
+  assert.ok(html.indexOf('src="pages-custom-styles.js"') >= 0);
+  assert.ok(html.indexOf('src="pages-custom-styles.js"') < html.indexOf('src="app.js"'));
+});
+
+test('provides accessible create, edit and delete controls in the Styles pane', () => {
+  for (const id of [
+    'pages-custom-styles-list', 'pages-custom-style-form', 'pages-custom-style-name',
+    'pages-custom-style-base', 'pages-custom-style-font', 'pages-custom-style-size',
+    'pages-custom-style-color', 'pages-custom-style-align', 'pages-custom-style-status'
+  ]) assert.match(html, new RegExp('id="' + id + '"'));
+  assert.match(app, /function editPagesCustomStyle/);
+  assert.match(app, /function deletePagesCustomStyle/);
+  assert.match(app, /function applyPagesCustomParagraphStyle/);
+});
+
+test('stores custom definitions in local documents and recovery snapshots', () => {
+  assert.match(app, /customStyles: pagesCustomStyles\.normaliseCustomStyles\(doc\.customStyles\)/);
+  assert.match(app, /state\.docs\.pages\.customStyles = pagesCustomStyles\.normaliseCustomStyles/);
+  assert.match(app, /writeJsonValue\(localStorage, 'brightdesk-docs-v3', state\.docs\)/);
+});
+
+test('sanitises custom style metadata and bounded block formatting before saving HTML', () => {
+  assert.match(app, /data-pages-custom-style/);
+  assert.match(app, /function isSafePagesBlockStyle/);
+  assert.match(app, /SAFE_PAGES_BLOCK_ALIGNMENTS\.has\(lower\)/);
+  assert.match(app, /SAFE_PAGES_TEXT_COLORS\.test\(lower\)/);
+});
