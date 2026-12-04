@@ -53,3 +53,22 @@ test('Pages Styles pane clearly identifies built-in styles and does not claim cu
   assert.ok(app.includes('const PAGES_BUILT_IN_STYLES'));
   assert.ok(!html.includes('Create custom style'));
 });
+
+
+test('Pages detects the active built-in style from the selected paragraph element', () => {
+  const app = read('app.js');
+  assert.ok(app.includes('function getPagesParagraphStyleKey(block)'));
+  assert.ok(app.includes("block.classList.contains('pages-doc-title')"));
+  assert.ok(app.includes("block.classList.contains('pages-doc-subtitle')"));
+  assert.ok(app.includes("block.classList.contains('pages-doc-no-spacing')"));
+  assert.ok(app.includes("if (block.tagName === 'H1') return 'heading1'"));
+  assert.ok(app.includes("if (block.tagName === 'H2') return 'heading2'"));
+  assert.ok(app.includes("if (block.tagName === 'H3') return 'heading3'"));
+});
+
+test('Pages Styles search matches all query terms against built-in style names and descriptions', () => {
+  const app = read('app.js');
+  assert.ok(app.includes('const searchable = normalisePagesCommandSearch(style.label + \' \' + style.description)'));
+  assert.ok(app.includes('return terms.every(term => searchable.includes(term))'));
+  assert.ok(app.includes("empty.textContent = 'No matching built-in styles.'"));
+});
