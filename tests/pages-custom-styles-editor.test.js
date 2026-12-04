@@ -28,7 +28,8 @@ test('provides accessible create, edit and delete controls in the Styles pane', 
 test('stores custom definitions in local documents and recovery snapshots', () => {
   assert.match(app, /customStyles: pagesCustomStyles\.normaliseCustomStyles\(doc\.customStyles\)/);
   assert.match(app, /state\.docs\.pages\.customStyles = pagesCustomStyles\.normaliseCustomStyles/);
-  assert.match(app, /writeJsonValue\(localStorage, 'brightdesk-docs-v3', state\.docs\)/);\n  assert.match(app, /customStyles:pagesCustomStyles\.normaliseCustomStyles\(record\.customStyles\)/);
+  assert.match(app, /writeJsonValue\(localStorage, 'brightdesk-docs-v3', state\.docs\)/);
+  assert.match(app, /customStyles:pagesCustomStyles\.normaliseCustomStyles\(record\.customStyles\)/);
 });
 
 test('sanitises custom style metadata and bounded block formatting before saving HTML', () => {
