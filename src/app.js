@@ -356,7 +356,7 @@ function safeHtml(html) {
           const isTitleStyle = child.tagName === 'P' && attr.name === 'class' && attr.value === 'pages-doc-title';
           const isNoSpacingStyle = child.tagName === 'P' && attr.name === 'class' && attr.value === 'pages-doc-no-spacing';
           const isSubtitleStyle = child.tagName === 'P' && attr.name === 'class' && attr.value === 'pages-doc-subtitle';
-          const knownCustomStyleIds = new Set(pagesCustomStyles.normaliseCustomStyles(activeDoc()?.customStyles).map(style => style.id));
+          const knownCustomStyleIds = new Set(pagesCustomStyles.normaliseCustomStyles(state.docs.pages?.customStyles).map(style => style.id));
           const isCustomParagraphStyle = ['P','H1','H2','H3'].includes(child.tagName) && attr.name === 'data-pages-custom-style' && knownCustomStyleIds.has(attr.value);
           const isHeadingId = ['H1','H2','H3'].includes(child.tagName) && attr.name === 'id' && pagesReferences.normalizeHeadingId(attr.value);
           const isTocClass = child.tagName === 'DIV' && attr.name === 'class' && attr.value === 'pages-toc';
@@ -868,6 +868,8 @@ function getPagesActiveParagraphBlock() {
 }
 function getPagesParagraphStyleKey(block) {
   if (!block) return '';
+  const customStyleId = block.getAttribute('data-pages-custom-style');
+  if (customStyleId && pagesCustomStyles.normaliseCustomStyles(state.docs.pages?.customStyles).some(style => style.id === customStyleId)) return customStyleId;
   if (block.classList.contains('pages-doc-title')) return 'title';
   if (block.classList.contains('pages-doc-subtitle')) return 'subtitle';
   if (block.classList.contains('pages-doc-no-spacing')) return 'noSpacing';
@@ -884,9 +886,10 @@ function renderPagesStylesManager() {
   const terms = query.split(/\s+/).filter(Boolean);
   const activeStyle = getPagesParagraphStyleKey(getPagesActiveParagraphBlock());
   const activeDefinition = PAGES_BUILT_IN_STYLES.find(style => style.styleKey === activeStyle);
+  const activeCustomDefinition = pagesCustomStyles.normaliseCustomStyles(state.docs.pages?.customStyles).find(style => style.id === activeStyle);
   $('pages-styles-current').textContent = activeDefinition
     ? `Current style: ${activeDefinition.label}`
-    : 'Place the cursor in a paragraph to identify its style.';
+    : (activeCustomDefinition ? `Current style: ${activeCustomDefinition.name}` : 'Place the cursor in a paragraph to identify its style.');
   const choices = PAGES_BUILT_IN_STYLES.filter(style => {
     const searchable = normalisePagesCommandSearch(style.label + ' ' + style.description);
     return terms.every(term => searchable.includes(term));
@@ -923,6 +926,263 @@ function renderPagesStylesManager() {
   });
 }
 
+
+let pagesSelectedCustomStyleId = null;
+
+function setPagesCustomStyleStatus(message) {
+  const status = $('pages-custom-style-status');
+  if (status) status.textContent = message;
+}
+
+function pagesCustomStyleFormDefinition() {
+  const name = $('pages-custom-style-name').value.trim();
+  const properties = {};
+  const fontFamily = $('pages-custom-style-font-family').value;
+  const fontSizeText = $('pages-custom-style-font-size').value.trim();
+  const color = $('pages-custom-style-color').value.trim();
+  const backgroundColor = $('pages-custom-style-background').value.trim();
+  const textAlign = $('pages-custom-style-align').value;
+  const marginTopText = $('pages-custom-style-margin-top').value.trim();
+  const marginBottomText = $('pages-custom-style-margin-bottom').value.trim();
+  const lineSpacingText = $('pages-custom-style-line-spacing').value;
+  if (fontFamily) properties.fontFamily = fontFamily;
+  if (fontSizeText) properties.fontSize = Number(fontSizeText);
+  if (color) properties.color = color;
+  if (backgroundColor) properties.backgroundColor = backgroundColor;
+  if (textAlign) properties.textAlign = textAlign;
+  if (marginTopText) properties.marginTop = Number(marginTopText);
+  if (marginBottomText) properties.marginBottom = Number(marginBottomText);
+  if (lineSpacingText) properties.lineSpacing = Number(lineSpacingText);
+  return { name, basedOn: $('pages-custom-style-based-on').value, properties };
+}
+
+function refreshPagesCustomStyleBaseOptions(selectedBase = 'normal') {
+  const select = $('pages-custom-style-based-on');
+  if (!select) return;
+  const currentId = pagesSelectedCustomStyleId;
+  const definitions = pagesCustomStyles.normaliseCustomStyles(activeDoc()?.customStyles);
+  select.replaceChildren();
+  for (const builtIn of PAGES_BUILT_IN_STYLES) {
+    const option = document.createElement('option');
+    option.value = builtIn.styleKey;
+    option.textContent = builtIn.label;
+    select.append(option);
+  }
+  for (const definition of definitions) {
+    if (definition.id === currentId) continue;
+    const option = document.createElement('option');
+    option.value = definition.id;
+    option.textContent = definition.name;
+    select.append(option);
+  }
+  select.value = [...select.options].some(option => option.value === selectedBase) ? selectedBase : 'normal';
+}
+
+function clearPagesCustomStyleForm() {
+  pagesSelectedCustomStyleId = null;
+  $('pages-custom-style-name').value = '';
+  $('pages-custom-style-font-family').value = '';
+  $('pages-custom-style-font-size').value = '';
+  $('pages-custom-style-color').value = '';
+  $('pages-custom-style-background').value = '';
+  $('pages-custom-style-align').value = '';
+  $('pages-custom-style-margin-top').value = '';
+  $('pages-custom-style-margin-bottom').value = '';
+  $('pages-custom-style-line-spacing').value = '';
+  refreshPagesCustomStyleBaseOptions('normal');
+  $('pages-custom-style-delete').disabled = true;
+  $('pages-custom-style-apply').disabled = true;
+}
+
+function selectPagesCustomStyle(id) {
+  const definitions = pagesCustomStyles.normaliseCustomStyles(activeDoc()?.customStyles);
+  const style = definitions.find(item => item.id === id);
+  if (!style) return false;
+  pagesSelectedCustomStyleId = style.id;
+  $('pages-custom-style-name').value = style.name;
+  refreshPagesCustomStyleBaseOptions(style.basedOn);
+  const properties = style.properties;
+  $('pages-custom-style-font-family').value = properties.fontFamily || '';
+  $('pages-custom-style-font-size').value = properties.fontSize ?? '';
+  $('pages-custom-style-color').value = properties.color || '';
+  $('pages-custom-style-background').value = properties.backgroundColor || '';
+  $('pages-custom-style-align').value = properties.textAlign || '';
+  $('pages-custom-style-margin-top').value = properties.marginTop ?? '';
+  $('pages-custom-style-margin-bottom').value = properties.marginBottom ?? '';
+  $('pages-custom-style-line-spacing').value = properties.lineSpacing ?? '';
+  $('pages-custom-style-delete').disabled = false;
+  $('pages-custom-style-apply').disabled = !getPagesActiveParagraphBlock();
+  setPagesCustomStyleStatus(`Editing “${style.name}”. Save changes to update this style.`);
+  renderPagesCustomStyles();
+  return true;
+}
+
+function newPagesCustomStyle() {
+  clearPagesCustomStyleForm();
+  $('pages-custom-style-name').focus();
+  setPagesCustomStyleStatus('Enter a name and choose formatting, then save the new style.');
+}
+
+function renderPagesCustomStyleRules() {
+  const definitions = pagesCustomStyles.normaliseCustomStyles(state.docs.pages?.customStyles);
+  const rules = [];
+  for (const definition of definitions) {
+    const properties = pagesCustomStyles.resolveCustomStyle(definitions, definition.id);
+    const declarations = [];
+    if (properties.fontFamily && SAFE_PAGES_FONT_FAMILIES[properties.fontFamily]) declarations.push(`font-family:${SAFE_PAGES_FONT_FAMILIES[properties.fontFamily]}`);
+    if (Number.isInteger(properties.fontSize) && properties.fontSize >= 8 && properties.fontSize <= 72) declarations.push(`font-size:${properties.fontSize}pt`);
+    if (SAFE_PAGES_TEXT_COLORS.test(properties.color || '')) declarations.push(`color:${properties.color.toLowerCase()}`);
+    if (SAFE_PAGES_TEXT_COLORS.test(properties.backgroundColor || '')) declarations.push(`background-color:${properties.backgroundColor.toLowerCase()}`);
+    if (SAFE_PAGES_BLOCK_ALIGNMENTS.has(properties.textAlign)) declarations.push(`text-align:${properties.textAlign}`);
+    if (Number.isInteger(properties.marginTop) && properties.marginTop >= 0 && properties.marginTop <= 96) declarations.push(`margin-top:${properties.marginTop}px`);
+    if (Number.isInteger(properties.marginBottom) && properties.marginBottom >= 0 && properties.marginBottom <= 96) declarations.push(`margin-bottom:${properties.marginBottom}px`);
+    if (typeof properties.lineSpacing === 'number' && properties.lineSpacing >= 1 && properties.lineSpacing <= 3) declarations.push(`line-height:${properties.lineSpacing}`);
+    if (declarations.length) rules.push(`#editor [data-pages-custom-style="${definition.id}"]{${declarations.join(';')}}`);
+  }
+  let styleElement = $('pages-custom-style-rules');
+  if (!styleElement) {
+    styleElement = document.createElement('style');
+    styleElement.id = 'pages-custom-style-rules';
+    document.head.append(styleElement);
+  }
+  styleElement.textContent = rules.join('\n');
+}
+
+function renderPagesCustomStyles() {
+  const list = $('pages-custom-styles-list');
+  if (!list) return;
+  const definitions = pagesCustomStyles.normaliseCustomStyles(activeDoc()?.customStyles);
+  const query = normalisePagesCommandSearch($('pages-styles-search')?.value || '');
+  const terms = query.split(/\s+/).filter(Boolean);
+  const choices = definitions.filter(style => terms.every(term =>
+    normalisePagesCommandSearch(`${style.name} ${style.basedOn}`).includes(term)));
+  list.replaceChildren();
+  if (!choices.length) {
+    const empty = document.createElement('p');
+    empty.className = 'pages-styles-manager-empty';
+    empty.textContent = definitions.length ? 'No matching custom styles.' : 'Create a style to reuse your own paragraph formatting.';
+    list.append(empty);
+  } else {
+    for (const style of choices) {
+      const row = document.createElement('div');
+      row.className = 'pages-custom-style-item';
+      const preview = document.createElement('span');
+      preview.className = 'pages-custom-style-preview';
+      preview.textContent = 'AaBbCc';
+      const resolved = pagesCustomStyles.resolveCustomStyle(definitions, style.id);
+      if (resolved.fontFamily && SAFE_PAGES_FONT_FAMILIES[resolved.fontFamily]) preview.style.fontFamily = SAFE_PAGES_FONT_FAMILIES[resolved.fontFamily];
+      if (Number.isInteger(resolved.fontSize)) preview.style.fontSize = `${resolved.fontSize}pt`;
+      if (SAFE_PAGES_TEXT_COLORS.test(resolved.color || '')) preview.style.color = resolved.color;
+      if (SAFE_PAGES_TEXT_COLORS.test(resolved.backgroundColor || '')) preview.style.backgroundColor = resolved.backgroundColor;
+      const edit = document.createElement('button');
+      edit.type = 'button';
+      edit.className = 'pages-style-manager-item';
+      edit.setAttribute('aria-pressed', String(pagesSelectedCustomStyleId === style.id));
+      edit.setAttribute('aria-label', `Edit ${style.name} paragraph style`);
+      const copy = document.createElement('span');
+      copy.className = 'pages-style-manager-copy';
+      const name = document.createElement('strong');
+      name.textContent = style.name;
+      const description = document.createElement('small');
+      description.textContent = `Based on ${PAGES_BUILT_IN_STYLES.find(item => item.styleKey === style.basedOn)?.label || definitions.find(item => item.id === style.basedOn)?.name || 'Normal'}`;
+      copy.append(name, description);
+      edit.append(preview, copy);
+      edit.addEventListener('click', () => selectPagesCustomStyle(style.id));
+      const apply = document.createElement('button');
+      apply.type = 'button';
+      apply.textContent = 'Use';
+      apply.setAttribute('aria-label', `Apply ${style.name} to the current paragraph`);
+      apply.addEventListener('pointerdown', rememberPagesEditorSelection);
+      apply.addEventListener('click', () => applyPagesCustomParagraphStyle(style.id));
+      row.append(edit, apply);
+      list.append(row);
+    }
+  }
+  $('pages-custom-style-apply').disabled = !pagesSelectedCustomStyleId || !getPagesActiveParagraphBlock();
+  $('pages-custom-style-delete').disabled = !pagesSelectedCustomStyleId;
+  renderPagesCustomStyleRules();
+}
+
+function savePagesCustomStyle() {
+  const definitions = pagesCustomStyles.normaliseCustomStyles(activeDoc()?.customStyles);
+  const definition = pagesCustomStyleFormDefinition();
+  if (!definition.name) {
+    setPagesCustomStyleStatus('Enter a name for this style.');
+    $('pages-custom-style-name').focus();
+    return false;
+  }
+  try {
+    const next = pagesSelectedCustomStyleId
+      ? pagesCustomStyles.updateCustomStyle(definitions, pagesSelectedCustomStyleId, definition)
+      : pagesCustomStyles.createCustomStyle(definitions, definition);
+    const saved = next.find(item => item.id === pagesSelectedCustomStyleId)
+      || next.find(item => !definitions.some(old => old.id === item.id));
+    if (!saved) throw new Error('The custom style could not be saved.');
+    activeDoc().customStyles = next;
+    pagesSelectedCustomStyleId = saved.id;
+    renderPagesCustomStyleRules();
+    persist();
+    selectPagesCustomStyle(saved.id);
+    setPagesCustomStyleStatus(`“${saved.name}” saved with this document on this device.`);
+    return true;
+  } catch (error) {
+    setPagesCustomStyleStatus(error.message);
+    return false;
+  }
+}
+
+function deletePagesCustomStyle() {
+  if (!pagesSelectedCustomStyleId) return false;
+  try {
+    activeDoc().customStyles = pagesCustomStyles.deleteCustomStyle(activeDoc().customStyles, pagesSelectedCustomStyleId);
+    clearPagesCustomStyleForm();
+    renderPagesCustomStyleRules();
+    persist();
+    renderPagesCustomStyles();
+    setPagesCustomStyleStatus('Custom style deleted. Paragraphs already using it keep their text; the unavailable style will no longer format them.');
+    return true;
+  } catch (error) {
+    setPagesCustomStyleStatus(error.message);
+    return false;
+  }
+}
+
+function applyPagesCustomParagraphStyle(id) {
+  const definitions = pagesCustomStyles.normaliseCustomStyles(activeDoc()?.customStyles);
+  const definition = definitions.find(style => style.id === id);
+  if (!definition) {
+    setPagesCustomStyleStatus('That custom style is no longer available.');
+    return false;
+  }
+  if (!restorePagesEditorSelection() && !rememberPagesEditorSelection()) {
+    setPagesCustomStyleStatus('Place the cursor in a paragraph first.');
+    return false;
+  }
+  restorePagesEditorSelection();
+  const block = getPagesActiveParagraphBlock();
+  if (!block || !['P','H1','H2','H3'].includes(block.tagName)) {
+    setPagesCustomStyleStatus('Place the cursor in a paragraph first.');
+    return false;
+  }
+  block.classList.remove('pages-doc-title', 'pages-doc-no-spacing', 'pages-doc-subtitle');
+  block.setAttribute('data-pages-custom-style', definition.id);
+  editor.focus();
+  finishPagesFormattingChange();
+  renderPagesStylesManager();
+  renderPagesCustomStyles();
+  setPagesCustomStyleStatus(`“${definition.name}” applied to the current paragraph.`);
+  return true;
+}
+
+function collectPagesCustomStyleExportWarnings(doc) {
+  const usedIds = new Set([...editor.querySelectorAll('[data-pages-custom-style]')].map(node => node.getAttribute('data-pages-custom-style')));
+  if (!usedIds.size) return [];
+  const definitions = pagesCustomStyles.normaliseCustomStyles(doc.customStyles);
+  const names = definitions.filter(style => usedIds.has(style.id)).map(style => style.name);
+  if (!names.length) return [];
+  return [`Custom paragraph styles are not yet mapped to Word styles. Formatting for these styles may be simplified during DOCX conversion: ${names.join(', ')}.`];
+}
+
 function applyPagesParagraphStyle(styleKey) {
   const styles = {
     normal: { tag: 'P' },
@@ -948,6 +1208,7 @@ function applyPagesParagraphStyle(styleKey) {
   while (block && block !== editor && !['P','H1','H2','H3','DIV'].includes(block.tagName)) block = block.parentElement;
   if (block && block !== editor) {
     block.classList.remove('pages-doc-title', 'pages-doc-no-spacing', 'pages-doc-subtitle');
+    block.removeAttribute('data-pages-custom-style');
     if (style.className) block.classList.add(style.className);
   }
   finishPagesFormattingChange();
@@ -2695,10 +2956,18 @@ editor.addEventListener('input',()=>{if(state.app==='pages'){activeDoc().html=se
 $('pages-outline-search').addEventListener('input', refreshPagesOutline);
 document.querySelector('#pages-styles-search')?.addEventListener('pointerdown', rememberPagesEditorSelection);
 document.querySelector('#pages-styles-search')?.addEventListener('focus', rememberPagesEditorSelection);
-document.querySelector('#pages-styles-search')?.addEventListener('input', renderPagesStylesManager);
+document.querySelector('#pages-styles-search')?.addEventListener('input', () => { renderPagesStylesManager(); renderPagesCustomStyles(); });
+['pages-custom-style-form','pages-custom-style-name','pages-custom-style-based-on','pages-custom-style-font-family','pages-custom-style-font-size','pages-custom-style-color','pages-custom-style-background','pages-custom-style-align','pages-custom-style-margin-top','pages-custom-style-margin-bottom','pages-custom-style-line-spacing'].forEach(id => {
+  $(id)?.addEventListener('pointerdown', rememberPagesEditorSelection);
+});
+$('pages-custom-style-new')?.addEventListener('click', newPagesCustomStyle);
+$('pages-custom-style-save')?.addEventListener('click', savePagesCustomStyle);
+$('pages-custom-style-delete')?.addEventListener('click', deletePagesCustomStyle);
+$('pages-custom-style-apply')?.addEventListener('pointerdown', rememberPagesEditorSelection);
+$('pages-custom-style-apply')?.addEventListener('click', () => { if (pagesSelectedCustomStyleId) applyPagesCustomParagraphStyle(pagesSelectedCustomStyleId); });
 document.addEventListener('selectionchange', updatePagesStatusBar);
 document.addEventListener('selectionchange', () => {
-  if ($('pages-styles-manager')?.open) renderPagesStylesManager();
+  if ($('pages-styles-manager')?.open) { renderPagesStylesManager(); renderPagesCustomStyles(); }
 });
 document.querySelectorAll('[data-pages-zoom]').forEach(button => {
   button.addEventListener('click', () => {
