@@ -56,12 +56,13 @@ These are configured build targets, not confirmation that a package has passed i
 - Search supported Pages commands locally with Alt+Q; use the arrow keys to choose a result, Enter to run it and Escape to close search.
 - Collapse or expand the ribbon with its control or Ctrl+F1; the display preference is stored locally on this device.
 - Move between ribbon tabs with the Left/Right Arrow keys, or jump to the first/last tab with Home and End.
-- Check the live Pages status bar for the current page, total page count, word count and document zoom; use its controls to zoom in, zoom out or return to 100%.\n- Write and format documents with headings, lists, tables and the existing document editor.
+- Check the live Pages status bar for the current page, total page count, word count and document zoom; use its controls to zoom in, zoom out or return to 100%.
+- Keep Heading 1–3 paragraphs with the following paragraph during automatic page flow so headings are not left alone at the bottom of a page.\n- Write and format documents with headings, lists, tables and the existing document editor.
 - Apply a local system font family, point size, text colour and highlight colour to selected text from the Home ribbon.
 - Align paragraphs left, centre, right or justified, change indentation, and use bullets, numbering and quotation formatting.
 - Browse a document outline of Heading 1–3 paragraphs, search headings and jump to a selected section.
 - Find text locally and use Find next, Replace and Replace all, with match-case and whole-word options.
-- Use the Home style gallery and searchable Styles pane to apply Normal, No Spacing, Title, Subtitle and Heading 1–3 paragraph styles, and see the style at the current caret. Create, edit, delete and apply up to 20 local custom paragraph styles in the Styles pane. Custom styles support a bounded set of font, size, colour and alignment properties, built-in/custom inheritance, and local document/recovery persistence. Full DOCX style round-trip and native accessibility acceptance remain outstanding.
+- Use the Home style gallery and searchable Styles pane to apply Normal, No Spacing, Title, Subtitle and Heading 1–3 paragraph styles, and see the style at the current caret. Create, edit, delete and apply up to 20 local custom paragraph styles in the Styles pane. Custom styles support a bounded set of font, size, colour, alignment and paragraph-spacing properties, built-in/custom inheritance, and local document/recovery persistence. Full DOCX style round-trip and native accessibility acceptance remain outstanding.
 - Export Heading 1–3 paragraphs to DOCX using the corresponding Word heading styles.
 - Use the View ruler to measure the selected page width and margins in centimetres.
 - Choose a Brightdesk, Editorial or Modern document design preset, set Draft or Confidential watermarks, and adjust page colour and border.

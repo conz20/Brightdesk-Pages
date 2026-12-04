@@ -74,3 +74,9 @@ test('DOCX extraction walks through visual page wrappers without merging a page 
   const app = read('app.js');
   assert.ok(app.includes("if (el.classList?.contains('pages-document-page')) { el.childNodes.forEach(n=>walk(n,type)); return; }"));
 });
+
+test('marks Heading 1–3 blocks as keep-with-next in document pagination', () => {
+  const app = read('app.js');
+  assert.ok(app.includes("keepWithNext: ['H1', 'H2', 'H3'].includes(node.tagName)"));
+  assert.ok(app.includes('pagePagination.paginateBlocks(measured, availableHeight)'));
+});
