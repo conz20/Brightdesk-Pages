@@ -874,7 +874,7 @@ function renderPagesStylesManager() {
   const list = $('pages-styles-manager-list');
   if (!list) return;
   const query = normalisePagesCommandSearch($('pages-styles-search')?.value || '');
-  const terms = query.split(/\\s+/).filter(Boolean);
+  const terms = query.split(/\s+/).filter(Boolean);
   const activeStyle = getPagesParagraphStyleKey(getPagesActiveParagraphBlock());
   const activeDefinition = PAGES_BUILT_IN_STYLES.find(style => style.styleKey === activeStyle);
   $('pages-styles-current').textContent = activeDefinition
