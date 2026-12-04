@@ -337,10 +337,12 @@ function applyPagesRibbonCollapsed() {
   const toolbar = $('toolbar');
   const toggle = $('pages-ribbon-toggle');
   if (!workspace || !toolbar || !toggle) return;
-  workspace.classList.toggle('pages-ribbon-collapsed', state.ribbonCollapsed === true);
-  toolbar.hidden = state.ribbonCollapsed === true;
-  toggle.setAttribute('aria-expanded', String(state.ribbonCollapsed !== true));
-  toggle.textContent = state.ribbonCollapsed ? 'Expand ribbon' : 'Collapse ribbon';
+  const isPages = state.app === 'pages';
+  const collapsed = isPages && state.ribbonCollapsed === true;
+  workspace.classList.toggle('pages-ribbon-collapsed', collapsed);
+  if (isPages) toolbar.hidden = collapsed;
+  toggle.setAttribute('aria-expanded', String(!collapsed));
+  toggle.textContent = collapsed ? 'Expand ribbon' : 'Collapse ribbon';
   toggle.title = toggle.textContent;
 }
 function togglePagesRibbon() {
@@ -356,7 +358,7 @@ function renderRibbonTabs() {
   const tabs = $('ribbon-tabs'); tabs.innerHTML = '';
   const availableTabs = ribbonTabs[state.app] || ['home'];
   if (!availableTabs.includes(state.ribbonTab)) state.ribbonTab = availableTabs[0] || 'home';
-  availableTabs.forEach((tabKey, index) => {
+  availableTabs.forEach(tabKey => {
     const tab = t(`ribbon.${tabKey}`);
     const button = document.createElement('button');
     button.type = 'button';
@@ -368,15 +370,16 @@ function renderRibbonTabs() {
     button.setAttribute('aria-controls', 'toolbar');
     button.setAttribute('aria-selected', String(state.ribbonTab === tabKey));
     button.classList.toggle('active', state.ribbonTab === tabKey);
-    button.addEventListener('click', () => selectPagesRibbonTab(tabKey));
+    button.addEventListener('click', () => selectPagesRibbonTab(tabKey, true));
     button.addEventListener('dblclick', togglePagesRibbon);
     button.addEventListener('keydown', event => {
       if (!['ArrowRight', 'ArrowLeft', 'Home', 'End'].includes(event.key)) return;
       event.preventDefault();
       const currentIndex = availableTabs.indexOf(tabKey);
+      const direction = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
       const nextIndex = event.key === 'Home' ? 0
         : event.key === 'End' ? availableTabs.length - 1
-          : (currentIndex + (event.key === 'ArrowRight' ? 1 : -1) + availableTabs.length) % availableTabs.length;
+          : (currentIndex + direction + availableTabs.length) % availableTabs.length;
       selectPagesRibbonTab(availableTabs[nextIndex], true);
     });
     tabs.append(button);
@@ -2216,8 +2219,10 @@ document.querySelectorAll('#pages-quick-access [data-pages-command]').forEach(bu
   button.addEventListener('mousedown', event => {
     if (editor === document.activeElement || editor.contains(document.activeElement)) event.preventDefault();
   });
-  button.addEventListener('click', () => executePagesQuickCommand(button.dataset.pagesCommand));
 });
+$('pages-quick-access [data-pages-command="save"]').addEventListener('click', () => executePagesQuickCommand('save'));
+$('pages-quick-access [data-pages-command="undo"]').addEventListener('click', () => executePagesQuickCommand('undo'));
+$('pages-quick-access [data-pages-command="redo"]').addEventListener('click', () => executePagesQuickCommand('redo'));
 $('pages-ribbon-toggle').addEventListener('click', togglePagesRibbon);
 $('export-button').addEventListener('click',exportCurrent);$('open-button').addEventListener('click',openFile);$('save-project').addEventListener('click',saveProject);
 function setUpdateMessage(message, loading = false) {
