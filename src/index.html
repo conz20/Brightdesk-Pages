@@ -87,6 +87,39 @@
               <input id="pages-styles-search" class="pages-outline-search" type="search" placeholder="Search styles" autocomplete="off">
               <p id="pages-styles-current" class="pages-styles-current" role="status">Current style: not detected</p>
               <div id="pages-styles-manager-list" class="pages-styles-manager-list" aria-label="Built-in paragraph styles"></div>
+              <div class="pages-custom-styles-section">
+                <p class="pages-styles-manager-intro">My custom paragraph styles</p>
+                <div id="pages-custom-styles-list" class="pages-styles-manager-list" aria-label="Custom paragraph styles"></div>
+                <form id="pages-custom-style-form" class="pages-custom-style-form">
+                  <label for="pages-custom-style-name">Style name</label>
+                  <input id="pages-custom-style-name" type="text" maxlength="40" required autocomplete="off">
+                  <label for="pages-custom-style-base">Based on</label>
+                  <select id="pages-custom-style-base">
+                    <option value="normal">Normal</option><option value="noSpacing">No Spacing</option><option value="title">Title</option><option value="subtitle">Subtitle</option><option value="heading1">Heading 1</option><option value="heading2">Heading 2</option><option value="heading3">Heading 3</option>
+                  </select>
+                  <div class="pages-custom-style-properties">
+                    <label for="pages-custom-style-font">Font</label>
+                    <select id="pages-custom-style-font"><option value="">Use base</option><option>Aptos</option><option>Arial</option><option>Calibri</option><option>Georgia</option><option>Times New Roman</option><option>Verdana</option><option>Courier New</option></select>
+                    <label for="pages-custom-style-size">Size</label>
+                    <select id="pages-custom-style-size"><option value="">Use base</option><option>8</option><option>9</option><option>10</option><option>11</option><option>12</option><option>14</option><option>16</option><option>18</option><option>20</option><option>24</option><option>28</option><option>36</option><option>48</option><option>72</option></select>
+                    <label for="pages-custom-style-color">Text colour</label>
+                    <input id="pages-custom-style-color" type="color" value="#333333">
+                    <label for="pages-custom-style-align">Alignment</label>
+                    <select id="pages-custom-style-align"><option value="">Use base</option><option value="left">Left</option><option value="center">Centre</option><option value="right">Right</option><option value="justify">Justify</option></select>
+                    <label for="pages-custom-style-margin-top">Space before (pt)</label>
+                    <input id="pages-custom-style-margin-top" type="number" min="0" max="96" step="1" placeholder="Use base">
+                    <label for="pages-custom-style-margin-bottom">Space after (pt)</label>
+                    <input id="pages-custom-style-margin-bottom" type="number" min="0" max="96" step="1" placeholder="Use base">
+                    <label for="pages-custom-style-line-spacing">Line spacing</label>
+                    <select id="pages-custom-style-line-spacing"><option value="">Use base</option><option value="1">Single</option><option value="1.15">1.15</option><option value="1.5">1.5</option><option value="2">Double</option><option value="2.5">2.5</option><option value="3">Triple</option></select>
+                  </div>
+                  <div class="pages-custom-style-actions">
+                    <button id="pages-custom-style-save" type="submit">Create style</button>
+                    <button id="pages-custom-style-cancel" class="secondary" type="button" hidden>Cancel edit</button>
+                  </div>
+                  <p id="pages-custom-style-status" role="status" aria-live="polite"></p>
+                </form>
+              </div>
             </div>
           </details>
           <div class="pages-find-entry">
@@ -203,6 +236,7 @@
   <script src="page-layout.js"></script>
   <script src="page-pagination.js"></script>
   <script src="pages-style-sets.js"></script>
+  <script src="pages-custom-styles.js"></script>
   <script src="pages-references.js"></script>
   <script src="pages-read-aloud.js"></script>
   <script src="pages-theme.js"></script>

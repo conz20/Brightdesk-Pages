@@ -42,7 +42,7 @@ function hasCycle(styles) {
 
 function normaliseCustomStyles(input) {
   if (!Array.isArray(input)) return [];
-  const result = [];
+  const candidates = [];
   const ids = new Set();
   const names = new Set();
   for (const candidate of input.slice(0, STYLE_LIMIT)) {
@@ -52,16 +52,29 @@ function normaliseCustomStyles(input) {
     const basedOn = typeof candidate.basedOn === 'string' ? candidate.basedOn : 'normal';
     const foldedName = name.toLocaleLowerCase('en-AU');
     if (!ID_PATTERN.test(id) || !name || ids.has(id) || names.has(foldedName)) continue;
-    if (!validBase(basedOn, result)) continue;
-    const style = { id, name, basedOn, properties: cleanProperties(candidate.properties) };
-    if (hasCycle([...result, style])) continue;
-    result.push(style);
+    candidates.push({ id, name, basedOn, properties: cleanProperties(candidate.properties) });
     ids.add(id);
     names.add(foldedName);
   }
-  return result;
+  const byId = new Map(candidates.map(style => [style.id, style]));
+  const ordered = [];
+  const added = new Set();
+  const visiting = new Set();
+  function visit(style) {
+    if (added.has(style.id)) return true;
+    if (visiting.has(style.id)) return false;
+    if (!BUILT_IN_BASES.has(style.basedOn) && !byId.has(style.basedOn)) return false;
+    visiting.add(style.id);
+    const parent = byId.get(style.basedOn);
+    if (parent && !visit(parent)) { visiting.delete(style.id); return false; }
+    visiting.delete(style.id);
+    added.add(style.id);
+    ordered.push(style);
+    return true;
+  }
+  candidates.forEach(visit);
+  return ordered;
 }
-
 function slugify(name) {
   return name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 32) || 'style';
 }
@@ -101,7 +114,7 @@ function updateCustomStyle(input, id, patch) {
   const basedOn = patch && Object.hasOwn(patch, 'basedOn') ? patch.basedOn : current.basedOn;
   if (!validBase(basedOn, styles) || basedOn === id) throw new Error('Choose a valid base style; inheritance cannot contain a cycle.');
   const properties = patch && Object.hasOwn(patch, 'properties')
-    ? { ...current.properties, ...cleanProperties(patch.properties) }
+    ? cleanProperties(patch.properties)
     : current.properties;
   const result = styles.map(style => style.id === id ? { id, name, basedOn, properties } : style);
   if (hasCycle(result)) throw new Error('Style inheritance cannot contain a cycle.');
@@ -130,12 +143,30 @@ function resolveCustomStyle(input, id) {
   return resolve(style, new Set());
 }
 
-module.exports = {
+
+function toSafeBlockStyle(properties) {
+  const safe = cleanProperties(properties);
+  const declarations = [];
+  if (safe.fontFamily) declarations.push(`font-family:${safe.fontFamily}`);
+  if (safe.fontSize) declarations.push(`font-size:${safe.fontSize}pt`);
+  if (safe.color) declarations.push(`color:${safe.color}`);
+  if (safe.backgroundColor) declarations.push(`background-color:${safe.backgroundColor}`);
+  if (safe.textAlign) declarations.push(`text-align:${safe.textAlign}`);
+  if (Object.hasOwn(safe, 'marginTop')) declarations.push(`margin-top:${safe.marginTop}pt`);
+  if (Object.hasOwn(safe, 'marginBottom')) declarations.push(`margin-bottom:${safe.marginBottom}pt`);
+  if (safe.lineSpacing) declarations.push(`line-height:${safe.lineSpacing}`);
+  return declarations.join(';');
+}
+
+const BrightdeskPagesCustomStyles = {
   STYLE_LIMIT,
   cleanProperties,
   normaliseCustomStyles,
   createCustomStyle,
   updateCustomStyle,
   deleteCustomStyle,
-  resolveCustomStyle
+  resolveCustomStyle,
+  toSafeBlockStyle
 };
+if (typeof module !== 'undefined' && module.exports) module.exports = BrightdeskPagesCustomStyles;
+if (typeof window !== 'undefined') window.BrightdeskPagesCustomStyles = BrightdeskPagesCustomStyles;
