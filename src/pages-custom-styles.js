@@ -130,6 +130,21 @@ function resolveCustomStyle(input, id) {
   return resolve(style, new Set());
 }
 
+
+function toSafeBlockStyle(properties) {
+  const safe = cleanProperties(properties);
+  const declarations = [];
+  if (safe.fontFamily) declarations.push(`font-family:${safe.fontFamily}`);
+  if (safe.fontSize) declarations.push(`font-size:${safe.fontSize}pt`);
+  if (safe.color) declarations.push(`color:${safe.color}`);
+  if (safe.backgroundColor) declarations.push(`background-color:${safe.backgroundColor}`);
+  if (safe.textAlign) declarations.push(`text-align:${safe.textAlign}`);
+  if (safe.marginTop) declarations.push(`margin-top:${safe.marginTop}pt`);
+  if (safe.marginBottom) declarations.push(`margin-bottom:${safe.marginBottom}pt`);
+  if (safe.lineSpacing) declarations.push(`line-height:${safe.lineSpacing}`);
+  return declarations.join(';');
+}
+
 module.exports = {
   STYLE_LIMIT,
   cleanProperties,
@@ -137,5 +152,6 @@ module.exports = {
   createCustomStyle,
   updateCustomStyle,
   deleteCustomStyle,
-  resolveCustomStyle
+  resolveCustomStyle,
+  toSafeBlockStyle
 };
