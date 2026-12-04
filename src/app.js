@@ -71,6 +71,7 @@ function clone(value) { return commonJsonStorage.cloneJsonValue(value); }
 function pagesDocxFingerprintInput(doc) {
   return {
     html: String(doc.html || ''),
+    customStyles: pagesCustomStyles.normaliseCustomStyles(doc.customStyles),
     pageSettings: pageLayout.normalizePageLayout(doc.pageSettings || {}),
     styleSet: pagesStyleSets.normalizeStyleSet(doc.styleSet),
     watermark: pagesStyleSets.normalizeWatermark(doc.watermark),
