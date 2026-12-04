@@ -834,6 +834,88 @@ function openPagesFindPanel(focusReplace = false) {
   (focusReplace ? $('pages-replace-query') : $('pages-find-query')).focus();
 }
 
+const PAGES_BUILT_IN_STYLES = Object.freeze([
+  { label: 'Normal', styleKey: 'normal', tag: 'P', description: 'Standard body text.' },
+  { label: 'No Spacing', styleKey: 'noSpacing', tag: 'P', description: 'Compact paragraphs without extra spacing.' },
+  { label: 'Title', styleKey: 'title', tag: 'P', description: 'A prominent document title.' },
+  { label: 'Subtitle', styleKey: 'subtitle', tag: 'P', description: 'A supporting line beneath a title.' },
+  { label: 'Heading 1', styleKey: 'heading1', tag: 'H1', description: 'A top-level document heading.' },
+  { label: 'Heading 2', styleKey: 'heading2', tag: 'H2', description: 'A second-level document heading.' },
+  { label: 'Heading 3', styleKey: 'heading3', tag: 'H3', description: 'A third-level document heading.' }
+]);
+
+function getPagesActiveParagraphBlock() {
+  const selection = window.getSelection();
+  const liveRange = selection?.rangeCount && editor.contains(selection.anchorNode)
+    ? selection.getRangeAt(0)
+    : null;
+  const savedRange = pagesSavedEditorRange?.startContainer?.isConnected
+    && editor.contains(pagesSavedEditorRange.startContainer)
+    ? pagesSavedEditorRange
+    : null;
+  const range = liveRange || savedRange;
+  let node = range?.startContainer || null;
+  if (node?.nodeType === Node.TEXT_NODE) node = node.parentElement;
+  while (node && node !== editor && !['P','H1','H2','H3','DIV','BLOCKQUOTE'].includes(node.tagName)) node = node.parentElement;
+  return node && node !== editor ? node : null;
+}
+function getPagesParagraphStyleKey(block) {
+  if (!block) return '';
+  if (block.classList.contains('pages-doc-title')) return 'title';
+  if (block.classList.contains('pages-doc-subtitle')) return 'subtitle';
+  if (block.classList.contains('pages-doc-no-spacing')) return 'noSpacing';
+  if (block.tagName === 'H1') return 'heading1';
+  if (block.tagName === 'H2') return 'heading2';
+  if (block.tagName === 'H3') return 'heading3';
+  if (block.tagName === 'P') return 'normal';
+  return '';
+}
+function renderPagesStylesManager() {
+  const list = $('pages-styles-manager-list');
+  if (!list) return;
+  const query = normalisePagesCommandSearch($('pages-styles-search')?.value || '');
+  const terms = query.split(/\s+/).filter(Boolean);
+  const activeStyle = getPagesParagraphStyleKey(getPagesActiveParagraphBlock());
+  const activeDefinition = PAGES_BUILT_IN_STYLES.find(style => style.styleKey === activeStyle);
+  $('pages-styles-current').textContent = activeDefinition
+    ? `Current style: ${activeDefinition.label}`
+    : 'Place the cursor in a paragraph to identify its style.';
+  const choices = PAGES_BUILT_IN_STYLES.filter(style => {
+    const searchable = normalisePagesCommandSearch(style.label + ' ' + style.description);
+    return terms.every(term => searchable.includes(term));
+  });
+  list.replaceChildren();
+  if (!choices.length) {
+    const empty = document.createElement('p');
+    empty.className = 'pages-styles-manager-empty';
+    empty.textContent = 'No matching built-in styles.';
+    list.append(empty);
+    return;
+  }
+  choices.forEach(style => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'pages-style-manager-item';
+    button.dataset.pagesStyleKey = style.styleKey;
+    button.setAttribute('aria-pressed', String(activeStyle === style.styleKey));
+    button.setAttribute('aria-label', `Apply ${style.label} paragraph style`);
+    const sample = document.createElement('span');
+    sample.className = `pages-style-manager-sample pages-style-manager-sample-${style.styleKey.toLowerCase()}`;
+    sample.textContent = style.label === 'Normal' || style.label === 'No Spacing' ? 'AaBbCc' : style.label;
+    const details = document.createElement('span');
+    details.className = 'pages-style-manager-copy';
+    const name = document.createElement('strong');
+    name.textContent = style.label;
+    const description = document.createElement('small');
+    description.textContent = style.description;
+    details.append(name, description);
+    button.append(sample, details);
+    button.addEventListener('pointerdown', rememberPagesEditorSelection);
+    button.addEventListener('click', () => applyPagesParagraphStyle(style.styleKey));
+    list.append(button);
+  });
+}
+
 function applyPagesParagraphStyle(styleKey) {
   const styles = {
     normal: { tag: 'P' },
@@ -845,7 +927,12 @@ function applyPagesParagraphStyle(styleKey) {
     heading3: { tag: 'H3' }
   };
   const style = styles[styleKey];
-  if (!style) return;
+  if (!style) return false;
+  if (!restorePagesEditorSelection() && !rememberPagesEditorSelection()) {
+    setStatus('Place the cursor in a paragraph first.');
+    return false;
+  }
+  restorePagesEditorSelection();
   editor.focus();
   document.execCommand('formatBlock', false, style.tag);
   const selection = window.getSelection();
@@ -856,9 +943,10 @@ function applyPagesParagraphStyle(styleKey) {
     block.classList.remove('pages-doc-title', 'pages-doc-no-spacing', 'pages-doc-subtitle');
     if (style.className) block.classList.add(style.className);
   }
-  persist();
-  refreshPagesOutline();
-  schedulePagesPagination();
+  finishPagesFormattingChange();
+  renderPagesStylesManager();
+  setStatus(`${styleKey} style applied.`);
+  return true;
 }
 
 function addPagesStylesGallery(toolbar) {
@@ -881,6 +969,7 @@ function addPagesStylesGallery(toolbar) {
     button.dataset.style = choice.style;
     button.setAttribute('aria-label', `Apply ${choice.label} paragraph style`);
     button.title = `Apply ${choice.label} paragraph style`;
+    button.addEventListener('pointerdown', rememberPagesEditorSelection);
     const sample = document.createElement('span');
     sample.className = `pages-style-sample ${choice.style}`;
     sample.textContent = choice.sample;
@@ -2408,6 +2497,7 @@ function render() {
     editor.innerHTML = state.app === 'pages' ? safeHtml(doc.html) : '';
     if (state.app === 'pages') applyPageLayout(); else editor.removeAttribute('style');
     refreshPagesOutline();
+    renderPagesStylesManager();
     $('notes-editor').value = state.app === 'notes' ? (doc.text || '') : '';
     updateDocumentLanguage();
     if (state.app === 'sheets') renderSheet(); if (state.app === 'slides') renderSlides();
@@ -2592,7 +2682,13 @@ $('doc-title').addEventListener('change',()=>{activeDoc().title=$('doc-title').v
 editor.addEventListener('blur', rememberPagesEditorSelection);
 editor.addEventListener('input',()=>{if(state.app==='pages'){activeDoc().html=serializePagesDocument();schedulePagesPagination();updatePagesStatusBar();}else{activeDoc().html=editor.innerHTML;}persist();refreshPagesOutline();if(!$('pages-find-panel').hidden)refreshPagesFindStatus();});
 $('pages-outline-search').addEventListener('input', refreshPagesOutline);
+document.querySelector('#pages-styles-search')?.addEventListener('pointerdown', rememberPagesEditorSelection);
+document.querySelector('#pages-styles-search')?.addEventListener('focus', rememberPagesEditorSelection);
+document.querySelector('#pages-styles-search')?.addEventListener('input', renderPagesStylesManager);
 document.addEventListener('selectionchange', updatePagesStatusBar);
+document.addEventListener('selectionchange', () => {
+  if ($('pages-styles-manager')?.open) renderPagesStylesManager();
+});
 document.querySelectorAll('[data-pages-zoom]').forEach(button => {
   button.addEventListener('click', () => {
     if (button.dataset.pagesZoom === 'reset') {
