@@ -335,7 +335,7 @@ function isSafePagesBlockStyle(value) {
     const lower = rawValue.toLowerCase();
     if (seen.has(property)) return false;
     seen.add(property);
-    if (property === 'text-align') return SAFE_PAGES_BLOCK_ALIGNMENTS.has(lower);
+    if (property === 'text-align') return SAFE_PAGES_BLOCK_ALIGNMENTS.has(rawValue);
     if (property === 'font-family') return Object.hasOwn(SAFE_PAGES_FONT_FAMILIES, rawValue);
     if (property === 'font-size') { const size = lower.endsWith('pt') ? Number(lower.slice(0, -2)) : NaN; return Number.isInteger(size) && size >= 8 && size <= 72; }
     if (property === 'color' || property === 'background-color') return SAFE_PAGES_TEXT_COLORS.test(lower);
