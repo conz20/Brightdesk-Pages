@@ -1047,6 +1047,8 @@ function applyPagesInlineFormat(property, value) {
 function addPagesFontControls(container) {
   const group = document.createElement('div');
   group.className = 'pages-font-controls';
+  const controls = document.createElement('div');
+  controls.className = 'pages-font-control-row';
   const addChoice = (id, label, choices, property) => {
     const select = document.createElement('select');
     select.id = id;
@@ -1070,7 +1072,7 @@ function addPagesFontControls(container) {
       if (value) applyPagesInlineFormat(property, value);
       select.value = '';
     });
-    group.append(select);
+    controls.append(select);
   };
   addChoice('pages-font-family', 'Font family', Object.entries(SAFE_PAGES_FONT_FAMILIES).map(([name, value]) => [value, name]), 'font-family');
   addChoice('pages-font-size', 'Font size', ['8','9','10','11','12','14','16','18','20','24','28','36','48','72'].map(size => [size + 'pt', size]), 'font-size');
@@ -1088,14 +1090,14 @@ function addPagesFontControls(container) {
     input.addEventListener('focus', rememberPagesEditorSelection);
     input.addEventListener('change', () => applyPagesInlineFormat(property, input.value));
     wrap.append(input);
-    group.append(wrap);
+    controls.append(wrap);
   };
   addColour('pages-font-color', 'Text colour', 'color', '#202124');
   addColour('pages-font-highlight', 'Highlight', 'background-color', '#ffff00');
   const caption = document.createElement('span');
   caption.className = 'ribbon-group-label';
   caption.textContent = 'Font';
-  group.append(caption);
+  group.append(controls, caption);
   container.append(group);
 }
 function applyPagesParagraphCommand(command) {
