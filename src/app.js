@@ -1,7 +1,7 @@
 const $ = (id) => document.getElementById(id);
 const t = (key) => window.BrightdeskI18n.t(key);
 const defaults = {
-  pages: { title: 'Untitled document', html: '', styleSet: 'brightdesk', watermark: 'none', pageColor: 'white', pageBorder: 'subtle' },
+  pages: { title: 'Untitled document', html: '', customStyles: [], styleSet: 'brightdesk', watermark: 'none', pageColor: 'white', pageBorder: 'subtle' },
   sheets: { title: 'Untitled spreadsheet', cells: Array.from({ length: 20 }, () => Array(12).fill('')) },
   slides: { title: 'Untitled presentation', slides: [{ title: 'Your presentation title', body: 'Add a subtitle or a few words to introduce your idea.' }], current: 0 },
   notes: { title: 'Untitled note', text: '' },
@@ -54,12 +54,14 @@ const editor = $('editor'), sheetWrap = $('sheet-wrap'), slideWrap = $('slide-wr
 const pageLayout = window.BrightdeskPageLayout;
 const pagePagination = window.BrightdeskPagePagination;
 const pagesStyleSets = window.BrightdeskPagesStyleSets;
+const pagesCustomStyles = window.BrightdeskPagesCustomStyles;
 const pagesReferences = window.BrightdeskPagesReferences;
 const pagesReadAloud = window.BrightdeskPagesReadAloud;
 const pagesTheme = window.BrightdeskPagesTheme;
 const commonJsonStorage = window.BrightdeskCommonLibs;
 if (!commonJsonStorage) throw new Error('Brightdesk common storage helper was not loaded.');
 if (!pagesStyleSets) throw new Error('Brightdesk Pages style-set definitions were not loaded.');
+if (!pagesCustomStyles) throw new Error('Brightdesk Pages custom-style definitions were not loaded.');
 if (!pagesReferences) throw new Error('Brightdesk Pages references helpers were not loaded.');
 if (!pagesReadAloud) throw new Error('Brightdesk Pages Read Aloud helpers were not loaded.');
 if (!pagesTheme) throw new Error('Brightdesk Pages theme helpers were not loaded.');
@@ -117,6 +119,7 @@ function pageHasRecoverableState(doc) {
     || pagesStyleSets.normalizeWatermark(doc.watermark) !== 'none'
     || pagesStyleSets.normalizePageColor(doc.pageColor) !== 'white'
     || pagesStyleSets.normalizePageBorder(doc.pageBorder) !== 'subtle'
+    || pagesCustomStyles.normaliseCustomStyles(doc.customStyles).length > 0
     || normalisePagesImportWarnings(doc.importWarnings).length > 0;
 }
 function markPageRecoveryDirty() {
@@ -199,6 +202,7 @@ async function flushPageRecovery() {
     watermark: pagesStyleSets.normalizeWatermark(doc.watermark),
     pageColor: pagesStyleSets.normalizePageColor(doc.pageColor),
     pageBorder: pagesStyleSets.normalizePageBorder(doc.pageBorder),
+    customStyles: pagesCustomStyles.normaliseCustomStyles(doc.customStyles),
     importWarnings: normalisePagesImportWarnings(doc.importWarnings),
     ...(doc.docxSourceId && doc.docxSourceFingerprint ? {
       docxSourceId: doc.docxSourceId,
@@ -255,6 +259,7 @@ function loadLocal() {
       fallbackValue: null
     });
     if (stored && typeof stored === 'object') state.docs = { ...clone(defaults), ...stored };
+    state.docs.pages.customStyles = pagesCustomStyles.normaliseCustomStyles(state.docs.pages.customStyles);
     const appSetup = commonJsonStorage.readJsonValue(localStorage, 'brightdesk-app-setup-v1', { fallbackValue: null });
     if (appSetup && Array.isArray(appSetup.installedApps)) {
       state.installedApps = launchAppId ? [launchAppId] : appSetup.installedApps.filter(id => installableCatalog.some(item => item.id === id));
@@ -351,6 +356,8 @@ function safeHtml(html) {
           const isTitleStyle = child.tagName === 'P' && attr.name === 'class' && attr.value === 'pages-doc-title';
           const isNoSpacingStyle = child.tagName === 'P' && attr.name === 'class' && attr.value === 'pages-doc-no-spacing';
           const isSubtitleStyle = child.tagName === 'P' && attr.name === 'class' && attr.value === 'pages-doc-subtitle';
+          const knownCustomStyleIds = new Set(pagesCustomStyles.normaliseCustomStyles(activeDoc()?.customStyles).map(style => style.id));
+          const isCustomParagraphStyle = ['P','H1','H2','H3'].includes(child.tagName) && attr.name === 'data-pages-custom-style' && knownCustomStyleIds.has(attr.value);
           const isHeadingId = ['H1','H2','H3'].includes(child.tagName) && attr.name === 'id' && pagesReferences.normalizeHeadingId(attr.value);
           const isTocClass = child.tagName === 'DIV' && attr.name === 'class' && attr.value === 'pages-toc';
           const isTocTitle = child.tagName === 'P' && attr.name === 'class' && attr.value === 'pages-toc-title';
@@ -358,7 +365,7 @@ function safeHtml(html) {
           const isInternalTocLink = child.tagName === 'A' && attr.name === 'href' && pagesReferences.normalizeHeadingHref(attr.value);
           const isInlineFormatStyle = child.tagName === 'SPAN' && attr.name === 'style' && isSafePagesInlineStyle(attr.value);
           const isBlockFormatStyle = ['P','H1','H2','H3','DIV','BLOCKQUOTE'].includes(child.tagName) && attr.name === 'style' && isSafePagesBlockStyle(attr.value);
-          if (!isSpan && !isPageBreak && !isDocxSourceParagraph && !isTitleStyle && !isNoSpacingStyle && !isSubtitleStyle && !isHeadingId && !isTocClass && !isTocTitle && !isTocLevel && !isInternalTocLink && !isInlineFormatStyle && !isBlockFormatStyle) child.removeAttribute(attr.name);
+          if (!isSpan && !isPageBreak && !isDocxSourceParagraph && !isTitleStyle && !isNoSpacingStyle && !isSubtitleStyle && !isCustomParagraphStyle && !isHeadingId && !isTocClass && !isTocTitle && !isTocLevel && !isInternalTocLink && !isInlineFormatStyle && !isBlockFormatStyle) child.removeAttribute(attr.name);
         });
         walk(child);
       } else if (child.nodeType !== Node.TEXT_NODE) child.remove();
@@ -2480,6 +2487,7 @@ function render() {
     const coreWelcome = ['pages','sheets','slides','notes'].includes(configKey); $('welcome-title').textContent = coreWelcome ? t(`welcome.${configKey}Heading`) : (genericConfigs[configKey]?.heading || configKey); $('welcome-desc').textContent = coreWelcome ? t(`welcome.${configKey}Desc`) : (genericConfigs[configKey]?.desc || '');
     editor.setAttribute('data-placeholder', t('common.startTyping'));
     const doc = activeDoc();
+    if (state.app === 'pages') doc.customStyles = pagesCustomStyles.normaliseCustomStyles(doc.customStyles);
     $('doc-title').value = doc.title || defaults[state.app].title;
     const isTodo = state.app === 'todo';
     const isLists = state.app === 'lists';
@@ -2495,9 +2503,10 @@ function render() {
     $('pages-editor-layout').hidden = state.app !== 'pages';
     editor.hidden = !['pages'].includes(state.app); sheetWrap.hidden = state.app !== 'sheets'; slideWrap.hidden = state.app !== 'slides'; notesWrap.hidden = !['notes'].includes(state.app);
     editor.innerHTML = state.app === 'pages' ? safeHtml(doc.html) : '';
-    if (state.app === 'pages') applyPageLayout(); else editor.removeAttribute('style');
+    if (state.app === 'pages') { renderPagesCustomStyleRules(); applyPageLayout(); } else editor.removeAttribute('style');
     refreshPagesOutline();
     renderPagesStylesManager();
+    renderPagesCustomStyles();
     $('notes-editor').value = state.app === 'notes' ? (doc.text || '') : '';
     updateDocumentLanguage();
     if (state.app === 'sheets') renderSheet(); if (state.app === 'slides') renderSlides();
@@ -2600,7 +2609,7 @@ async function exportPayload(){
     }
     return {
       kind:'pages',title,html,blocks:collectDocxBlocks(),
-      importWarnings:normalisePagesImportWarnings(doc.importWarnings),
+      importWarnings:normalisePagesImportWarnings([...normalisePagesImportWarnings(doc.importWarnings), ...collectPagesCustomStyleExportWarnings(doc)]),
       ...(doc.docxSourceId ? { docxSourceId:doc.docxSourceId, docxSourceUnchanged, docxSourceLayoutUnchanged, ...(docxProjection ? { docxProjection } : {}) } : {})
     };
   }
@@ -2616,6 +2625,7 @@ function importProject(data){
     state.docs={...clone(defaults),...data.docs};
     for (const id of Object.keys(configs)) if (!state.docs[id] || typeof state.docs[id] !== 'object') state.docs[id] = clone(defaults[id]);
     state.docs.pages.importWarnings = normalisePagesImportWarnings(state.docs.pages.importWarnings);
+    state.docs.pages.customStyles = pagesCustomStyles.normaliseCustomStyles(state.docs.pages.customStyles);
     const preferred = configs[state.app] ? state.app : 'pages';
     const target = state.setupComplete && installedApp(preferred) ? preferred : 'pages';
     if (!state.setupComplete || !installedApp(target)) { state.installedApps = [target]; state.setupComplete = true; }
@@ -2627,6 +2637,7 @@ function importProject(data){
   if(kind==='pages')state.docs.pages={
     title:data.title||'Imported document',
     html:data.html?safeHtml(data.html):`<p>${escapeHtml(data.text||'')}</p>`,
+    customStyles: [],
     importWarnings:normalisePagesImportWarnings(data.importWarnings),
     ...(typeof data.docxSourceId==='string' && /^[a-f0-9]{64}$/.test(data.docxSourceId) ? { docxSourceId:data.docxSourceId } : {})
   };
@@ -2756,6 +2767,7 @@ $('recovery-open').addEventListener('click',async()=>{
       watermark:pagesStyleSets.normalizeWatermark(record.watermark),
       pageColor:pagesStyleSets.normalizePageColor(record.pageColor),
       pageBorder:pagesStyleSets.normalizePageBorder(record.pageBorder),
+      customStyles:pagesCustomStyles.normaliseCustomStyles(record.customStyles),
       importWarnings:normalisePagesImportWarnings(record.importWarnings),
       ...(record.docxSourceId && record.docxSourceFingerprint ? {
         docxSourceId:record.docxSourceId,
