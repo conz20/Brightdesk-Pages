@@ -59,6 +59,6 @@ test('Pages command results use button-based keyboard accessible options and are
   const app = read('app.js');
   assert.ok(app.includes("button.setAttribute('role', 'option')"));
   assert.ok(app.includes('button.addEventListener(\'click\''));
-  assert.ok(app.includes('results.hidden = commands.length === 0'));
+  assert.ok(app.includes('results.hidden = pagesCommandMatches.length === 0'));
   assert.ok(app.includes("search.setAttribute('aria-expanded'"));
 });
