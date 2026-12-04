@@ -295,3 +295,12 @@ Active integration: [PR #181](https://github.com/conz20/Brightdesk-Pages/pull/18
 - Visual implementation remains incomplete. Capture genuine Pages runtime states for Home, Insert, Design, Layout, References, Review, View/Dark and File/start, then compare hierarchy, spacing, grouping, page canvas, navigation and Quick Access behaviour against the supplied references. Do not copy WordCraft screenshots or assets.
 
 The reference set includes all nine supplied Craft Wiki WordCraft guides, [WordCraft upstream](https://github.com/storytold/wordcraft), [ArtCraft WordCraft product page](https://getartcraft.com/apps/wordcraft), and the Microsoft Word desktop/support sources listed above.
+
+
+## Additional draft feature slices — 5 December 2026
+
+- PR #193 adds an editable local custom paragraph Styles pane with bounded formatting, inheritance and recovery persistence.
+- PR #194 adds keep-with-next pagination for Heading 1–3; long paragraph splitting and table-row continuation remain outstanding.
+- PR #195 adds a one-shot paragraph Format Painter.
+- PR #196 extends Format Painter to selected-text font, size, colour, highlight, bold, italic and underline formatting. Mixed-format source ranges, multi-paragraph paragraph styling and full undo/redo remain outstanding.
+- All of these remain draft pull requests. Exact-head automated test results are recorded in their PR descriptions; none is merged or released.
