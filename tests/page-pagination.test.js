@@ -68,3 +68,27 @@ test('rejects invalid page content heights', () => {
   assert.throws(() => pagination.paginateBlocks([], 0), RangeError);
   assert.throws(() => pagination.paginateBlocks([], Number.POSITIVE_INFINITY), RangeError);
 });
+
+test('keeps a heading with its following paragraph instead of leaving an orphan heading', () => {
+  assert.deepEqual(
+    pagination.paginateBlocks([
+      { height: 100 },
+      { height: 350, keepWithNext: true },
+      { height: 100 },
+      { height: 50 }
+    ], 500),
+    [[0], [1, 2], [3]]
+  );
+});
+
+test('keeps a chain of linked blocks together and respects explicit breaks', () => {
+  assert.deepEqual(
+    pagination.paginateBlocks([
+      { height: 100 },
+      { height: 150, keepWithNext: true },
+      { height: 100 },
+      { height: 80, pageBreakBefore: true }
+    ], 350),
+    [[0], [1, 2], [3]]
+  );
+});
