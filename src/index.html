@@ -39,6 +39,18 @@
     <section class="welcome" id="welcome"><div><div class="eyebrow" data-i18n="welcome.eyebrow">YOUR WORK. ONE DESKTOP SUITE.</div><h2 id="welcome-title">Make room for your ideas.</h2><p id="welcome-desc">Create, edit and keep your work together in one place.</p></div><div class="welcome-orb">✳</div></section>
     <section class="workspace" id="workspace">
       <div class="document-bar"><input id="doc-title" value="Untitled document" aria-label="Document title" /><span class="local-tag" data-i18n="top.storedLocally">● Stored locally</span></div>
+      <div id="pages-ribbon-utility-bar" class="pages-ribbon-utility-bar" hidden>
+        <div id="pages-quick-access" class="pages-quick-access" role="toolbar" aria-label="Quick Access Toolbar">
+          <button type="button" class="pages-quick-command" data-pages-command="save" aria-label="Save document" title="Save document">Save</button>
+          <button type="button" class="pages-quick-command" data-pages-command="undo" aria-label="Undo" title="Undo">Undo</button>
+          <button type="button" class="pages-quick-command" data-pages-command="redo" aria-label="Redo" title="Redo">Redo</button>
+        </div>
+        <div class="pages-command-search-wrap">
+          <input type="search" id="pages-command-search" class="pages-command-search" placeholder="Search commands" aria-label="Search Pages commands" aria-controls="pages-command-results" aria-expanded="false" autocomplete="off">
+          <div id="pages-command-results" class="pages-command-results" role="listbox" aria-label="Command search results" hidden></div>
+        </div>
+        <button type="button" id="pages-ribbon-toggle" class="pages-ribbon-toggle" aria-controls="toolbar" aria-expanded="true" title="Collapse ribbon">Collapse ribbon</button>
+      </div>
       <div id="ribbon-tabs" class="ribbon-tabs" role="tablist" aria-label="Ribbon tabs"></div>
       <div id="toolbar" class="toolbar" aria-label="Ribbon commands"></div>
       <section id="recovery-banner" class="recovery-banner" aria-label="Recovered document" role="status" aria-live="polite" hidden>
@@ -67,6 +79,86 @@
           <div id="pages-outline" class="pages-outline" aria-label="Document headings">
             <p class="pages-outline-empty">Add headings to build your document outline.</p>
           </div>
+          <details id="pages-styles-manager" class="pages-styles-manager">
+            <summary>Styles</summary>
+            <div class="pages-styles-manager-body">
+              <p class="pages-styles-manager-intro">Built-in paragraph styles</p>
+              <label class="pages-outline-search-label" for="pages-styles-search">Find a style</label>
+              <input id="pages-styles-search" class="pages-outline-search" type="search" placeholder="Search styles" autocomplete="off">
+              <p id="pages-styles-current" class="pages-styles-current" role="status">Current style: not detected</p>
+              <div id="pages-styles-manager-list" class="pages-styles-manager-list" aria-label="Built-in paragraph styles"></div>
+              <div class="pages-custom-styles-section">
+                <p class="pages-styles-manager-intro">Custom paragraph styles</p>
+                <div id="pages-custom-styles-list" class="pages-styles-manager-list" aria-label="Custom paragraph styles">
+                  <p class="pages-styles-manager-empty">Create a style to reuse your own paragraph formatting.</p>
+                </div>
+                <form id="pages-custom-style-form" class="pages-custom-style-form" autocomplete="off" novalidate>
+                  <label for="pages-custom-style-name">Style name</label>
+                  <input id="pages-custom-style-name" type="text" maxlength="40" placeholder="For example, Callout">
+                  <label for="pages-custom-style-based-on">Based on</label>
+                  <select id="pages-custom-style-based-on">
+                    <option value="normal">Normal</option>
+                    <option value="noSpacing">No Spacing</option>
+                    <option value="title">Title</option>
+                    <option value="subtitle">Subtitle</option>
+                    <option value="heading1">Heading 1</option>
+                    <option value="heading2">Heading 2</option>
+                    <option value="heading3">Heading 3</option>
+                  </select>
+                  <label for="pages-custom-style-font-family">Font family</label>
+                  <select id="pages-custom-style-font-family">
+                    <option value="">Inherit</option>
+                    <option value="Aptos">Aptos</option>
+                    <option value="Arial">Arial</option>
+                    <option value="Calibri">Calibri</option>
+                    <option value="Courier New">Courier New</option>
+                    <option value="Georgia">Georgia</option>
+                    <option value="Times New Roman">Times New Roman</option>
+                    <option value="Verdana">Verdana</option>
+                  </select>
+                  <label for="pages-custom-style-font-size">Font size (points)</label>
+                  <input id="pages-custom-style-font-size" type="number" min="8" max="72" step="1" placeholder="Inherit">
+                  <label for="pages-custom-style-color">Text colour</label>
+                  <input id="pages-custom-style-color" type="text" maxlength="7" pattern="#[0-9a-fA-F]{6}" placeholder="Inherit, e.g. #26304A">
+                  <label for="pages-custom-style-background">Highlight colour</label>
+                  <input id="pages-custom-style-background" type="text" maxlength="7" pattern="#[0-9a-fA-F]{6}" placeholder="Inherit, e.g. #FFF2CC">
+                  <label for="pages-custom-style-align">Paragraph alignment</label>
+                  <select id="pages-custom-style-align">
+                    <option value="">Inherit</option>
+                    <option value="left">Left</option>
+                    <option value="center">Centre</option>
+                    <option value="right">Right</option>
+                    <option value="justify">Justify</option>
+                  </select>
+                  <div class="pages-custom-style-field-row">
+                    <label for="pages-custom-style-margin-top">Space before (px)</label>
+                    <input id="pages-custom-style-margin-top" type="number" min="0" max="96" step="1" placeholder="Inherit">
+                  </div>
+                  <div class="pages-custom-style-field-row">
+                    <label for="pages-custom-style-margin-bottom">Space after (px)</label>
+                    <input id="pages-custom-style-margin-bottom" type="number" min="0" max="96" step="1" placeholder="Inherit">
+                  </div>
+                  <label for="pages-custom-style-line-spacing">Line spacing</label>
+                  <select id="pages-custom-style-line-spacing">
+                    <option value="">Inherit</option>
+                    <option value="1">Single</option>
+                    <option value="1.15">1.15</option>
+                    <option value="1.5">1.5</option>
+                    <option value="2">Double</option>
+                    <option value="2.5">2.5</option>
+                    <option value="3">Triple</option>
+                  </select>
+                  <div class="pages-custom-style-actions">
+                    <button id="pages-custom-style-new" class="secondary" type="button">New</button>
+                    <button id="pages-custom-style-save" class="primary" type="button">Save style</button>
+                    <button id="pages-custom-style-delete" class="secondary" type="button" disabled>Delete</button>
+                    <button id="pages-custom-style-apply" class="secondary" type="button" disabled>Apply to paragraph</button>
+                  </div>
+                  <p id="pages-custom-style-status" class="pages-custom-style-status" role="status" aria-live="polite">Custom styles are saved with this document on this device.</p>
+                </form>
+              </div>
+            </div>
+          </details>
           <div class="pages-find-entry">
             <button id="pages-find-toggle" class="pages-find-toggle" type="button" aria-expanded="false" aria-controls="pages-find-panel">Find &amp; Replace</button>
           </div>
@@ -96,6 +188,18 @@
           <div id="editor" class="editor" contenteditable="true" spellcheck="true" aria-label="Document editor"></div>
         </div>
       </div>
+      <footer id="pages-status-bar" class="pages-status-bar" aria-label="Document status" hidden>
+        <div class="pages-status-summary">
+          <span id="pages-status-page-count">Page 1 of 1</span>
+          <span class="pages-status-divider" aria-hidden="true"></span>
+          <span id="pages-status-word-count">0 words</span>
+        </div>
+        <div class="pages-status-zoom" aria-label="Document zoom controls">
+          <button type="button" class="pages-status-zoom-button" data-pages-zoom="-10" aria-label="Zoom out" title="Zoom out">−</button>
+          <button type="button" id="pages-status-zoom" class="pages-status-zoom-value" data-pages-zoom="reset" aria-label="Reset zoom to 100 percent" title="Reset zoom">100%</button>
+          <button type="button" class="pages-status-zoom-button" data-pages-zoom="10" aria-label="Zoom in" title="Zoom in">+</button>
+        </div>
+      </footer>
       <div id="sheet-wrap" class="sheet-wrap" hidden></div>
       <div id="slide-wrap" class="slide-wrap" hidden></div>
       <div id="notes-wrap" class="notes-wrap" hidden><textarea id="notes-editor" aria-label="Notes editor" placeholder="Type a note, idea or reminder…" data-i18n-placeholder="common.notesPlaceholder"></textarea><div class="notes-hint" data-i18n="common.notesHint">Your notes save automatically on this device.</div></div>
@@ -169,6 +273,7 @@
   <script src="page-layout.js"></script>
   <script src="page-pagination.js"></script>
   <script src="pages-style-sets.js"></script>
+  <script src="pages-custom-styles.js"></script>
   <script src="pages-references.js"></script>
   <script src="pages-read-aloud.js"></script>
   <script src="pages-theme.js"></script>

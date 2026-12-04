@@ -1,7 +1,7 @@
 const $ = (id) => document.getElementById(id);
 const t = (key) => window.BrightdeskI18n.t(key);
 const defaults = {
-  pages: { title: 'Untitled document', html: '', styleSet: 'brightdesk', watermark: 'none', pageColor: 'white', pageBorder: 'subtle' },
+  pages: { title: 'Untitled document', html: '', customStyles: [], styleSet: 'brightdesk', watermark: 'none', pageColor: 'white', pageBorder: 'subtle' },
   sheets: { title: 'Untitled spreadsheet', cells: Array.from({ length: 20 }, () => Array(12).fill('')) },
   slides: { title: 'Untitled presentation', slides: [{ title: 'Your presentation title', body: 'Add a subtitle or a few words to introduce your idea.' }], current: 0 },
   notes: { title: 'Untitled note', text: '' },
@@ -33,7 +33,7 @@ const installableCatalog = catalog.filter(item => item.availability === 'availab
 const state = {
   app: launchAppId || 'pages', view: 'workspace', docs: structuredClone(defaults),
   todoView: 'my-day', todoQuery: '',
-  selectedCell: { row: 0, col: 0 }, update: null, ribbonTab: 'home',
+  selectedCell: { row: 0, col: 0 }, update: null, ribbonTab: 'home', ribbonCollapsed: false,
   installedApps: [], setupComplete: false, firstRunSelection: new Set(installableCatalog.map(item => item.id)),
   slideTheme: 'lavender', focusMode: false, showRuler: true, theme: 'light', editorZoom: 100, sheetZoom: 100,
   languageCatalog: [], installedLanguagePacks: [], spellCheckerLanguages: [], usesNativeMacSpellChecker: false,
@@ -54,12 +54,14 @@ const editor = $('editor'), sheetWrap = $('sheet-wrap'), slideWrap = $('slide-wr
 const pageLayout = window.BrightdeskPageLayout;
 const pagePagination = window.BrightdeskPagePagination;
 const pagesStyleSets = window.BrightdeskPagesStyleSets;
+const pagesCustomStyles = window.BrightdeskPagesCustomStyles;
 const pagesReferences = window.BrightdeskPagesReferences;
 const pagesReadAloud = window.BrightdeskPagesReadAloud;
 const pagesTheme = window.BrightdeskPagesTheme;
 const commonJsonStorage = window.BrightdeskCommonLibs;
 if (!commonJsonStorage) throw new Error('Brightdesk common storage helper was not loaded.');
 if (!pagesStyleSets) throw new Error('Brightdesk Pages style-set definitions were not loaded.');
+if (!pagesCustomStyles) throw new Error('Brightdesk Pages custom-style definitions were not loaded.');
 if (!pagesReferences) throw new Error('Brightdesk Pages references helpers were not loaded.');
 if (!pagesReadAloud) throw new Error('Brightdesk Pages Read Aloud helpers were not loaded.');
 if (!pagesTheme) throw new Error('Brightdesk Pages theme helpers were not loaded.');
@@ -117,6 +119,7 @@ function pageHasRecoverableState(doc) {
     || pagesStyleSets.normalizeWatermark(doc.watermark) !== 'none'
     || pagesStyleSets.normalizePageColor(doc.pageColor) !== 'white'
     || pagesStyleSets.normalizePageBorder(doc.pageBorder) !== 'subtle'
+    || pagesCustomStyles.normaliseCustomStyles(doc.customStyles).length > 0
     || normalisePagesImportWarnings(doc.importWarnings).length > 0;
 }
 function markPageRecoveryDirty() {
@@ -199,6 +202,7 @@ async function flushPageRecovery() {
     watermark: pagesStyleSets.normalizeWatermark(doc.watermark),
     pageColor: pagesStyleSets.normalizePageColor(doc.pageColor),
     pageBorder: pagesStyleSets.normalizePageBorder(doc.pageBorder),
+    customStyles: pagesCustomStyles.normaliseCustomStyles(doc.customStyles),
     importWarnings: normalisePagesImportWarnings(doc.importWarnings),
     ...(doc.docxSourceId && doc.docxSourceFingerprint ? {
       docxSourceId: doc.docxSourceId,
@@ -255,6 +259,7 @@ function loadLocal() {
       fallbackValue: null
     });
     if (stored && typeof stored === 'object') state.docs = { ...clone(defaults), ...stored };
+    state.docs.pages.customStyles = pagesCustomStyles.normaliseCustomStyles(state.docs.pages.customStyles);
     const appSetup = commonJsonStorage.readJsonValue(localStorage, 'brightdesk-app-setup-v1', { fallbackValue: null });
     if (appSetup && Array.isArray(appSetup.installedApps)) {
       state.installedApps = launchAppId ? [launchAppId] : appSetup.installedApps.filter(id => installableCatalog.some(item => item.id === id));
@@ -270,6 +275,7 @@ function loadLocal() {
     else if (!state.setupComplete) state.view = 'manager';
     else if (!installedApp(state.app)) state.app = state.installedApps[0] || 'pages';
     state.theme = pagesTheme.normalizeTheme(localStorage.getItem('brightdesk-pages-theme'));
+    state.ribbonCollapsed = localStorage.getItem('brightdesk-pages-ribbon-collapsed') === 'true';
     state.displayLanguage = localStorage.getItem('brightdesk-display-language') || 'en-AU';
     state.proofingLanguage = localStorage.getItem('brightdesk-proofing-language') || state.displayLanguage;
   } catch (error) { console.warn('Local project or app settings could not be read.', error); state.view = 'manager'; }
@@ -279,6 +285,61 @@ function saveAppSetup() {
 }
 function installedApp(id) { return state.installedApps.includes(id) || ['todo','lists','forms','planner','database','loop'].includes(id); }
 function appLabel(id) { return catalog.find(item => item.id === id)?.name || id; }
+
+const SAFE_PAGES_FONT_FAMILIES = Object.freeze({
+  Aptos: 'Aptos, Arial, sans-serif',
+  Arial: 'Arial, sans-serif',
+  Calibri: 'Calibri, Arial, sans-serif',
+  'Courier New': '"Courier New", monospace',
+  Georgia: 'Georgia, serif',
+  'Times New Roman': '"Times New Roman", serif',
+  Verdana: 'Verdana, sans-serif'
+});
+const SAFE_PAGES_FONT_SIZES = new Set(['8pt','9pt','10pt','11pt','12pt','14pt','16pt','18pt','20pt','24pt','28pt','36pt','48pt','72pt']);
+const SAFE_PAGES_TEXT_COLORS = /^#[0-9a-f]{6}$/i;
+const SAFE_PAGES_BLOCK_ALIGNMENTS = new Set(['left','center','right','justify']);
+
+function isSafePagesInlineStyle(value) {
+  if (typeof value !== 'string' || value.length > 256) return false;
+  const declarations = value.split(';').map(item => item.trim()).filter(Boolean);
+  if (!declarations.length || declarations.length > 4) return false;
+  const seen = new Set();
+  return declarations.every(declaration => {
+    const separator = declaration.indexOf(':');
+    if (separator < 1) return false;
+    const property = declaration.slice(0, separator).trim().toLowerCase();
+    const rawValue = declaration.slice(separator + 1).trim();
+    const normalValue = rawValue.replace(/'/g, '"').replace(/\s+/g, ' ').toLowerCase();
+    if (seen.has(property)) return false;
+    seen.add(property);
+    if (property === 'font-family') {
+      return Object.values(SAFE_PAGES_FONT_FAMILIES).some(font => font.replace(/\s+/g, ' ').toLowerCase() === normalValue);
+    }
+    if (property === 'font-size') return SAFE_PAGES_FONT_SIZES.has(normalValue);
+    if (property === 'color' || property === 'background-color') return SAFE_PAGES_TEXT_COLORS.test(normalValue);
+    return false;
+  });
+}
+function isSafePagesBlockStyle(value) {
+  if (typeof value !== 'string' || value.length > 128) return false;
+  const declarations = value.split(';').map(item => item.trim()).filter(Boolean);
+  if (!declarations.length || declarations.length > 2) return false;
+  const seen = new Set();
+  return declarations.every(declaration => {
+    const separator = declaration.indexOf(':');
+    if (separator < 1) return false;
+    const property = declaration.slice(0, separator).trim().toLowerCase();
+    const rawValue = declaration.slice(separator + 1).trim().toLowerCase();
+    if (seen.has(property)) return false;
+    seen.add(property);
+    if (property === 'text-align') return SAFE_PAGES_BLOCK_ALIGNMENTS.has(rawValue);
+    if (property === 'margin-left' || property === 'margin-right') {
+      const match = rawValue.match(/^(\d{1,3})px$/);
+      return Boolean(match && Number(match[1]) <= 240);
+    }
+    return false;
+  });
+}
 
 function safeHtml(html) {
   const parsed = new DOMParser().parseFromString(String(html || ''), 'text/html');
@@ -295,12 +356,16 @@ function safeHtml(html) {
           const isTitleStyle = child.tagName === 'P' && attr.name === 'class' && attr.value === 'pages-doc-title';
           const isNoSpacingStyle = child.tagName === 'P' && attr.name === 'class' && attr.value === 'pages-doc-no-spacing';
           const isSubtitleStyle = child.tagName === 'P' && attr.name === 'class' && attr.value === 'pages-doc-subtitle';
+          const knownCustomStyleIds = new Set(pagesCustomStyles.normaliseCustomStyles(state.docs.pages?.customStyles).map(style => style.id));
+          const isCustomParagraphStyle = ['P','H1','H2','H3'].includes(child.tagName) && attr.name === 'data-pages-custom-style' && knownCustomStyleIds.has(attr.value);
           const isHeadingId = ['H1','H2','H3'].includes(child.tagName) && attr.name === 'id' && pagesReferences.normalizeHeadingId(attr.value);
           const isTocClass = child.tagName === 'DIV' && attr.name === 'class' && attr.value === 'pages-toc';
           const isTocTitle = child.tagName === 'P' && attr.name === 'class' && attr.value === 'pages-toc-title';
           const isTocLevel = child.tagName === 'LI' && attr.name === 'class' && /^pages-toc-level-[23]$/.test(attr.value);
           const isInternalTocLink = child.tagName === 'A' && attr.name === 'href' && pagesReferences.normalizeHeadingHref(attr.value);
-          if (!isSpan && !isPageBreak && !isDocxSourceParagraph && !isTitleStyle && !isNoSpacingStyle && !isSubtitleStyle && !isHeadingId && !isTocClass && !isTocTitle && !isTocLevel && !isInternalTocLink) child.removeAttribute(attr.name);
+          const isInlineFormatStyle = child.tagName === 'SPAN' && attr.name === 'style' && isSafePagesInlineStyle(attr.value);
+          const isBlockFormatStyle = ['P','H1','H2','H3','DIV','BLOCKQUOTE'].includes(child.tagName) && attr.name === 'style' && isSafePagesBlockStyle(attr.value);
+          if (!isSpan && !isPageBreak && !isDocxSourceParagraph && !isTitleStyle && !isNoSpacingStyle && !isSubtitleStyle && !isCustomParagraphStyle && !isHeadingId && !isTocClass && !isTocTitle && !isTocLevel && !isInternalTocLink && !isInlineFormatStyle && !isBlockFormatStyle) child.removeAttribute(attr.name);
         });
         walk(child);
       } else if (child.nodeType !== Node.TEXT_NODE) child.remove();
@@ -324,16 +389,272 @@ function ribbonGroup(toolbar, label) {
   const caption = document.createElement('span'); caption.className = 'ribbon-group-label'; caption.textContent = label;
   group.append(commands, caption); toolbar.append(group); return commands;
 }
+function selectPagesRibbonTab(tabKey, focus = false) {
+  const availableTabs = ribbonTabs[state.app] || ['home'];
+  if (!availableTabs.includes(tabKey)) return;
+  state.ribbonTab = tabKey;
+  renderToolbar();
+  if (focus) document.querySelector(`#ribbon-tabs [data-ribbon-tab="${tabKey}"]`)?.focus();
+}
+function applyPagesRibbonCollapsed() {
+  const workspace = $('workspace');
+  const toolbar = $('toolbar');
+  const toggle = $('pages-ribbon-toggle');
+  if (!workspace || !toolbar || !toggle) return;
+  const isPages = state.app === 'pages';
+  const collapsed = isPages && state.ribbonCollapsed === true;
+  workspace.classList.toggle('pages-ribbon-collapsed', collapsed);
+  if (isPages) toolbar.hidden = collapsed;
+  toggle.setAttribute('aria-expanded', String(!collapsed));
+  toggle.textContent = collapsed ? 'Expand ribbon' : 'Collapse ribbon';
+  toggle.title = toggle.textContent;
+}
+function togglePagesRibbon() {
+  state.ribbonCollapsed = !state.ribbonCollapsed;
+  try {
+    localStorage.setItem('brightdesk-pages-ribbon-collapsed', String(state.ribbonCollapsed));
+  } catch (error) {
+    console.warn('The ribbon display preference could not be saved.', error);
+  }
+  applyPagesRibbonCollapsed();
+}
 function renderRibbonTabs() {
   const tabs = $('ribbon-tabs'); tabs.innerHTML = '';
-  (ribbonTabs[state.app] || ['home']).forEach(tabKey => {
+  const availableTabs = ribbonTabs[state.app] || ['home'];
+  if (!availableTabs.includes(state.ribbonTab)) state.ribbonTab = availableTabs[0] || 'home';
+  availableTabs.forEach(tabKey => {
     const tab = t(`ribbon.${tabKey}`);
-    const button = document.createElement('button'); button.className = 'ribbon-tab'; button.textContent = tab;
-    button.setAttribute('role', 'tab'); button.setAttribute('aria-selected', String(state.ribbonTab === tabKey));
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'ribbon-tab';
+    button.textContent = tab;
+    button.dataset.ribbonTab = tabKey;
+    button.tabIndex = state.ribbonTab === tabKey ? 0 : -1;
+    button.setAttribute('role', 'tab');
+    button.setAttribute('aria-controls', 'toolbar');
+    button.setAttribute('aria-selected', String(state.ribbonTab === tabKey));
     button.classList.toggle('active', state.ribbonTab === tabKey);
-    button.addEventListener('click', () => { state.ribbonTab = tabKey; renderToolbar(); }); tabs.append(button);
+    button.addEventListener('click', () => selectPagesRibbonTab(tabKey, true));
+    button.addEventListener('dblclick', togglePagesRibbon);
+    button.addEventListener('keydown', event => {
+      if (!['ArrowRight', 'ArrowLeft', 'Home', 'End'].includes(event.key)) return;
+      event.preventDefault();
+      const currentIndex = availableTabs.indexOf(tabKey);
+      const direction = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
+      const nextIndex = event.key === 'Home' ? 0
+        : event.key === 'End' ? availableTabs.length - 1
+          : (currentIndex + direction + availableTabs.length) % availableTabs.length;
+      selectPagesRibbonTab(availableTabs[nextIndex], true);
+    });
+    tabs.append(button);
   });
 }
+function executePagesQuickCommand(command) {
+  if (state.app !== 'pages') return false;
+  if (command === 'save') {
+    activeDoc().title = $('doc-title').value;
+    activeDoc().html = serializePagesDocument();
+    return persist();
+  }
+  if (command !== 'undo' && command !== 'redo') return false;
+  editor.focus();
+  document.execCommand(command);
+  activeDoc().html = serializePagesDocument();
+  const saved = persist();
+  refreshPagesOutline();
+  schedulePagesPagination();
+  return saved;
+}
+
+const PAGES_LOCAL_COMMANDS = Object.freeze([
+  { id: 'save', label: 'Save', searchText: 'save document local quick access', tab: 'home' },
+  { id: 'undo', label: 'Undo', searchText: 'undo reverse last edit', tab: 'home' },
+  { id: 'redo', label: 'Redo', searchText: 'redo repeat restored edit', tab: 'home' },
+  { id: 'bold', label: 'Bold', searchText: 'bold strong font emphasis', tab: 'home' },
+  { id: 'italic', label: 'Italic', searchText: 'italic slanted font emphasis', tab: 'home' },
+  { id: 'underline', label: 'Underline', searchText: 'underline text decoration', tab: 'home' },
+  { id: 'font-family', label: 'Font family', searchText: 'font family typeface aptos arial calibri georgia', tab: 'home', targetId: 'pages-font-family' },
+  { id: 'font-size', label: 'Font size', searchText: 'font size point text sizing', tab: 'home', targetId: 'pages-font-size' },
+  { id: 'text-colour', label: 'Text colour', searchText: 'font colour text color type colour', tab: 'home', targetId: 'pages-font-color' },
+  { id: 'highlight', label: 'Text highlight', searchText: 'highlight marker background colour color', tab: 'home', targetId: 'pages-font-highlight' },
+  { id: 'heading-1', label: 'Heading 1', searchText: 'heading one title heading style', tab: 'home' },
+  { id: 'heading-2', label: 'Heading 2', searchText: 'heading two subheading style', tab: 'home' },
+  { id: 'align-left', label: 'Align left', searchText: 'paragraph align left alignment', tab: 'home' },
+  { id: 'align-centre', label: 'Centre paragraph', searchText: 'centre center paragraph alignment', tab: 'home' },
+  { id: 'align-right', label: 'Align right', searchText: 'paragraph align right alignment', tab: 'home' },
+  { id: 'justify', label: 'Justify paragraph', searchText: 'justify paragraph alignment both margins', tab: 'home' },
+  { id: 'increase-indent', label: 'Increase indent', searchText: 'increase indent paragraph move right', tab: 'home' },
+  { id: 'decrease-indent', label: 'Decrease indent', searchText: 'decrease indent outdent paragraph move left', tab: 'home' },
+  { id: 'bullets', label: 'Bulleted list', searchText: 'bullets bullet list unordered', tab: 'home' },
+  { id: 'numbering', label: 'Numbered list', searchText: 'numbering numbered ordered list', tab: 'home' },
+  { id: 'quote', label: 'Quote paragraph', searchText: 'quote quotation blockquote paragraph', tab: 'home' },
+  { id: 'find-replace', label: 'Find and Replace', searchText: 'find replace search text edit', tab: 'home' },
+  { id: 'insert-table', label: 'Insert table', searchText: 'insert table grid rows columns', tab: 'insert' },
+  { id: 'insert-horizontal-rule', label: 'Insert horizontal line', searchText: 'insert horizontal line rule divider', tab: 'insert' },
+  { id: 'insert-date', label: 'Insert date', searchText: 'insert current date', tab: 'insert' },
+  { id: 'page-break', label: 'Insert page break', searchText: 'insert page break new page', tab: 'insert' },
+  { id: 'table-of-contents', label: 'Table of contents', searchText: 'references table contents headings toc', tab: 'references' },
+  { id: 'read-aloud', label: 'Read Aloud', searchText: 'read aloud speak reading voice', tab: 'review' },
+  { id: 'stop-read-aloud', label: 'Stop Read Aloud', searchText: 'stop speech reading aloud voice', tab: 'review' },
+  { id: 'export-pdf', label: 'Export PDF', searchText: 'export save pdf document', tab: 'home' },
+  { id: 'dark-mode', label: 'Switch workspace theme', searchText: 'dark light mode theme appearance', tab: 'view' }
+]);
+let pagesCommandMatches = [];
+let pagesCommandActiveIndex = -1;
+
+function normalisePagesCommandSearch(value) {
+  return String(value || '').normalize('NFKD').toLocaleLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+}
+function filterPagesCommands(query) {
+  const normalised = normalisePagesCommandSearch(query);
+  if (!normalised) return [];
+  const terms = normalised.split(/\s+/).filter(Boolean);
+  return PAGES_LOCAL_COMMANDS.filter(command => {
+    const searchText = normalisePagesCommandSearch(command.searchText + ' ' + command.label);
+    return terms.every(term => searchText.includes(term));
+  }).slice(0, 8);
+}
+function renderPagesCommandResults(query) {
+  const search = $('pages-command-search');
+  const results = $('pages-command-results');
+  pagesCommandMatches = filterPagesCommands(query);
+  pagesCommandActiveIndex = pagesCommandMatches.length ? 0 : -1;
+  results.replaceChildren();
+  pagesCommandMatches.forEach((command, index) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.id = `pages-command-result-${command.id}`;
+    button.className = 'pages-command-result';
+    button.dataset.pagesCommandResult = command.id;
+    button.setAttribute('role', 'option');
+    button.setAttribute('aria-selected', String(index === pagesCommandActiveIndex));
+    button.textContent = command.label;
+    button.title = command.searchText;
+    button.addEventListener('pointerdown', rememberPagesEditorSelection);
+    button.addEventListener('click', () => executePagesCommand(command.id));
+    results.append(button);
+  });
+  results.hidden = pagesCommandMatches.length === 0;
+  search.setAttribute('aria-expanded', String(pagesCommandMatches.length > 0));
+  if (pagesCommandActiveIndex >= 0) search.setAttribute('aria-activedescendant', `pages-command-result-${pagesCommandMatches[0].id}`);
+  else search.removeAttribute('aria-activedescendant');
+}
+function closePagesCommandSearch(restoreFocus = false) {
+  const search = $('pages-command-search');
+  const results = $('pages-command-results');
+  search.value = '';
+  search.setAttribute('aria-expanded', 'false');
+  search.removeAttribute('aria-activedescendant');
+  results.hidden = true;
+  results.replaceChildren();
+  pagesCommandMatches = [];
+  pagesCommandActiveIndex = -1;
+  if (restoreFocus) search.focus();
+}
+function executePagesCommand(commandId) {
+  const definition = PAGES_LOCAL_COMMANDS.find(command => command.id === commandId);
+  if (!definition || state.app !== 'pages') return false;
+  closePagesCommandSearch(false);
+  state.ribbonTab = definition.tab;
+  renderToolbar();
+  if (definition.targetId) {
+    $(definition.targetId)?.focus();
+    return true;
+  }
+  switch (commandId) {
+    case 'save': return executePagesQuickCommand('save');
+    case 'undo': return executePagesQuickCommand('undo');
+    case 'redo': return executePagesQuickCommand('redo');
+    case 'bold':
+    case 'italic':
+    case 'underline':
+      if (!restorePagesEditorSelection()) { setStatus('Select text first.'); return false; }
+      editor.focus();
+      document.execCommand(commandId);
+      finishPagesFormattingChange();
+      return true;
+    case 'heading-1':
+      if (!restorePagesEditorSelection()) { setStatus('Place the cursor in a paragraph first.'); return false; }
+      applyPagesParagraphStyle('heading1');
+      return true;
+    case 'heading-2':
+      if (!restorePagesEditorSelection()) { setStatus('Place the cursor in a paragraph first.'); return false; }
+      applyPagesParagraphStyle('heading2');
+      return true;
+    case 'align-left': return applyPagesParagraphCommand('justifyLeft');
+    case 'align-centre': return applyPagesParagraphCommand('justifyCenter');
+    case 'align-right': return applyPagesParagraphCommand('justifyRight');
+    case 'justify': return applyPagesParagraphCommand('justifyFull');
+    case 'increase-indent': return applyPagesParagraphCommand('indent');
+    case 'decrease-indent': return applyPagesParagraphCommand('outdent');
+    case 'bullets':
+    case 'numbering':
+      if (!restorePagesEditorSelection()) { setStatus('Place the cursor in a paragraph first.'); return false; }
+      editor.focus();
+      document.execCommand(commandId === 'bullets' ? 'insertUnorderedList' : 'insertOrderedList');
+      finishPagesFormattingChange();
+      return true;
+    case 'quote':
+      if (!restorePagesEditorSelection()) { setStatus('Place the cursor in a paragraph first.'); return false; }
+      editor.focus();
+      document.execCommand('formatBlock', false, 'BLOCKQUOTE');
+      finishPagesFormattingChange();
+      return true;
+    case 'find-replace':
+      openPagesFindPanel(false);
+      return true;
+    case 'insert-table':
+      if (!restorePagesEditorSelection()) { editor.focus(); }
+      editor.focus();
+      document.execCommand('insertHTML', false, '<table><tbody><tr><td> </td><td> </td></tr><tr><td> </td><td> </td></tr></tbody></table><p></p>');
+      finishPagesFormattingChange();
+      return true;
+    case 'insert-horizontal-rule':
+      if (!restorePagesEditorSelection()) { editor.focus(); }
+      editor.focus();
+      document.execCommand('insertHorizontalRule');
+      finishPagesFormattingChange();
+      return true;
+    case 'insert-date':
+      if (!restorePagesEditorSelection()) { editor.focus(); }
+      editor.focus();
+      document.execCommand('insertText', false, new Date().toLocaleDateString());
+      finishPagesFormattingChange();
+      return true;
+    case 'page-break':
+      if (!restorePagesEditorSelection()) { editor.focus(); }
+      insertPagesPageBreak();
+      return true;
+    case 'table-of-contents':
+      insertOrUpdatePagesTableOfContents();
+      return true;
+    case 'read-aloud':
+      togglePagesReadAloud();
+      return true;
+    case 'stop-read-aloud':
+      stopPagesReadAloud();
+      return true;
+    case 'export-pdf':
+      void exportPdf();
+      return true;
+    case 'dark-mode':
+      togglePagesTheme();
+      return true;
+    default:
+      return false;
+  }
+}
+function setPagesCommandActiveIndex(index) {
+  if (!pagesCommandMatches.length) return;
+  pagesCommandActiveIndex = (index + pagesCommandMatches.length) % pagesCommandMatches.length;
+  const search = $('pages-command-search');
+  const active = pagesCommandMatches[pagesCommandActiveIndex];
+  search.setAttribute('aria-activedescendant', `pages-command-result-${active.id}`);
+  $('pages-command-results').querySelectorAll('[data-pages-command-result]').forEach(button => {
+    button.setAttribute('aria-selected', String(button.dataset.pagesCommandResult === active.id));
+  });
+}
+
 function refreshPagesOutline() {
   const list = $('pages-outline');
   if (!list) return;
@@ -520,6 +841,348 @@ function openPagesFindPanel(focusReplace = false) {
   (focusReplace ? $('pages-replace-query') : $('pages-find-query')).focus();
 }
 
+const PAGES_BUILT_IN_STYLES = Object.freeze([
+  { label: 'Normal', styleKey: 'normal', tag: 'P', description: 'Standard body text.' },
+  { label: 'No Spacing', styleKey: 'noSpacing', tag: 'P', description: 'Compact paragraphs without extra spacing.' },
+  { label: 'Title', styleKey: 'title', tag: 'P', description: 'A prominent document title.' },
+  { label: 'Subtitle', styleKey: 'subtitle', tag: 'P', description: 'A supporting line beneath a title.' },
+  { label: 'Heading 1', styleKey: 'heading1', tag: 'H1', description: 'A top-level document heading.' },
+  { label: 'Heading 2', styleKey: 'heading2', tag: 'H2', description: 'A second-level document heading.' },
+  { label: 'Heading 3', styleKey: 'heading3', tag: 'H3', description: 'A third-level document heading.' }
+]);
+
+function getPagesActiveParagraphBlock() {
+  const selection = window.getSelection();
+  const liveRange = selection?.rangeCount && editor.contains(selection.anchorNode)
+    ? selection.getRangeAt(0)
+    : null;
+  const savedRange = pagesSavedEditorRange?.startContainer?.isConnected
+    && editor.contains(pagesSavedEditorRange.startContainer)
+    ? pagesSavedEditorRange
+    : null;
+  const range = liveRange || savedRange;
+  let node = range?.startContainer || null;
+  if (node?.nodeType === Node.TEXT_NODE) node = node.parentElement;
+  while (node && node !== editor && !['P','H1','H2','H3','DIV','BLOCKQUOTE'].includes(node.tagName)) node = node.parentElement;
+  return node && node !== editor ? node : null;
+}
+function getPagesParagraphStyleKey(block) {
+  if (!block) return '';
+  const customStyleId = block.getAttribute('data-pages-custom-style');
+  if (customStyleId && pagesCustomStyles.normaliseCustomStyles(state.docs.pages?.customStyles).some(style => style.id === customStyleId)) return customStyleId;
+  if (block.classList.contains('pages-doc-title')) return 'title';
+  if (block.classList.contains('pages-doc-subtitle')) return 'subtitle';
+  if (block.classList.contains('pages-doc-no-spacing')) return 'noSpacing';
+  if (block.tagName === 'H1') return 'heading1';
+  if (block.tagName === 'H2') return 'heading2';
+  if (block.tagName === 'H3') return 'heading3';
+  if (block.tagName === 'P') return 'normal';
+  return '';
+}
+function renderPagesStylesManager() {
+  const list = $('pages-styles-manager-list');
+  if (!list) return;
+  const query = normalisePagesCommandSearch($('pages-styles-search')?.value || '');
+  const terms = query.split(/\s+/).filter(Boolean);
+  const activeStyle = getPagesParagraphStyleKey(getPagesActiveParagraphBlock());
+  const activeDefinition = PAGES_BUILT_IN_STYLES.find(style => style.styleKey === activeStyle);
+  const activeCustomDefinition = pagesCustomStyles.normaliseCustomStyles(state.docs.pages?.customStyles).find(style => style.id === activeStyle);
+  $('pages-styles-current').textContent = activeDefinition
+    ? `Current style: ${activeDefinition.label}`
+    : (activeCustomDefinition ? `Current style: ${activeCustomDefinition.name}` : 'Place the cursor in a paragraph to identify its style.');
+  const choices = PAGES_BUILT_IN_STYLES.filter(style => {
+    const searchable = normalisePagesCommandSearch(style.label + ' ' + style.description);
+    return terms.every(term => searchable.includes(term));
+  });
+  list.replaceChildren();
+  if (!choices.length) {
+    const empty = document.createElement('p');
+    empty.className = 'pages-styles-manager-empty';
+    empty.textContent = 'No matching built-in styles.';
+    list.append(empty);
+    return;
+  }
+  choices.forEach(style => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'pages-style-manager-item';
+    button.dataset.pagesStyleKey = style.styleKey;
+    button.setAttribute('aria-pressed', String(activeStyle === style.styleKey));
+    button.setAttribute('aria-label', `Apply ${style.label} paragraph style`);
+    const sample = document.createElement('span');
+    sample.className = `pages-style-manager-sample pages-style-manager-sample-${style.styleKey.toLowerCase()}`;
+    sample.textContent = style.label === 'Normal' || style.label === 'No Spacing' ? 'AaBbCc' : style.label;
+    const details = document.createElement('span');
+    details.className = 'pages-style-manager-copy';
+    const name = document.createElement('strong');
+    name.textContent = style.label;
+    const description = document.createElement('small');
+    description.textContent = style.description;
+    details.append(name, description);
+    button.append(sample, details);
+    button.addEventListener('pointerdown', rememberPagesEditorSelection);
+    button.addEventListener('click', () => applyPagesParagraphStyle(style.styleKey));
+    list.append(button);
+  });
+}
+
+
+let pagesSelectedCustomStyleId = null;
+
+function setPagesCustomStyleStatus(message) {
+  const status = $('pages-custom-style-status');
+  if (status) status.textContent = message;
+}
+
+function pagesCustomStyleFormDefinition() {
+  const name = $('pages-custom-style-name').value.trim();
+  const properties = {};
+  const fontFamily = $('pages-custom-style-font-family').value;
+  const fontSizeText = $('pages-custom-style-font-size').value.trim();
+  const color = $('pages-custom-style-color').value.trim();
+  const backgroundColor = $('pages-custom-style-background').value.trim();
+  const textAlign = $('pages-custom-style-align').value;
+  const marginTopText = $('pages-custom-style-margin-top').value.trim();
+  const marginBottomText = $('pages-custom-style-margin-bottom').value.trim();
+  const lineSpacingText = $('pages-custom-style-line-spacing').value;
+  if (fontFamily) properties.fontFamily = fontFamily;
+  if (fontSizeText) properties.fontSize = Number(fontSizeText);
+  if (color) properties.color = color;
+  if (backgroundColor) properties.backgroundColor = backgroundColor;
+  if (textAlign) properties.textAlign = textAlign;
+  if (marginTopText) properties.marginTop = Number(marginTopText);
+  if (marginBottomText) properties.marginBottom = Number(marginBottomText);
+  if (lineSpacingText) properties.lineSpacing = Number(lineSpacingText);
+  return { name, basedOn: $('pages-custom-style-based-on').value, properties };
+}
+
+function refreshPagesCustomStyleBaseOptions(selectedBase = 'normal') {
+  const select = $('pages-custom-style-based-on');
+  if (!select) return;
+  const currentId = pagesSelectedCustomStyleId;
+  const definitions = pagesCustomStyles.normaliseCustomStyles(activeDoc()?.customStyles);
+  select.replaceChildren();
+  for (const builtIn of PAGES_BUILT_IN_STYLES) {
+    const option = document.createElement('option');
+    option.value = builtIn.styleKey;
+    option.textContent = builtIn.label;
+    select.append(option);
+  }
+  for (const definition of definitions) {
+    if (definition.id === currentId) continue;
+    const option = document.createElement('option');
+    option.value = definition.id;
+    option.textContent = definition.name;
+    select.append(option);
+  }
+  select.value = [...select.options].some(option => option.value === selectedBase) ? selectedBase : 'normal';
+}
+
+function clearPagesCustomStyleForm() {
+  pagesSelectedCustomStyleId = null;
+  $('pages-custom-style-name').value = '';
+  $('pages-custom-style-font-family').value = '';
+  $('pages-custom-style-font-size').value = '';
+  $('pages-custom-style-color').value = '';
+  $('pages-custom-style-background').value = '';
+  $('pages-custom-style-align').value = '';
+  $('pages-custom-style-margin-top').value = '';
+  $('pages-custom-style-margin-bottom').value = '';
+  $('pages-custom-style-line-spacing').value = '';
+  refreshPagesCustomStyleBaseOptions('normal');
+  $('pages-custom-style-delete').disabled = true;
+  $('pages-custom-style-apply').disabled = true;
+}
+
+function selectPagesCustomStyle(id) {
+  const definitions = pagesCustomStyles.normaliseCustomStyles(activeDoc()?.customStyles);
+  const style = definitions.find(item => item.id === id);
+  if (!style) return false;
+  pagesSelectedCustomStyleId = style.id;
+  $('pages-custom-style-name').value = style.name;
+  refreshPagesCustomStyleBaseOptions(style.basedOn);
+  const properties = style.properties;
+  $('pages-custom-style-font-family').value = properties.fontFamily || '';
+  $('pages-custom-style-font-size').value = properties.fontSize ?? '';
+  $('pages-custom-style-color').value = properties.color || '';
+  $('pages-custom-style-background').value = properties.backgroundColor || '';
+  $('pages-custom-style-align').value = properties.textAlign || '';
+  $('pages-custom-style-margin-top').value = properties.marginTop ?? '';
+  $('pages-custom-style-margin-bottom').value = properties.marginBottom ?? '';
+  $('pages-custom-style-line-spacing').value = properties.lineSpacing ?? '';
+  $('pages-custom-style-delete').disabled = false;
+  $('pages-custom-style-apply').disabled = !getPagesActiveParagraphBlock();
+  setPagesCustomStyleStatus(`Editing “${style.name}”. Save changes to update this style.`);
+  renderPagesCustomStyles();
+  return true;
+}
+
+function newPagesCustomStyle() {
+  clearPagesCustomStyleForm();
+  $('pages-custom-style-name').focus();
+  setPagesCustomStyleStatus('Enter a name and choose formatting, then save the new style.');
+}
+
+function renderPagesCustomStyleRules() {
+  const definitions = pagesCustomStyles.normaliseCustomStyles(state.docs.pages?.customStyles);
+  const rules = [];
+  for (const definition of definitions) {
+    const properties = pagesCustomStyles.resolveCustomStyle(definitions, definition.id);
+    const declarations = [];
+    if (properties.fontFamily && SAFE_PAGES_FONT_FAMILIES[properties.fontFamily]) declarations.push(`font-family:${SAFE_PAGES_FONT_FAMILIES[properties.fontFamily]}`);
+    if (Number.isInteger(properties.fontSize) && properties.fontSize >= 8 && properties.fontSize <= 72) declarations.push(`font-size:${properties.fontSize}pt`);
+    if (SAFE_PAGES_TEXT_COLORS.test(properties.color || '')) declarations.push(`color:${properties.color.toLowerCase()}`);
+    if (SAFE_PAGES_TEXT_COLORS.test(properties.backgroundColor || '')) declarations.push(`background-color:${properties.backgroundColor.toLowerCase()}`);
+    if (SAFE_PAGES_BLOCK_ALIGNMENTS.has(properties.textAlign)) declarations.push(`text-align:${properties.textAlign}`);
+    if (Number.isInteger(properties.marginTop) && properties.marginTop >= 0 && properties.marginTop <= 96) declarations.push(`margin-top:${properties.marginTop}px`);
+    if (Number.isInteger(properties.marginBottom) && properties.marginBottom >= 0 && properties.marginBottom <= 96) declarations.push(`margin-bottom:${properties.marginBottom}px`);
+    if (typeof properties.lineSpacing === 'number' && properties.lineSpacing >= 1 && properties.lineSpacing <= 3) declarations.push(`line-height:${properties.lineSpacing}`);
+    if (declarations.length) rules.push(`#editor [data-pages-custom-style="${definition.id}"]{${declarations.join(';')}}`);
+  }
+  let styleElement = $('pages-custom-style-rules');
+  if (!styleElement) {
+    styleElement = document.createElement('style');
+    styleElement.id = 'pages-custom-style-rules';
+    document.head.append(styleElement);
+  }
+  styleElement.textContent = rules.join('\n');
+}
+
+function renderPagesCustomStyles() {
+  const list = $('pages-custom-styles-list');
+  if (!list) return;
+  const definitions = pagesCustomStyles.normaliseCustomStyles(activeDoc()?.customStyles);
+  const query = normalisePagesCommandSearch($('pages-styles-search')?.value || '');
+  const terms = query.split(/\s+/).filter(Boolean);
+  const choices = definitions.filter(style => terms.every(term =>
+    normalisePagesCommandSearch(`${style.name} ${style.basedOn}`).includes(term)));
+  list.replaceChildren();
+  if (!choices.length) {
+    const empty = document.createElement('p');
+    empty.className = 'pages-styles-manager-empty';
+    empty.textContent = definitions.length ? 'No matching custom styles.' : 'Create a style to reuse your own paragraph formatting.';
+    list.append(empty);
+  } else {
+    for (const style of choices) {
+      const row = document.createElement('div');
+      row.className = 'pages-custom-style-item';
+      const preview = document.createElement('span');
+      preview.className = 'pages-custom-style-preview';
+      preview.textContent = 'AaBbCc';
+      const resolved = pagesCustomStyles.resolveCustomStyle(definitions, style.id);
+      if (resolved.fontFamily && SAFE_PAGES_FONT_FAMILIES[resolved.fontFamily]) preview.style.fontFamily = SAFE_PAGES_FONT_FAMILIES[resolved.fontFamily];
+      if (Number.isInteger(resolved.fontSize)) preview.style.fontSize = `${resolved.fontSize}pt`;
+      if (SAFE_PAGES_TEXT_COLORS.test(resolved.color || '')) preview.style.color = resolved.color;
+      if (SAFE_PAGES_TEXT_COLORS.test(resolved.backgroundColor || '')) preview.style.backgroundColor = resolved.backgroundColor;
+      const edit = document.createElement('button');
+      edit.type = 'button';
+      edit.className = 'pages-style-manager-item';
+      edit.setAttribute('aria-pressed', String(pagesSelectedCustomStyleId === style.id));
+      edit.setAttribute('aria-label', `Edit ${style.name} paragraph style`);
+      const copy = document.createElement('span');
+      copy.className = 'pages-style-manager-copy';
+      const name = document.createElement('strong');
+      name.textContent = style.name;
+      const description = document.createElement('small');
+      description.textContent = `Based on ${PAGES_BUILT_IN_STYLES.find(item => item.styleKey === style.basedOn)?.label || definitions.find(item => item.id === style.basedOn)?.name || 'Normal'}`;
+      copy.append(name, description);
+      edit.append(preview, copy);
+      edit.addEventListener('click', () => selectPagesCustomStyle(style.id));
+      const apply = document.createElement('button');
+      apply.type = 'button';
+      apply.textContent = 'Use';
+      apply.setAttribute('aria-label', `Apply ${style.name} to the current paragraph`);
+      apply.addEventListener('pointerdown', rememberPagesEditorSelection);
+      apply.addEventListener('click', () => applyPagesCustomParagraphStyle(style.id));
+      row.append(edit, apply);
+      list.append(row);
+    }
+  }
+  $('pages-custom-style-apply').disabled = !pagesSelectedCustomStyleId || !getPagesActiveParagraphBlock();
+  $('pages-custom-style-delete').disabled = !pagesSelectedCustomStyleId;
+  renderPagesCustomStyleRules();
+}
+
+function savePagesCustomStyle() {
+  const definitions = pagesCustomStyles.normaliseCustomStyles(activeDoc()?.customStyles);
+  const definition = pagesCustomStyleFormDefinition();
+  if (!definition.name) {
+    setPagesCustomStyleStatus('Enter a name for this style.');
+    $('pages-custom-style-name').focus();
+    return false;
+  }
+  try {
+    const next = pagesSelectedCustomStyleId
+      ? pagesCustomStyles.updateCustomStyle(definitions, pagesSelectedCustomStyleId, definition)
+      : pagesCustomStyles.createCustomStyle(definitions, definition);
+    const saved = next.find(item => item.id === pagesSelectedCustomStyleId)
+      || next.find(item => !definitions.some(old => old.id === item.id));
+    if (!saved) throw new Error('The custom style could not be saved.');
+    activeDoc().customStyles = next;
+    pagesSelectedCustomStyleId = saved.id;
+    renderPagesCustomStyleRules();
+    persist();
+    selectPagesCustomStyle(saved.id);
+    setPagesCustomStyleStatus(`“${saved.name}” saved with this document on this device.`);
+    return true;
+  } catch (error) {
+    setPagesCustomStyleStatus(error.message);
+    return false;
+  }
+}
+
+function deletePagesCustomStyle() {
+  if (!pagesSelectedCustomStyleId) return false;
+  try {
+    activeDoc().customStyles = pagesCustomStyles.deleteCustomStyle(activeDoc().customStyles, pagesSelectedCustomStyleId);
+    clearPagesCustomStyleForm();
+    renderPagesCustomStyleRules();
+    persist();
+    renderPagesCustomStyles();
+    setPagesCustomStyleStatus('Custom style deleted. Paragraphs already using it keep their text; the unavailable style will no longer format them.');
+    return true;
+  } catch (error) {
+    setPagesCustomStyleStatus(error.message);
+    return false;
+  }
+}
+
+function applyPagesCustomParagraphStyle(id) {
+  const definitions = pagesCustomStyles.normaliseCustomStyles(activeDoc()?.customStyles);
+  const definition = definitions.find(style => style.id === id);
+  if (!definition) {
+    setPagesCustomStyleStatus('That custom style is no longer available.');
+    return false;
+  }
+  if (!restorePagesEditorSelection() && !rememberPagesEditorSelection()) {
+    setPagesCustomStyleStatus('Place the cursor in a paragraph first.');
+    return false;
+  }
+  restorePagesEditorSelection();
+  const block = getPagesActiveParagraphBlock();
+  if (!block || !['P','H1','H2','H3'].includes(block.tagName)) {
+    setPagesCustomStyleStatus('Place the cursor in a paragraph first.');
+    return false;
+  }
+  block.classList.remove('pages-doc-title', 'pages-doc-no-spacing', 'pages-doc-subtitle');
+  block.setAttribute('data-pages-custom-style', definition.id);
+  editor.focus();
+  finishPagesFormattingChange();
+  renderPagesStylesManager();
+  renderPagesCustomStyles();
+  setPagesCustomStyleStatus(`“${definition.name}” applied to the current paragraph.`);
+  return true;
+}
+
+function collectPagesCustomStyleExportWarnings(doc) {
+  const usedIds = new Set([...editor.querySelectorAll('[data-pages-custom-style]')].map(node => node.getAttribute('data-pages-custom-style')));
+  if (!usedIds.size) return [];
+  const definitions = pagesCustomStyles.normaliseCustomStyles(doc.customStyles);
+  const names = definitions.filter(style => usedIds.has(style.id)).map(style => style.name);
+  if (!names.length) return [];
+  return [`Custom paragraph styles are not yet mapped to Word styles. Formatting for these styles may be simplified during DOCX conversion: ${names.join(', ')}.`];
+}
+
 function applyPagesParagraphStyle(styleKey) {
   const styles = {
     normal: { tag: 'P' },
@@ -531,7 +1194,12 @@ function applyPagesParagraphStyle(styleKey) {
     heading3: { tag: 'H3' }
   };
   const style = styles[styleKey];
-  if (!style) return;
+  if (!style) return false;
+  if (!restorePagesEditorSelection() && !rememberPagesEditorSelection()) {
+    setStatus('Place the cursor in a paragraph first.');
+    return false;
+  }
+  restorePagesEditorSelection();
   editor.focus();
   document.execCommand('formatBlock', false, style.tag);
   const selection = window.getSelection();
@@ -540,11 +1208,13 @@ function applyPagesParagraphStyle(styleKey) {
   while (block && block !== editor && !['P','H1','H2','H3','DIV'].includes(block.tagName)) block = block.parentElement;
   if (block && block !== editor) {
     block.classList.remove('pages-doc-title', 'pages-doc-no-spacing', 'pages-doc-subtitle');
+    block.removeAttribute('data-pages-custom-style');
     if (style.className) block.classList.add(style.className);
   }
-  persist();
-  refreshPagesOutline();
-  schedulePagesPagination();
+  finishPagesFormattingChange();
+  renderPagesStylesManager();
+  setStatus(`${styleKey} style applied.`);
+  return true;
 }
 
 function addPagesStylesGallery(toolbar) {
@@ -567,6 +1237,7 @@ function addPagesStylesGallery(toolbar) {
     button.dataset.style = choice.style;
     button.setAttribute('aria-label', `Apply ${choice.label} paragraph style`);
     button.title = `Apply ${choice.label} paragraph style`;
+    button.addEventListener('pointerdown', rememberPagesEditorSelection);
     const sample = document.createElement('span');
     sample.className = `pages-style-sample ${choice.style}`;
     sample.textContent = choice.sample;
@@ -840,26 +1511,185 @@ function addPagesWatermarkControl(toolbar) {
   commands.append(settings);
 }
 
+let pagesSavedEditorRange = null;
+
+function rememberPagesEditorSelection() {
+  const selection = window.getSelection();
+  if (!selection?.rangeCount || !selection.anchorNode || !selection.focusNode) return false;
+  if (!editor.contains(selection.anchorNode) || !editor.contains(selection.focusNode)) return false;
+  pagesSavedEditorRange = selection.getRangeAt(0).cloneRange();
+  return true;
+}
+function restorePagesEditorSelection() {
+  const range = pagesSavedEditorRange;
+  if (!range || !range.startContainer?.isConnected || !range.endContainer?.isConnected
+    || !editor.contains(range.startContainer) || !editor.contains(range.endContainer)) return false;
+  const selection = window.getSelection();
+  if (!selection) return false;
+  selection.removeAllRanges();
+  selection.addRange(range);
+  return true;
+}
+function finishPagesFormattingChange() {
+  activeDoc().html = serializePagesDocument();
+  persist();
+  refreshPagesOutline();
+  schedulePagesPagination();
+}
+function applyPagesInlineFormat(property, value) {
+  const allowedProperties = new Set(['font-family','font-size','color','background-color']);
+  if (!allowedProperties.has(property)) return false;
+  const probe = document.createElement('span');
+  probe.style.setProperty(property, value);
+  if (!probe.style.getPropertyValue(property)) {
+    setStatus('That formatting choice is not supported.');
+    return false;
+  }
+  if (!restorePagesEditorSelection()) {
+    setStatus('Select some document text first, then choose the formatting.');
+    return false;
+  }
+  const selection = window.getSelection();
+  const range = selection?.rangeCount ? selection.getRangeAt(0) : null;
+  if (!range || range.collapsed || !editor.contains(range.commonAncestorContainer)) {
+    setStatus('Select some document text first, then choose the formatting.');
+    return false;
+  }
+  const textNodes = [];
+  const walker = document.createTreeWalker(editor, NodeFilter.SHOW_TEXT);
+  let node;
+  while ((node = walker.nextNode())) {
+    if (node.nodeValue && range.intersectsNode(node)) textNodes.push(node);
+  }
+  if (!textNodes.length) {
+    setStatus('Select some document text first, then choose the formatting.');
+    return false;
+  }
+  const wrappers = [];
+  for (const textNode of textNodes.reverse()) {
+    const start = range.startContainer === textNode ? range.startOffset : 0;
+    const end = range.endContainer === textNode ? range.endOffset : textNode.length;
+    if (end <= start) continue;
+    const segment = document.createRange();
+    segment.setStart(textNode, start);
+    segment.setEnd(textNode, end);
+    const span = document.createElement('span');
+    span.style.setProperty(property, value);
+    segment.surroundContents(span);
+    wrappers.push(span);
+  }
+  if (!wrappers.length) return false;
+  wrappers.reverse();
+  const formattedRange = document.createRange();
+  formattedRange.setStartBefore(wrappers[0]);
+  formattedRange.setEndAfter(wrappers[wrappers.length - 1]);
+  selection.removeAllRanges();
+  selection.addRange(formattedRange);
+  pagesSavedEditorRange = formattedRange.cloneRange();
+  finishPagesFormattingChange();
+  setStatus('Text formatting applied.');
+  return true;
+}
+function addPagesFontControls(container) {
+  const group = document.createElement('div');
+  group.className = 'pages-font-controls';
+  const controls = document.createElement('div');
+  controls.className = 'pages-font-control-row';
+  const addChoice = (id, label, choices, property) => {
+    const select = document.createElement('select');
+    select.id = id;
+    select.className = 'pages-format-select';
+    select.setAttribute('aria-label', label);
+    select.title = label;
+    const placeholder = document.createElement('option');
+    placeholder.value = '';
+    placeholder.textContent = label;
+    select.append(placeholder);
+    choices.forEach(([value, caption]) => {
+      const option = document.createElement('option');
+      option.value = value;
+      option.textContent = caption;
+      select.append(option);
+    });
+    select.addEventListener('pointerdown', rememberPagesEditorSelection);
+    select.addEventListener('focus', rememberPagesEditorSelection);
+    select.addEventListener('change', () => {
+      const value = select.value;
+      if (value) applyPagesInlineFormat(property, value);
+      select.value = '';
+    });
+    controls.append(select);
+  };
+  addChoice('pages-font-family', 'Font family', Object.entries(SAFE_PAGES_FONT_FAMILIES).map(([name, value]) => [value, name]), 'font-family');
+  addChoice('pages-font-size', 'Font size', ['8','9','10','11','12','14','16','18','20','24','28','36','48','72'].map(size => [size + 'pt', size]), 'font-size');
+  const addColour = (id, label, property, initial) => {
+    const wrap = document.createElement('label');
+    wrap.className = 'pages-colour-control';
+    wrap.textContent = label;
+    const input = document.createElement('input');
+    input.type = 'color';
+    input.id = id;
+    input.value = initial;
+    input.setAttribute('aria-label', label);
+    input.title = label;
+    input.addEventListener('pointerdown', rememberPagesEditorSelection);
+    input.addEventListener('focus', rememberPagesEditorSelection);
+    input.addEventListener('change', () => applyPagesInlineFormat(property, input.value));
+    wrap.append(input);
+    controls.append(wrap);
+  };
+  addColour('pages-font-color', 'Text colour', 'color', '#202124');
+  addColour('pages-font-highlight', 'Highlight', 'background-color', '#ffff00');
+  const caption = document.createElement('span');
+  caption.className = 'ribbon-group-label';
+  caption.textContent = 'Font';
+  group.append(controls, caption);
+  container.append(group);
+}
+function applyPagesParagraphCommand(command) {
+  const allowed = new Set(['justifyLeft','justifyCenter','justifyRight','justifyFull','indent','outdent']);
+  if (!allowed.has(command)) return false;
+  if (!restorePagesEditorSelection()) {
+    setStatus('Place the cursor in a paragraph first.');
+    return false;
+  }
+  editor.focus();
+  document.execCommand(command);
+  finishPagesFormattingChange();
+  return true;
+}
+
 function renderToolbar() {
   const toolbar = $('toolbar'); toolbar.innerHTML = ''; renderRibbonTabs();
   const label = (key) => t(`common.${key}`);
   const group = (key) => ribbonGroup(toolbar, label(key));
   const addButton = (container, label, action, title = label) => {
     const button = document.createElement('button'); button.className = 'tool'; button.textContent = label; button.title = title;
+    button.addEventListener('pointerdown', rememberPagesEditorSelection);
     button.addEventListener('click', action); container.append(button); return button;
   };
   const app = state.app, tab = state.ribbonTab;
   if (app === 'pages') {
     if (tab === 'home') {
       const font = group('text');
-      [[label('bold'),'bold'],[label('italic'),'italic'],[label('underline'),'underline'],[label('heading1'),'heading'],[label('heading2'),'subheading']].forEach(([label, cmd]) => addButton(font, label, () => {
-        editor.focus(); if (cmd === 'heading') document.execCommand('formatBlock', false, 'H1'); else if (cmd === 'subheading') document.execCommand('formatBlock', false, 'H2'); else document.execCommand(cmd); persist(); refreshPagesOutline();
-      }, label));
+      addPagesFontControls(toolbar);
+      [[label('bold'),'bold'],[label('italic'),'italic'],[label('underline'),'underline'],[label('heading1'),'heading'],[label('heading2'),'subheading']].forEach(([buttonLabel, cmd]) => addButton(font, buttonLabel, () => {
+        restorePagesEditorSelection();
+        editor.focus();
+        if (cmd === 'heading') document.execCommand('formatBlock', false, 'H1');
+        else if (cmd === 'subheading') document.execCommand('formatBlock', false, 'H2');
+        else document.execCommand(cmd);
+        finishPagesFormattingChange();
+      }, buttonLabel));
       addPagesStylesGallery(toolbar);
       const para = group('paragraph');
-      addButton(para, label('bullets'), () => { editor.focus(); document.execCommand('insertUnorderedList'); persist(); });
-      addButton(para, label('numbering'), () => { editor.focus(); document.execCommand('insertOrderedList'); persist(); });
-      addButton(para, label('quote'), () => { editor.focus(); document.execCommand('formatBlock', false, 'BLOCKQUOTE'); persist(); });
+      [
+        ['Align left','justifyLeft'],['Centre','justifyCenter'],['Align right','justifyRight'],
+        ['Justify','justifyFull'],['Increase indent','indent'],['Decrease indent','outdent']
+      ].forEach(([buttonLabel, command]) => addButton(para, buttonLabel, () => applyPagesParagraphCommand(command), buttonLabel));
+      addButton(para, label('bullets'), () => { restorePagesEditorSelection(); editor.focus(); document.execCommand('insertUnorderedList'); finishPagesFormattingChange(); });
+      addButton(para, label('numbering'), () => { restorePagesEditorSelection(); editor.focus(); document.execCommand('insertOrderedList'); finishPagesFormattingChange(); });
+      addButton(para, label('quote'), () => { restorePagesEditorSelection(); editor.focus(); document.execCommand('formatBlock', false, 'BLOCKQUOTE'); finishPagesFormattingChange(); });
       const edit = group('editing');
       addButton(edit, 'Find & Replace', openPagesFindPanel, 'Find and replace text in this document');
       addButton(edit, label('undo'), () => { editor.focus(); document.execCommand('undo'); persist(); });
@@ -1116,6 +1946,51 @@ function measurePagesDocumentBlocks(items, settings) {
   }
 }
 
+function getCurrentPagesPageNumber() {
+  const pages = [...editor.querySelectorAll('.pages-document-page[data-page-number]')];
+  if (!pages.length) return 1;
+  const selection = window.getSelection();
+  let anchor = selection?.anchorNode || null;
+  if (anchor?.nodeType === Node.TEXT_NODE) anchor = anchor.parentElement;
+  const selectedPage = anchor?.closest?.('.pages-document-page[data-page-number]');
+  const selectedNumber = Number(selectedPage?.dataset.pageNumber);
+  if (Number.isInteger(selectedNumber) && selectedNumber > 0) return selectedNumber;
+  const column = editor.closest('.pages-editor-column');
+  if (!column) return 1;
+  const columnRect = column.getBoundingClientRect();
+  const viewportCentre = columnRect.top + Math.min(column.clientHeight, window.innerHeight || column.clientHeight) / 2;
+  let nearestPage = pages[0];
+  let nearestDistance = Infinity;
+  for (const page of pages) {
+    const rect = page.getBoundingClientRect();
+    const centre = rect.top + rect.height / 2;
+    const distance = Math.abs(centre - viewportCentre);
+    if (distance < nearestDistance) {
+      nearestDistance = distance;
+      nearestPage = page;
+    }
+  }
+  const pageNumber = Number(nearestPage.dataset.pageNumber);
+  return Number.isInteger(pageNumber) && pageNumber > 0 ? pageNumber : 1;
+}
+function updatePagesStatusBar() {
+  const bar = $('pages-status-bar');
+  if (!bar) return;
+  if (state.app !== 'pages' || state.view !== 'workspace') {
+    bar.hidden = true;
+    return;
+  }
+  bar.hidden = false;
+  const pages = editor.querySelectorAll('.pages-document-page[data-page-number]');
+  const totalPages = Math.max(1, pages.length);
+  const currentPage = Math.min(totalPages, getCurrentPagesPageNumber());
+  const wordCount = (editor.innerText.trim().match(/\S+/g) || []).length;
+  $('pages-status-page-count').textContent = `Page ${currentPage} of ${totalPages}`;
+  $('pages-status-word-count').textContent = `${wordCount} ${wordCount === 1 ? 'word' : 'words'}`;
+  $('pages-status-zoom').textContent = `${state.editorZoom}%`;
+  $('pages-status-zoom').setAttribute('aria-label', `Document zoom ${state.editorZoom} percent`);
+}
+
 function paginatePagesDocument() {
   if (state.app !== 'pages' || !pageLayout || !pagePagination) return 0;
   const selection = window.getSelection();
@@ -1214,6 +2089,7 @@ function paginatePagesDocument() {
       selection.addRange(savedRange);
     } catch {}
   }
+  updatePagesStatusBar();
   return pageGroups.length;
 }
 
@@ -1272,7 +2148,12 @@ function applyPageLayout() {
   updatePagesRuler();
 }
 function changeEditorZoom(delta) { state.editorZoom = Math.max(70, Math.min(160, state.editorZoom + delta)); applyEditorZoom(); }
-function applyEditorZoom() { editor.style.fontSize = `${14 * state.editorZoom / 100}px`; setStatus(`Document zoom ${state.editorZoom}%`); schedulePagesPagination(); }
+function applyEditorZoom() {
+  editor.style.fontSize = `${14 * state.editorZoom / 100}px`;
+  updatePagesStatusBar();
+  setStatus(`Document zoom ${state.editorZoom}%`);
+  schedulePagesPagination();
+}
 function changeSheetZoom(delta) { state.sheetZoom = Math.max(70, Math.min(160, state.sheetZoom + delta)); applySheetZoom(); }
 function applySheetZoom() { sheetWrap.style.zoom = `${state.sheetZoom}%`; setStatus(`Sheet zoom ${state.sheetZoom}%`); }
 function insertNoteText(value) { const input = $('notes-editor'); const start = input.selectionStart, end = input.selectionEnd; input.setRangeText(value, start, end, 'end'); activeDoc().text = input.value; persist(); input.focus(); }
@@ -1867,6 +2748,7 @@ function render() {
     const coreWelcome = ['pages','sheets','slides','notes'].includes(configKey); $('welcome-title').textContent = coreWelcome ? t(`welcome.${configKey}Heading`) : (genericConfigs[configKey]?.heading || configKey); $('welcome-desc').textContent = coreWelcome ? t(`welcome.${configKey}Desc`) : (genericConfigs[configKey]?.desc || '');
     editor.setAttribute('data-placeholder', t('common.startTyping'));
     const doc = activeDoc();
+    if (state.app === 'pages') doc.customStyles = pagesCustomStyles.normaliseCustomStyles(doc.customStyles);
     $('doc-title').value = doc.title || defaults[state.app].title;
     const isTodo = state.app === 'todo';
     const isLists = state.app === 'lists';
@@ -1876,12 +2758,16 @@ function render() {
     const isWorkspace = state.app === 'loop';
     $('todo-wrap').hidden = !isTodo; $('lists-wrap').hidden = !isLists; $('forms-wrap').hidden = !isForms; $('planner-wrap').hidden = !isPlanner; $('database-wrap').hidden = !isDatabase; $('workspace-app-wrap').hidden = !isWorkspace;
     $('open-button').hidden = isTodo || isLists || isForms || isPlanner || isDatabase || isWorkspace; $('save-project').hidden = isTodo || isLists || isForms || isPlanner || isDatabase || isWorkspace; $('export-button').hidden = isTodo || isLists || isForms || isPlanner || isDatabase || isWorkspace;
+    $('pages-ribbon-utility-bar').hidden = state.app !== 'pages';
+    $('pages-status-bar').hidden = state.app !== 'pages';
     document.querySelector('.document-bar').hidden = isTodo || isLists || isForms || isPlanner || isDatabase || isWorkspace; $('ribbon-tabs').hidden = isTodo || isLists || isForms || isPlanner || isDatabase || isWorkspace; $('toolbar').hidden = isTodo || isLists || isForms || isPlanner || isDatabase || isWorkspace;
     $('pages-editor-layout').hidden = state.app !== 'pages';
     editor.hidden = !['pages'].includes(state.app); sheetWrap.hidden = state.app !== 'sheets'; slideWrap.hidden = state.app !== 'slides'; notesWrap.hidden = !['notes'].includes(state.app);
     editor.innerHTML = state.app === 'pages' ? safeHtml(doc.html) : '';
-    if (state.app === 'pages') applyPageLayout(); else editor.removeAttribute('style');
+    if (state.app === 'pages') { renderPagesCustomStyleRules(); applyPageLayout(); } else editor.removeAttribute('style');
     refreshPagesOutline();
+    renderPagesStylesManager();
+    renderPagesCustomStyles();
     $('notes-editor').value = state.app === 'notes' ? (doc.text || '') : '';
     updateDocumentLanguage();
     if (state.app === 'sheets') renderSheet(); if (state.app === 'slides') renderSlides();
@@ -1893,6 +2779,8 @@ function render() {
     else if (isWorkspace) window.BrightdeskWorkspaceUI.render();
     else if (!['pages','sheets','slides','notes'].includes(state.app)) renderGenericWorkspace();
     renderToolbar();
+    applyPagesRibbonCollapsed();
+    updatePagesStatusBar();
     $('workspace').classList.toggle('focus-mode', state.focusMode);
   }
   renderRecoveryBanner();
@@ -1982,7 +2870,7 @@ async function exportPayload(){
     }
     return {
       kind:'pages',title,html,blocks:collectDocxBlocks(),
-      importWarnings:normalisePagesImportWarnings(doc.importWarnings),
+      importWarnings:normalisePagesImportWarnings([...normalisePagesImportWarnings(doc.importWarnings), ...collectPagesCustomStyleExportWarnings(doc)]),
       ...(doc.docxSourceId ? { docxSourceId:doc.docxSourceId, docxSourceUnchanged, docxSourceLayoutUnchanged, ...(docxProjection ? { docxProjection } : {}) } : {})
     };
   }
@@ -1998,6 +2886,7 @@ function importProject(data){
     state.docs={...clone(defaults),...data.docs};
     for (const id of Object.keys(configs)) if (!state.docs[id] || typeof state.docs[id] !== 'object') state.docs[id] = clone(defaults[id]);
     state.docs.pages.importWarnings = normalisePagesImportWarnings(state.docs.pages.importWarnings);
+    state.docs.pages.customStyles = pagesCustomStyles.normaliseCustomStyles(state.docs.pages.customStyles);
     const preferred = configs[state.app] ? state.app : 'pages';
     const target = state.setupComplete && installedApp(preferred) ? preferred : 'pages';
     if (!state.setupComplete || !installedApp(target)) { state.installedApps = [target]; state.setupComplete = true; }
@@ -2009,6 +2898,7 @@ function importProject(data){
   if(kind==='pages')state.docs.pages={
     title:data.title||'Imported document',
     html:data.html?safeHtml(data.html):`<p>${escapeHtml(data.text||'')}</p>`,
+    customStyles: [],
     importWarnings:normalisePagesImportWarnings(data.importWarnings),
     ...(typeof data.docxSourceId==='string' && /^[a-f0-9]{64}$/.test(data.docxSourceId) ? { docxSourceId:data.docxSourceId } : {})
   };
@@ -2061,12 +2951,56 @@ $('check-current-document').addEventListener('click',checkCurrentDocumentSpellin
 $('back-to-apps').addEventListener('click',()=>{state.view=state.setupComplete?'workspace':'manager';render();});
 $('finish-app-setup').addEventListener('click',()=>{if(state.setupComplete){state.view='workspace';render();}else completeAppSetup();});
 $('doc-title').addEventListener('change',()=>{activeDoc().title=$('doc-title').value;persist();});
-editor.addEventListener('input',()=>{if(state.app==='pages'){activeDoc().html=serializePagesDocument();schedulePagesPagination();}else{activeDoc().html=editor.innerHTML;}persist();refreshPagesOutline();if(!$('pages-find-panel').hidden)refreshPagesFindStatus();});
+editor.addEventListener('blur', rememberPagesEditorSelection);
+editor.addEventListener('input',()=>{if(state.app==='pages'){activeDoc().html=serializePagesDocument();schedulePagesPagination();updatePagesStatusBar();}else{activeDoc().html=editor.innerHTML;}persist();refreshPagesOutline();if(!$('pages-find-panel').hidden)refreshPagesFindStatus();});
 $('pages-outline-search').addEventListener('input', refreshPagesOutline);
+document.querySelector('#pages-styles-search')?.addEventListener('pointerdown', rememberPagesEditorSelection);
+document.querySelector('#pages-styles-search')?.addEventListener('focus', rememberPagesEditorSelection);
+document.querySelector('#pages-styles-search')?.addEventListener('input', () => { renderPagesStylesManager(); renderPagesCustomStyles(); });
+['pages-custom-style-form','pages-custom-style-name','pages-custom-style-based-on','pages-custom-style-font-family','pages-custom-style-font-size','pages-custom-style-color','pages-custom-style-background','pages-custom-style-align','pages-custom-style-margin-top','pages-custom-style-margin-bottom','pages-custom-style-line-spacing'].forEach(id => {
+  $(id)?.addEventListener('pointerdown', rememberPagesEditorSelection);
+});
+$('pages-custom-style-new')?.addEventListener('click', newPagesCustomStyle);
+$('pages-custom-style-save')?.addEventListener('click', savePagesCustomStyle);
+$('pages-custom-style-delete')?.addEventListener('click', deletePagesCustomStyle);
+$('pages-custom-style-apply')?.addEventListener('pointerdown', rememberPagesEditorSelection);
+$('pages-custom-style-apply')?.addEventListener('click', () => { if (pagesSelectedCustomStyleId) applyPagesCustomParagraphStyle(pagesSelectedCustomStyleId); });
+document.addEventListener('selectionchange', updatePagesStatusBar);
+document.addEventListener('selectionchange', () => {
+  if ($('pages-styles-manager')?.open) { renderPagesStylesManager(); renderPagesCustomStyles(); }
+});
+document.querySelectorAll('[data-pages-zoom]').forEach(button => {
+  button.addEventListener('click', () => {
+    if (button.dataset.pagesZoom === 'reset') {
+      state.editorZoom = 100;
+      applyEditorZoom();
+      return;
+    }
+    changeEditorZoom(Number(button.dataset.pagesZoom));
+  });
+});
 document.addEventListener('keydown', event => {
-  if (state.app !== 'pages' || event.altKey) return;
+  if (state.app !== 'pages') return;
+  if (event.altKey && event.key.toLowerCase() === 'q') {
+    event.preventDefault();
+    rememberPagesEditorSelection();
+    $('pages-command-search').focus();
+    $('pages-command-search').select();
+    return;
+  }
+  if (event.ctrlKey && event.key === 'F1') {
+    event.preventDefault();
+    togglePagesRibbon();
+    return;
+  }
+  if (event.altKey) return;
   const modifier = event.ctrlKey || event.metaKey;
   if (!modifier) return;
+  if (event.key.toLowerCase() === 's') {
+    event.preventDefault();
+    executePagesQuickCommand('save');
+    return;
+  }
   if (event.key === 'Enter' && (event.target === editor || editor.contains(event.target))) {
     event.preventDefault();
     insertPagesPageBreak();
@@ -2102,6 +3036,7 @@ $('recovery-open').addEventListener('click',async()=>{
       watermark:pagesStyleSets.normalizeWatermark(record.watermark),
       pageColor:pagesStyleSets.normalizePageColor(record.pageColor),
       pageBorder:pagesStyleSets.normalizePageBorder(record.pageBorder),
+      customStyles:pagesCustomStyles.normaliseCustomStyles(record.customStyles),
       importWarnings:normalisePagesImportWarnings(record.importWarnings),
       ...(record.docxSourceId && record.docxSourceFingerprint ? {
         docxSourceId:record.docxSourceId,
@@ -2139,6 +3074,38 @@ $('lists-sort-button').addEventListener('click',()=>{const list=currentList();if
 $('lists-rename').addEventListener('click',renameCurrentList);
 $('lists-delete').addEventListener('click',deleteCurrentList);
 $('lists-column-type').addEventListener('change',()=>{$('lists-column-options-wrap').hidden=$('lists-column-type').value!=='choice';});
+document.querySelectorAll('#pages-quick-access [data-pages-command]').forEach(button => {
+  button.addEventListener('mousedown', event => {
+    if (editor === document.activeElement || editor.contains(document.activeElement)) event.preventDefault();
+  });
+});
+document.querySelector('#pages-quick-access [data-pages-command="save"]').addEventListener('click', () => executePagesQuickCommand('save'));
+document.querySelector('#pages-quick-access [data-pages-command="undo"]').addEventListener('click', () => executePagesQuickCommand('undo'));
+document.querySelector('#pages-quick-access [data-pages-command="redo"]').addEventListener('click', () => executePagesQuickCommand('redo'));
+$('pages-ribbon-toggle').addEventListener('click', togglePagesRibbon);
+$('pages-command-search').addEventListener('pointerdown', rememberPagesEditorSelection);
+$('pages-command-search').addEventListener('focus', rememberPagesEditorSelection);
+$('pages-command-search').addEventListener('input', event => renderPagesCommandResults(event.target.value));
+$('pages-command-search').addEventListener('keydown', event => {
+  if (event.key === 'ArrowDown' && pagesCommandMatches.length) {
+    event.preventDefault();
+    setPagesCommandActiveIndex(pagesCommandActiveIndex + 1);
+  } else if (event.key === 'ArrowUp' && pagesCommandMatches.length) {
+    event.preventDefault();
+    setPagesCommandActiveIndex(pagesCommandActiveIndex - 1);
+  } else if (event.key === 'Enter' && pagesCommandMatches.length) {
+    event.preventDefault();
+    const selected = pagesCommandMatches[Math.max(0, pagesCommandActiveIndex)];
+    if (selected) executePagesCommand(selected.id);
+  } else if (event.key === 'Escape') {
+    event.preventDefault();
+    closePagesCommandSearch(true);
+  }
+});
+$('pages-command-results').addEventListener('click', event => {
+  const button = event.target.closest('[data-pages-command-result]');
+  if (button) executePagesCommand(button.dataset.pagesCommandResult);
+});
 $('export-button').addEventListener('click',exportCurrent);$('open-button').addEventListener('click',openFile);$('save-project').addEventListener('click',saveProject);
 function setUpdateMessage(message, loading = false) {
   const msg = $('update-message');
