@@ -532,3 +532,44 @@ html.pages-dark-mode .tool:focus-visible,html.pages-dark-mode .ribbon-tab:focus-
 }
 /* Keep the shared image placeholder aligned with App Centre preview slots. */
 .bd-placeholder.app-preview{height:116px;min-height:0;box-sizing:border-box;padding:2px;border:1px solid #e8eaf1;border-radius:7px;background:#f5f6fa}
+
+
+/* Brightdesk Pages Quick Access Toolbar and accessible ribbon controls. */
+.pages-ribbon-utility-bar{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  min-height:42px;
+  padding:5px 14px;
+  background:#f8f9fc;
+  border-bottom:1px solid var(--bd-line);
+}
+.pages-quick-access{display:flex;align-items:center;gap:5px}
+.pages-quick-command,.pages-ribbon-toggle{
+  min-height:30px;
+  padding:5px 10px;
+  border:1px solid transparent;
+  border-radius:6px;
+  background:transparent;
+  color:var(--bd-ink);
+  font:inherit;
+  font-size:11px;
+  font-weight:650;
+  cursor:pointer;
+}
+.pages-quick-command:hover,.pages-ribbon-toggle:hover{
+  background:#fff;
+  border-color:var(--bd-line);
+}
+.pages-quick-command:focus-visible,.pages-ribbon-toggle:focus-visible{
+  outline:2px solid var(--bd-accent);
+  outline-offset:2px;
+}
+.pages-ribbon-toggle{margin-left:auto;color:var(--bd-muted)}
+.pages-ribbon-collapsed #toolbar[hidden]{display:none}
+#ribbon-tabs .ribbon-tab:focus-visible{outline:2px solid var(--bd-accent);outline-offset:-3px}
+#toolbar[hidden]{display:none}
+html.pages-dark-mode .pages-ribbon-utility-bar{background:#20232b;border-bottom-color:#3a414e}
+html.pages-dark-mode .pages-quick-command,html.pages-dark-mode .pages-ribbon-toggle{color:#d6dbe5}
+html.pages-dark-mode .pages-quick-command:hover,html.pages-dark-mode .pages-ribbon-toggle:hover{background:#34394a;border-color:#4a5062;color:#fff}
