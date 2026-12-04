@@ -2224,14 +2224,29 @@ document.addEventListener('keydown', event => {
     closePagesBackstage();
     return;
   }
+  if (event.altKey && event.key.toLowerCase() === 'f') {
+    event.preventDefault();
+    openPagesBackstage();
+    return;
+  }
+  if (event.altKey) return;
   if (event.ctrlKey && event.key === 'F1') {
     event.preventDefault();
     togglePagesRibbon();
     return;
   }
-  if (event.altKey) return;
   const modifier = event.ctrlKey || event.metaKey;
   if (!modifier) return;
+  if (event.key.toLowerCase() === 'n') {
+    event.preventDefault();
+    void executePagesFileAction('new');
+    return;
+  }
+  if (event.key.toLowerCase() === 'p') {
+    event.preventDefault();
+    void executePagesFileAction('print');
+    return;
+  }
   if (event.key.toLowerCase() === 's') {
     event.preventDefault();
     executePagesQuickCommand('save');
