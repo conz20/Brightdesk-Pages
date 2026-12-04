@@ -281,6 +281,61 @@ function saveAppSetup() {
 function installedApp(id) { return state.installedApps.includes(id) || ['todo','lists','forms','planner','database','loop'].includes(id); }
 function appLabel(id) { return catalog.find(item => item.id === id)?.name || id; }
 
+const SAFE_PAGES_FONT_FAMILIES = Object.freeze({
+  Aptos: 'Aptos, Arial, sans-serif',
+  Arial: 'Arial, sans-serif',
+  Calibri: 'Calibri, Arial, sans-serif',
+  'Courier New': '"Courier New", monospace',
+  Georgia: 'Georgia, serif',
+  'Times New Roman': '"Times New Roman", serif',
+  Verdana: 'Verdana, sans-serif'
+});
+const SAFE_PAGES_FONT_SIZES = new Set(['8pt','9pt','10pt','11pt','12pt','14pt','16pt','18pt','20pt','24pt','28pt','36pt','48pt','72pt']);
+const SAFE_PAGES_TEXT_COLORS = /^#[0-9a-f]{6}$/i;
+const SAFE_PAGES_BLOCK_ALIGNMENTS = new Set(['left','center','right','justify']);
+
+function isSafePagesInlineStyle(value) {
+  if (typeof value !== 'string' || value.length > 256) return false;
+  const declarations = value.split(';').map(item => item.trim()).filter(Boolean);
+  if (!declarations.length || declarations.length > 4) return false;
+  const seen = new Set();
+  return declarations.every(declaration => {
+    const separator = declaration.indexOf(':');
+    if (separator < 1) return false;
+    const property = declaration.slice(0, separator).trim().toLowerCase();
+    const rawValue = declaration.slice(separator + 1).trim();
+    const normalValue = rawValue.replace(/'/g, '"').replace(/\s+/g, ' ').toLowerCase();
+    if (seen.has(property)) return false;
+    seen.add(property);
+    if (property === 'font-family') {
+      return Object.values(SAFE_PAGES_FONT_FAMILIES).some(font => font.replace(/\s+/g, ' ').toLowerCase() === normalValue);
+    }
+    if (property === 'font-size') return SAFE_PAGES_FONT_SIZES.has(normalValue);
+    if (property === 'color' || property === 'background-color') return SAFE_PAGES_TEXT_COLORS.test(normalValue);
+    return false;
+  });
+}
+function isSafePagesBlockStyle(value) {
+  if (typeof value !== 'string' || value.length > 128) return false;
+  const declarations = value.split(';').map(item => item.trim()).filter(Boolean);
+  if (!declarations.length || declarations.length > 2) return false;
+  const seen = new Set();
+  return declarations.every(declaration => {
+    const separator = declaration.indexOf(':');
+    if (separator < 1) return false;
+    const property = declaration.slice(0, separator).trim().toLowerCase();
+    const rawValue = declaration.slice(separator + 1).trim().toLowerCase();
+    if (seen.has(property)) return false;
+    seen.add(property);
+    if (property === 'text-align') return SAFE_PAGES_BLOCK_ALIGNMENTS.has(rawValue);
+    if (property === 'margin-left' || property === 'margin-right') {
+      const match = rawValue.match(/^(\d{1,3})px$/);
+      return Boolean(match && Number(match[1]) <= 240);
+    }
+    return false;
+  });
+}
+
 function safeHtml(html) {
   const parsed = new DOMParser().parseFromString(String(html || ''), 'text/html');
   const allowed = new Set(['P','DIV','H1','H2','H3','STRONG','B','EM','I','U','UL','OL','LI','BLOCKQUOTE','BR','SPAN','A','TABLE','THEAD','TBODY','TFOOT','TR','TD','TH','HR']);
@@ -301,7 +356,9 @@ function safeHtml(html) {
           const isTocTitle = child.tagName === 'P' && attr.name === 'class' && attr.value === 'pages-toc-title';
           const isTocLevel = child.tagName === 'LI' && attr.name === 'class' && /^pages-toc-level-[23]$/.test(attr.value);
           const isInternalTocLink = child.tagName === 'A' && attr.name === 'href' && pagesReferences.normalizeHeadingHref(attr.value);
-          if (!isSpan && !isPageBreak && !isDocxSourceParagraph && !isTitleStyle && !isNoSpacingStyle && !isSubtitleStyle && !isHeadingId && !isTocClass && !isTocTitle && !isTocLevel && !isInternalTocLink) child.removeAttribute(attr.name);
+          const isInlineFormatStyle = child.tagName === 'SPAN' && attr.name === 'style' && isSafePagesInlineStyle(attr.value);
+          const isBlockFormatStyle = ['P','H1','H2','H3','DIV','BLOCKQUOTE'].includes(child.tagName) && attr.name === 'style' && isSafePagesBlockStyle(attr.value);
+          if (!isSpan && !isPageBreak && !isDocxSourceParagraph && !isTitleStyle && !isNoSpacingStyle && !isSubtitleStyle && !isHeadingId && !isTocClass && !isTocTitle && !isTocLevel && !isInternalTocLink && !isInlineFormatStyle && !isBlockFormatStyle) child.removeAttribute(attr.name);
         });
         walk(child);
       } else if (child.nodeType !== Node.TEXT_NODE) child.remove();
@@ -908,26 +965,185 @@ function addPagesWatermarkControl(toolbar) {
   commands.append(settings);
 }
 
+let pagesSavedEditorRange = null;
+
+function rememberPagesEditorSelection() {
+  const selection = window.getSelection();
+  if (!selection?.rangeCount || !selection.anchorNode || !selection.focusNode) return false;
+  if (!editor.contains(selection.anchorNode) || !editor.contains(selection.focusNode)) return false;
+  pagesSavedEditorRange = selection.getRangeAt(0).cloneRange();
+  return true;
+}
+function restorePagesEditorSelection() {
+  const range = pagesSavedEditorRange;
+  if (!range || !range.startContainer?.isConnected || !range.endContainer?.isConnected
+    || !editor.contains(range.startContainer) || !editor.contains(range.endContainer)) return false;
+  const selection = window.getSelection();
+  if (!selection) return false;
+  selection.removeAllRanges();
+  selection.addRange(range);
+  return true;
+}
+function finishPagesFormattingChange() {
+  activeDoc().html = serializePagesDocument();
+  persist();
+  refreshPagesOutline();
+  schedulePagesPagination();
+}
+function applyPagesInlineFormat(property, value) {
+  const allowedProperties = new Set(['font-family','font-size','color','background-color']);
+  if (!allowedProperties.has(property)) return false;
+  const probe = document.createElement('span');
+  probe.style.setProperty(property, value);
+  if (!probe.style.getPropertyValue(property)) {
+    setStatus('That formatting choice is not supported.');
+    return false;
+  }
+  if (!restorePagesEditorSelection()) {
+    setStatus('Select some document text first, then choose the formatting.');
+    return false;
+  }
+  const selection = window.getSelection();
+  const range = selection?.rangeCount ? selection.getRangeAt(0) : null;
+  if (!range || range.collapsed || !editor.contains(range.commonAncestorContainer)) {
+    setStatus('Select some document text first, then choose the formatting.');
+    return false;
+  }
+  const textNodes = [];
+  const walker = document.createTreeWalker(editor, NodeFilter.SHOW_TEXT);
+  let node;
+  while ((node = walker.nextNode())) {
+    if (node.nodeValue && range.intersectsNode(node)) textNodes.push(node);
+  }
+  if (!textNodes.length) {
+    setStatus('Select some document text first, then choose the formatting.');
+    return false;
+  }
+  const wrappers = [];
+  for (const textNode of textNodes.reverse()) {
+    const start = range.startContainer === textNode ? range.startOffset : 0;
+    const end = range.endContainer === textNode ? range.endOffset : textNode.length;
+    if (end <= start) continue;
+    const segment = document.createRange();
+    segment.setStart(textNode, start);
+    segment.setEnd(textNode, end);
+    const span = document.createElement('span');
+    span.style.setProperty(property, value);
+    segment.surroundContents(span);
+    wrappers.push(span);
+  }
+  if (!wrappers.length) return false;
+  wrappers.reverse();
+  const formattedRange = document.createRange();
+  formattedRange.setStartBefore(wrappers[0]);
+  formattedRange.setEndAfter(wrappers[wrappers.length - 1]);
+  selection.removeAllRanges();
+  selection.addRange(formattedRange);
+  pagesSavedEditorRange = formattedRange.cloneRange();
+  finishPagesFormattingChange();
+  setStatus('Text formatting applied.');
+  return true;
+}
+function addPagesFontControls(container) {
+  const group = document.createElement('div');
+  group.className = 'pages-font-controls';
+  const controls = document.createElement('div');
+  controls.className = 'pages-font-control-row';
+  const addChoice = (id, label, choices, property) => {
+    const select = document.createElement('select');
+    select.id = id;
+    select.className = 'pages-format-select';
+    select.setAttribute('aria-label', label);
+    select.title = label;
+    const placeholder = document.createElement('option');
+    placeholder.value = '';
+    placeholder.textContent = label;
+    select.append(placeholder);
+    choices.forEach(([value, caption]) => {
+      const option = document.createElement('option');
+      option.value = value;
+      option.textContent = caption;
+      select.append(option);
+    });
+    select.addEventListener('pointerdown', rememberPagesEditorSelection);
+    select.addEventListener('focus', rememberPagesEditorSelection);
+    select.addEventListener('change', () => {
+      const value = select.value;
+      if (value) applyPagesInlineFormat(property, value);
+      select.value = '';
+    });
+    controls.append(select);
+  };
+  addChoice('pages-font-family', 'Font family', Object.entries(SAFE_PAGES_FONT_FAMILIES).map(([name, value]) => [value, name]), 'font-family');
+  addChoice('pages-font-size', 'Font size', ['8','9','10','11','12','14','16','18','20','24','28','36','48','72'].map(size => [size + 'pt', size]), 'font-size');
+  const addColour = (id, label, property, initial) => {
+    const wrap = document.createElement('label');
+    wrap.className = 'pages-colour-control';
+    wrap.textContent = label;
+    const input = document.createElement('input');
+    input.type = 'color';
+    input.id = id;
+    input.value = initial;
+    input.setAttribute('aria-label', label);
+    input.title = label;
+    input.addEventListener('pointerdown', rememberPagesEditorSelection);
+    input.addEventListener('focus', rememberPagesEditorSelection);
+    input.addEventListener('change', () => applyPagesInlineFormat(property, input.value));
+    wrap.append(input);
+    controls.append(wrap);
+  };
+  addColour('pages-font-color', 'Text colour', 'color', '#202124');
+  addColour('pages-font-highlight', 'Highlight', 'background-color', '#ffff00');
+  const caption = document.createElement('span');
+  caption.className = 'ribbon-group-label';
+  caption.textContent = 'Font';
+  group.append(controls, caption);
+  container.append(group);
+}
+function applyPagesParagraphCommand(command) {
+  const allowed = new Set(['justifyLeft','justifyCenter','justifyRight','justifyFull','indent','outdent']);
+  if (!allowed.has(command)) return false;
+  if (!restorePagesEditorSelection()) {
+    setStatus('Place the cursor in a paragraph first.');
+    return false;
+  }
+  editor.focus();
+  document.execCommand(command);
+  finishPagesFormattingChange();
+  return true;
+}
+
 function renderToolbar() {
   const toolbar = $('toolbar'); toolbar.innerHTML = ''; renderRibbonTabs();
   const label = (key) => t(`common.${key}`);
   const group = (key) => ribbonGroup(toolbar, label(key));
   const addButton = (container, label, action, title = label) => {
     const button = document.createElement('button'); button.className = 'tool'; button.textContent = label; button.title = title;
+    button.addEventListener('pointerdown', rememberPagesEditorSelection);
     button.addEventListener('click', action); container.append(button); return button;
   };
   const app = state.app, tab = state.ribbonTab;
   if (app === 'pages') {
     if (tab === 'home') {
       const font = group('text');
-      [[label('bold'),'bold'],[label('italic'),'italic'],[label('underline'),'underline'],[label('heading1'),'heading'],[label('heading2'),'subheading']].forEach(([label, cmd]) => addButton(font, label, () => {
-        editor.focus(); if (cmd === 'heading') document.execCommand('formatBlock', false, 'H1'); else if (cmd === 'subheading') document.execCommand('formatBlock', false, 'H2'); else document.execCommand(cmd); persist(); refreshPagesOutline();
-      }, label));
+      addPagesFontControls(toolbar);
+      [[label('bold'),'bold'],[label('italic'),'italic'],[label('underline'),'underline'],[label('heading1'),'heading'],[label('heading2'),'subheading']].forEach(([buttonLabel, cmd]) => addButton(font, buttonLabel, () => {
+        restorePagesEditorSelection();
+        editor.focus();
+        if (cmd === 'heading') document.execCommand('formatBlock', false, 'H1');
+        else if (cmd === 'subheading') document.execCommand('formatBlock', false, 'H2');
+        else document.execCommand(cmd);
+        finishPagesFormattingChange();
+      }, buttonLabel));
       addPagesStylesGallery(toolbar);
       const para = group('paragraph');
-      addButton(para, label('bullets'), () => { editor.focus(); document.execCommand('insertUnorderedList'); persist(); });
-      addButton(para, label('numbering'), () => { editor.focus(); document.execCommand('insertOrderedList'); persist(); });
-      addButton(para, label('quote'), () => { editor.focus(); document.execCommand('formatBlock', false, 'BLOCKQUOTE'); persist(); });
+      [
+        ['Align left','justifyLeft'],['Centre','justifyCenter'],['Align right','justifyRight'],
+        ['Justify','justifyFull'],['Increase indent','indent'],['Decrease indent','outdent']
+      ].forEach(([buttonLabel, command]) => addButton(para, buttonLabel, () => applyPagesParagraphCommand(command), buttonLabel));
+      addButton(para, label('bullets'), () => { restorePagesEditorSelection(); editor.focus(); document.execCommand('insertUnorderedList'); finishPagesFormattingChange(); });
+      addButton(para, label('numbering'), () => { restorePagesEditorSelection(); editor.focus(); document.execCommand('insertOrderedList'); finishPagesFormattingChange(); });
+      addButton(para, label('quote'), () => { restorePagesEditorSelection(); editor.focus(); document.execCommand('formatBlock', false, 'BLOCKQUOTE'); finishPagesFormattingChange(); });
       const edit = group('editing');
       addButton(edit, 'Find & Replace', openPagesFindPanel, 'Find and replace text in this document');
       addButton(edit, label('undo'), () => { editor.focus(); document.execCommand('undo'); persist(); });
@@ -2131,6 +2347,7 @@ $('check-current-document').addEventListener('click',checkCurrentDocumentSpellin
 $('back-to-apps').addEventListener('click',()=>{state.view=state.setupComplete?'workspace':'manager';render();});
 $('finish-app-setup').addEventListener('click',()=>{if(state.setupComplete){state.view='workspace';render();}else completeAppSetup();});
 $('doc-title').addEventListener('change',()=>{activeDoc().title=$('doc-title').value;persist();});
+editor.addEventListener('blur', rememberPagesEditorSelection);
 editor.addEventListener('input',()=>{if(state.app==='pages'){activeDoc().html=serializePagesDocument();schedulePagesPagination();}else{activeDoc().html=editor.innerHTML;}persist();refreshPagesOutline();if(!$('pages-find-panel').hidden)refreshPagesFindStatus();});
 $('pages-outline-search').addEventListener('input', refreshPagesOutline);
 document.addEventListener('keydown', event => {
