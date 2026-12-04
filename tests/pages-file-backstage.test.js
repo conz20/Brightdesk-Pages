@@ -25,7 +25,7 @@ test('Pages has a dedicated File backstage with real local document actions', ()
 test('Pages New protects a non-empty document by requiring a successful project save first', () => {
   const app = read('app.js');
   const actionStart = app.indexOf('async function executePagesFileAction(action)');
-  const actionEnd = app.indexOf('\nfunction renderPagesFileDetails()', actionStart);
+  const actionEnd = app.indexOf('\nfunction setApp(', actionStart);
   const action = app.slice(actionStart, actionEnd);
   assert.ok(action.includes("case 'new':"));
   assert.ok(action.includes('pageHasRecoverableState(activeDoc())'));
