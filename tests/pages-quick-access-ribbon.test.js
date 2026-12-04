@@ -17,8 +17,9 @@ test('Pages exposes a Quick Access Toolbar with local save, undo and redo comman
     assert.ok(app.includes(`executePagesQuickCommand('${command}')`));
   }
   assert.ok(app.includes('function executePagesQuickCommand(command)'));
-  assert.ok(app.includes("activeDoc().html = serializePagesDocument()"));
-  assert.ok(app.includes("document.execCommand(command)"));
+  assert.ok(app.includes('pagesRibbonControls.executeQuickCommand(command'));
+  assert.ok(app.includes('execCommand: name => document.execCommand(name)'));
+  assert.ok(ribbonControls.executeQuickCommand);
   assert.ok(app.includes("event.key.toLowerCase() === 's'"));
   assert.ok(app.includes("executePagesQuickCommand('save')"));
   assert.ok(app.includes("button.addEventListener('mousedown'"));
