@@ -17,7 +17,8 @@ test('provides accessible create, edit and delete controls in the Styles pane', 
   for (const id of [
     'pages-custom-styles-list', 'pages-custom-style-form', 'pages-custom-style-name',
     'pages-custom-style-base', 'pages-custom-style-font', 'pages-custom-style-size',
-    'pages-custom-style-color', 'pages-custom-style-align', 'pages-custom-style-status'
+    'pages-custom-style-color', 'pages-custom-style-align', 'pages-custom-style-margin-top',
+    'pages-custom-style-margin-bottom', 'pages-custom-style-line-spacing', 'pages-custom-style-status'
   ]) assert.match(html, new RegExp('id="' + id + '"'));
   assert.match(app, /function editPagesCustomStyle/);
   assert.match(app, /function deletePagesCustomStyle/);
