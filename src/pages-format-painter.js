@@ -44,9 +44,9 @@ function normaliseInlineStyle(input) {
   const source = input && typeof input === 'object' ? input : {};
   const result = {};
   if (FONTS.has(source.fontFamily)) result.fontFamily = source.fontFamily;
-  if (typeof source.fontSize === 'string' && /^\\d{1,2}pt$/.test(source.fontSize)) {
+  if (typeof source.fontSize === 'string' && source.fontSize.endsWith('pt')) {
     const size = Number(source.fontSize.slice(0, -2));
-    if (size >= 8 && size <= 72) result.fontSize = source.fontSize;
+    if (Number.isInteger(size) && size >= 8 && size <= 72) result.fontSize = source.fontSize;
   }
   if (typeof source.color === 'string' && COLOUR.test(source.color)) result.color = source.color.toLowerCase();
   if (typeof source.backgroundColor === 'string' && COLOUR.test(source.backgroundColor)) result.backgroundColor = source.backgroundColor.toLowerCase();
