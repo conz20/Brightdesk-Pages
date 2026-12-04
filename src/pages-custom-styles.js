@@ -145,7 +145,7 @@ function toSafeBlockStyle(properties) {
   return declarations.join(';');
 }
 
-module.exports = {
+const BrightdeskPagesCustomStyles = {
   STYLE_LIMIT,
   cleanProperties,
   normaliseCustomStyles,
@@ -155,3 +155,5 @@ module.exports = {
   resolveCustomStyle,
   toSafeBlockStyle
 };
+if (typeof module !== 'undefined' && module.exports) module.exports = BrightdeskPagesCustomStyles;
+if (typeof window !== 'undefined') window.BrightdeskPagesCustomStyles = BrightdeskPagesCustomStyles;
