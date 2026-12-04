@@ -18,6 +18,8 @@ test('Pages exposes a persistent Quick Access Toolbar with local save, undo and 
   assert.ok(app.includes('function executePagesQuickCommand(command)'));
   assert.ok(app.includes("activeDoc().html = serializePagesDocument()"));
   assert.ok(app.includes("document.execCommand(command)"));
+  assert.ok(app.includes("event.key.toLowerCase() === 's'"));
+  assert.ok(app.includes("executePagesQuickCommand('save')"));
 });
 
 test('Pages ribbon can collapse and expand with a remembered local preference', () => {
