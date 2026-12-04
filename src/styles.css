@@ -578,13 +578,15 @@ html.pages-dark-mode .pages-quick-command:hover,html.pages-dark-mode .pages-ribb
 /* Pages Home ribbon font and paragraph formatting controls. */
 .pages-font-controls{
   display:flex;
-  align-items:center;
-  justify-content:center;
-  gap:6px;
+  flex-direction:column;
+  align-items:stretch;
+  justify-content:space-between;
+  gap:3px;
   min-height:60px;
   padding:1px 10px 0;
   border-right:1px solid #e5e7ee;
 }
+.pages-font-control-row{display:flex;align-items:center;justify-content:center;gap:6px;flex:1}
 .pages-format-select{
   min-height:30px;
   max-width:132px;
