@@ -304,11 +304,11 @@ function isSafePagesInlineStyle(value) {
     if (separator < 1) return false;
     const property = declaration.slice(0, separator).trim().toLowerCase();
     const rawValue = declaration.slice(separator + 1).trim();
-    const normalValue = rawValue.replace(/'/g, '"').replace(/\\s+/g, ' ').toLowerCase();
+    const normalValue = rawValue.replace(/'/g, '"').replace(/\s+/g, ' ').toLowerCase();
     if (seen.has(property)) return false;
     seen.add(property);
     if (property === 'font-family') {
-      return Object.values(SAFE_PAGES_FONT_FAMILIES).some(font => font.replace(/\\s+/g, ' ').toLowerCase() === normalValue);
+      return Object.values(SAFE_PAGES_FONT_FAMILIES).some(font => font.replace(/\s+/g, ' ').toLowerCase() === normalValue);
     }
     if (property === 'font-size') return SAFE_PAGES_FONT_SIZES.has(normalValue);
     if (property === 'color' || property === 'background-color') return SAFE_PAGES_TEXT_COLORS.test(normalValue);
@@ -329,7 +329,7 @@ function isSafePagesBlockStyle(value) {
     seen.add(property);
     if (property === 'text-align') return SAFE_PAGES_BLOCK_ALIGNMENTS.has(rawValue);
     if (property === 'margin-left' || property === 'margin-right') {
-      const match = rawValue.match(/^(\\d{1,3})px$/);
+      const match = rawValue.match(/^(\d{1,3})px$/);
       return Boolean(match && Number(match[1]) <= 240);
     }
     return false;
