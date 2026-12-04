@@ -59,3 +59,14 @@ test('Pages File backstage closes with Escape and prints only the document works
   assert.ok(styles.includes('@media print'));
   assert.ok(styles.includes('.pages-file-open > :not(#pages-file-backstage)'));
 });
+
+
+test('Pages File supports familiar Alt+F, Ctrl/Command+N and Ctrl/Command+P shortcuts', () => {
+  const app = read('app.js');
+  assert.ok(app.includes("event.altKey && event.key.toLowerCase() === 'f'"));
+  assert.ok(app.includes("event.key.toLowerCase() === 'n'"));
+  assert.ok(app.includes("event.key.toLowerCase() === 'p'"));
+  assert.ok(app.includes('openPagesBackstage()'));
+  assert.ok(app.includes("executePagesFileAction('new')"));
+  assert.ok(app.includes("executePagesFileAction('print')"));
+});
