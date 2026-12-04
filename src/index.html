@@ -40,6 +40,7 @@
     <section class="workspace" id="workspace">
       <div class="document-bar"><input id="doc-title" value="Untitled document" aria-label="Document title" /><span class="local-tag" data-i18n="top.storedLocally">● Stored locally</span></div>
       <div id="pages-ribbon-utility-bar" class="pages-ribbon-utility-bar" hidden>
+        <button type="button" id="pages-file-button" class="pages-file-button" aria-label="Open File backstage">File</button>
         <div id="pages-quick-access" class="pages-quick-access" role="toolbar" aria-label="Quick Access Toolbar">
           <button type="button" class="pages-quick-command" data-pages-command="save" aria-label="Save document" title="Save document">Save</button>
           <button type="button" class="pages-quick-command" data-pages-command="undo" aria-label="Undo" title="Undo">Undo</button>
@@ -47,6 +48,35 @@
         </div>
         <button type="button" id="pages-ribbon-toggle" class="pages-ribbon-toggle" aria-controls="toolbar" aria-expanded="true" title="Collapse ribbon">Collapse ribbon</button>
       </div>
+      <section id="pages-file-backstage" class="pages-file-backstage" aria-label="File workspace" hidden>
+        <header class="pages-file-header">
+          <button type="button" id="pages-file-back" class="secondary">Back to document</button>
+          <div><div class="eyebrow">BRIGHTDESK PAGES</div><h2>File</h2><p>Manage this document on your device.</p></div>
+        </header>
+        <div class="pages-file-layout">
+          <nav class="pages-file-navigation" aria-label="File actions">
+            <button type="button" data-pages-file-action="new">New document</button>
+            <button type="button" data-pages-file-action="open">Open</button>
+            <button type="button" data-pages-file-action="save">Save</button>
+            <button type="button" data-pages-file-action="save-project">Save project as</button>
+            <div class="pages-file-divider" aria-hidden="true"></div>
+            <button type="button" data-pages-file-action="export">Export</button>
+            <button type="button" data-pages-file-action="pdf">Export PDF</button>
+            <button type="button" data-pages-file-action="print">Print</button>
+          </nav>
+          <section class="pages-file-content" aria-labelledby="pages-file-content-title">
+            <h3 id="pages-file-content-title">Document information</h3>
+            <p>Your Pages document is stored locally on this device. It is not uploaded or synced to a cloud service.</p>
+            <dl class="pages-file-details">
+              <div><dt>Document</dt><dd id="pages-file-title">Untitled document</dd></div>
+              <div><dt>Words</dt><dd id="pages-file-word-count">0</dd></div>
+              <div><dt>Pages</dt><dd id="pages-file-page-count">Not available</dd></div>
+              <div><dt>Storage</dt><dd>On this device</dd></div>
+            </dl>
+            <p class="pages-file-note">Save stores the current document locally. Save project as creates a separate Brightdesk project file. Export creates a document in the format and location you choose.</p>
+          </section>
+        </div>
+      </section>
       <div id="ribbon-tabs" class="ribbon-tabs" role="tablist" aria-label="Ribbon tabs"></div>
       <div id="toolbar" class="toolbar" aria-label="Ribbon commands"></div>
       <section id="recovery-banner" class="recovery-banner" aria-label="Recovered document" role="status" aria-live="polite" hidden>
