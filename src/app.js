@@ -2942,6 +2942,7 @@ $('recovery-open').addEventListener('click',async()=>{
       pageColor:pagesStyleSets.normalizePageColor(record.pageColor),
       pageBorder:pagesStyleSets.normalizePageBorder(record.pageBorder),
       importWarnings:normalisePagesImportWarnings(record.importWarnings),
+      customStyles:pagesCustomStyles.normaliseCustomStyles(record.customStyles),
       ...(record.docxSourceId && record.docxSourceFingerprint ? {
         docxSourceId:record.docxSourceId,
         docxSourceFingerprint:record.docxSourceFingerprint,
