@@ -39,6 +39,14 @@
     <section class="welcome" id="welcome"><div><div class="eyebrow" data-i18n="welcome.eyebrow">YOUR WORK. ONE DESKTOP SUITE.</div><h2 id="welcome-title">Make room for your ideas.</h2><p id="welcome-desc">Create, edit and keep your work together in one place.</p></div><div class="welcome-orb">✳</div></section>
     <section class="workspace" id="workspace">
       <div class="document-bar"><input id="doc-title" value="Untitled document" aria-label="Document title" /><span class="local-tag" data-i18n="top.storedLocally">● Stored locally</span></div>
+      <div id="pages-ribbon-utility-bar" class="pages-ribbon-utility-bar" hidden>
+        <div id="pages-quick-access" class="pages-quick-access" role="toolbar" aria-label="Quick Access Toolbar">
+          <button type="button" class="pages-quick-command" data-pages-command="save" aria-label="Save document" title="Save document">Save</button>
+          <button type="button" class="pages-quick-command" data-pages-command="undo" aria-label="Undo" title="Undo">Undo</button>
+          <button type="button" class="pages-quick-command" data-pages-command="redo" aria-label="Redo" title="Redo">Redo</button>
+        </div>
+        <button type="button" id="pages-ribbon-toggle" class="pages-ribbon-toggle" aria-controls="toolbar" aria-expanded="true" title="Collapse ribbon">Collapse ribbon</button>
+      </div>
       <div id="ribbon-tabs" class="ribbon-tabs" role="tablist" aria-label="Ribbon tabs"></div>
       <div id="toolbar" class="toolbar" aria-label="Ribbon commands"></div>
       <section id="recovery-banner" class="recovery-banner" aria-label="Recovered document" role="status" aria-live="polite" hidden>
