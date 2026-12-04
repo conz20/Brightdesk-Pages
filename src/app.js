@@ -2929,6 +2929,7 @@ $('back-to-apps').addEventListener('click',()=>{state.view=state.setupComplete?'
 $('finish-app-setup').addEventListener('click',()=>{if(state.setupComplete){state.view='workspace';render();}else completeAppSetup();});
 $('doc-title').addEventListener('change',()=>{activeDoc().title=$('doc-title').value;persist();});
 editor.addEventListener('mouseup', () => { if (pagesFormatPainterActive) applyPagesFormatPainter(); });
+document.addEventListener('keydown', event => { if (pagesFormatPainterActive && event.key === 'Escape') stopPagesFormatPainter(); });
 editor.addEventListener('keyup', event => {
   if (pagesFormatPainterActive && !['Shift', 'Control', 'Alt', 'Meta'].includes(event.key)) applyPagesFormatPainter();
 });
