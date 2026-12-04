@@ -33,3 +33,39 @@ test('does not accept an arbitrary style property alongside valid declarations',
     ''
   );
 });
+
+test('captures only safe character formatting alongside paragraph formatting', () => {
+  assert.deepEqual(painter.normaliseFormatSnapshot({
+    tag: 'P',
+    inlineStyle: {
+      fontFamily: 'Georgia',
+      fontSize: '16pt',
+      color: '#123456',
+      backgroundColor: '#ffffff',
+      bold: true,
+      italic: false,
+      underline: true,
+      backgroundImage: 'url(https://example.com)'
+    }
+  }), {
+    tag: 'P',
+    className: '',
+    customStyleId: '',
+    blockStyle: '',
+    inlineStyle: {
+      fontFamily: 'Georgia',
+      fontSize: '16pt',
+      color: '#123456',
+      backgroundColor: '#ffffff',
+      bold: true,
+      italic: false,
+      underline: true
+    }
+  });
+});
+
+test('rejects unsafe character style values', () => {
+  assert.deepEqual(painter.normaliseFormatSnapshot({
+    inlineStyle: { fontFamily: 'url(https://example.com)', fontSize: '12px', color: 'red', bold: 'yes' }
+  }).inlineStyle, {});
+});
