@@ -873,6 +873,7 @@ function getPagesActiveParagraphBlock() {
 }
 function getPagesParagraphStyleKey(block) {
   if (!block) return '';
+  if (block.dataset.pagesCustomStyle) return `custom:${block.dataset.pagesCustomStyle}`;
   if (block.classList.contains('pages-doc-title')) return 'title';
   if (block.classList.contains('pages-doc-subtitle')) return 'subtitle';
   if (block.classList.contains('pages-doc-no-spacing')) return 'noSpacing';
@@ -889,9 +890,10 @@ function renderPagesStylesManager() {
   const terms = query.split(/\s+/).filter(Boolean);
   const activeStyle = getPagesParagraphStyleKey(getPagesActiveParagraphBlock());
   const activeDefinition = PAGES_BUILT_IN_STYLES.find(style => style.styleKey === activeStyle);
+  const activeCustom = activeStyle.startsWith('custom:') ? pagesCustomStyles.normaliseCustomStyles(activeDoc().customStyles).find(style => style.id === activeStyle.slice(7)) : null;
   $('pages-styles-current').textContent = activeDefinition
     ? `Current style: ${activeDefinition.label}`
-    : 'Place the cursor in a paragraph to identify its style.';
+    : activeCustom ? `Current style: ${activeCustom.name}` : 'Place the cursor in a paragraph to identify its style.';
   const choices = PAGES_BUILT_IN_STYLES.filter(style => {
     const searchable = normalisePagesCommandSearch(style.label + ' ' + style.description);
     return terms.every(term => searchable.includes(term));
@@ -902,6 +904,7 @@ function renderPagesStylesManager() {
     empty.className = 'pages-styles-manager-empty';
     empty.textContent = 'No matching built-in styles.';
     list.append(empty);
+    renderPagesCustomStylesManager();
     return;
   }
   choices.forEach(style => {
@@ -926,6 +929,130 @@ function renderPagesStylesManager() {
     button.addEventListener('click', () => applyPagesParagraphStyle(style.styleKey));
     list.append(button);
   });
+}
+
+
+function renderPagesCustomStylesManager() {
+  const list = $('pages-custom-styles-list');
+  if (!list) return;
+  const definitions = pagesCustomStyles.normaliseCustomStyles(activeDoc().customStyles);
+  list.replaceChildren();
+  if (!definitions.length) {
+    const empty = document.createElement('p');
+    empty.className = 'pages-styles-manager-empty';
+    empty.textContent = 'No custom styles yet.';
+    list.append(empty);
+  }
+  for (const style of definitions) {
+    const row = document.createElement('div');
+    row.className = 'pages-custom-style-row';
+    const apply = document.createElement('button');
+    apply.type = 'button';
+    apply.className = 'pages-style-manager-item';
+    apply.textContent = style.name;
+    apply.setAttribute('aria-label', `Apply ${style.name} paragraph style`);
+    apply.addEventListener('pointerdown', rememberPagesEditorSelection);
+    apply.addEventListener('click', () => applyPagesCustomParagraphStyle(style.id));
+    const edit = document.createElement('button');
+    edit.type = 'button'; edit.className = 'secondary'; edit.textContent = 'Edit';
+    edit.addEventListener('click', () => editPagesCustomStyle(style.id));
+    const remove = document.createElement('button');
+    remove.type = 'button'; remove.className = 'secondary'; remove.textContent = 'Delete';
+    remove.addEventListener('click', () => deletePagesCustomStyle(style.id));
+    row.append(apply, edit, remove);
+    list.append(row);
+  }
+  const form = $('pages-custom-style-form');
+  if (form && !pagesEditingCustomStyleId) form.reset();
+  $('pages-custom-style-save').textContent = pagesEditingCustomStyleId ? 'Save changes' : 'Create style';
+  $('pages-custom-style-cancel').hidden = !pagesEditingCustomStyleId;
+}
+function readPagesCustomStyleForm() {
+  const properties = {};
+  const fontFamily = $('pages-custom-style-font').value;
+  const fontSize = $('pages-custom-style-size').value;
+  const color = $('pages-custom-style-color').value;
+  const textAlign = $('pages-custom-style-align').value;
+  if (fontFamily) properties.fontFamily = fontFamily;
+  if (fontSize) properties.fontSize = Number(fontSize);
+  if (color && color.toLowerCase() !== '#333333') properties.color = color;
+  if (textAlign) properties.textAlign = textAlign;
+  return { name: $('pages-custom-style-name').value, basedOn: $('pages-custom-style-base').value, properties };
+}
+function editPagesCustomStyle(id) {
+  const style = pagesCustomStyles.normaliseCustomStyles(activeDoc().customStyles).find(item => item.id === id);
+  if (!style) return;
+  pagesEditingCustomStyleId = id;
+  $('pages-custom-style-name').value = style.name;
+  $('pages-custom-style-base').value = style.basedOn;
+  $('pages-custom-style-font').value = style.properties.fontFamily || '';
+  $('pages-custom-style-size').value = style.properties.fontSize ? String(style.properties.fontSize) : '';
+  $('pages-custom-style-color').value = style.properties.color || '#333333';
+  $('pages-custom-style-align').value = style.properties.textAlign || '';
+  $('pages-custom-style-status').textContent = `Editing ${style.name}`;
+  renderPagesCustomStylesManager();
+  $('pages-custom-style-name').focus();
+}
+function deletePagesCustomStyle(id) {
+  try {
+    activeDoc().customStyles = pagesCustomStyles.deleteCustomStyle(activeDoc().customStyles, id);
+    editor.querySelectorAll('[data-pages-custom-style]').forEach(block => {
+      if (block.dataset.pagesCustomStyle === id) {
+        block.removeAttribute('data-pages-custom-style');
+        block.removeAttribute('style');
+      }
+    });
+    if (pagesEditingCustomStyleId === id) pagesEditingCustomStyleId = null;
+    finishPagesFormattingChange();
+    persist();
+    renderPagesStylesManager();
+    $('pages-custom-style-status').textContent = 'Custom style deleted.';
+  } catch (error) {
+    $('pages-custom-style-status').textContent = error.message;
+  }
+}
+function applyPagesCustomParagraphStyle(id) {
+  if (!restorePagesEditorSelection() && !rememberPagesEditorSelection()) {
+    setStatus('Place the cursor in a paragraph first.');
+    return false;
+  }
+  const definition = pagesCustomStyles.normaliseCustomStyles(activeDoc().customStyles).find(style => style.id === id);
+  if (!definition) return false;
+  restorePagesEditorSelection();
+  editor.focus();
+  const selection = window.getSelection();
+  let block = selection?.anchorNode;
+  if (block?.nodeType === Node.TEXT_NODE) block = block.parentElement;
+  while (block && block !== editor && !['P','H1','H2','H3','DIV','BLOCKQUOTE'].includes(block.tagName)) block = block.parentElement;
+  if (!block || block === editor) {
+    setStatus('Place the cursor in a paragraph first.');
+    return false;
+  }
+  block.dataset.pagesCustomStyle = id;
+  const declarations = pagesCustomStyles.toSafeBlockStyle(pagesCustomStyles.resolveCustomStyle(activeDoc().customStyles, id));
+  if (declarations) block.setAttribute('style', declarations);
+  else block.removeAttribute('style');
+  block.classList.remove('pages-doc-title', 'pages-doc-no-spacing', 'pages-doc-subtitle');
+  finishPagesFormattingChange();
+  renderPagesStylesManager();
+  setStatus(`${definition.name} style applied.`);
+  return true;
+}
+function savePagesCustomStyle(event) {
+  event.preventDefault();
+  try {
+    const definition = readPagesCustomStyleForm();
+    activeDoc().customStyles = pagesEditingCustomStyleId
+      ? pagesCustomStyles.updateCustomStyle(activeDoc().customStyles, pagesEditingCustomStyleId, definition)
+      : pagesCustomStyles.createCustomStyle(activeDoc().customStyles, definition);
+    pagesEditingCustomStyleId = null;
+    persist();
+    renderPagesStylesManager();
+    $('pages-custom-style-status').textContent = 'Custom style saved on this device.';
+  } catch (error) {
+    $('pages-custom-style-status').textContent = error.message;
+  }
+  renderPagesCustomStylesManager();
 }
 
 function applyPagesParagraphStyle(styleKey) {
@@ -2697,6 +2824,12 @@ $('pages-outline-search').addEventListener('input', refreshPagesOutline);
 document.querySelector('#pages-styles-search')?.addEventListener('pointerdown', rememberPagesEditorSelection);
 document.querySelector('#pages-styles-search')?.addEventListener('focus', rememberPagesEditorSelection);
 document.querySelector('#pages-styles-search')?.addEventListener('input', renderPagesStylesManager);
+$('pages-custom-style-form')?.addEventListener('submit', savePagesCustomStyle);
+$('pages-custom-style-cancel')?.addEventListener('click', () => {
+  pagesEditingCustomStyleId = null;
+  $('pages-custom-style-status').textContent = 'Edit cancelled.';
+  renderPagesCustomStylesManager();
+});
 document.addEventListener('selectionchange', updatePagesStatusBar);
 document.addEventListener('selectionchange', () => {
   if ($('pages-styles-manager')?.open) renderPagesStylesManager();
