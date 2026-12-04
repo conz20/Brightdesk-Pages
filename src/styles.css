@@ -634,3 +634,60 @@ html.pages-dark-mode .pages-colour-control input[type="color"]{background:#292e3
   #pages-font-family{width:105px}
   #pages-font-size{width:58px}
 }
+
+
+/* Local Pages command search (no network lookup or remote command service). */
+.pages-command-search-wrap{position:relative;flex:0 1 245px;min-width:150px}
+.pages-command-search{
+  display:block;
+  width:100%;
+  min-height:31px;
+  padding:6px 10px 6px 30px;
+  border:1px solid #dfe2eb;
+  border-radius:7px;
+  background:#fff;
+  color:#41465a;
+  font:inherit;
+  font-size:11px;
+}
+.pages-command-search::placeholder{color:#8b90a1}
+.pages-command-search:focus-visible{outline:2px solid var(--bd-accent);outline-offset:2px;border-color:var(--bd-accent)}
+.pages-command-results{
+  position:absolute;
+  z-index:30;
+  top:calc(100% + 7px);
+  left:0;
+  width:min(310px,calc(100vw - 32px));
+  max-height:320px;
+  overflow:auto;
+  padding:5px;
+  border:1px solid #e1e4ed;
+  border-radius:9px;
+  background:#fff;
+  box-shadow:0 12px 32px rgba(24,34,59,.18);
+}
+.pages-command-results[hidden]{display:none!important}
+.pages-command-result{
+  display:block;
+  width:100%;
+  min-height:35px;
+  padding:8px 10px;
+  border:0;
+  border-radius:6px;
+  background:transparent;
+  color:#41465a;
+  text-align:left;
+  font:inherit;
+  font-size:11px;
+  cursor:pointer;
+}
+.pages-command-result:hover,.pages-command-result[aria-selected="true"]{background:#f0efff;color:#34318a}
+.pages-command-result:focus-visible{outline:2px solid var(--bd-accent);outline-offset:-2px}
+html.pages-dark-mode .pages-command-search{background:#292e39;border-color:#4a5161;color:#eef0f6}
+html.pages-dark-mode .pages-command-search::placeholder{color:#929bad}
+html.pages-dark-mode .pages-command-results{background:#252a34;border-color:#4a5161;box-shadow:0 12px 32px rgba(0,0,0,.45)}
+html.pages-dark-mode .pages-command-result{color:#d6dbe5}
+html.pages-dark-mode .pages-command-result:hover,html.pages-dark-mode .pages-command-result[aria-selected="true"]{background:#3a3a5a;color:#e3e1ff}
+@media(max-width:720px){
+  .pages-command-search-wrap{flex-basis:160px;min-width:120px}
+}

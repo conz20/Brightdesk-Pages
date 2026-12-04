@@ -53,6 +53,7 @@ These are configured build targets, not confirmation that a package has passed i
 ## Current first-use workflows
 
 - Use the Pages Quick Access Toolbar to save the current document locally or run Undo and Redo without changing ribbon tabs.
+- Search supported Pages commands locally with Alt+Q; use the arrow keys to choose a result, Enter to run it and Escape to close search.
 - Collapse or expand the ribbon with its control or Ctrl+F1; the display preference is stored locally on this device.
 - Move between ribbon tabs with the Left/Right Arrow keys, or jump to the first/last tab with Home and End.
 - Write and format documents with headings, lists, tables and the existing document editor.
