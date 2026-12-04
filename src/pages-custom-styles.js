@@ -152,8 +152,8 @@ function toSafeBlockStyle(properties) {
   if (safe.color) declarations.push(`color:${safe.color}`);
   if (safe.backgroundColor) declarations.push(`background-color:${safe.backgroundColor}`);
   if (safe.textAlign) declarations.push(`text-align:${safe.textAlign}`);
-  if (safe.marginTop) declarations.push(`margin-top:${safe.marginTop}pt`);
-  if (safe.marginBottom) declarations.push(`margin-bottom:${safe.marginBottom}pt`);
+  if (Object.hasOwn(safe, 'marginTop')) declarations.push(`margin-top:${safe.marginTop}pt`);
+  if (Object.hasOwn(safe, 'marginBottom')) declarations.push(`margin-bottom:${safe.marginBottom}pt`);
   if (safe.lineSpacing) declarations.push(`line-height:${safe.lineSpacing}`);
   return declarations.join(';');
 }
