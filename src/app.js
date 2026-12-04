@@ -2143,6 +2143,11 @@ document.addEventListener('keydown', event => {
   if (event.altKey) return;
   const modifier = event.ctrlKey || event.metaKey;
   if (!modifier) return;
+  if (event.key.toLowerCase() === 's') {
+    event.preventDefault();
+    executePagesQuickCommand('save');
+    return;
+  }
   if (event.key === 'Enter' && (event.target === editor || editor.contains(event.target))) {
     event.preventDefault();
     insertPagesPageBreak();
