@@ -26,13 +26,13 @@ test('Pages status reports real page numbers from pagination data and current vi
   assert.ok(app.includes("editor.querySelectorAll('.pages-document-page[data-page-number]')"));
   assert.ok(app.includes("page.dataset.pageNumber"));
   assert.ok(app.includes('function updatePagesStatusBar()'));
-  assert.ok(app.includes('editor.querySelectorAll('.pages-document-page').length'));
+  assert.ok(app.includes("editor.querySelectorAll('.pages-document-page[data-page-number]')"));
 });
 
 test('Pages status word count uses current editor text and zoom reflects the actual editor zoom state', () => {
   const app = read('app.js');
   assert.ok(app.includes('(editor.innerText.trim().match(/\\S+/g) || []).length'));
-  assert.ok(app.includes("String(state.editorZoom) + '%'"));
+  assert.ok(app.includes("$('pages-status-zoom').textContent = `${state.editorZoom}%`"));
   assert.ok(app.includes('state.editorZoom = Math.max(70, Math.min(160'));
 });
 
