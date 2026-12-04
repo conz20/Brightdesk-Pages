@@ -1,6 +1,7 @@
 'use strict';
 
 const BUILT_IN_BASES = new Set(['normal', 'noSpacing', 'title', 'subtitle', 'heading1', 'heading2', 'heading3']);
+const BUILT_IN_NAMES = new Set(['normal', 'no spacing', 'title', 'subtitle', 'heading 1', 'heading 2', 'heading 3']);
 const FONT_FAMILIES = new Set(['Aptos', 'Arial', 'Calibri', 'Courier New', 'Georgia', 'Times New Roman', 'Verdana']);
 const ALIGNMENTS = new Set(['left', 'center', 'right', 'justify']);
 const STYLE_LIMIT = 20;
@@ -51,7 +52,7 @@ function normaliseCustomStyles(input) {
     const name = typeof candidate.name === 'string' ? candidate.name.trim().slice(0, NAME_LIMIT) : '';
     const basedOn = typeof candidate.basedOn === 'string' ? candidate.basedOn : 'normal';
     const foldedName = name.toLocaleLowerCase('en-AU');
-    if (!ID_PATTERN.test(id) || !name || ids.has(id) || names.has(foldedName)) continue;
+    if (!ID_PATTERN.test(id) || !name || BUILT_IN_NAMES.has(foldedName) || ids.has(id) || names.has(foldedName)) continue;
     if (!validBase(basedOn, result)) continue;
     const style = { id, name, basedOn, properties: cleanProperties(candidate.properties) };
     if (hasCycle([...result, style])) continue;
@@ -71,6 +72,7 @@ function createCustomStyle(input, definition) {
   if (styles.length >= STYLE_LIMIT) throw new Error('The custom style limit has been reached.');
   const name = typeof definition?.name === 'string' ? definition.name.trim().slice(0, NAME_LIMIT) : '';
   if (!name) throw new Error('Enter a style name.');
+  if (BUILT_IN_NAMES.has(name.toLocaleLowerCase('en-AU'))) throw new Error('Choose a name that is different from a built-in style.');
   if (styles.some(style => style.name.toLocaleLowerCase('en-AU') === name.toLocaleLowerCase('en-AU'))) {
     throw new Error('A style with that name already exists.');
   }
@@ -95,13 +97,14 @@ function updateCustomStyle(input, id, patch) {
     ? (typeof patch.name === 'string' ? patch.name.trim().slice(0, NAME_LIMIT) : '')
     : current.name;
   if (!name) throw new Error('Enter a style name.');
+  if (BUILT_IN_NAMES.has(name.toLocaleLowerCase('en-AU'))) throw new Error('Choose a name that is different from a built-in style.');
   if (styles.some(style => style.id !== id && style.name.toLocaleLowerCase('en-AU') === name.toLocaleLowerCase('en-AU'))) {
     throw new Error('A style with that name already exists.');
   }
   const basedOn = patch && Object.hasOwn(patch, 'basedOn') ? patch.basedOn : current.basedOn;
   if (!validBase(basedOn, styles) || basedOn === id) throw new Error('Choose a valid base style; inheritance cannot contain a cycle.');
   const properties = patch && Object.hasOwn(patch, 'properties')
-    ? { ...current.properties, ...cleanProperties(patch.properties) }
+    ? cleanProperties(patch.properties)
     : current.properties;
   const result = styles.map(style => style.id === id ? { id, name, basedOn, properties } : style);
   if (hasCycle(result)) throw new Error('Style inheritance cannot contain a cycle.');
@@ -130,12 +133,17 @@ function resolveCustomStyle(input, id) {
   return resolve(style, new Set());
 }
 
-module.exports = {
+const api = Object.freeze({
   STYLE_LIMIT,
+  FONT_FAMILIES: Object.freeze([...FONT_FAMILIES]),
+  BUILT_IN_BASES: Object.freeze([...BUILT_IN_BASES]),
   cleanProperties,
   normaliseCustomStyles,
   createCustomStyle,
   updateCustomStyle,
   deleteCustomStyle,
   resolveCustomStyle
-};
+});
+
+if (typeof module !== 'undefined' && module.exports) module.exports = api;
+if (typeof window !== 'undefined') window.BrightdeskPagesCustomStyles = api;
