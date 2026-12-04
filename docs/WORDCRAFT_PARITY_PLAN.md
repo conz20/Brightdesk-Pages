@@ -295,3 +295,14 @@ Active integration: [PR #181](https://github.com/conz20/Brightdesk-Pages/pull/18
 - Visual implementation remains incomplete. Capture genuine Pages runtime states for Home, Insert, Design, Layout, References, Review, View/Dark and File/start, then compare hierarchy, spacing, grouping, page canvas, navigation and Quick Access behaviour against the supplied references. Do not copy WordCraft screenshots or assets.
 
 The reference set includes all nine supplied Craft Wiki WordCraft guides, [WordCraft upstream](https://github.com/storytold/wordcraft), [ArtCraft WordCraft product page](https://getartcraft.com/apps/wordcraft), and the Microsoft Word desktop/support sources listed above.
+
+
+## Familiar desktop workspace — specification opened 5 December 2026
+
+The next product-facing milestone is tracked in [issue #183](https://github.com/conz20/Brightdesk-Pages/issues/183). Its detailed interaction and layout specification is [PAGES_WORD_STYLE_WORKSPACE_SPEC.md](PAGES_WORD_STYLE_WORKSPACE_SPEC.md).
+
+The target is a recognisable desktop word-processing workflow: File/backstage, Quick Access Toolbar, grouped and keyboard-accessible ribbon, local command search, page-oriented document canvas, navigation/ruler and persistent status/zoom bar. Use Microsoft Word as the primary workflow benchmark and WordCraft as a supporting interaction/engineering reference. Keep all Brightdesk branding, assets, code and visual details original.
+
+The current main source already has a basic Home/Insert/Design/Layout/References/Review/View tab strip, grouped toolbar, document title/local-save bar, navigation/Find & Replace pane, centimetre ruler and zoom controls. File/backstage, Quick Access Toolbar, persistent status bar, local command search and complete ribbon keyboard/collapse behaviour are not yet evidenced as implemented. The new specification separates target design from current implementation; it does not claim these gaps are already closed.
+
+Existing PRs #42/#43 (older design-contract alignment) and #62 (real Electron screenshot capture) require current-head and runner-policy review before reuse. Do not merge stale branches blindly or make a private self-hosted Mac runner a required dependency.
