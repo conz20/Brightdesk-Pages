@@ -129,7 +129,7 @@ All screenshots used in Brightdesk help or README must come from a real Pages bu
 6. **Advanced workflows:** templates, mail merge, content controls, protection, equations, Zotero and local automation.
 7. **Release acceptance:** exact-head tests, dependency/lockfile audit, README freshness, release preflight, real Electron visual review, output-file checks and native Windows/macOS/Linux acceptance.
 
-Every implementation slice must start with behaviour tests, keep the README and help content accurate, and distinguish implemented, partial, planned and unverified behaviour. PR #191 starts the custom-style work with tests for normalisation, safe property filtering, unique names, stable IDs, inheritance cycles and deletion dependencies; it is a model-only slice until the editor UI and persistence are connected. Do not merge or publish while the branch is divergent, checks are missing, or acceptance gates are open.
+Every implementation slice must start with behaviour tests, keep the README and help content accurate, and distinguish implemented, partial, planned and unverified behaviour. PR #191 establishes the tested custom-style model; PR #193 adds the editor UI, bounded paragraph formatting, local document/recovery persistence and linked paragraph refresh. Native Electron/accessibility and DOCX style round-trip remain unverified. Do not merge or publish while the branch is divergent, checks are missing, or acceptance gates are open.
 
 ## References
 
