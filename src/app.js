@@ -57,12 +57,14 @@ const pagesStyleSets = window.BrightdeskPagesStyleSets;
 const pagesReferences = window.BrightdeskPagesReferences;
 const pagesReadAloud = window.BrightdeskPagesReadAloud;
 const pagesTheme = window.BrightdeskPagesTheme;
+const pagesRibbonControls = window.BrightdeskPagesRibbonControls;
 const commonJsonStorage = window.BrightdeskCommonLibs;
 if (!commonJsonStorage) throw new Error('Brightdesk common storage helper was not loaded.');
 if (!pagesStyleSets) throw new Error('Brightdesk Pages style-set definitions were not loaded.');
 if (!pagesReferences) throw new Error('Brightdesk Pages references helpers were not loaded.');
 if (!pagesReadAloud) throw new Error('Brightdesk Pages Read Aloud helpers were not loaded.');
 if (!pagesTheme) throw new Error('Brightdesk Pages theme helpers were not loaded.');
+if (!pagesRibbonControls) throw new Error('Brightdesk Pages ribbon controls were not loaded.');
 
 function clone(value) { return commonJsonStorage.cloneJsonValue(value); }
 function pagesDocxFingerprintInput(doc) {
@@ -337,12 +339,11 @@ function applyPagesRibbonCollapsed() {
   const toolbar = $('toolbar');
   const toggle = $('pages-ribbon-toggle');
   if (!workspace || !toolbar || !toggle) return;
-  const isPages = state.app === 'pages';
-  const collapsed = isPages && state.ribbonCollapsed === true;
-  workspace.classList.toggle('pages-ribbon-collapsed', collapsed);
-  if (isPages) toolbar.hidden = collapsed;
-  toggle.setAttribute('aria-expanded', String(!collapsed));
-  toggle.textContent = collapsed ? 'Expand ribbon' : 'Collapse ribbon';
+  const presentation = pagesRibbonControls.getPresentationState(state.app, state.ribbonCollapsed);
+  workspace.classList.toggle('pages-ribbon-collapsed', presentation.collapsed);
+  if (state.app === 'pages') toolbar.hidden = presentation.toolbarHidden;
+  toggle.setAttribute('aria-expanded', String(presentation.expanded));
+  toggle.textContent = presentation.expanded ? 'Collapse ribbon' : 'Expand ribbon';
   toggle.title = toggle.textContent;
 }
 function togglePagesRibbon() {
@@ -356,6 +357,9 @@ function togglePagesRibbon() {
 }
 function renderRibbonTabs() {
   const tabs = $('ribbon-tabs'); tabs.innerHTML = '';
+  const toolbar = $('toolbar');
+  toolbar.setAttribute('role', 'tabpanel');
+  toolbar.setAttribute('aria-label', 'Ribbon commands');
   const availableTabs = ribbonTabs[state.app] || ['home'];
   if (!availableTabs.includes(state.ribbonTab)) state.ribbonTab = availableTabs[0] || 'home';
   availableTabs.forEach(tabKey => {
@@ -363,24 +367,22 @@ function renderRibbonTabs() {
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'ribbon-tab';
+    button.id = `ribbon-tab-${state.app}-${tabKey}`;
     button.textContent = tab;
     button.dataset.ribbonTab = tabKey;
     button.tabIndex = state.ribbonTab === tabKey ? 0 : -1;
     button.setAttribute('role', 'tab');
     button.setAttribute('aria-controls', 'toolbar');
     button.setAttribute('aria-selected', String(state.ribbonTab === tabKey));
+    if (state.ribbonTab === tabKey) toolbar.setAttribute('aria-labelledby', button.id);
     button.classList.toggle('active', state.ribbonTab === tabKey);
     button.addEventListener('click', () => selectPagesRibbonTab(tabKey, true));
     button.addEventListener('dblclick', togglePagesRibbon);
     button.addEventListener('keydown', event => {
-      if (!['ArrowRight', 'ArrowLeft', 'Home', 'End'].includes(event.key)) return;
+      const nextTabKey = pagesRibbonControls.getNextTabKey(availableTabs, tabKey, event.key);
+      if (!nextTabKey) return;
       event.preventDefault();
-      const currentIndex = availableTabs.indexOf(tabKey);
-      const direction = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
-      const nextIndex = event.key === 'Home' ? 0
-        : event.key === 'End' ? availableTabs.length - 1
-          : (currentIndex + direction + availableTabs.length) % availableTabs.length;
-      selectPagesRibbonTab(availableTabs[nextIndex], true);
+      selectPagesRibbonTab(nextTabKey, true);
     });
     tabs.append(button);
   });

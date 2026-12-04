@@ -47,8 +47,8 @@
         </div>
         <button type="button" id="pages-ribbon-toggle" class="pages-ribbon-toggle" aria-controls="toolbar" aria-expanded="true" title="Collapse ribbon">Collapse ribbon</button>
       </div>
-      <div id="ribbon-tabs" class="ribbon-tabs" role="tablist" aria-label="Ribbon tabs"></div>
-      <div id="toolbar" class="toolbar" aria-label="Ribbon commands"></div>
+      <div id="ribbon-tabs" class="ribbon-tabs" role="tablist" aria-orientation="horizontal" aria-label="Ribbon tabs"></div>
+      <div id="toolbar" class="toolbar" role="tabpanel" aria-label="Ribbon commands"></div>
       <section id="recovery-banner" class="recovery-banner" aria-label="Recovered document" role="status" aria-live="polite" hidden>
         <div class="recovery-copy">
           <strong>We found a recovered Pages document.</strong>
@@ -195,6 +195,7 @@
   <script src="i18n.js"></script>
   <script src="vendor/brightdesk-common-libs/json-storage.js"></script>
   <script src="vendor/brightdesk-design-system/placeholder.browser.js"></script>
+  <script src="pages-ribbon-controls.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
