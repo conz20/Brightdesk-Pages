@@ -50,6 +50,6 @@ test('Pages Styles pane clearly identifies built-in styles and does not claim cu
   const html = read('index.html');
   const app = read('app.js');
   assert.ok(html.includes('Built-in paragraph styles'));
-  assert.ok(app.includes('Built-in style'));
-  assert.ok(!app.includes('createCustomPagesStyle'));
+  assert.ok(app.includes('const PAGES_BUILT_IN_STYLES'));
+  assert.ok(!html.includes('Create custom style'));
 });
