@@ -62,3 +62,11 @@ test('Pages command results use button-based keyboard accessible options and are
   assert.ok(app.includes('results.hidden = pagesCommandMatches.length === 0'));
   assert.ok(app.includes("search.setAttribute('aria-expanded'"));
 });
+
+
+test('Pages command search supports multi-word matching and bounds the result list', () => {
+  const app = read('app.js');
+  assert.ok(app.includes('const terms = normalised.split(/\\s+/).filter(Boolean)'));
+  assert.ok(app.includes('return terms.every(term => searchText.includes(term))'));
+  assert.ok(app.includes('}).slice(0, 8)'));
+});
