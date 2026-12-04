@@ -108,6 +108,18 @@
           <div id="editor" class="editor" contenteditable="true" spellcheck="true" aria-label="Document editor"></div>
         </div>
       </div>
+      <footer id="pages-status-bar" class="pages-status-bar" aria-label="Document status" hidden>
+        <div class="pages-status-summary">
+          <span id="pages-status-page-count">Page 1 of 1</span>
+          <span class="pages-status-divider" aria-hidden="true"></span>
+          <span id="pages-status-word-count">0 words</span>
+        </div>
+        <div class="pages-status-zoom" aria-label="Document zoom controls">
+          <button type="button" class="pages-status-zoom-button" data-pages-zoom="-10" aria-label="Zoom out" title="Zoom out">−</button>
+          <button type="button" id="pages-status-zoom" class="pages-status-zoom-value" data-pages-zoom="reset" aria-label="Reset zoom to 100 percent" title="Reset zoom">100%</button>
+          <button type="button" class="pages-status-zoom-button" data-pages-zoom="10" aria-label="Zoom in" title="Zoom in">+</button>
+        </div>
+      </footer>
       <div id="sheet-wrap" class="sheet-wrap" hidden></div>
       <div id="slide-wrap" class="slide-wrap" hidden></div>
       <div id="notes-wrap" class="notes-wrap" hidden><textarea id="notes-editor" aria-label="Notes editor" placeholder="Type a note, idea or reminder…" data-i18n-placeholder="common.notesPlaceholder"></textarea><div class="notes-hint" data-i18n="common.notesHint">Your notes save automatically on this device.</div></div>
