@@ -41,7 +41,7 @@ The most valuable engineering lesson is WordCraft's separation of the document m
 
 Brightdesk has moved beyond the original conversion-only path in a series of merged milestones:
 
-1. PR #171 hardens ZIP part names and relationship handling; PR #173 adds bounded raw ZIP preflight before JSZip indexes package entries.
+1. PR #171 hardens ZIP part names and relationship handling. Raw ZIP central-directory preflight before JSZip indexes package entries remains open in issue #173; do not describe that protection as implemented.
 2. PR #174 retains the validated original DOCX locally and reuses it byte-for-byte for unchanged documents.
 3. PR #176 adds a bounded OPC inventory of content types, relationships, main document part and opaque package parts.
 4. PR #177 adds a bounded WordprocessingML source model for paragraphs/runs, styles, numbering, tables, sections, hyperlinks, revisions and fields.
