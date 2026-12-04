@@ -322,26 +322,31 @@ function isSafePagesInlineStyle(value) {
   });
 }
 function isSafePagesBlockStyle(value) {
-  if (typeof value !== 'string' || value.length > 128) return false;
+  if (typeof value !== 'string' || value.length > 512) return false;
   const declarations = value.split(';').map(item => item.trim()).filter(Boolean);
-  if (!declarations.length || declarations.length > 2) return false;
+  if (!declarations.length || declarations.length > 8) return false;
   const seen = new Set();
   return declarations.every(declaration => {
     const separator = declaration.indexOf(':');
     if (separator < 1) return false;
     const property = declaration.slice(0, separator).trim().toLowerCase();
-    const rawValue = declaration.slice(separator + 1).trim().toLowerCase();
+    const rawValue = declaration.slice(separator + 1).trim();
+    const lower = rawValue.toLowerCase();
     if (seen.has(property)) return false;
     seen.add(property);
-    if (property === 'text-align') return SAFE_PAGES_BLOCK_ALIGNMENTS.has(rawValue);
+    if (property === 'text-align') return SAFE_PAGES_BLOCK_ALIGNMENTS.has(lower);
+    if (property === 'font-family') return Object.hasOwn(SAFE_PAGES_FONT_FAMILIES, rawValue);
+    if (property === 'font-size') return /^(8|9|10|11|12|14|16|18|20|24|28|36|48|72)pt$/.test(lower);
+    if (property === 'color' || property === 'background-color') return SAFE_PAGES_TEXT_COLORS.test(lower);
+    if (property === 'margin-top' || property === 'margin-bottom') return /^(0|[1-9]\d?)pt$/.test(lower) && Number.parseInt(lower, 10) <= 96;
+    if (property === 'line-height') return /^(1(\.\d+)?|2(\.\d+)?|3)$/.test(lower) && Number(lower) >= 1 && Number(lower) <= 3;
     if (property === 'margin-left' || property === 'margin-right') {
-      const match = rawValue.match(/^(\d{1,3})px$/);
+      const match = lower.match(/^(\d{1,3})px$/);
       return Boolean(match && Number(match[1]) <= 240);
     }
     return false;
   });
 }
-
 function safeHtml(html) {
   const parsed = new DOMParser().parseFromString(String(html || ''), 'text/html');
   const allowed = new Set(['P','DIV','H1','H2','H3','STRONG','B','EM','I','U','UL','OL','LI','BLOCKQUOTE','BR','SPAN','A','TABLE','THEAD','TBODY','TFOOT','TR','TD','TH','HR']);
