@@ -496,12 +496,12 @@ let pagesCommandMatches = [];
 let pagesCommandActiveIndex = -1;
 
 function normalisePagesCommandSearch(value) {
-  return String(value || '').normalize('NFKD').toLocaleLowerCase().replace(/[^\\p{L}\\p{N}]+/gu, ' ').trim();
+  return String(value || '').normalize('NFKD').toLocaleLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 }
 function filterPagesCommands(query) {
   const normalised = normalisePagesCommandSearch(query);
   if (!normalised) return [];
-  const terms = normalised.split(/\\s+/).filter(Boolean);
+  const terms = normalised.split(/\s+/).filter(Boolean);
   return PAGES_LOCAL_COMMANDS.filter(command => {
     const searchText = normalisePagesCommandSearch(command.searchText + ' ' + command.label);
     return terms.every(term => searchText.includes(term));
