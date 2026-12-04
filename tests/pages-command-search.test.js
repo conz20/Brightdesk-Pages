@@ -1,0 +1,64 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const read = name => fs.readFileSync(path.join(__dirname, '..', 'src', name), 'utf8');
+
+test('Pages exposes a local-only command search field and accessible results list', () => {
+  const html = read('index.html');
+  const app = read('app.js');
+  const styles = read('styles.css');
+  assert.ok(html.includes('id="pages-command-search"'));
+  assert.ok(html.includes('id="pages-command-results"'));
+  assert.ok(html.includes('role="listbox"'));
+  assert.ok(html.includes('aria-controls="pages-command-results"'));
+  assert.ok(app.includes('const PAGES_LOCAL_COMMANDS'));
+  assert.ok(app.includes('function filterPagesCommands(query)'));
+  assert.ok(app.includes('function renderPagesCommandResults(query)'));
+  assert.ok(app.includes('function executePagesCommand(commandId)'));
+  assert.ok(styles.includes('.pages-command-results'));
+});
+
+test('Pages command search filters a fixed local command catalogue and never calls a remote service', () => {
+  const app = read('app.js');
+  assert.ok(app.includes('PAGES_LOCAL_COMMANDS.filter'));
+  assert.ok(app.includes('command.searchText'));
+  assert.ok(app.includes('toLocaleLowerCase()'));
+  assert.ok(app.includes('function normalisePagesCommandSearch(value)'));
+  assert.ok(!app.includes('fetch('));
+  assert.ok(!app.includes('https://'));
+});
+
+test('Pages command search runs existing local document actions and opens the relevant ribbon control when needed', () => {
+  const app = read('app.js');
+  assert.ok(app.includes("case 'bold':"));
+  assert.ok(app.includes("case 'italic':"));
+  assert.ok(app.includes("case 'underline':"));
+  assert.ok(app.includes("case 'align-left':"));
+  assert.ok(app.includes("case 'bullets':"));
+  assert.ok(app.includes("case 'find-replace':"));
+  assert.ok(app.includes("case 'save':"));
+  assert.ok(app.includes('definition.targetId'));
+  assert.ok(app.includes('restorePagesEditorSelection()'));
+});
+
+test('Pages command search supports Alt+Q, arrow selection, Enter execution and Escape dismissal', () => {
+  const app = read('app.js');
+  assert.ok(app.includes("event.altKey && event.key.toLowerCase() === 'q'"));
+  assert.ok(app.includes("event.key === 'ArrowDown'"));
+  assert.ok(app.includes("event.key === 'ArrowUp'"));
+  assert.ok(app.includes("event.key === 'Enter'"));
+  assert.ok(app.includes("event.key === 'Escape'"));
+  assert.ok(app.includes('executePagesCommand('));
+});
+
+test('Pages command results use button-based keyboard accessible options and are hidden when empty', () => {
+  const app = read('app.js');
+  assert.ok(app.includes("button.setAttribute('role', 'option')"));
+  assert.ok(app.includes('button.addEventListener(\'click\''));
+  assert.ok(app.includes('results.hidden = commands.length === 0'));
+  assert.ok(app.includes("search.setAttribute('aria-expanded'"));
+});
