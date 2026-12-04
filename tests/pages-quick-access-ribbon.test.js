@@ -76,3 +76,51 @@ test('ribbon expansion state handles a single tab without inventing another dest
   assert.equal(ribbonControls.getNextTabKey(['home'], 'home', 'ArrowRight'), 'home');
   assert.equal(ribbonControls.getNextTabKey(['home'], 'home', 'ArrowLeft'), 'home');
 });
+
+test('Quick Access Save updates the current Pages document and persists locally', () => {
+  const doc = { title: 'Old title', html: '<p>Old</p>' };
+  const calls = [];
+  const saved = ribbonControls.executeQuickCommand('save', {
+    appId: 'pages',
+    getDocument: () => doc,
+    title: 'New title',
+    serializeDocument: () => '<p>Current content</p>',
+    persist: () => { calls.push('persist'); return true; }
+  });
+  assert.equal(saved, true);
+  assert.deepEqual(doc, { title: 'New title', html: '<p>Current content</p>' });
+  assert.deepEqual(calls, ['persist']);
+});
+
+test('Quick Access Undo and Redo execute, persist and refresh document views', () => {
+  for (const command of ['undo', 'redo']) {
+    const calls = [];
+    const doc = { title: 'Document', html: '' };
+    const saved = ribbonControls.executeQuickCommand(command, {
+      appId: 'pages',
+      getDocument: () => doc,
+      serializeDocument: () => `<p>${command}</p>`,
+      persist: () => { calls.push('persist'); return true; },
+      focusEditor: () => calls.push('focus'),
+      execCommand: value => calls.push(value),
+      refreshOutline: () => calls.push('outline'),
+      schedulePagination: () => calls.push('pagination')
+    });
+    assert.equal(saved, true);
+    assert.equal(doc.html, `<p>${command}</p>`);
+    assert.deepEqual(calls, ['focus', command, 'persist', 'outline', 'pagination']);
+  }
+});
+
+test('Quick Access rejects unsupported commands and non-Pages workspaces without side effects', () => {
+  let calls = 0;
+  const adapters = {
+    appId: 'pages',
+    getDocument: () => { calls++; return { title: '', html: '' }; },
+    serializeDocument: () => { calls++; return ''; },
+    persist: () => { calls++; return true; }
+  };
+  assert.equal(ribbonControls.executeQuickCommand('delete', adapters), false);
+  assert.equal(ribbonControls.executeQuickCommand('save', { ...adapters, appId: 'sheets' }), false);
+  assert.equal(calls, 0);
+});
