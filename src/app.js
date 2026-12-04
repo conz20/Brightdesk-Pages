@@ -2928,6 +2928,10 @@ $('check-current-document').addEventListener('click',checkCurrentDocumentSpellin
 $('back-to-apps').addEventListener('click',()=>{state.view=state.setupComplete?'workspace':'manager';render();});
 $('finish-app-setup').addEventListener('click',()=>{if(state.setupComplete){state.view='workspace';render();}else completeAppSetup();});
 $('doc-title').addEventListener('change',()=>{activeDoc().title=$('doc-title').value;persist();});
+editor.addEventListener('mouseup', () => { if (pagesFormatPainterActive) applyPagesFormatPainter(); });
+editor.addEventListener('keyup', event => {
+  if (pagesFormatPainterActive && !['Shift', 'Control', 'Alt', 'Meta'].includes(event.key)) applyPagesFormatPainter();
+});
 editor.addEventListener('blur', rememberPagesEditorSelection);
 editor.addEventListener('input',()=>{if(state.app==='pages'){activeDoc().html=serializePagesDocument();schedulePagesPagination();updatePagesStatusBar();}else{activeDoc().html=editor.innerHTML;}persist();refreshPagesOutline();if(!$('pages-find-panel').hidden)refreshPagesFindStatus();});
 $('pages-outline-search').addEventListener('input', refreshPagesOutline);
