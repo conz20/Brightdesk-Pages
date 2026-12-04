@@ -58,3 +58,17 @@ test('converts validated custom style properties to a safe paragraph declaration
 test('never emits unapproved CSS declarations from custom style data', () => {
   assert.equal(styles.toSafeBlockStyle({ fontFamily: 'url(https://example.com)', fontSize: '12px', color: 'red', position: 'fixed', textAlign: 'expression(alert(1))' }), '');
 });
+
+test('clears a previously set property when an edited style inherits that value', () => {
+  const original = [{ id: 'custom-clear', name: 'Clear', basedOn: 'normal', properties: { fontSize: 16, color: '#123456' } }];
+  const updated = styles.updateCustomStyle(original, 'custom-clear', { properties: { fontSize: 12 } });
+  assert.deepEqual(updated[0].properties, { fontSize: 12 });
+});
+
+test('normalises a custom style whose parent appears later in the stored list', () => {
+  const stored = [
+    { id: 'custom-child', name: 'Child', basedOn: 'custom-parent', properties: { fontSize: 16 } },
+    { id: 'custom-parent', name: 'Parent', basedOn: 'normal', properties: { color: '#123456' } }
+  ];
+  assert.deepEqual(styles.resolveCustomStyle(stored, 'custom-child'), { color: '#123456', fontSize: 16 });
+});
