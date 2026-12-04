@@ -40,6 +40,22 @@ function normaliseBlockStyle(value) {
   return valid ? declarations.join(';') : '';
 }
 
+function normaliseInlineStyle(input) {
+  const source = input && typeof input === 'object' ? input : {};
+  const result = {};
+  if (FONTS.has(source.fontFamily)) result.fontFamily = source.fontFamily;
+  if (typeof source.fontSize === 'string' && /^\\d{1,2}pt$/.test(source.fontSize)) {
+    const size = Number(source.fontSize.slice(0, -2));
+    if (size >= 8 && size <= 72) result.fontSize = source.fontSize;
+  }
+  if (typeof source.color === 'string' && COLOUR.test(source.color)) result.color = source.color.toLowerCase();
+  if (typeof source.backgroundColor === 'string' && COLOUR.test(source.backgroundColor)) result.backgroundColor = source.backgroundColor.toLowerCase();
+  for (const key of ['bold', 'italic', 'underline']) {
+    if (typeof source[key] === 'boolean') result[key] = source[key];
+  }
+  return result;
+}
+
 function normaliseFormatSnapshot(input) {
   const source = input && typeof input === 'object' ? input : {};
   const tag = TAGS.has(source.tag) ? source.tag : 'P';
@@ -47,14 +63,17 @@ function normaliseFormatSnapshot(input) {
   const customStyleId = typeof source.customStyleId === 'string'
     && /^custom-[a-z0-9]+(?:-[a-z0-9]+)*$/.test(source.customStyleId)
     ? source.customStyleId : '';
-  return {
+  const snapshot = {
     tag,
     className,
     customStyleId,
     blockStyle: normaliseBlockStyle(source.blockStyle)
   };
+  if (source.inlineStyle && typeof source.inlineStyle === 'object') {
+    snapshot.inlineStyle = normaliseInlineStyle(source.inlineStyle);
+  }
+  return snapshot;
 }
-
-const api = { normaliseBlockStyle, normaliseFormatSnapshot };
+const api = { normaliseBlockStyle, normaliseInlineStyle, normaliseFormatSnapshot };
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 if (typeof window !== 'undefined') window.BrightdeskPagesFormatPainter = api;
