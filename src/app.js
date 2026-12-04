@@ -1627,7 +1627,7 @@ function updatePagesStatusBar() {
   const pages = editor.querySelectorAll('.pages-document-page[data-page-number]');
   const totalPages = Math.max(1, pages.length);
   const currentPage = Math.min(totalPages, getCurrentPagesPageNumber());
-  const wordCount = (editor.innerText.trim().match(/\\S+/g) || []).length;
+  const wordCount = (editor.innerText.trim().match(/\S+/g) || []).length;
   $('pages-status-page-count').textContent = `Page ${currentPage} of ${totalPages}`;
   $('pages-status-word-count').textContent = `${wordCount} ${wordCount === 1 ? 'word' : 'words'}`;
   $('pages-status-zoom').textContent = `${state.editorZoom}%`;
