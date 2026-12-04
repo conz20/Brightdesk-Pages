@@ -937,6 +937,15 @@ function renderPagesCustomStylesManager() {
   const list = $('pages-custom-styles-list');
   if (!list) return;
   const definitions = pagesCustomStyles.normaliseCustomStyles(activeDoc().customStyles);
+  const baseSelect = $('pages-custom-style-base');
+  if (baseSelect) {
+    const selectedBase = baseSelect.value;
+    [...baseSelect.options].filter(option => option.dataset.customBase === 'true').forEach(option => option.remove());
+    definitions.forEach(style => {
+      const option = document.createElement('option'); option.value = style.id; option.textContent = style.name; option.dataset.customBase = 'true'; baseSelect.append(option);
+    });
+    if ([...baseSelect.options].some(option => option.value === selectedBase)) baseSelect.value = selectedBase;
+  }
   list.replaceChildren();
   if (!definitions.length) {
     const empty = document.createElement('p');
@@ -963,8 +972,6 @@ function renderPagesCustomStylesManager() {
     row.append(apply, edit, remove);
     list.append(row);
   }
-  const form = $('pages-custom-style-form');
-  if (form && !pagesEditingCustomStyleId) form.reset();
   $('pages-custom-style-save').textContent = pagesEditingCustomStyleId ? 'Save changes' : 'Create style';
   $('pages-custom-style-cancel').hidden = !pagesEditingCustomStyleId;
 }
@@ -974,10 +981,16 @@ function readPagesCustomStyleForm() {
   const fontSize = $('pages-custom-style-size').value;
   const color = $('pages-custom-style-color').value;
   const textAlign = $('pages-custom-style-align').value;
+  const marginTop = $('pages-custom-style-margin-top').value;
+  const marginBottom = $('pages-custom-style-margin-bottom').value;
+  const lineSpacing = $('pages-custom-style-line-spacing').value;
   if (fontFamily) properties.fontFamily = fontFamily;
   if (fontSize) properties.fontSize = Number(fontSize);
   if (color && color.toLowerCase() !== '#333333') properties.color = color;
   if (textAlign) properties.textAlign = textAlign;
+  if (marginTop !== '') properties.marginTop = Number(marginTop);
+  if (marginBottom !== '') properties.marginBottom = Number(marginBottom);
+  if (lineSpacing) properties.lineSpacing = Number(lineSpacing);
   return { name: $('pages-custom-style-name').value, basedOn: $('pages-custom-style-base').value, properties };
 }
 function editPagesCustomStyle(id) {
@@ -990,6 +1003,9 @@ function editPagesCustomStyle(id) {
   $('pages-custom-style-size').value = style.properties.fontSize ? String(style.properties.fontSize) : '';
   $('pages-custom-style-color').value = style.properties.color || '#333333';
   $('pages-custom-style-align').value = style.properties.textAlign || '';
+  $('pages-custom-style-margin-top').value = style.properties.marginTop ?? '';
+  $('pages-custom-style-margin-bottom').value = style.properties.marginBottom ?? '';
+  $('pages-custom-style-line-spacing').value = style.properties.lineSpacing ? String(style.properties.lineSpacing) : '';
   $('pages-custom-style-status').textContent = `Editing ${style.name}`;
   renderPagesCustomStylesManager();
   $('pages-custom-style-name').focus();
@@ -1068,6 +1084,7 @@ function savePagesCustomStyle(event) {
       });
     }
     pagesEditingCustomStyleId = null;
+    $('pages-custom-style-form').reset();
     persist();
     renderPagesStylesManager();
     $('pages-custom-style-status').textContent = 'Custom style saved on this device.';
@@ -2849,6 +2866,7 @@ document.querySelector('#pages-styles-search')?.addEventListener('input', render
 $('pages-custom-style-form')?.addEventListener('submit', savePagesCustomStyle);
 $('pages-custom-style-cancel')?.addEventListener('click', () => {
   pagesEditingCustomStyleId = null;
+  $('pages-custom-style-form').reset();
   $('pages-custom-style-status').textContent = 'Edit cancelled.';
   renderPagesCustomStylesManager();
 });
