@@ -388,20 +388,17 @@ function renderRibbonTabs() {
   });
 }
 function executePagesQuickCommand(command) {
-  if (state.app !== 'pages') return false;
-  if (command === 'save') {
-    activeDoc().title = $('doc-title').value;
-    activeDoc().html = serializePagesDocument();
-    return persist();
-  }
-  if (command !== 'undo' && command !== 'redo') return false;
-  editor.focus();
-  document.execCommand(command);
-  activeDoc().html = serializePagesDocument();
-  const saved = persist();
-  refreshPagesOutline();
-  schedulePagesPagination();
-  return saved;
+  return pagesRibbonControls.executeQuickCommand(command, {
+    appId: state.app,
+    getDocument: activeDoc,
+    title: $('doc-title').value,
+    serializeDocument: serializePagesDocument,
+    persist,
+    focusEditor: () => editor.focus(),
+    execCommand: name => document.execCommand(name),
+    refreshOutline: refreshPagesOutline,
+    schedulePagination: schedulePagesPagination
+  });
 }
 
 function refreshPagesOutline() {
