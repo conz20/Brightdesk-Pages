@@ -33,7 +33,7 @@ const installableCatalog = catalog.filter(item => item.availability === 'availab
 const state = {
   app: launchAppId || 'pages', view: 'workspace', docs: structuredClone(defaults),
   todoView: 'my-day', todoQuery: '',
-  selectedCell: { row: 0, col: 0 }, update: null, ribbonTab: 'home',
+  selectedCell: { row: 0, col: 0 }, update: null, ribbonTab: 'home', ribbonCollapsed: false,
   installedApps: [], setupComplete: false, firstRunSelection: new Set(installableCatalog.map(item => item.id)),
   slideTheme: 'lavender', focusMode: false, showRuler: true, theme: 'light', editorZoom: 100, sheetZoom: 100,
   languageCatalog: [], installedLanguagePacks: [], spellCheckerLanguages: [], usesNativeMacSpellChecker: false,
@@ -270,6 +270,7 @@ function loadLocal() {
     else if (!state.setupComplete) state.view = 'manager';
     else if (!installedApp(state.app)) state.app = state.installedApps[0] || 'pages';
     state.theme = pagesTheme.normalizeTheme(localStorage.getItem('brightdesk-pages-theme'));
+    state.ribbonCollapsed = localStorage.getItem('brightdesk-pages-ribbon-collapsed') === 'true';
     state.displayLanguage = localStorage.getItem('brightdesk-display-language') || 'en-AU';
     state.proofingLanguage = localStorage.getItem('brightdesk-proofing-language') || state.displayLanguage;
   } catch (error) { console.warn('Local project or app settings could not be read.', error); state.view = 'manager'; }
@@ -324,16 +325,80 @@ function ribbonGroup(toolbar, label) {
   const caption = document.createElement('span'); caption.className = 'ribbon-group-label'; caption.textContent = label;
   group.append(commands, caption); toolbar.append(group); return commands;
 }
+function selectPagesRibbonTab(tabKey, focus = false) {
+  const availableTabs = ribbonTabs[state.app] || ['home'];
+  if (!availableTabs.includes(tabKey)) return;
+  state.ribbonTab = tabKey;
+  renderToolbar();
+  if (focus) document.querySelector(`#ribbon-tabs [data-ribbon-tab="${tabKey}"]`)?.focus();
+}
+function applyPagesRibbonCollapsed() {
+  const workspace = $('workspace');
+  const toolbar = $('toolbar');
+  const toggle = $('pages-ribbon-toggle');
+  if (!workspace || !toolbar || !toggle) return;
+  workspace.classList.toggle('pages-ribbon-collapsed', state.ribbonCollapsed === true);
+  toolbar.hidden = state.ribbonCollapsed === true;
+  toggle.setAttribute('aria-expanded', String(state.ribbonCollapsed !== true));
+  toggle.textContent = state.ribbonCollapsed ? 'Expand ribbon' : 'Collapse ribbon';
+  toggle.title = toggle.textContent;
+}
+function togglePagesRibbon() {
+  state.ribbonCollapsed = !state.ribbonCollapsed;
+  try {
+    localStorage.setItem('brightdesk-pages-ribbon-collapsed', String(state.ribbonCollapsed));
+  } catch (error) {
+    console.warn('The ribbon display preference could not be saved.', error);
+  }
+  applyPagesRibbonCollapsed();
+}
 function renderRibbonTabs() {
   const tabs = $('ribbon-tabs'); tabs.innerHTML = '';
-  (ribbonTabs[state.app] || ['home']).forEach(tabKey => {
+  const availableTabs = ribbonTabs[state.app] || ['home'];
+  if (!availableTabs.includes(state.ribbonTab)) state.ribbonTab = availableTabs[0] || 'home';
+  availableTabs.forEach((tabKey, index) => {
     const tab = t(`ribbon.${tabKey}`);
-    const button = document.createElement('button'); button.className = 'ribbon-tab'; button.textContent = tab;
-    button.setAttribute('role', 'tab'); button.setAttribute('aria-selected', String(state.ribbonTab === tabKey));
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'ribbon-tab';
+    button.textContent = tab;
+    button.dataset.ribbonTab = tabKey;
+    button.tabIndex = state.ribbonTab === tabKey ? 0 : -1;
+    button.setAttribute('role', 'tab');
+    button.setAttribute('aria-controls', 'toolbar');
+    button.setAttribute('aria-selected', String(state.ribbonTab === tabKey));
     button.classList.toggle('active', state.ribbonTab === tabKey);
-    button.addEventListener('click', () => { state.ribbonTab = tabKey; renderToolbar(); }); tabs.append(button);
+    button.addEventListener('click', () => selectPagesRibbonTab(tabKey));
+    button.addEventListener('dblclick', togglePagesRibbon);
+    button.addEventListener('keydown', event => {
+      if (!['ArrowRight', 'ArrowLeft', 'Home', 'End'].includes(event.key)) return;
+      event.preventDefault();
+      const currentIndex = availableTabs.indexOf(tabKey);
+      const nextIndex = event.key === 'Home' ? 0
+        : event.key === 'End' ? availableTabs.length - 1
+          : (currentIndex + (event.key === 'ArrowRight' ? 1 : -1) + availableTabs.length) % availableTabs.length;
+      selectPagesRibbonTab(availableTabs[nextIndex], true);
+    });
+    tabs.append(button);
   });
 }
+function executePagesQuickCommand(command) {
+  if (state.app !== 'pages') return false;
+  if (command === 'save') {
+    activeDoc().title = $('doc-title').value;
+    activeDoc().html = serializePagesDocument();
+    return persist();
+  }
+  if (command !== 'undo' && command !== 'redo') return false;
+  editor.focus();
+  document.execCommand(command);
+  activeDoc().html = serializePagesDocument();
+  const saved = persist();
+  refreshPagesOutline();
+  schedulePagesPagination();
+  return saved;
+}
+
 function refreshPagesOutline() {
   const list = $('pages-outline');
   if (!list) return;
@@ -1876,6 +1941,7 @@ function render() {
     const isWorkspace = state.app === 'loop';
     $('todo-wrap').hidden = !isTodo; $('lists-wrap').hidden = !isLists; $('forms-wrap').hidden = !isForms; $('planner-wrap').hidden = !isPlanner; $('database-wrap').hidden = !isDatabase; $('workspace-app-wrap').hidden = !isWorkspace;
     $('open-button').hidden = isTodo || isLists || isForms || isPlanner || isDatabase || isWorkspace; $('save-project').hidden = isTodo || isLists || isForms || isPlanner || isDatabase || isWorkspace; $('export-button').hidden = isTodo || isLists || isForms || isPlanner || isDatabase || isWorkspace;
+    $('pages-ribbon-utility-bar').hidden = state.app !== 'pages';
     document.querySelector('.document-bar').hidden = isTodo || isLists || isForms || isPlanner || isDatabase || isWorkspace; $('ribbon-tabs').hidden = isTodo || isLists || isForms || isPlanner || isDatabase || isWorkspace; $('toolbar').hidden = isTodo || isLists || isForms || isPlanner || isDatabase || isWorkspace;
     $('pages-editor-layout').hidden = state.app !== 'pages';
     editor.hidden = !['pages'].includes(state.app); sheetWrap.hidden = state.app !== 'sheets'; slideWrap.hidden = state.app !== 'slides'; notesWrap.hidden = !['notes'].includes(state.app);
@@ -1893,6 +1959,7 @@ function render() {
     else if (isWorkspace) window.BrightdeskWorkspaceUI.render();
     else if (!['pages','sheets','slides','notes'].includes(state.app)) renderGenericWorkspace();
     renderToolbar();
+    applyPagesRibbonCollapsed();
     $('workspace').classList.toggle('focus-mode', state.focusMode);
   }
   renderRecoveryBanner();
@@ -2064,7 +2131,13 @@ $('doc-title').addEventListener('change',()=>{activeDoc().title=$('doc-title').v
 editor.addEventListener('input',()=>{if(state.app==='pages'){activeDoc().html=serializePagesDocument();schedulePagesPagination();}else{activeDoc().html=editor.innerHTML;}persist();refreshPagesOutline();if(!$('pages-find-panel').hidden)refreshPagesFindStatus();});
 $('pages-outline-search').addEventListener('input', refreshPagesOutline);
 document.addEventListener('keydown', event => {
-  if (state.app !== 'pages' || event.altKey) return;
+  if (state.app !== 'pages') return;
+  if (event.ctrlKey && event.key === 'F1') {
+    event.preventDefault();
+    togglePagesRibbon();
+    return;
+  }
+  if (event.altKey) return;
   const modifier = event.ctrlKey || event.metaKey;
   if (!modifier) return;
   if (event.key === 'Enter' && (event.target === editor || editor.contains(event.target))) {
@@ -2139,6 +2212,13 @@ $('lists-sort-button').addEventListener('click',()=>{const list=currentList();if
 $('lists-rename').addEventListener('click',renameCurrentList);
 $('lists-delete').addEventListener('click',deleteCurrentList);
 $('lists-column-type').addEventListener('change',()=>{$('lists-column-options-wrap').hidden=$('lists-column-type').value!=='choice';});
+document.querySelectorAll('#pages-quick-access [data-pages-command]').forEach(button => {
+  button.addEventListener('mousedown', event => {
+    if (editor === document.activeElement || editor.contains(document.activeElement)) event.preventDefault();
+  });
+  button.addEventListener('click', () => executePagesQuickCommand(button.dataset.pagesCommand));
+});
+$('pages-ribbon-toggle').addEventListener('click', togglePagesRibbon);
 $('export-button').addEventListener('click',exportCurrent);$('open-button').addEventListener('click',openFile);$('save-project').addEventListener('click',saveProject);
 function setUpdateMessage(message, loading = false) {
   const msg = $('update-message');
