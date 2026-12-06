@@ -23,7 +23,7 @@ The target is a polished desktop word processor with the familiar ribbon-and-doc
 - Keep documents, spelling, recovery and ordinary editing local and usable offline.
 - No customer accounts, sign-in, subscriptions, billing, telemetry, advertising, cloud document storage, collaboration service or customer-text upload.
 - The only approved customer internet uses remain official Brightdesk update and language-resource discovery/download/update flows. Do not introduce third-party runtime dictionary downloads.
-- Keep Node.js 26.14.0, Electron 45.6.0 and electron-builder 26.18.1 aligned with current `main`; preserve the existing installer/release approval gates.
+- Keep Node.js 26.14.0, Electron 45.6.1 and electron-builder 26.18.1 aligned with current `main`; preserve the existing installer/release approval gates.
 - Brightdesk-AI remains private engineering/tooling, not an eleventh customer product. Any future Pages agent bridge must be local, opt-in, permission-bounded and must not upload document text to a hosted model.
 - Do not add Microsoft or Adobe dependencies, logos, code or copied assets. Use original Brightdesk artwork.
 
