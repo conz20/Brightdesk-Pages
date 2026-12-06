@@ -150,4 +150,4 @@ The [offline speech engine evaluation](docs/PAGES_OFFLINE_SPEECH_ENGINE_EVALUATI
 
 ## Current desktop runtime
 
-Brightdesk Pages uses Electron **45.6.1** (stable) with electron-builder **26.18.1**. The development runtime is Node.js **26.14.0 LTS**. Electron bundles Node.js **24.23.0** internally; that embedded runtime is separate from the development runtime. Customers do not need Node.js installed to use the desktop application.
+Brightdesk Pages uses Electron **45.6.1** (stable) with electron-builder **26.18.1**. The development runtime is Node.js **26.14.0 LTS**. Electron bundles Node.js **24.23.0** internally; that embedded runtime is separate from the development runtime. Customers do not need Node.js installed to use the desktop application. This source dependency pin is not a release announcement: customer downloads change only after separate native package checks pass and a release is approved.
