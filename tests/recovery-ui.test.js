@@ -50,3 +50,10 @@ test('Pages recovery includes document style-set and watermark metadata', () => 
   assert.match(service, /styleSet: normalizeStyleSet\(value\.styleSet\)/);
   assert.match(service, /watermark: normalizeWatermark\(value\.watermark\)/);
 });
+
+
+test('Pages recovery snapshots keep DOCX import warnings visible after restore', () => {
+  const app = read('app.js');
+  assert.match(app, /importWarnings: normalisePagesImportWarnings\(doc\.importWarnings\)/);
+  assert.match(app, /importWarnings:normalisePagesImportWarnings\(record\.importWarnings\)/);
+});

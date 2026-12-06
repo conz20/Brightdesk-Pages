@@ -2,9 +2,17 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const { TextDecoder } = require('node:util');
 const appCatalog = require('./app-catalog');
+const { inspectDocxPackage } = require('./docx-package-inspection');
+const { inspectDocxOpcPackage } = require('./docx-opc-inventory');
+const { assertSafeDocxRelationships } = require('./docx-relationship-safety');
+const { readWordprocessingDocument, validateWordprocessingModel } = require('./docx-wordprocessing-model');
+const { wordprocessingModelToHtml } = require('./docx-wordprocessing-html');
+const { assertDocxZipEntryCount } = require('./docx-zip-preflight');
+const { applyDocxTextTransaction } = require('./docx-text-transaction');
 
 const MAX_PROJECT_BYTES = 50 * 1024 * 1024;
 const MAX_DOCUMENT_TEXT_BYTES = 10 * 1024 * 1024;
+const MAX_DOCX_UNCOMPRESSED_BYTES = 200 * 1024 * 1024;
 const MAX_SHEET_CELLS = 250_000;
 const MAX_SLIDES = 2_000;
 const KNOWN_APP_IDS = new Set(appCatalog.map(app => app.id));
@@ -29,6 +37,60 @@ function assertDocumentTextLimit(byteLength) {
   if (byteLength > MAX_DOCUMENT_TEXT_BYTES) {
     throw new Error('The imported document exceeds the 10 MB text limit.');
   }
+}
+
+function assertSafeDocxEntryNames(zip) {
+  if (!zip || !zip.files || typeof zip.files !== 'object') {
+    throw new Error('This DOCX file is not a valid Office Open XML package.');
+  }
+
+  for (const entry of Object.values(zip.files)) {
+    if (!entry || typeof entry.name !== 'string') {
+      throw new Error('The DOCX package contains an invalid package part name.');
+    }
+
+    const name = entry.name;
+    const originalName = entry.unsafeOriginalName;
+    const segments = name.split('/');
+    const hasInvalidSegment = segments.some((segment, index) =>
+      segment === '.' ||
+      segment === '..' ||
+      (segment === '' && !(entry.dir === true && index === segments.length - 1))
+    );
+
+    if (
+      !name ||
+      (typeof originalName === 'string' && originalName !== name) ||
+      name.startsWith('/') ||
+      name.startsWith('\\') ||
+      name.includes('\\') ||
+      /[\u0000-\u001f\u007f]/.test(name) ||
+      hasInvalidSegment
+    ) {
+      throw new Error('The DOCX package contains an unsafe package part path.');
+    }
+  }
+
+  return true;
+}
+
+function assertDocxPackageSize(zip) {
+  if (!zip || !zip.files || typeof zip.files !== 'object') {
+    throw new Error('This DOCX file is not a valid Office Open XML package.');
+  }
+  let totalUncompressedBytes = 0;
+  for (const entry of Object.values(zip.files)) {
+    if (entry.dir) continue;
+    const size = entry._data?.uncompressedSize;
+    if (!Number.isSafeInteger(size) || size < 0) {
+      throw new Error('The DOCX package contains invalid uncompressed size metadata.');
+    }
+    totalUncompressedBytes += size;
+    if (totalUncompressedBytes > MAX_DOCX_UNCOMPRESSED_BYTES) {
+      throw new Error('The DOCX package exceeds the 200 MB uncompressed size limit.');
+    }
+  }
+  return totalUncompressedBytes;
 }
 
 function assertSheetDimensions(rowCount, columnCount) {
@@ -77,6 +139,18 @@ function validateProject(project) {
     }
     if (appId === 'pages' && doc.html !== undefined && (typeof doc.html !== 'string' || Buffer.byteLength(doc.html, 'utf8') > MAX_DOCUMENT_TEXT_BYTES)) {
       throw new Error('The Brightdesk Pages document content is invalid or exceeds the 10 MB limit.');
+    }
+    if (appId === 'pages') {
+      if (doc.docxSourceModel !== undefined) validateWordprocessingModel(doc.docxSourceModel);
+      const hasSourceId = doc.docxSourceId !== undefined;
+      const hasFingerprint = doc.docxSourceFingerprint !== undefined;
+      const hasLayoutFingerprint = doc.docxSourceLayoutFingerprint !== undefined;
+      if (hasSourceId !== hasFingerprint ||
+          (hasSourceId && (typeof doc.docxSourceId !== 'string' || !/^[a-f0-9]{64}$/.test(doc.docxSourceId))) ||
+          (hasFingerprint && (typeof doc.docxSourceFingerprint !== 'string' || !/^[a-f0-9]{64}$/.test(doc.docxSourceFingerprint))) ||
+          (hasLayoutFingerprint && (!hasSourceId || !hasFingerprint || typeof doc.docxSourceLayoutFingerprint !== 'string' || !/^[a-f0-9]{64}$/.test(doc.docxSourceLayoutFingerprint)))) {
+        throw new Error('The Brightdesk Pages document has invalid retained DOCX package metadata.');
+      }
     }
     if (appId === 'notes' && doc.text !== undefined && (typeof doc.text !== 'string' || Buffer.byteLength(doc.text, 'utf8') > MAX_DOCUMENT_TEXT_BYTES)) {
       throw new Error('The Brightdesk Notes content is invalid or exceeds the 10 MB limit.');
@@ -202,16 +276,101 @@ function collectXmlText(value, output = []) {
   }
   return output;
 }
-async function openOfficeFile(filePath) {
+async function openOfficeFile(filePath, options = {}) {
   const ext = path.extname(filePath).toLowerCase();
   const stat = await fs.stat(filePath);
   if (stat.size > 50 * 1024 * 1024) throw new Error('This file is over the 50 MB import limit.');
   const buffer = await fs.readFile(filePath);
   if (ext === '.docx') {
-    const mammoth = require('mammoth');
-    const result = await mammoth.convertToHtml({ buffer });
-    assertDocumentTextLimit(Buffer.byteLength(result.value, 'utf8'));
-    return { kind: 'pages', title: path.basename(filePath, ext), html: result.value, warnings: result.messages.map(m => m.message) };
+    assertDocxZipEntryCount(buffer);
+    const JSZip = require('jszip');
+    let zip;
+    try { zip = await JSZip.loadAsync(buffer); }
+    catch { throw new Error('This DOCX file is not a valid Office Open XML package.'); }
+    assertSafeDocxEntryNames(zip);
+    assertDocxPackageSize(zip);
+    if (!zip.file('[Content_Types].xml')) {
+      throw new Error('This DOCX file is missing required Office Open XML package parts.');
+    }
+    // Validate untrusted relationship targets before reporting missing package
+    // parts so an unsafe target cannot be hidden by an otherwise incomplete ZIP.
+    await assertSafeDocxRelationships(zip);
+    if (!zip.file('_rels/.rels')) {
+      throw new Error('This DOCX file is missing required Office Open XML package parts.');
+    }
+    const inventory = await inspectDocxOpcPackage(zip);
+    let docxSourceModel = null;
+    try {
+      docxSourceModel = await readWordprocessingDocument(zip, inventory);
+    } catch {
+      // Structured source extraction is an additive read-only capability.
+      // The existing HTML conversion remains available if a feature is not yet modelled.
+    }
+    const inspection = await inspectDocxPackage(zip, {
+      mainDocumentPart: inventory.mainDocumentPart
+    });
+    const importWarnings = inspection.warnings.map(item => item.message).filter(Boolean);
+    let html = null;
+    let conversionMessages = [];
+
+    // Mammoth's converter expects the conventional /word/document.xml path and
+    // Transitional markup. Strict files and valid packages with a different
+    // main-part location use Pages' explicit, escaped source-model projection.
+    const canUseMammoth = inventory.mainDocumentPart === 'word/document.xml' &&
+      docxSourceModel?.conformance === 'transitional';
+    if (canUseMammoth) {
+      try {
+        const mammoth = require('mammoth');
+        const result = await mammoth.convertToHtml(
+          { buffer },
+          { includeEmbeddedStyleMap: false }
+        );
+        html = result.value;
+        conversionMessages = result.messages.slice(0, 10)
+          .map(item => `DOCX conversion note: ${String(item.message || 'An unsupported document feature was encountered.').slice(0, 800)}`);
+      } catch (error) {
+        if (!docxSourceModel) throw new Error(`This DOCX file could not be converted: ${error.message}`);
+        importWarnings.push('Pages used its structured Word source projection because the HTML conversion engine could not read this file. Some advanced layout, numbering and visual features are shown as a simplified preview; the original package is retained separately.');
+      }
+    } else if (docxSourceModel) {
+      importWarnings.push(docxSourceModel.conformance === 'strict'
+        ? 'This is a Strict OOXML document. Pages built a simplified local preview from its structured source model; advanced drawing, layout, field and numbering presentation is not yet fully rendered.'
+        : 'This document uses a non-standard main document part location. Pages built a simplified local preview from its structured source model.');
+    }
+
+    if (!html) {
+      if (!docxSourceModel) {
+        throw new Error('Pages could not build a structured preview for this DOCX package. The document has not been edited or changed.');
+      }
+      html = wordprocessingModelToHtml(docxSourceModel);
+    }
+    assertDocumentTextLimit(Buffer.byteLength(html, 'utf8'));
+    importWarnings.push(...conversionMessages);
+    if (!docxSourceModel) {
+      importWarnings.push('Pages could not build a structured Word source model for every element in this document. The original package remains the preservation reference; unsupported editing is not enabled.');
+    }
+    let docxSourceId;
+    if (typeof options.retainDocxPackage === 'function') {
+      try {
+        docxSourceId = await options.retainDocxPackage(buffer);
+      } catch {
+        importWarnings.push('The original DOCX package could not be retained locally. The document is still available, but later DOCX export will use conversion and may lose unsupported Word content.');
+      }
+    }
+    if (docxSourceId && docxSourceModel && typeof options.retainDocxModel === 'function') {
+      try {
+        await options.retainDocxModel(docxSourceId, docxSourceModel);
+      } catch {
+        importWarnings.push('Pages could not retain its structured Word source model locally. The original DOCX package is still preserved; the model can be rebuilt when the file is imported again.');
+      }
+    }
+    return {
+      kind: 'pages',
+      title: path.basename(filePath, ext),
+      html,
+      importWarnings: importWarnings.slice(0, 20),
+      ...(docxSourceId ? { docxSourceId } : {})
+    };
   }
   if (ext === '.xlsx' || ext === '.xlsm') {
     const ExcelJS = require('exceljs');
@@ -272,7 +431,7 @@ function htmlToBlocks(html) {
   const noTags = stripped.replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"');
   return noTags.split(/\n+/).map(text => text.trim()).filter(Boolean);
 }
-async function exportOfficeFile(payload, filePath) {
+async function exportOfficeFile(payload, filePath, options = {}) {
   const kind = payload.kind;
   const ext = path.extname(filePath).toLowerCase();
   if (ext === '.bdesk') {
@@ -281,10 +440,41 @@ async function exportOfficeFile(payload, filePath) {
     return;
   }
   if (kind === 'pages' && ext === '.docx') {
+    if (payload.docxTextEdits !== undefined) {
+      if (!Array.isArray(payload.docxTextEdits) || payload.docxTextEdits.length === 0 ||
+          typeof payload.docxSourceId !== 'string' || payload.docxSourceUnchanged !== false ||
+          payload.docxSourceLayoutUnchanged !== true) {
+        throw new Error('A DOCX text transaction requires a verified source package, one or more edits and an unchanged layout baseline.');
+      }
+      if (!options.docxPackageStore || typeof options.docxPackageStore.read !== 'function') {
+        throw new Error('The retained original DOCX package is not available for safe text editing.');
+      }
+      let originalPackage;
+      try { originalPackage = await options.docxPackageStore.read(payload.docxSourceId); }
+      catch (error) { error.code = 'DOCX_TEXT_TRANSACTION_REJECTED'; throw error; }
+      let transaction;
+      try { transaction = await applyDocxTextTransaction(originalPackage, { edits: payload.docxTextEdits }); }
+      catch (error) { error.code = 'DOCX_TEXT_TRANSACTION_REJECTED'; throw error; }
+      await fs.writeFile(filePath, transaction.buffer);
+      return {
+        appliedDocxTextTransaction: true,
+        changedRunCount: transaction.changedRunCount,
+        changedParagraphCount: transaction.changedParagraphCount,
+        preservedPartCount: transaction.preservedPartCount
+      };
+    }
+    if (payload.docxSourceUnchanged === true && payload.docxSourceId) {
+      if (!options.docxPackageStore || typeof options.docxPackageStore.read !== 'function') {
+        throw new Error('The retained original DOCX package is not available on this device.');
+      }
+      const originalPackage = await options.docxPackageStore.read(payload.docxSourceId);
+      await fs.writeFile(filePath, originalPackage);
+      return { preservedSourcePackage: true };
+    }
     const { Document, Packer, Paragraph, TextRun, HeadingLevel } = require('docx');
     const blocks = payload.blocks?.length ? payload.blocks : htmlToBlocks(payload.html).map(text => ({ text, type: 'paragraph' }));
     const children = blocks.map(block => new Paragraph({
-      heading: block.type === 'h1' ? HeadingLevel.HEADING_1 : block.type === 'h2' ? HeadingLevel.HEADING_2 : undefined,
+      heading: block.type === 'h1' ? HeadingLevel.HEADING_1 : block.type === 'h2' ? HeadingLevel.HEADING_2 : block.type === 'h3' ? HeadingLevel.HEADING_3 : undefined,
       bullet: block.type === 'li' ? { indent: 360 } : undefined,
       children: [new TextRun({ text: block.text || '', bold: !!block.bold, italics: !!block.italic, underline: block.underline ? {} : undefined })]
     }));
@@ -317,8 +507,12 @@ async function exportOfficeFile(payload, filePath) {
     }
     await pptx.writeFile({ fileName: filePath }); return;
   }
-  if (kind === 'pages' && ext === '.html') { await fs.writeFile(filePath, payload.html || '', 'utf8'); return; }
+  if (kind === 'pages' && ext === '.html') {
+    const html = String(payload.html || '').replace(/\sdata-bd-docx-source-paragraph="(?:0|[1-9]\d{0,5})"/g, '');
+    await fs.writeFile(filePath, html, 'utf8');
+    return;
+  }
   if (kind === 'notes' && (ext === '.md' || ext === '.txt')) { await fs.writeFile(filePath, payload.text || '', 'utf8'); return; }
   throw new Error(`This export format is not available for ${kind}.`);
 }
-module.exports = { cleanFileName, parseCsv, parseTsv, ensureExtension, openOfficeFile, exportOfficeFile, validateProject, assertSheetDimensions };
+module.exports = { cleanFileName, parseCsv, parseTsv, ensureExtension, openOfficeFile, exportOfficeFile, validateProject, assertSheetDimensions, assertDocxPackageSize, assertSafeDocxEntryNames };

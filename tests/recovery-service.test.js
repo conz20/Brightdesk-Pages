@@ -85,6 +85,25 @@ test('recovery snapshots are removed only when explicitly deleted', async () => 
 });
 
 
+test('recovery snapshots retain bounded DOCX import fidelity warnings', async () => {
+  await withRecoveryService(async service => {
+    const saved = await service.saveSnapshot({
+      id: 'pages-active',
+      productId: 'pages',
+      title: 'Imported report',
+      html: '<p>Report text</p>',
+      importWarnings: ['Comments may not be preserved.', '<img src=x onerror=alert(1)>', 'Comments may not be preserved.', 42, 'x'.repeat(1200)]
+    });
+    assert.deepEqual(saved.importWarnings, [
+      'Comments may not be preserved.',
+      '<img src=x onerror=alert(1)>',
+      'x'.repeat(1000)
+    ]);
+    const reopened = await service.readSnapshot('pages-active');
+    assert.deepEqual(reopened.importWarnings, saved.importWarnings);
+  });
+});
+
 test('recovery snapshots preserve validated Pages design settings', async () => {
   await withRecoveryService(async service => {
     const saved = await service.saveSnapshot({
@@ -121,5 +140,52 @@ test('recovery snapshots safely default unknown visual settings', async () => {
     assert.equal(saved.watermark, 'none');
     assert.equal(saved.pageColor, 'white');
     assert.equal(saved.pageBorder, 'subtle');
+  });
+});
+
+test('recovery snapshots retain validated DOCX package identity and edit baseline', async () => {
+  await withRecoveryService(async service => {
+    const saved = await service.saveSnapshot({
+      id: 'pages-active',
+      productId: 'pages',
+      title: 'Untouched Word file',
+      html: '<p>Original text</p>',
+      docxSourceId: 'a'.repeat(64),
+      docxSourceFingerprint: 'b'.repeat(64),
+      docxSourceLayoutFingerprint: 'c'.repeat(64)
+    });
+    assert.equal(saved.docxSourceId, 'a'.repeat(64));
+    assert.equal(saved.docxSourceFingerprint, 'b'.repeat(64));
+    assert.equal(saved.docxSourceLayoutFingerprint, 'c'.repeat(64));
+    const reopened = await service.readSnapshot('pages-active');
+    assert.equal(reopened.docxSourceId, saved.docxSourceId);
+    assert.equal(reopened.docxSourceFingerprint, saved.docxSourceFingerprint);
+    assert.equal(reopened.docxSourceLayoutFingerprint, saved.docxSourceLayoutFingerprint);
+  });
+});
+
+test('recovery snapshots reject a layout baseline without valid retained DOCX identity', async () => {
+  await withRecoveryService(async service => {
+    await assert.rejects(service.saveSnapshot({
+      id: 'pages-active', productId: 'pages', title: 'Invalid layout baseline',
+      html: '<p>x</p>', docxSourceLayoutFingerprint: 'c'.repeat(64)
+    }), /retained DOCX package metadata/);
+    await assert.rejects(service.saveSnapshot({
+      id: 'pages-active', productId: 'pages', title: 'Invalid layout baseline',
+      html: '<p>x</p>', docxSourceId: 'a'.repeat(64),
+      docxSourceFingerprint: 'b'.repeat(64), docxSourceLayoutFingerprint: 'not-a-hash'
+    }), /retained DOCX package metadata/);
+  });
+});
+test('recovery snapshots reject malformed or incomplete DOCX source metadata', async () => {
+  await withRecoveryService(async service => {
+    await assert.rejects(service.saveSnapshot({
+      id: 'pages-active', productId: 'pages', title: 'Invalid source',
+      html: '<p>x</p>', docxSourceId: '../outside'
+    }), /retained DOCX package metadata/);
+    await assert.rejects(service.saveSnapshot({
+      id: 'pages-active', productId: 'pages', title: 'Missing fingerprint',
+      html: '<p>x</p>', docxSourceId: 'a'.repeat(64)
+    }), /retained DOCX package metadata/);
   });
 });

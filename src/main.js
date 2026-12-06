@@ -7,6 +7,9 @@ const { openOfficeFile, exportOfficeFile, cleanFileName, ensureExtension } = req
 const { BUILTIN_LANGUAGES, validateLanguagePack, getBuiltinLanguage } = require('./language-service');
 const { DictionaryService } = require('./dictionary-service');
 const { RecoveryService } = require('./recovery-service');
+const { DocxPackageStore } = require('./docx-package-store');
+const { getDocxExportWarning } = require('./docx-export-policy');
+const { createDocxSourceParagraphBindings, buildDocxTextEditsFromProjection } = require('./docx-edit-map');
 let mainWindow;
 let agreementWindow;
 let termsAccepted = false;
@@ -16,6 +19,7 @@ let updateCheckInProgress = false;
 let lastUpdateCheckAt = 0;
 let dictionaryService;
 let recoveryService;
+let docxPackageStore;
 const productNames = {
   pages: 'Pages', sheets: 'Sheets', slides: 'Decks', notes: 'Notes',
   database: 'Database', forms: 'Forms', lists: 'Lists', planner: 'Planner',
@@ -270,7 +274,34 @@ ipcMain.handle('file:open', async event => {
     filters: [{ name: 'Office files', extensions: ['docx','xlsx','xlsm','csv','tsv','pptx','txt','md','html','bdesk'] }, { name: 'All files', extensions: ['*'] }]
   });
   if (result.canceled || !result.filePaths[0]) return null;
-  return openOfficeFile(result.filePaths[0]);
+  return openOfficeFile(result.filePaths[0], {
+    retainDocxPackage: bytes => {
+      if (!docxPackageStore) throw new Error('Local DOCX package storage is not ready.');
+      return docxPackageStore.store(bytes);
+    },
+    retainDocxModel: (sourceId, model) => {
+      if (!docxPackageStore) throw new Error('Local DOCX package storage is not ready.');
+      return docxPackageStore.storeModel(sourceId, model);
+    }
+  });
+});
+ipcMain.handle('docx:read-source-model', async (event, sourceId) => {
+  if (!senderIsMain(event)) throw new Error('Invalid sender.');
+  if (selectedProductId && selectedProductId !== 'pages') {
+    throw new Error('Structured Word source models are available only in Brightdesk Pages.');
+  }
+  if (!docxPackageStore) throw new Error('Local DOCX package storage is not ready.');
+  return docxPackageStore.readModel(sourceId);
+});
+ipcMain.handle('docx:bind-source-paragraphs', async (event, payload) => {
+  if (!senderIsMain(event)) throw new Error('Invalid sender.');
+  if (selectedProductId && selectedProductId !== 'pages') throw new Error('DOCX source mapping is available only in Brightdesk Pages.');
+  if (!docxPackageStore) throw new Error('Local DOCX package storage is not ready.');
+  if (!payload || typeof payload.sourceId !== 'string' || !Array.isArray(payload.projection)) {
+    throw new Error('The DOCX source mapping request is invalid.');
+  }
+  const model = await docxPackageStore.readModel(payload.sourceId);
+  return createDocxSourceParagraphBindings(model, payload.projection);
 });
 ipcMain.handle('file:export', async (event, payload) => {
   if (!senderIsMain(event)) throw new Error('Invalid sender.');
@@ -284,8 +315,95 @@ ipcMain.handle('file:export', async (event, payload) => {
   const result = await dialog.showSaveDialog(mainWindow, { defaultPath: cleanFileName(payload.title), filters });
   if (result.canceled || !result.filePath) return { canceled: true };
   const filePath = ensureExtension(result.filePath, filters[0]?.extensions?.[0]);
-  await exportOfficeFile(payload, filePath);
-  return { canceled: false, filePath };
+  let preservingOriginalDocx = payload.kind === 'pages' && path.extname(filePath).toLowerCase() === '.docx' && payload.docxSourceId && payload.docxSourceUnchanged === true;
+  let applyingDocxTextTransaction = false;
+  let exportPayload = payload;
+  if (preservingOriginalDocx) {
+    let sourceAvailable = false;
+    try { sourceAvailable = Boolean(docxPackageStore && await docxPackageStore.has(payload.docxSourceId)); } catch {}
+    if (!sourceAvailable) {
+      preservingOriginalDocx = false;
+      exportPayload = {
+        ...payload,
+        docxSourceUnchanged: false,
+        importWarnings: [
+          ...(Array.isArray(payload.importWarnings) ? payload.importWarnings : []),
+          'The retained original DOCX package is not available or failed its integrity check. DOCX export must rebuild the file and may lose unsupported Word content.'
+        ]
+      };
+    }
+  }
+  if (!preservingOriginalDocx && payload.kind === 'pages' && path.extname(filePath).toLowerCase() === '.docx' &&
+      payload.docxSourceId && payload.docxSourceUnchanged === false && payload.docxSourceLayoutUnchanged === true &&
+      Array.isArray(payload.docxProjection)) {
+    try {
+      if (!docxPackageStore || typeof docxPackageStore.readModel !== 'function') throw new Error('The retained Word source model is unavailable.');
+      const sourceModel = await docxPackageStore.readModel(payload.docxSourceId);
+      const mapped = buildDocxTextEditsFromProjection(sourceModel, payload.docxProjection);
+      if (mapped.supported && mapped.edits.length > 0) {
+        const { docxProjection, ...withoutProjection } = payload;
+        exportPayload = { ...withoutProjection, docxTextEdits: mapped.edits };
+        applyingDocxTextTransaction = true;
+      } else {
+        const reason = mapped.reason || 'Pages could not identify a supported text-only edit in the current document.';
+        exportPayload = {
+          ...payload,
+          importWarnings: [...(Array.isArray(payload.importWarnings) ? payload.importWarnings : []), reason]
+        };
+      }
+    } catch {
+      applyingDocxTextTransaction = false;
+      exportPayload = {
+        ...payload,
+        importWarnings: [...(Array.isArray(payload.importWarnings) ? payload.importWarnings : []), 'The retained Word source model could not be verified for safe text-only editing.']
+      };
+    }
+  }
+  const lossWarning = preservingOriginalDocx || applyingDocxTextTransaction ? null : getDocxExportWarning(exportPayload, path.extname(filePath));
+  if (lossWarning) {
+    const confirmation = await dialog.showMessageBox(mainWindow, {
+      type: 'warning',
+      title: lossWarning.title,
+      message: lossWarning.message,
+      detail: lossWarning.detail,
+      buttons: lossWarning.buttons,
+      defaultId: lossWarning.defaultId,
+      cancelId: lossWarning.cancelId,
+      noLink: true
+    });
+    if (confirmation.response !== 1) return { canceled: true };
+  }
+  let exportResult;
+  try {
+    exportResult = await exportOfficeFile(exportPayload, filePath, { docxPackageStore });
+  } catch (error) {
+    if (!applyingDocxTextTransaction || error?.code !== 'DOCX_TEXT_TRANSACTION_REJECTED') throw error;
+    const fallbackPayload = {
+      ...payload,
+      docxSourceUnchanged: false,
+      importWarnings: [
+        ...(Array.isArray(payload.importWarnings) ? payload.importWarnings : []),
+        `The safe text-only DOCX transaction could not be applied: ${String(error.message || 'The source mapping was rejected.').slice(0, 500)}`
+      ]
+    };
+    const fallbackWarning = getDocxExportWarning(fallbackPayload, path.extname(filePath));
+    if (fallbackWarning) {
+      const confirmation = await dialog.showMessageBox(mainWindow, {
+        type: 'warning',
+        title: fallbackWarning.title,
+        message: fallbackWarning.message,
+        detail: fallbackWarning.detail,
+        buttons: fallbackWarning.buttons,
+        defaultId: fallbackWarning.defaultId,
+        cancelId: fallbackWarning.cancelId,
+        noLink: true
+      });
+      if (confirmation.response !== 1) return { canceled: true };
+    }
+    applyingDocxTextTransaction = false;
+    exportResult = await exportOfficeFile(fallbackPayload, filePath, { docxPackageStore });
+  }
+  return { canceled: false, filePath, ...(exportResult?.preservedSourcePackage ? { preservedSourcePackage: true } : {}), ...(exportResult?.appliedDocxTextTransaction ? { appliedDocxTextTransaction: true, changedRunCount: exportResult.changedRunCount, changedParagraphCount: exportResult.changedParagraphCount } : {}) };
 });
 ipcMain.handle('project:save', async (event, project) => {
   if (!senderIsMain(event)) throw new Error('Invalid sender.');
@@ -298,7 +416,21 @@ ipcMain.handle('project:open', async event => {
   if (!senderIsMain(event)) throw new Error('Invalid sender.');
   const result = await dialog.showOpenDialog(mainWindow, { properties: ['openFile'], filters: [{ name: 'Brightdesk project', extensions: ['bdesk'] }] });
   if (result.canceled || !result.filePaths[0]) return null;
-  return openOfficeFile(result.filePaths[0]);
+  const project = await openOfficeFile(result.filePaths[0]);
+  const pagesDocument = project?.docs?.pages;
+  if (pagesDocument?.docxSourceId && docxPackageStore) {
+    let sourceAvailable = false;
+    try { sourceAvailable = await docxPackageStore.has(pagesDocument.docxSourceId); } catch {}
+    if (!sourceAvailable) {
+      delete pagesDocument.docxSourceId;
+      delete pagesDocument.docxSourceFingerprint;
+      delete pagesDocument.docxSourceLayoutFingerprint;
+      const warnings = Array.isArray(pagesDocument.importWarnings) ? pagesDocument.importWarnings : [];
+      warnings.push('The original DOCX package copy is not available in this Brightdesk installation. DOCX export will use conversion and may lose unsupported Word content.');
+      pagesDocument.importWarnings = [...new Set(warnings)].slice(0, 20);
+    }
+  }
+  return project;
 });
 ipcMain.handle('file:pdf', async (event, payload) => {
   if (!senderIsMain(event)) throw new Error('Invalid sender.');
@@ -339,5 +471,5 @@ ipcMain.handle('updates:check', async event => { if (!senderIsMain(event)) throw
 ipcMain.handle('updates:download', async event => { if (!senderIsMain(event)) throw new Error('Invalid sender.'); if (!autoUpdater) return { ok: false }; await autoUpdater.downloadUpdate(); return { ok: true }; });
 ipcMain.handle('updates:install', async event => { if (!senderIsMain(event)) throw new Error('Invalid sender.'); if (!autoUpdater) return { ok: false }; autoUpdater.quitAndInstall(); return { ok: true }; });
 
-app.whenReady().then(async () => { app.setName(packageConfig.productName || 'Brightdesk'); dictionaryService = new DictionaryService(app.getPath('userData')); recoveryService = new RecoveryService(app.getPath('userData')); Menu.setApplicationMenu(null); termsAccepted = await hasCurrentTermsAcceptance(); if (termsAccepted) { createWindow(); initUpdater(); } else { createAgreementWindow(); } app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) { if (termsAccepted) createWindow(); else createAgreementWindow(); } }); });
+app.whenReady().then(async () => { app.setName(packageConfig.productName || 'Brightdesk'); docxPackageStore = new DocxPackageStore(app.getPath('userData')); dictionaryService = new DictionaryService(app.getPath('userData')); recoveryService = new RecoveryService(app.getPath('userData')); Menu.setApplicationMenu(null); termsAccepted = await hasCurrentTermsAcceptance(); if (termsAccepted) { createWindow(); initUpdater(); } else { createAgreementWindow(); } app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) { if (termsAccepted) createWindow(); else createAgreementWindow(); } }); });
 app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
