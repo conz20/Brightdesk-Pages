@@ -94,7 +94,7 @@ For Brightdesk, investigate offline speech engines and redistributable language 
 
 The detailed comparison and proof-of-concept gates are in [Pages offline speech engine evaluation](PAGES_OFFLINE_SPEECH_ENGINE_EVALUATION.md). Current position:
 
-- Evaluate sherpa-onnx 2.0.3 first for streaming dictation, comparing its native Node addon with the single-threaded WebAssembly binding. Do not add it to production dependencies until Electron 45.6.0 runtime and packaged native-library loading are proven on all three operating systems.
+- Evaluate sherpa-onnx 2.0.3 first for streaming dictation, comparing its native Node addon with the single-threaded WebAssembly binding. Do not add it to production dependencies until Electron 45.6.1 runtime and packaged native-library loading are proven on all three operating systems.
 - The candidate English streaming Zipformer is generic LibriSpeech English, not an Australian-English model. Its selected int8 model files total approximately 73 MB, but no en-AU accuracy or latency result has been measured.
 - Model-card metadata is tagged Apache-2.0, but the upstream weight-licensing discussion and CC-BY-4.0 LibriSpeech provenance require exact-revision review and explicit attribution before redistribution. The engine licence does not automatically settle every model's licence.
 - Use a legally usable Common Voice en-AU subset for local evaluation only; obey its no-speaker-identification and no-rehosting terms. Keep evaluation audio/transcripts out of Git, CI artifacts, logs and releases.
