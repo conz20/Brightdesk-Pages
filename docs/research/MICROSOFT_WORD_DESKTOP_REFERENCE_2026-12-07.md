@@ -86,6 +86,22 @@ Sources:
 - [Customize keyboard shortcuts in Word](https://support.microsoft.com/en-us/word/customize-keyboard-shortcuts)
 - [Quick Access Toolbar keyboard customisation](https://support.microsoft.com/en-au/accessibility/office-accessibility/use-a-keyboard-to-customize-the-quick-access-toolbar)
 
+
+### Reusable content, AutoCorrect and translation
+
+Microsoft's Quick Parts guidance describes saving selected text/graphics and document-property fields in a reusable gallery, then previewing, inserting, editing, replacing, renaming and deleting those building blocks. Its AutoFormat guidance documents controls for automatic bullets and numbering while typing. Word's Translate guidance offers selection and whole-document translation, but Microsoft Translator requires an internet connection and connected experiences. Brightdesk should reproduce the familiar task flow with local, explicitly installed resources only.
+
+Brightdesk requirements:
+- Provide a local Reusable Content gallery/manager for selected text, supported graphics, paragraph formatting and document-property fields; support categories, search, preview, insert, update, rename, delete and local export/import.
+- Provide separate AutoCorrect and AutoFormat settings for replacement rules, smart punctuation and automatic lists; make every automatic modification undoable and explainable.
+- Provide Translate Selection and Translate Document only when a licensed offline translation pack has passed language-specific quality and packaging tests. Preview before replacing a selection; create a separate translated document by default.
+- Keep translation models separate from speech recognition, speech synthesis, proofing dictionaries and UI language packs. A model's coverage in one domain does not imply coverage in another.
+
+Sources:
+- [Use Quick Parts and AutoText in Word](https://support.microsoft.com/en-au/word/use-quick-parts-and-autotext-in-word-and-outlook)
+- [Turn automatic bullets or numbering on or off](https://support.microsoft.com/en-us/word/turn-on-or-off-automatic-bullets-or-numbering-in-word)
+- [Translate text into a different language](https://support.microsoft.com/en-au/office/languages/translate-text-into-a-different-language)
+
 ### Mail merge
 
 Microsoft describes mail merge as a main document plus a data source and merge fields. Supported workflows include personalised letters, email, envelopes, labels and directories/catalogues, with record selection and field preview.
@@ -282,7 +298,7 @@ A second pass against Microsoft's official desktop-versus-web comparison and Wor
 | Table conversion and advanced table tools | Add text-to-table and table-to-text, sorting, repeat header rows, row/cell controls and table-specific contextual tabs | Keep semantic table structure, accessibility headers and DOCX round-trip tests |
 | Braille and assistive technology | Treat supported screen-reader and refreshable-Braille workflows as an accessibility acceptance target | Verify actual Windows/macOS/Linux assistive-technology combinations; do not claim Braille support from semantic HTML alone |
 | Immersive reading | Include a local reading workspace with adjustable text, columns, spacing and page colour | Keep it separate from document formatting; preserve editor caret and selection when entering/exiting |
-| Translate | Include only if an approved offline Brightdesk language resource can perform the selected translation locally | No Microsoft Translator, hosted translation, network fallback or document upload; otherwise mark unavailable |
+| Translate selection/document | Provide only through an independently approved offline translation pack; selection preview with insert-copy or confirmed replace, whole-document output as a separate copy | Microsoft Translator currently requires an internet connection and connected experiences; Brightdesk uses no hosted translation, network fallback or document upload; test each language/locale and file structure independently |
 | Password protection / restricted editing | Keep as a separately gated security feature, not an assumed checkbox in File | Do not implement weak custom encryption; require a dedicated threat model, format compatibility and recovery design before enabling |
 | Macros, ActiveX and executable controls | Explicitly excluded from execution | May inspect/report or preserve inert content where safe; never execute VBA, ActiveX or arbitrary embedded scripts |
 | Real-time co-authoring, cloud links and cloud version history | Explicitly excluded | Local compare/combine and local version checkpoints are the Brightdesk alternatives |
