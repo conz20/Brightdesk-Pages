@@ -415,7 +415,8 @@ async function openOfficeFile(filePath, options = {}) {
   if (ext === '.txt' || ext === '.md' || ext === '.html') {
     assertDocumentTextLimit(buffer.byteLength);
     const text = decodeUtf8(buffer, 'This imported file is not valid UTF-8 text.');
-    return { kind: ext === '.txt' ? 'notes' : 'pages', title: path.basename(filePath, ext), text, html: ext === '.html' ? text : undefined };
+    const kind = ext === '.txt' && options.productId !== 'pages' ? 'notes' : 'pages';
+    return { kind, title: path.basename(filePath, ext), text, html: ext === '.html' ? text : undefined };
   }
   if (ext === '.bdesk') {
     const jsonText = decodeUtf8(buffer, 'This Brightdesk project file is not valid UTF-8 JSON.');
