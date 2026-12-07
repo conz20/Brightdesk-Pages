@@ -76,12 +76,13 @@ function normaliseWindowsPrintCapabilities(value) {
   if (pagesPerSheet) options['number-up-supported'] = pagesPerSheet;
   else if (Array.isArray(value.pagesPerSheet) && value.pagesPerSheet.length === 0) options['number-up-supported'] = [1];
 
-  if (Array.isArray(value.mediaSizes) && value.mediaSizes.length > 0 && value.mediaSizes.length <= MAX_MEDIA_VALUES) {
+  if (Array.isArray(value.mediaSizes) && value.mediaSizes.length <= MAX_MEDIA_VALUES) {
     const media = [...new Set(value.mediaSizes
       .filter(item => typeof item === 'string' && item.length <= MAX_OPTION_TEXT_LENGTH)
       .map(item => WINDOWS_MEDIA_KEYWORDS[item])
       .filter(Boolean))];
     if (media.length) options['media-supported'] = media;
+    else if (value.mediaSizes.length === 0) options['media-supported'] = [];
   }
 
   if (Number.isSafeInteger(value.maxCopyCount) && value.maxCopyCount >= 1 && value.maxCopyCount <= MAX_CAPABILITY_INTEGER) {
@@ -99,13 +100,14 @@ function normaliseWindowsPrintCapabilities(value) {
     }
   }
 
-  if (Array.isArray(value.orientation) && value.orientation.length > 0) {
+  if (Array.isArray(value.orientation) && value.orientation.length <= MAX_MEDIA_VALUES) {
     const modes = new Set(value.orientation.filter(item => typeof item === 'string'));
     const supported = [];
     if (modes.has('Portrait')) supported.push(3);
     if (modes.has('Landscape')) supported.push(4);
     if (modes.has('ReverseLandscape')) supported.push(5);
     if (supported.length) options['orientation-requested-supported'] = supported;
+    else if (value.orientation.length === 0) options['orientation-requested-supported'] = [];
   }
 
   return options;
