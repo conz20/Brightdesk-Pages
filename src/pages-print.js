@@ -59,7 +59,19 @@ function parsePageRange(value, pageCount) {
   return pageRanges;
 }
 
-function normalisePrintOptions(input, pageCount, availablePrinterNames) {
+function coalesceAdjacentPageRanges(pageRanges) {
+  return pageRanges.reduce((merged, range) => {
+    const previous = merged[merged.length - 1];
+    if (previous && previous.to + 1 === range.from) {
+      previous.to = range.to;
+    } else {
+      merged.push({ ...range });
+    }
+    return merged;
+  }, []);
+}
+
+function normalisePrintOptions(input, pageCount, availablePrinterNames, platform = process.platform) {
   if (!input || typeof input !== 'object' || Array.isArray(input)) {
     throw new TypeError('Print settings are required.');
   }
@@ -76,7 +88,10 @@ function normalisePrintOptions(input, pageCount, availablePrinterNames) {
   if (!SHEET_COUNTS.has(pagesPerSheet)) throw new RangeError('Pages per sheet must be 1, 2, 4, 6, 9 or 16.');
   const pageSize = input.pageSize === undefined ? 'A4' : input.pageSize;
   if (!PAPER_SIZES.has(pageSize)) throw new TypeError('The selected paper size is not supported.');
-  const pageRanges = parsePageRange(input.pageRange, pageCount);
+  const pageRanges = coalesceAdjacentPageRanges(parsePageRange(input.pageRange, pageCount));
+  if (platform === 'darwin' && pageRanges.length > 1) {
+    throw new RangeError('macOS direct printing supports one page range at a time. Use the System Print Dialog for separate page ranges.');
+  }
   return {
     silent: true,
     deviceName,
