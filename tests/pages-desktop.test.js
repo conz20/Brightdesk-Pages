@@ -90,9 +90,9 @@ test('standalone Pages import cannot switch the product window to another app', 
 test('Pages main process accepts OS document-open events and focuses a single existing instance', () => {
   const root = path.resolve(__dirname, '..');
   const main = fs.readFileSync(path.join(root, 'src', 'main.js'), 'utf8');
-  assert.match(main, /app\\.requestSingleInstanceLock\\(/);
-  assert.match(main, /app\\.on\\(['\"]open-file['\"]/);
-  assert.match(main, /app\\.on\\(['\"]second-instance['\"]/);
+  assert.match(main, /app\.requestSingleInstanceLock\(/);
+  assert.match(main, /app\.on\(['"]open-file['"]/);
+  assert.match(main, /app\.on\(['"]second-instance['"]/);
   assert.match(main, /extractPagesOpenPaths/);
   assert.match(main, /file:open-request/);
 });
@@ -100,9 +100,9 @@ test('Pages main process accepts OS document-open events and focuses a single ex
 test('Pages preload exposes only a narrow file-open path request and event subscription', () => {
   const root = path.resolve(__dirname, '..');
   const preload = fs.readFileSync(path.join(root, 'src', 'preload.js'), 'utf8');
-  assert.match(preload, /openFilePath:\\s*\\(filePath\\)\\s*=>\\s*ipcRenderer\\.invoke\\('file:open-path', filePath\\)/);
+  assert.match(preload, /openFilePath:\s*\(filePath\)\s*=>\s*ipcRenderer\.invoke\('file:open-path', filePath\)/);
   assert.match(preload, /onOpenFileRequest:\\s*\\(callback\\)\\s*=>/);
-  assert.doesNotMatch(preload, /send\\(['\"]file:open-path/);
+  assert.doesNotMatch(preload, /send\(['"]file:open-path/);
 });
 
 test('Pages renderer receives OS file-open requests without switching products', () => {
