@@ -254,6 +254,13 @@ No row becomes “complete” based only on its appearance in a mock-up or a pas
 - Language, punctuation and optional safe editing commands.
 - Pause/resume/stop/cancel and device-loss recovery.
 - No raw audio storage by default, no network inference, no remote fallback.
+- Support multiple independently installed language packs and regional variants; do not hard-code English as the only language.
+- Keep dictation language, document proofing language and application UI language as separate settings.
+- Provide explicit language selection and optional local language detection only when the selected model supports it.
+- Show the model's verified language/locale coverage, version, size, licence and limitations before installation.
+- Support Unicode scripts and right-to-left insertion, caret movement and punctuation without damaging mixed-direction paragraphs.
+- Support mixed-language/code-switch recognition only when a specific model combination passes tests; otherwise explain the limitation.
+- Never silently fall back to another language or automatically download/switch a model.
 
 ### File transcription
 - Separate local workflow for user-selected audio.
@@ -364,3 +371,18 @@ The Microsoft feature comparison pass identified additional Insert, Draw, Refere
 | DAISY / accessible publication export | P3 | Research only | Format/library licence, semantic navigation, reading order and assistive-technology acceptance before implementation |
 
 The research rationale and Microsoft source links are in [Microsoft Word desktop reference research](research/MICROSOFT_WORD_DESKTOP_REFERENCE_2026-12-07.md), section 9. The P3 items are recorded so they are not forgotten, but they must not delay foundational editing, DOCX fidelity, pagination, accessibility, printing or offline dictation.
+
+
+## 17. Multilingual offline dictation acceptance
+
+Language support is model-specific and must be demonstrated independently for every language and regional variant. `en-AU` is the first mandatory quality baseline, not the complete product scope. Use a model catalogue that can grow without requiring editor changes each time a language is added.
+
+- Maintain a locale matrix containing BCP 47 locale, display name, script/direction, dialect/region, model identifier/revision, runtime version, model hash, disk size, licence, supported features and validation status.
+- Evaluate a first international pilot pool (subject to model support): Simplified Chinese, Japanese, Spanish, French, German, Arabic and Hindi, alongside `en-AU`. This is a test shortlist, not a claim of existing support.
+- Test explicit language selection, optional language detection, language switching, code-switching, model-not-installed state and unsupported language behaviour.
+- Test Latin, CJK, Arabic and Indic text insertion, mixed-direction paragraphs, combining marks, punctuation, numerals, dates, names and cursor placement.
+- Use WER where meaningful and CER or other language-appropriate measures where word segmentation differs; publish per-language results rather than one blended score.
+- Show download size, required disk space, model source, licence and removal controls in the local language-resource manager. No automatic model installation.
+- Evaluate each approved locale on Windows x64, macOS x64/arm64 and Linux x64 with the actual packaged desktop app.
+
+See the [multilingual sherpa offline dictation review](research/SHERPA_OFFLINE_DICTATION_REVIEW_2026-12-07.md) for engine roles, language-model evidence and proof-of-concept gates.
