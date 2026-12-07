@@ -41,13 +41,13 @@ try {
                 } else {
                     $evidence.colour = @($capabilities.OutputColorCapability | ForEach-Object { $_.ToString() })
                 }
-                if ($null -ne $capabilities.DuplexingCapability) {
+                if ($capabilities.DuplexingCapability -is [System.Collections.IEnumerable]) {
                     $evidence.duplex = @($capabilities.DuplexingCapability | ForEach-Object { $_.ToString() })
                 }
-                if ($null -ne $capabilities.PagesPerSheetCapability) {
+                if ($capabilities.PagesPerSheetCapability -is [System.Collections.IEnumerable]) {
                     $evidence.pagesPerSheet = @($capabilities.PagesPerSheetCapability | ForEach-Object { [int]$_ })
                 }
-                if ($null -ne $capabilities.PageMediaSizeCapability) {
+                if ($capabilities.PageMediaSizeCapability -is [System.Collections.IEnumerable]) {
                     $evidence.mediaSizes = @(
                         $capabilities.PageMediaSizeCapability | ForEach-Object {
                             if ($null -ne $_.PageMediaSizeName) { $_.PageMediaSizeName.ToString() }
@@ -57,10 +57,10 @@ try {
                 if ($null -ne $capabilities.MaxCopyCount) {
                     $evidence.maxCopyCount = [int]$capabilities.MaxCopyCount
                 }
-                if ($null -ne $capabilities.CollationCapability) {
+                if ($capabilities.CollationCapability -is [System.Collections.IEnumerable]) {
                     $evidence.collation = @($capabilities.CollationCapability | ForEach-Object { $_.ToString() })
                 }
-                if ($null -ne $capabilities.PageOrientationCapability) {
+                if ($capabilities.PageOrientationCapability -is [System.Collections.IEnumerable]) {
                     $evidence.orientation = @($capabilities.PageOrientationCapability | ForEach-Object { $_.ToString() })
                 }
 
