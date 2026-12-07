@@ -95,7 +95,7 @@ test('printer picker exposes only the allow-listed capability summary from the c
 
 test('native printer helper resources are packaged only for their matching Pages platform build', () => {
   const builder = readRoot('electron-builder.app.config.js');
-  const build = readRoot('build-app.js');
+  const build = readRoot('scripts/build-app.js');
   assert.ok(builder.includes("appId === 'pages' && buildPlatform === 'win'"));
   assert.ok(builder.includes("appId === 'pages' && buildPlatform === 'mac'"));
   assert.ok(builder.includes("to: path.join('native', 'windows', 'printer-capabilities.ps1')"));
