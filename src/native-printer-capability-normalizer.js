@@ -62,17 +62,19 @@ function normaliseWindowsPrintCapabilities(value) {
     options['color-supported'] = value.colour.includes('Color');
   }
 
-  if (Array.isArray(value.duplex) && value.duplex.length > 0) {
+  if (Array.isArray(value.duplex) && value.duplex.length <= MAX_MEDIA_VALUES) {
     const modes = new Set(value.duplex.filter(item => typeof item === 'string'));
     const sides = [];
     if (modes.has('OneSided')) sides.push('one-sided');
     if (modes.has('TwoSidedLongEdge')) sides.push('two-sided-long-edge');
     if (modes.has('TwoSidedShortEdge')) sides.push('two-sided-short-edge');
     if (sides.length) options['sides-supported'] = sides;
+    else if (value.duplex.length === 0) options['sides-supported'] = ['one-sided'];
   }
 
   const pagesPerSheet = boundedIntegerArray(value.pagesPerSheet, ALLOWED_N_UP);
   if (pagesPerSheet) options['number-up-supported'] = pagesPerSheet;
+  else if (Array.isArray(value.pagesPerSheet) && value.pagesPerSheet.length === 0) options['number-up-supported'] = [1];
 
   if (Array.isArray(value.mediaSizes) && value.mediaSizes.length > 0 && value.mediaSizes.length <= MAX_MEDIA_VALUES) {
     const media = [...new Set(value.mediaSizes
@@ -86,12 +88,15 @@ function normaliseWindowsPrintCapabilities(value) {
     options['copies-supported'] = `1-${value.maxCopyCount}`;
   }
 
-  if (Array.isArray(value.collation) && value.collation.length > 0) {
+  if (Array.isArray(value.collation) && value.collation.length <= MAX_MEDIA_VALUES) {
     const modes = new Set(value.collation.filter(item => typeof item === 'string'));
     const supported = [];
     if (modes.has('Collated')) supported.push('separate-documents-collated-copies');
     if (modes.has('Uncollated')) supported.push('separate-documents-uncollated-copies');
     if (supported.length) options['multiple-document-handling-supported'] = supported;
+    else if (value.collation.length === 0) {
+      options['multiple-document-handling-supported'] = ['separate-documents-uncollated-copies'];
+    }
   }
 
   if (Array.isArray(value.orientation) && value.orientation.length > 0) {
