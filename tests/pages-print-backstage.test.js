@@ -21,13 +21,17 @@ test('Print action opens the backstage panel and renders a local page overview',
   const app = read('app.js');
   assert.match(app, /function openPagesPrintBackstage/);
   assert.match(app, /function renderPagesPrintPreview/);
-  assert.match(app, /case 'print':[\s\S]*?openPagesPrintBackstage/);
-  assert.match(app, /window\.brightdesk\.listPrinters/);
-  assert.match(app, /window\.brightdesk\.printDocument/);
-  assert.match(app, /window\.brightdesk\.openSystemPrintDialog/);
-  assert.doesNotMatch(app.match(/case 'print':[\s\S]*?default:/)?.[0] || '', /window\.print\(\)/);
+  assert.match(app, /function refreshPagesPrinters/);
+  assert.match(app, /function submitPagesPrint/);
+  assert.match(app, /case 'print':[\\s\\S]*?openPagesPrintBackstage/);
+  assert.match(app, /window\\.brightdesk\\.listPrinters/);
+  assert.match(app, /window\\.brightdesk\\.printDocument/);
+  assert.match(app, /window\\.brightdesk\\.openSystemPrintDialog/);
+  assert.match(app, /pages-print-submit'\\)\\.addEventListener\\('click',[\\s\\S]*?submitPagesPrint\\(false\\)/);
+  assert.match(app, /pages-print-system-dialog'\\)\\.addEventListener\\('click',[\\s\\S]*?submitPagesPrint\\(true\\)/);
+  assert.match(app, /preview\\.replaceChildren\\(\\)/);
+  assert.doesNotMatch(app.match(/case 'print':[\\s\\S]*?default:/)?.[0] || '', /window\\.print\\(\\)/);
 });
-
 test('Preload exposes only dedicated safe printer actions', () => {
   const preload = read('preload.js');
   assert.match(preload, /listPrinters: \(\) => ipcRenderer\.invoke\('printers:list'\)/);
