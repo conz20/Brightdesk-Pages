@@ -47,3 +47,37 @@ test('refuses to delete a style that another custom style inherits from', () => 
   assert.throws(() => styles.deleteCustomStyle(definitions, 'custom-base'), /used by/i);
   assert.equal(styles.deleteCustomStyle(definitions, 'custom-child').length, 1);
 });
+
+test('converts validated custom style properties to a safe paragraph declaration string', () => {
+  assert.equal(
+    styles.toSafeBlockStyle({ fontFamily: 'Georgia', fontSize: 16, color: '#123456', backgroundColor: '#ffffff', textAlign: 'center', marginTop: 12, marginBottom: 8, lineSpacing: 1.5 }),
+    'font-family:Georgia;font-size:16pt;color:#123456;background-color:#ffffff;text-align:center;margin-top:12pt;margin-bottom:8pt;line-height:1.5'
+  );
+});
+
+test('never emits unapproved CSS declarations from custom style data', () => {
+  assert.equal(styles.toSafeBlockStyle({ fontFamily: 'url(https://example.com)', fontSize: '12px', color: 'red', position: 'fixed', textAlign: 'expression(alert(1))' }), '');
+});
+
+test('clears a previously set property when an edited style inherits that value', () => {
+  const original = [{ id: 'custom-clear', name: 'Clear', basedOn: 'normal', properties: { fontSize: 16, color: '#123456' } }];
+  const updated = styles.updateCustomStyle(original, 'custom-clear', { properties: { fontSize: 12 } });
+  assert.deepEqual(updated[0].properties, { fontSize: 12 });
+});
+
+test('normalises a custom style whose parent appears later in the stored list', () => {
+  const stored = [
+    { id: 'custom-child', name: 'Child', basedOn: 'custom-parent', properties: { fontSize: 16 } },
+    { id: 'custom-parent', name: 'Parent', basedOn: 'normal', properties: { color: '#123456' } }
+  ];
+  assert.deepEqual(styles.resolveCustomStyle(stored, 'custom-child'), { color: '#123456', fontSize: 16 });
+});
+
+test('caps the number of custom paragraph styles and rejects the next item', () => {
+  let definitions = [];
+  for (let index = 1; index <= styles.STYLE_LIMIT; index++) {
+    definitions = styles.createCustomStyle(definitions, { name: `Style ${index}` });
+  }
+  assert.equal(definitions.length, styles.STYLE_LIMIT);
+  assert.throws(() => styles.createCustomStyle(definitions, { name: 'One too many' }), /limit/i);
+});
