@@ -317,6 +317,7 @@ The research and requirements handover has been expanded. Use these as the joine
 - [Pages feature completeness catalogue](PAGES_FEATURE_COMPLETENESS_CATALOG.md) — the complete target feature register with priorities, current evidence and acceptance expectations.
 - [Pages print and output specification](PAGES_PRINT_AND_OUTPUT_SPEC.md) — native printer workflow, preview, settings, markup, PDF, platform behaviour and acceptance.
 - [Microsoft Word desktop research, 7 December 2026](research/MICROSOFT_WORD_DESKTOP_REFERENCE_2026-12-07.md) — official Microsoft feature comparison and support references translated into Brightdesk decisions.
+- [Customer Help and onboarding plan](PAGES_USER_HELP_CONTENT_PLAN.md) — offline, plain-language guidance for every released workflow, with accurate screenshots and support topics.
 - [Word-style workspace shell specification](PAGES_WORD_STYLE_WORKSPACE_SPEC.md) — first implementation slice for the familiar desktop shell.
 - [WordCraft upstream snapshot and continuation](WORDCRAFT_UPSTREAM_SNAPSHOT_2026-12-07.md) — latest release, open work and current Pages branch handover.
 
