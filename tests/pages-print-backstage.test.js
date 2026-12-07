@@ -26,6 +26,7 @@ test('Page range control explains bounded comma-separated ranges', () => {
   assert.match(input, /placeholder="All pages or 1-3, 5, 8-10"/);
   assert.match(help, /comma-separated page numbers and ranges/i);
   assert.match(help, /overlapping ranges are not allowed/i);
+  assert.match(help, /On macOS, use System Print Dialog for multiple separate ranges/i);
 });
 
 test('Print action opens the backstage panel and renders a local page overview', () => {
