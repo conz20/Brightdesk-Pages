@@ -128,7 +128,7 @@ function normaliseMacOSPrinterCapabilities(value) {
   if (orientation) options['orientation-requested-supported'] = orientation;
 
   if (typeof value['copies-supported'] === 'string' && value['copies-supported'].length <= 32) {
-    const match = value['copies-supported'].match(/^([1-9]\\d*)(?:-([1-9]\\d*))?$/);
+    const match = value['copies-supported'].match(/^([1-9]\d*)(?:-([1-9]\d*))?$/);
     if (match) {
       const minimum = Number(match[1]);
       const maximum = Number(match[2] || match[1]);
