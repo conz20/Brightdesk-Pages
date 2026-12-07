@@ -80,3 +80,5 @@ test('serialises only approved character formatting into safe inline CSS', () =>
     ''
   );
 });
+
+// RED stage: the character-style model is intentionally not implemented yet.
