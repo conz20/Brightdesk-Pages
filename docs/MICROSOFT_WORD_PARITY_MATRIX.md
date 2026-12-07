@@ -6,6 +6,8 @@
 **Supporting implementation reference:** WordCraft and its public documentation.  
 **Status:** Source-based product and engineering assessment, refreshed 7 December 2026; not a feature-completion claim. Main now contains the DOCX copy-on-write text transaction, strict source-paragraph mapper and editor-integrated safe text-only export (PRs #178, #179 and #181). PR #181 exact-head CI passed 530 tests (528 passed, 0 failed, 2 skipped); README freshness and archive checks passed. The overall application still requires substantial Word UI/UX, feature, document-model, visual and native-platform work.
 
+**Current feature-stack update — 8 December 2026:** The open draft feature branch in PR #220 now carries the Quick Access Toolbar, File Backstage, Home ribbon formatting, local command search, status bar, Styles pane, custom paragraph/character Styles, Print Backstage and the integrated Linux/Windows/macOS printer-capability providers. Integration PR #230 merged the native printer work into that feature branch. Its combined head `8af12de3cd93f12a10ad63c99e2a0f50e0515011` passed 686 tests (684 passed, 0 failed, 2 skipped), Windows System.Printing validation and macOS CUPS helper build/self-test. This feature stack is still a draft and is **not merged into main**. The feature-status column below describes the inspected main branch; it must not be read as proof that the draft feature stack is already in the customer release.
+
 ## Feature-by-feature parity matrix
 
 | Area | Word reference behaviour | Pages status from inspected source | Required outcome / acceptance |
