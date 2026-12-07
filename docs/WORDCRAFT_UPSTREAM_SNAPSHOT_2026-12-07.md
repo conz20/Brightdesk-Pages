@@ -178,3 +178,40 @@ The #190 repair changed only the two outdated test expectations: one now verifie
 **Stack decision:** Continue only on #185 → #186 → #187 → #188 → #189 → #190 → #201 → #202 → #203 → #204 → #205 → #206 → #207 → #210. The old #191–#196 branches are closed and superseded. PR #210 is the current draft for selected-text character styles. Do not merge or publish the stack while it remains in draft and native/format acceptance is outstanding.
 
 Repeated failures of .github/workflows/brightdesk-private-maintenance.yml were observed on push events from these feature/document branches, including the current character-style branch. Those failures are separate from Pages product validation workflows; their cause has not been established. Do not treat them as product-test failures or claim the private maintenance workflow passed. Inspect its exact logs and permissions before changing it.
+
+
+## 10. Live upstream recheck — 7 December 2026, 20:20 Australia/Sydney
+
+The upstream repository and release were rechecked after the earlier 17:15 handover snapshot. The current `origin/main` is now [`c64dc1a9301c1684586f87182d270e0f9d30af41`](https://github.com/storytold/wordcraft/commit/c64dc1a9301c1684586f87182d270e0f9d30af41), merged at 07:15:59 UTC on 7 December. The feature commit [`6e79515ea8939029465703e3464096effc880ced`](https://github.com/storytold/wordcraft/commit/6e79515ea8939029465703e3464096effc880ced) keeps hyperlinks attached to inline pictures through PDF export. GitHub's compare API reports two commits ahead and zero behind the previously recorded `7350982fed2e5c30ca18d914a4ce638538f777b6`; this is a small forward movement, not evidence of a new stable release.
+
+The latest non-prerelease release remains [v0.20.2](https://github.com/storytold/wordcraft/releases/tag/v0.20.2), published on 7 December at 03:43 UTC. Keep the stable release and current main commit distinct. The GitHub release page confirms v0.20.2 is tagged Latest.
+
+### Current parity evidence and its limits
+
+- The generated [parity checklist](https://github.com/storytold/wordcraft/blob/main/docs/parity-checklist.md) currently reports **512 / 524 catalog features with commands (97.7%)**. This measures command registration against the WordCraft feature catalogue; it does not mean 97.7% of Word's behaviour, file fidelity or platform reliability is complete.
+- The WordCraft README continues to label the product **alpha**, describes command coverage as about 97%, and says readiness for real work is about 60%.
+- The detailed [target-app parity report](https://github.com/storytold/wordcraft/blob/main/docs/target-app-parity.md) still records its last measured snapshot as 28 November 2026 against `6fbf780789`: approximately 63% readiness (range 58–66%), with a beta estimate of 175–275 hours. These are stale estimates relative to the 7 December main head, not a new independent remeasurement.
+- The report says the six core alpha workflows passed before the craft-ui port and have not been rerun since that port. The generated command checklist and old readiness report must therefore remain separate evidence types. Do not describe the 97.7% command count as a readiness score or the 63% estimate as a current measured score.
+- The checked-in parity report explicitly says it has not compared real-world DOCX documents page-by-page with Word. Complex layout, object retention, pagination and print output therefore remain separate acceptance gates.
+
+### Newer open reports to triage, not assume
+
+These upstream reports were visible in the 7 December refresh and may need reproduction against the current build before being treated as confirmed defects:
+
+| Issue | Report | Brightdesk lesson |
+|---|---|---|
+| [#10006](https://github.com/storytold/wordcraft/issues/10006) | Typing performance, one pass per key frame | Keep typing latency, selection stability and render cost in the Pages performance suite |
+| [#10004](https://github.com/storytold/wordcraft/issues/10004) | RTL paragraph direction buttons shown conditionally | Test LTR/RTL command availability, focus, state and mixed-direction documents |
+| [#10002](https://github.com/storytold/wordcraft/issues/10002) | Wrap Text menu can show the wrong selected wrap style | Test contextual ribbon/menu state against the actual selected object |
+| [#10000](https://github.com/storytold/wordcraft/issues/10000) | Merge Formatting loses bold/italic in some pasted fields/objects | Add mixed-format paste fixtures and preserve unsupported source formatting visibly |
+| [#9996](https://github.com/storytold/wordcraft/issues/9996) / [#9995](https://github.com/storytold/wordcraft/issues/9995) | Menu dismissal and option-selection highlight reports | Test outside-click dismissal and selected-state rendering, including keyboard operation |
+| [#9986](https://github.com/storytold/wordcraft/issues/9986) / [#9984](https://github.com/storytold/wordcraft/issues/9984) | 4K display and repeated text-box document scans | Test high-DPI/200% scaling and avoid whole-document work per keypress or ribbon pass |
+| [#9964](https://github.com/storytold/wordcraft/issues/9964) / [#9954](https://github.com/storytold/wordcraft/issues/9954) | Print-preview accuracy and image-edit scroll jumps | Compare preview/print page output and preserve viewport/caret during image editing |
+| [#9971](https://github.com/storytold/wordcraft/issues/9971) | East Asian kinsoku behaviour | Include locale-specific line-breaking fixtures, not only Unicode insertion tests |
+| [#9976](https://github.com/storytold/wordcraft/issues/9976) | Dictate capsule clearance check coverage | Verify that speech controls never overlap ribbon content and remain usable at supported scaling |
+
+An open issue is a report, not independent proof that every current release reproduces the defect. Brightdesk should treat these as test ideas and reproduce only where the relevant feature is in Pages scope.
+
+### Continuation decision
+
+Continue using Microsoft Word desktop as the primary user-experience benchmark and WordCraft as a secondary technical/reference project. Do not import WordCraft's alpha readiness assumptions or copy its source, distinctive visual design, branding or assets. Recheck the latest upstream main/release before any future feature-specific comparison. The Brightdesk Pages work remains independently specified and implemented in `conz20/Brightdesk-Pages`.
