@@ -75,7 +75,9 @@ This plan defines the ordinary-user Help experience. It is not a claim that all 
 - Review comments and replies.
 - Turn Track Changes on or off.
 - Move through, accept and reject revisions.
-- Compare two local documents.
+- Compare two local documents and understand a comparison copy.
+- Combine two local revisions into a new document while keeping both originals.
+- Inspect a document copy for hidden information before sharing; review findings before removing anything.
 - Run the document Accessibility Checker.
 - Understand what each accessibility warning means and how to fix it.
 
@@ -112,6 +114,8 @@ This plan defines the ordinary-user Help experience. It is not a claim that all 
 ### Files, recovery and troubleshooting
 - Recover a recent unsaved document.
 - Restore a local recovery copy or discard it.
+- Create and browse local version checkpoints.
+- Compare or restore a saved checkpoint as a new copy without overwriting the original.
 - Understand the difference between the original file and a Brightdesk project.
 - Resolve an unsupported or damaged file warning.
 - Understand why some Word formatting may not be editable yet.
