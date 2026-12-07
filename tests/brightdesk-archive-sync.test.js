@@ -625,7 +625,7 @@ test('archive App-token diagnostic isolates each private source and continues af
 test('archive pull-request validation runs for stacked pull-request base branches', () => {
   const pullRequestEvent = workflow.split('  pull_request:')[1]?.split('  schedule:')[0] ?? '';
   assert.ok(pullRequestEvent.length > 0, 'archive workflow declares pull_request');
-  assert.doesNotMatch(pullRequestEvent, /^\\s*branches:/m, 'archive validation must run for PRs targeting stacked branches');
-  assert.match(workflow, /if: github\\.event_name == 'pull_request'/);
-  assert.match(workflow, /github\\.ref == 'refs\\/heads\\/main'/);
+  assert.doesNotMatch(pullRequestEvent, /^\s*branches:/m, 'archive validation must run for PRs targeting stacked branches');
+  assert.match(workflow, /if: github\.event_name == 'pull_request'/);
+  assert.match(workflow, /github\.ref == 'refs\/heads\/main'/);
 });
