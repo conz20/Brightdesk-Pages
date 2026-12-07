@@ -26,3 +26,15 @@ test('provides a labelled one-shot Format Painter control and editor application
 test('Escape cancels the active Format Painter mode', () => {
   assert.match(app, /event\.key === 'Escape'.*stopPagesFormatPainter/);
 });
+
+test('captures selected text formatting and applies it only to a selected target range', () => {
+  assert.match(app, /function pagesFormatPainterColorToHex/);
+  assert.match(app, /function capturePagesFormatPainterInlineStyle/);
+  assert.match(app, /selection\.isCollapsed/);
+  assert.match(app, /applyPagesInlineFormat\('font-family'/);
+  assert.match(app, /applyPagesInlineFormat\('font-size'/);
+  assert.match(app, /applyPagesInlineFormat\('color'/);
+  assert.match(app, /applyPagesInlineFormat\('background-color'/);
+  assert.match(app, /targetHasTextSelection/);
+  assert.match(app, /document\.execCommand\(command, false, null\)/);
+});
