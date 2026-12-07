@@ -139,5 +139,5 @@ test('Pages processes multiple operating-system file-open requests sequentially'
   const app = fs.readFileSync(path.join(root, 'src', 'app.js'), 'utf8');
   assert.match(app, /let pagesExternalOpenQueue = Promise\.resolve\(\);/);
   assert.match(app, /pagesExternalOpenQueue = pagesExternalOpenQueue\.then\(\(\) => openFilePath\(filePath\)\)/);
-  assert.doesNotMatch(app, /onOpenFileRequest\\?\\.\\(filePath => \\{\\s*void openFilePath\\(filePath\\)/);
+  assert.doesNotMatch(app, /onOpenFileRequest\?\.\(filePath => \{\s*void openFilePath\(filePath\)/);
 });
