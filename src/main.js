@@ -12,6 +12,7 @@ const { RecentDocumentsService } = require('./recent-documents');
 const { DocxPackageStore } = require('./docx-package-store');
 const { getDocxExportWarning } = require('./docx-export-policy');
 const { normalisePrintOptions, PAPER_SIZES } = require('./pages-print');
+const { normalisePrinterCapabilities } = require('./printer-capabilities');
 const { createDocxSourceParagraphBindings, buildDocxTextEditsFromProjection } = require('./docx-edit-map');
 let mainWindow;
 let agreementWindow;
@@ -458,7 +459,8 @@ ipcMain.handle('printers:list', async event => {
     displayName: String(printer.displayName || printer.name || 'Printer').slice(0, 256),
     description: String(printer.description || '').slice(0, 512),
     isDefault: printer.isDefault === true,
-    status: Number.isFinite(printer.status) ? printer.status : null
+    status: Number.isFinite(printer.status) ? printer.status : null,
+    capabilities: normalisePrinterCapabilities(printer.options)
   })).filter(printer => printer.name);
 });
 ipcMain.handle('file:print', async (event, payload) => {
@@ -467,7 +469,17 @@ ipcMain.handle('file:print', async (event, payload) => {
     throw new RangeError('The document page count is invalid.');
   }
   const printers = await mainWindow.webContents.getPrintersAsync();
-  const options = normalisePrintOptions(payload, payload.pageCount, printers.map(printer => printer.name));
+  const selectedPrinter = printers.find(printer => printer.name === payload.deviceName);
+  const capabilities = selectedPrinter
+    ? normalisePrinterCapabilities(selectedPrinter.options)
+    : null;
+  const options = normalisePrintOptions(
+    payload,
+    payload.pageCount,
+    printers.map(printer => printer.name),
+    process.platform,
+    capabilities
+  );
   return new Promise(resolve => {
     try {
       mainWindow.webContents.print(options, (success, failureReason) => {

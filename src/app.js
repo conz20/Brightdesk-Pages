@@ -3538,6 +3538,111 @@ function renderPagesPrintPreview() {
   $('pages-print-layout-summary').textContent = `${settings.size} · ${settings.orientation === 'landscape' ? 'Landscape' : 'Portrait'}`;
   return pages.length;
 }
+let pagesAvailablePrinters = [];
+
+function capabilityValues(capability, property) {
+  return capability && capability.status === 'supported' && Array.isArray(capability[property])
+    ? capability[property]
+    : [];
+}
+
+function setPagesPrintSelectCapability(selectId, capability, property, label, toValue = value => value) {
+  const select = $(selectId);
+  if (!select) return;
+  const values = capabilityValues(capability, property);
+  const supported = capability?.status === 'supported' && values.length > 0;
+  const available = new Set(values.map(toValue).map(String));
+  for (const option of select.options) {
+    option.disabled = !available.has(String(option.value));
+  }
+  select.disabled = !supported || values.length < 2;
+  if (supported && !available.has(String(select.value))) {
+    const first = Array.from(select.options).find(option => !option.disabled);
+    if (first) select.value = first.value;
+  }
+}
+
+function applyPagesPrinterCapabilities(printer) {
+  const caps = printer?.capabilities || null;
+  const note = $('pages-print-capability-note');
+  const printButton = $('pages-print-submit');
+  const labels = [
+    ['copies', 'copies'],
+    ['color', 'colour modes'],
+    ['duplex', 'two-sided printing'],
+    ['pagesPerSheet', 'pages per sheet'],
+    ['collate', 'collation']
+  ];
+  const unreported = [];
+  const unsupported = [];
+
+  if (!printer || !caps) {
+    for (const [, label] of labels) unreported.push(label);
+  } else {
+    for (const [key, label] of labels) {
+      const status = caps[key]?.status || 'unknown';
+      if (status === 'unknown') unreported.push(label);
+      else if (status === 'unsupported') unsupported.push(label);
+    }
+  }
+
+  const copies = $('pages-print-copies');
+  const copiesCapability = caps?.copies;
+  const copiesSupported = copiesCapability?.status === 'supported' &&
+    Number.isInteger(copiesCapability.min) && Number.isInteger(copiesCapability.max);
+  if (copies) {
+    copies.disabled = !copiesSupported;
+    if (copiesSupported) {
+      copies.min = String(copiesCapability.min);
+      copies.max = String(copiesCapability.max);
+      const current = Number(copies.value);
+      if (!Number.isInteger(current) || current < copiesCapability.min || current > copiesCapability.max) {
+        copies.value = String(Math.max(copiesCapability.min, Math.min(1, copiesCapability.max)));
+      }
+    } else {
+      copies.min = '1';
+      copies.max = '99';
+    }
+  }
+
+  setPagesPrintSelectCapability('pages-print-colour', caps?.color, 'modes', 'colour mode');
+  setPagesPrintSelectCapability('pages-print-duplex', caps?.duplex, 'modes', 'duplex mode');
+  setPagesPrintSelectCapability('pages-print-pages-per-sheet', caps?.pagesPerSheet, 'values', 'pages per sheet', value => Number(value));
+
+  const collate = $('pages-print-collate');
+  const collateValues = capabilityValues(caps?.collate, 'values');
+  if (collate) {
+    collate.disabled = caps?.collate?.status !== 'supported' || collateValues.length < 2;
+    if (caps?.collate?.status === 'supported' && collateValues.length === 1) {
+      collate.checked = collateValues[0] === true;
+    }
+  }
+
+  const pageSettings = pageLayout.normalizePageLayout(activeDoc().pageSettings || {});
+  const paperCapability = caps?.paperSizes;
+  const paperSizes = capabilityValues(paperCapability, 'values');
+  const documentPaperSizeSupported = paperCapability?.status === 'supported' && paperSizes.includes(pageSettings.size);
+  if (printButton) printButton.disabled = !printer || !documentPaperSizeSupported;
+
+  if (note) {
+    const messages = [];
+    if (unreported.length) messages.push(`Not reported: ${unreported.join(', ')}.`);
+    if (unsupported.length) messages.push(`Not supported: ${unsupported.join(', ')}.`);
+    if (!paperCapability || paperCapability.status === 'unknown') {
+      messages.push('Paper-size support was not reported.');
+    } else if (!documentPaperSizeSupported) {
+      messages.push(`${pageSettings.size} paper is not listed for this printer.`);
+    }
+    if (messages.length) {
+      note.textContent = `${messages.join(' ')} Unverified or unavailable options are disabled. Use More printer options to check driver-specific settings.`;
+    } else if (printer) {
+      note.textContent = 'The selected printer reports the supported options shown above. Driver-specific options remain available in More printer options.';
+    } else {
+      note.textContent = 'Choose an installed printer to check its reported capabilities.';
+    }
+  }
+}
+
 function setPagesPrintStatus(message, isError = false) {
   const status = $('pages-print-status');
   if (!status) return;
@@ -3556,23 +3661,27 @@ async function refreshPagesPrinters() {
     }
     const printers = await window.brightdesk.listPrinters();
     if (!Array.isArray(printers)) throw new Error('The printer list could not be read.');
+    pagesAvailablePrinters = printers.filter(printer => printer && typeof printer.name === 'string' && printer.name);
     select.replaceChildren();
-    if (!printers.length) {
+    if (!pagesAvailablePrinters.length) {
       select.add(new Option('No printers found', ''));
+      applyPagesPrinterCapabilities(null);
       setPagesPrintStatus('No installed printers were found. Connect a printer or use More printer options.', true);
       return;
     }
-    for (const printer of printers) {
-      if (!printer || typeof printer.name !== 'string' || !printer.name) continue;
+    for (const printer of pagesAvailablePrinters) {
       select.add(new Option(String(printer.displayName || printer.name), printer.name));
     }
-    const preferred = printers.find(printer => printer.name === previous)
-      || printers.find(printer => printer.isDefault === true)
-      || printers.find(printer => typeof printer.name === 'string' && printer.name);
+    const preferred = pagesAvailablePrinters.find(printer => printer.name === previous)
+      || pagesAvailablePrinters.find(printer => printer.isDefault === true)
+      || pagesAvailablePrinters[0];
     if (preferred?.name) select.value = preferred.name;
+    applyPagesPrinterCapabilities(preferred);
     setPagesPrintStatus(`${select.options.length} installed ${select.options.length === 1 ? 'printer is' : 'printers are'} available.`);
   } catch (error) {
+    pagesAvailablePrinters = [];
     select.replaceChildren(new Option('Printer list unavailable', ''));
+    applyPagesPrinterCapabilities(null);
     setPagesPrintStatus(error?.message || 'Installed printers could not be loaded.', true);
   }
 }
@@ -3901,6 +4010,10 @@ document.querySelectorAll('[data-pages-file-action]').forEach(button => {
   button.addEventListener('click', () => { void executePagesFileAction(button.dataset.pagesFileAction); });
 });
 $('pages-print-submit').addEventListener('click', () => { void submitPagesPrint(false); });
+$('pages-print-printer').addEventListener('change', () => {
+  const selected = pagesAvailablePrinters.find(printer => printer.name === $('pages-print-printer').value);
+  applyPagesPrinterCapabilities(selected || null);
+});
 $('pages-print-system-dialog').addEventListener('click', () => { void submitPagesPrint(true); });
 $('pages-recent-clear').addEventListener('click', async () => {
   try {

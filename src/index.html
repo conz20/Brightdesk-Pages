@@ -102,6 +102,7 @@
               <div class="pages-print-settings">
                 <label for="pages-print-printer">Printer</label>
                 <select id="pages-print-printer" required><option value="">Finding printers…</option></select>
+                <p class="pages-print-field-help" id="pages-print-capability-note" role="status" aria-live="polite">Printer capabilities will be checked after you choose a printer.</p>
                 <label for="pages-print-copies">Copies</label>
                 <input id="pages-print-copies" type="number" min="1" max="99" step="1" value="1">
                 <label for="pages-print-range">Pages</label>
@@ -116,7 +117,7 @@
                 <label class="pages-print-checkbox" for="pages-print-background"><input id="pages-print-background" type="checkbox" checked> Print background colours</label>
                 <label class="pages-print-checkbox" for="pages-print-collate"><input id="pages-print-collate" type="checkbox" checked> Collate copies</label>
                 <div class="pages-print-actions">
-                  <button id="pages-print-submit" type="button">Print</button>
+                  <button id="pages-print-submit" type="button" disabled>Print</button>
                   <button id="pages-print-system-dialog" class="secondary" type="button">More printer options</button>
                 </div>
                 <p id="pages-print-status" role="status" aria-live="polite">Choose an installed printer.</p>

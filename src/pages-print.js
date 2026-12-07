@@ -71,7 +71,25 @@ function coalesceAdjacentPageRanges(pageRanges) {
   }, []);
 }
 
-function normalisePrintOptions(input, pageCount, availablePrinterNames, platform = process.platform) {
+function requireReportedCapability(capability, value, label, isDefault) {
+  if (!capability || capability.status === 'unknown') {
+    if (isDefault) return false;
+    throw new Error(`The selected printer has not reported support for ${label}. Use the System Print Dialog.`);
+  }
+  const inReportedRange = Number.isInteger(value) &&
+    Number.isInteger(capability.min) &&
+    Number.isInteger(capability.max) &&
+    value >= capability.min &&
+    value <= capability.max;
+  const explicitlyListed = capability.values?.includes(value) || capability.modes?.includes(value);
+  if (capability.status !== 'supported' || (!inReportedRange && !explicitlyListed)) {
+    if (isDefault && capability.status === 'unsupported') return false;
+    throw new Error(`The selected printer has not reported support for ${label}. Use the System Print Dialog.`);
+  }
+  return true;
+}
+
+function normalisePrintOptions(input, pageCount, availablePrinterNames, platform = process.platform, printerCapabilities = null) {
   if (!input || typeof input !== 'object' || Array.isArray(input)) {
     throw new TypeError('Print settings are required.');
   }
@@ -92,20 +110,58 @@ function normalisePrintOptions(input, pageCount, availablePrinterNames, platform
   if (platform === 'darwin' && pageRanges.length > 1) {
     throw new RangeError('macOS direct printing supports one page range at a time. Use the System Print Dialog for separate page ranges.');
   }
-  return {
+
+  const options = {
     silent: true,
     deviceName,
-    copies,
     ...(pageRanges.length ? { pageRanges } : {}),
-    color: input.color !== false,
-    duplexMode,
-    pagesPerSheet,
-    pageSize,
     landscape: input.landscape === true,
     printBackground: input.printBackground === true,
-    collate: input.collate === true,
     margins: { marginType: 'none' }
   };
+
+  if (!printerCapabilities) {
+    return {
+      ...options,
+      copies,
+      color: input.color !== false,
+      duplexMode,
+      pagesPerSheet,
+      pageSize,
+      collate: input.collate === true
+    };
+  }
+
+  const selectedColourMode = input.color === false ? 'grayscale' : 'colour';
+  if (requireReportedCapability(printerCapabilities.copies, copies, 'copies', copies === 1)) {
+    const { min = 1, max = 99 } = printerCapabilities.copies;
+    if (copies < min || copies > max) {
+      throw new RangeError(`This printer reports a copies range of ${min} to ${max}.`);
+    }
+    options.copies = copies;
+  }
+  if (requireReportedCapability(printerCapabilities.color, selectedColourMode, 'the requested colour mode', input.color !== false)) {
+    options.color = selectedColourMode === 'colour';
+  }
+  if (requireReportedCapability(printerCapabilities.duplex, duplexMode, 'the requested two-sided mode', duplexMode === 'simplex')) {
+    options.duplexMode = duplexMode;
+  }
+  if (requireReportedCapability(printerCapabilities.pagesPerSheet, pagesPerSheet, 'the requested pages-per-sheet setting', pagesPerSheet === 1)) {
+    options.pagesPerSheet = pagesPerSheet;
+  }
+  if (requireReportedCapability(printerCapabilities.collate, input.collate === true, 'collation', input.collate !== false)) {
+    options.collate = input.collate === true;
+  }
+  if (
+    printerCapabilities.paperSizes?.status === 'supported' &&
+    printerCapabilities.paperSizes.values?.includes(pageSize)
+  ) {
+    options.pageSize = pageSize;
+  } else {
+    throw new Error(`This printer has not reported that the requested paper size (${pageSize}) is supported. Use the System Print Dialog.`);
+  }
+
+  return options;
 }
 
 module.exports = {
