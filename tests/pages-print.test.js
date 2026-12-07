@@ -193,19 +193,19 @@ test('rejects direct print settings that the selected printer explicitly does no
   };
   assert.throws(() => print.normalisePrintOptions({
     deviceName: 'Office_Printer', copies: 5
-  }, 8, ['Office_Printer'], 'linux', capabilities), /copies.*supported/i);
+  }, 8, ['Office_Printer'], 'linux', capabilities), /support for copies/i);
   assert.throws(() => print.normalisePrintOptions({
     deviceName: 'Office_Printer', color: true
-  }, 8, ['Office_Printer'], 'linux', capabilities), /colour.*supported|color.*supported/i);
+  }, 8, ['Office_Printer'], 'linux', capabilities), /support for the requested colour mode/i);
   assert.throws(() => print.normalisePrintOptions({
     deviceName: 'Office_Printer', duplexMode: 'shortEdge'
-  }, 8, ['Office_Printer'], 'linux', capabilities), /duplex.*supported/i);
+  }, 8, ['Office_Printer'], 'linux', capabilities), /support for the requested two-sided mode/i);
   assert.throws(() => print.normalisePrintOptions({
     deviceName: 'Office_Printer', pagesPerSheet: 4
-  }, 8, ['Office_Printer'], 'linux', capabilities), /pages per sheet.*supported/i);
+  }, 8, ['Office_Printer'], 'linux', capabilities), /support for the requested pages-per-sheet setting/i);
   assert.throws(() => print.normalisePrintOptions({
     deviceName: 'Office_Printer', collate: true
-  }, 8, ['Office_Printer'], 'linux', capabilities), /collation.*supported/i);
+  }, 8, ['Office_Printer'], 'linux', capabilities), /support for collation/i);
   assert.throws(() => print.normalisePrintOptions({
     deviceName: 'Office_Printer', pageSize: 'Letter'
   }, 8, ['Office_Printer'], 'linux', capabilities), /paper size.*supported/i);
