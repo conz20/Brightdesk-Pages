@@ -9,6 +9,13 @@ contextBridge.exposeInMainWorld('brightdesk', {
   platform: process.platform,
   version: process.env.npm_package_version || '0.1.0',
   getVersion: () => ipcRenderer.invoke('app:version'),
+  armSpeechMicrophone: () => {
+    if (typeof window === 'undefined' || window.navigator?.userActivation?.isActive !== true) {
+      return Promise.reject(new Error('Start dictation from a direct user action.'));
+    }
+    return ipcRenderer.invoke('speech:arm-microphone');
+  },
+  disarmSpeechMicrophone: () => ipcRenderer.invoke('speech:disarm-microphone'),
   openFile: () => ipcRenderer.invoke('file:open'),
   readDocxSourceModel: (sourceId) => ipcRenderer.invoke('docx:read-source-model', sourceId),
   bindDocxSourceParagraphs: (sourceId, projection) => ipcRenderer.invoke('docx:bind-source-paragraphs', { sourceId, projection }),
