@@ -469,3 +469,31 @@ The print workspace follows the separate print specification. It uses the same p
 - On narrow desktop windows, ribbon groups may scroll or overflow into a labelled More Commands menu. Commands must not vanish without an alternate keyboard route.
 - Every command shares a stable command ID across ribbon, QAT, command search, shortcuts and context menus.
 - Commands with no implemented handler are omitted or disabled with a plain-language reason. No placeholder command is presented as functional.
+
+
+## 14. Multilingual dictation experience
+
+The Dictation pane and Home ribbon control must make speech input feel like a normal, predictable Pages editing tool. Language choice must be visible before and during listening, while microphone state and document insertion remain clear.
+
+### Dictation controls and language choice
+- Home > Voice group contains Dictate, Pause/Resume and Stop. A compact language selector sits beside Dictate; the full Dictation pane exposes model details and language-resource management.
+- The selector displays a human-readable language and region, such as English (Australia), rather than an unexplained model identifier.
+- Offer explicit language selection as the reliable default. Offer Detect language only for a locally installed model that demonstrably supports it; show the detected choice and let the user confirm or switch.
+- Display the active language throughout Listening, Paused and Processing states. Switching language must not discard pending text or lose the saved document caret.
+- Show an honest state when a language is not installed or not validated. Never silently substitute English, start an unapproved download or switch models mid-sentence.
+
+### Local language-resource manager
+- List installed and available Brightdesk-approved language packs with locale, script, dialect/region, model version, engine compatibility, download size, disk use, licence and validation status.
+- Provide explicit Install, Remove and Details actions. Explain that installation downloads model files and show the source and licence before the user confirms.
+- Support more than one installed language pack and safe switching without reinstalling Pages.
+- Keep language-resource management separate from document proofing dictionaries and the application UI language.
+- Do not show a language as Supported until its model has passed the published accuracy, latency, resource and packaged-platform gates.
+
+### Script, locale and mixed-language behaviour
+- Insert Unicode text without losing combining marks, diacritics, punctuation or script shaping. Test right-to-left Arabic and mixed right-to-left/left-to-right paragraphs, including caret movement and selection replacement.
+- Apply locale-aware text handling without silently rewriting recognised words, names, numbers or dates.
+- Provide mixed-language/code-switch recognition only for model combinations validated for that behaviour. Otherwise keep a single selected language and explain the limitation.
+- Keep input language, proofing language, display language and Read Aloud voice language distinct but easy to review.
+- Australian English (`en-AU`) is the first mandatory test locale; additional locales are added through evidence-backed language packs, not a fixed closed list.
+
+The current engine research is recorded in [SHERPA_OFFLINE_DICTATION_REVIEW_2026-12-07.md](research/SHERPA_OFFLINE_DICTATION_REVIEW_2026-12-07.md). These are design requirements only; they do not claim that multilingual dictation is implemented.
