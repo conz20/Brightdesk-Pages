@@ -2709,10 +2709,6 @@ $('pages-command-search').addEventListener('keydown', event => {
     closePagesCommandSearch(true);
   }
 });
-$('pages-command-results').addEventListener('click', event => {
-  const button = event.target.closest('[data-pages-command-result]');
-  if (button) executePagesCommand(button.dataset.pagesCommandResult);
-});
 $('pages-find-toggle').addEventListener('click', () => {
   const panel = $('pages-find-panel');
   panel.hidden = !panel.hidden;
