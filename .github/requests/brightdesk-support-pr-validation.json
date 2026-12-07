@@ -1,12 +1,12 @@
 {
   "schema": 1,
   "round": "brightdesk-current-support-prs-exact-head-refresh-2026-12-07",
-  "purpose": "Validate the current exact heads of twelve approved Brightdesk supporting repositories after an owner-approved merge of this controller to Pages main. The 7 December 2026 request contains fourteen platform jobs across the twelve selected PRs. Every record pins the live PR head and base SHA. The private-source matrix remains owner-controlled and cannot run from this draft PR branch. The request does not mutate source PRs, change permissions, expose private source logs, or perform Project #4 writes.",
+  "purpose": "Validate the current exact heads of twelve approved Brightdesk supporting repositories after an owner-approved merge of this controller to Pages main. The 7 December 2026 request contains fourteen platform jobs across twelve selected PRs. Every record pins the live PR head and base SHA. The private-source matrix remains owner-controlled and cannot run from this draft PR branch. The request does not mutate source PRs, change permissions, expose private source logs, or perform Project #4 writes.",
   "projects": [
     {
       "project": "Brightdesk-AI",
       "pr": 39,
-      "head_sha": "39dc3bebbeabbfa2c4e26ba8df360ded4ef46add",
+      "head_sha": "971cfd420107b79399d35c3ad5c1829ba15d2edc",
       "base_sha": "95de83dcb56de817bf2bf6d4c080fe92827621f1",
       "platform": "mac"
     },
@@ -97,7 +97,7 @@
     {
       "project": "Brightdesk-AI",
       "pr": 39,
-      "head_sha": "39dc3bebbeabbfa2c4e26ba8df360ded4ef46add",
+      "head_sha": "971cfd420107b79399d35c3ad5c1829ba15d2edc",
       "base_sha": "95de83dcb56de817bf2bf6d4c080fe92827621f1",
       "platform": "linux"
     }
