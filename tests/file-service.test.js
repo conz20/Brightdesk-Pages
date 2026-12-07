@@ -427,12 +427,12 @@ test('Pages text and Markdown imports preserve line breaks and escape markup', a
   const textPath = path.join(directory, 'letter.txt');
   const markdownPath = path.join(directory, 'notes.md');
   try {
-    await fs.writeFile(textPath, 'First & second <word>\\r\\n\\r\\nThird line', 'utf8');
+    await fs.writeFile(textPath, 'First & second <word>\r\n\r\nThird line', 'utf8');
     const textImport = await openOfficeFile(textPath, { productId: 'pages' });
     assert.equal(textImport.kind, 'pages');
     assert.equal(textImport.html, '<p>First &amp; second &lt;word&gt;</p><p><br></p><p>Third line</p>');
 
-    await fs.writeFile(markdownPath, '# Heading\\n\\n- list item', 'utf8');
+    await fs.writeFile(markdownPath, '# Heading\n\n- list item', 'utf8');
     const markdownImport = await openOfficeFile(markdownPath, { productId: 'pages' });
     assert.equal(markdownImport.kind, 'pages');
     assert.equal(markdownImport.html, '<p># Heading</p><p><br></p><p>- list item</p>');
