@@ -1,3 +1,4 @@
 Temporary validation marker for the corrected printer-capability implementation. Not product documentation or code.
 Refreshed after the latest printer-capability assertion fixes.
 Paper-size guidance wording refreshed for exact-head validation.
+Paper-size assertion refreshed for latest exact-head run.
