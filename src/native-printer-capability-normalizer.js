@@ -58,7 +58,7 @@ function normaliseWindowsPrintCapabilities(value) {
   if (!isRecord(value)) return null;
   const options = {};
 
-  if (Array.isArray(value.colour) && value.colour.length > 0 && value.colour.every(item => typeof item === 'string')) {
+  if (Array.isArray(value.colour) && value.colour.length <= MAX_MEDIA_VALUES && value.colour.every(item => typeof item === 'string' && item.length <= MAX_OPTION_TEXT_LENGTH)) {
     options['color-supported'] = value.colour.includes('Color');
   }
 
