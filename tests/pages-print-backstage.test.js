@@ -19,18 +19,22 @@ test('Print backstage exposes printer, copy, range and finishing controls', () =
 
 test('Print action opens the backstage panel and renders a local page overview', () => {
   const app = read('app.js');
-  assert.match(app, /function openPagesPrintBackstage/);
-  assert.match(app, /function renderPagesPrintPreview/);
-  assert.match(app, /function refreshPagesPrinters/);
-  assert.match(app, /function submitPagesPrint/);
-  assert.match(app, /case 'print':[\\s\\S]*?openPagesPrintBackstage/);
-  assert.match(app, /window\\.brightdesk\\.listPrinters/);
-  assert.match(app, /window\\.brightdesk\\.printDocument/);
-  assert.match(app, /window\\.brightdesk\\.openSystemPrintDialog/);
-  assert.ok(app.includes("$('pages-print-submit').addEventListener('click', () => { void submitPagesPrint(false); });"));
-  assert.ok(app.includes("$('pages-print-system-dialog').addEventListener('click', () => { void submitPagesPrint(true); });"));
-  assert.match(app, /preview\\.replaceChildren\\(\\)/);
-  assert.doesNotMatch(app.match(/case 'print':[\\s\\S]*?default:/)?.[0] || '', /window\\.print\\(\\)/);
+  for (const fragment of [
+    'function openPagesPrintBackstage',
+    'function renderPagesPrintPreview',
+    'function refreshPagesPrinters',
+    'function submitPagesPrint',
+    "case 'print':",
+    'window.brightdesk.listPrinters',
+    'window.brightdesk.printDocument',
+    'window.brightdesk.openSystemPrintDialog',
+    "$('pages-print-submit').addEventListener('click', () => { void submitPagesPrint(false); });",
+    "$('pages-print-system-dialog').addEventListener('click', () => { void submitPagesPrint(true); });",
+    'preview.replaceChildren()'
+  ]) assert.ok(app.includes(fragment), `Missing Print Backstage wiring: ${fragment}`);
+  const printCase = app.slice(app.indexOf("case 'print':"), app.indexOf('default:', app.indexOf("case 'print':")));
+  assert.ok(printCase.includes('openPagesPrintBackstage()'));
+  assert.ok(!printCase.includes('window.print()'));
 });
 test('Preload exposes only dedicated safe printer actions', () => {
   const preload = read('preload.js');
