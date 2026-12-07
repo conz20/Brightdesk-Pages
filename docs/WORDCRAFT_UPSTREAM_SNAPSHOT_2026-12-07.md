@@ -67,7 +67,7 @@ Status below was checked against the live pull requests, their branch refs and e
 | [#193–#196 — editable Styles manager, keep-with-next pagination and Format Painter](https://github.com/conz20/Brightdesk-Pages/pulls) | Open stacked drafts; exact-head README, archive and Pages checks passed | Review as a dependent sequence; verify actual behaviour, undo/redo, visual layout and accessibility after integration |
 | [#197 — Electron 45.6.1 Dependabot update](https://github.com/conz20/Brightdesk-Pages/pull/197) | Original automated PR remains open | Use the combined, validated companion PR #198 rather than integrating both separately |
 | [#198 — Electron 45.6.1 plus test/README alignment](https://github.com/conz20/Brightdesk-Pages/pull/198) | Open, now ready for review. Exact-head checks all passed on `96de34430fba1f5a70e82cb91b912784581c0317`: 530 tests, 528 passed, 0 failed, 2 skipped; dependency-lock, README freshness and archive checks also passed | Review and integrate through the normal PR process. Installer-build and release jobs were skipped as designed; no native installer or release is claimed |
-| [#199 — sherpa offline-dictation research](https://github.com/conz20/Brightdesk-Pages/pull/199) | Open draft; exact-head Pages, README and archive checks passed | Research only; no speech runtime, model, microphone permission or installer payload has been added |
+| [#199 — sherpa offline-dictation research](https://github.com/conz20/Brightdesk-Pages/pull/199) | Open, ready for review; exact-head Pages, README and archive checks passed | Research only; no speech runtime, model, microphone permission or installer payload has been added |
 
 ### Stack dependency detail
 
