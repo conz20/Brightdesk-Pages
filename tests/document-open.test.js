@@ -3,6 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
+const { pathToFileURL } = require('node:url');
 const {
   PAGES_OPEN_FILE_EXTENSIONS,
   MAX_OPEN_FILE_PATH_LENGTH,
@@ -28,6 +29,12 @@ test('Pages open paths are normalized against the supplied working directory', (
     normalisePagesOpenPath('Letters/hello.docx', '/home/tester'),
     path.resolve('/home/tester', 'Letters/hello.docx')
   );
+});
+
+test('Pages decodes local file URLs and rejects remote URLs', () => {
+  const filePath = path.resolve('/tmp/My Documents/letter.docx');
+  assert.equal(normalisePagesOpenPath(pathToFileURL(filePath).href), filePath);
+  assert.equal(normalisePagesOpenPath('https://example.invalid/letter.docx'), null);
 });
 
 test('Pages ignores command-line flags, empty paths, invalid values and oversized paths', () => {
