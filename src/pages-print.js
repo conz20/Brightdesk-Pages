@@ -28,7 +28,7 @@ function readIppTokens(options, key) {
     return tokens.length ? tokens : null;
   }
   if (typeof value === 'string') {
-    const tokens = value.split(/[\\s,]+/).map(item => item.trim()).filter(Boolean);
+    const tokens = value.split(/[\s,]+/).map(item => item.trim()).filter(Boolean);
     return tokens.length ? tokens : null;
   }
   if (typeof value === 'number' && Number.isFinite(value)) return [String(value)];
@@ -47,12 +47,12 @@ function readIppIntegerSet(options, key, allowedValues) {
   if (!tokens) return null;
   const values = new Set();
   for (const token of tokens) {
-    if (/^[1-9]\\d*$/.test(token)) {
+    if (/^[1-9]\d*$/.test(token)) {
       const value = Number(token);
       if (Number.isSafeInteger(value)) values.add(value);
       continue;
     }
-    const range = token.match(/^([1-9]\\d*)-([1-9]\\d*)$/);
+    const range = token.match(/^([1-9]\d*)-([1-9]\d*)$/);
     if (!range) continue;
     const lower = Number(range[1]);
     const upper = Number(range[2]);
@@ -67,7 +67,7 @@ function readIppCopiesRange(options) {
   const tokens = readIppTokens(options, 'copies-supported');
   if (!tokens || tokens.length !== 1) return null;
   const token = tokens[0];
-  const match = token.match(/^([1-9]\\d*)(?:-([1-9]\\d*))?$/);
+  const match = token.match(/^([1-9]\d*)(?:-([1-9]\d*))?$/);
   if (!match) return null;
   const minimum = Number(match[1]);
   const maximum = Number(match[2] || match[1]);
