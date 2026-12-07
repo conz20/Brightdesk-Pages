@@ -55,6 +55,8 @@ Print must never begin merely because the user opens the preview.
 | Current page | Print page under the active caret/selection when pagination is current |
 | Selection | Print only selected content only when the platform/export pipeline supports a faithful selection layout; otherwise disable with a reason |
 | Custom page range | Accept validated lists and ranges (for example 1-3, 5, 8-10); reject malformed, reversed or out-of-range values before spooling |
+
+**Platform-specific range safety:** Electron's `webContents.print()` API documents that macOS honours only one `pageRanges` entry. Brightdesk must not send multiple disjoint ranges to the macOS direct-print path and silently lose all but one. Adjacent entries may be coalesced into one continuous range. If separate ranges remain, stop the direct job with a clear explanation and offer the operating-system print dialog; the user must enter the range selection in that dialog because the Pages range field is not automatically carried over. Windows and Linux may use the validated list when the installed Electron/OS combination passes acceptance. Recheck the Electron API and actual packaged Electron version before changing this workaround.
 | Sections | Where section-based page numbering is implemented, allow printed page ranges to be mapped to physical pages unambiguously |
 | Odd/even pages | Filter the final physical page sequence, not the displayed page number label |
 | Reverse order | Reverse the selected physical page sequence if the OS supports it |
@@ -108,7 +110,7 @@ Brightdesk Pages does not convert an input PDF to editable Pages/DOCX content. S
 ## 7. OS-native behaviour and reliability
 
 - **Windows:** native printer discovery/properties, spool submission, cancellation where possible, paper/tray/duplex capabilities and driver failure reporting.
-- **macOS:** native print panel, paper/scale/duplex options, print queue handoff and correct universal application behaviour.
+- **macOS:** native print panel, paper/scale/duplex options, print queue handoff and correct universal application behaviour. Validate that disjoint multiple ranges are entered directly in the OS panel; the app's Pages field must not be represented as carried over. Direct Electron printing may use one effective range only.
 - **Linux:** desktop print service integration, available printer enumeration, paper/duplex settings and clear handling of missing print services.
 - Do not require shell environment variables or manual driver setup from the user.
 - A slow or stalled printer driver must not freeze the editor or block the user from cancelling a waiting job.
@@ -130,7 +132,8 @@ Brightdesk Pages does not convert an input PDF to editable Pages/DOCX content. S
 ## 9. Test plan and acceptance
 
 ### Automated tests
-- Range parser: valid ranges, duplicates, whitespace, reversed/out-of-range ranges and malicious input.
+- Range parser: valid ranges, duplicates, whitespace, reversed/out-of-range ranges, oversized lists and malformed input.
+- macOS direct-print regression: coalesce adjacent entries; reject multiple disjoint ranges with a clear error and verify the system-dialog route rather than silently printing only one range.
 - Copies, collate, odd/even and reverse order mapping.
 - Print markup selection independent from saved revision state.
 - Section page-number mapping and physical page mapping.
@@ -154,3 +157,12 @@ Brightdesk Pages does not convert an input PDF to editable Pages/DOCX content. S
 
 ### Completion rule
 Printing is complete only when page layout, preview and output match on each supported OS and native failure/cancellation cases have passed. A working File > Print button or generated PDF alone is not acceptance.
+
+
+## 10. Current Electron range compatibility note — 7 December 2026
+
+The Pages repository currently pins Electron 45.6.0. The Electron API reference states that `pageRanges` entries are zero-based, inclusive at both ends, and that **on macOS only one range is honoured**. This affects the app's direct `webContents.print()` API; it is not a reason to claim the native dialog is incapable of taking a multi-range selection.
+
+Implementation rule: parse and validate the full user entry; coalesce immediately adjacent ranges; on macOS, never submit more than one resulting range to a direct job. If more than one disjoint range remains, return to the Print workspace with an explanatory error and let the user open the OS print dialog and re-enter the selection there. The system-dialog route must explicitly tell the user that the Pages text field is not forwarded. Retest this behaviour against the exact packaged Electron version on both macOS architectures before changing it.
+
+References: [Electron `webContents.print()` API](https://www.electronjs.org/docs/latest/api/web-contents/); [Microsoft Word for Mac — Print a document](https://support.microsoft.com/en-au/word/print-a-document-in-word-for-mac).
