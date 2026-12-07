@@ -4,7 +4,7 @@
 **Product:** Brightdesk Pages, the desktop word processor in the fixed ten-product Brightdesk Office Suite  
 **Primary workflow benchmark:** Microsoft Word desktop  
 **Supporting engineering reference:** WordCraft and its public technical documentation  
-**Companion documents:** [Feature completeness catalogue](PAGES_FEATURE_COMPLETENESS_CATALOG.md), [Print and output specification](PAGES_PRINT_AND_OUTPUT_SPEC.md), [Microsoft Word desktop research](research/MICROSOFT_WORD_DESKTOP_REFERENCE_2026-12-07.md), [Microsoft Word parity matrix](MICROSOFT_WORD_PARITY_MATRIX.md), [Offline speech evaluation](PAGES_OFFLINE_SPEECH_ENGINE_EVALUATION.md), [Customer Help and onboarding plan](PAGES_USER_HELP_CONTENT_PLAN.md)
+**Companion documents:** [Feature completeness catalogue](PAGES_FEATURE_COMPLETENESS_CATALOG.md), [Local Suite integration contracts](PAGES_SUITE_INTEGRATION_CONTRACTS.md), [Print and output specification](PAGES_PRINT_AND_OUTPUT_SPEC.md), [Microsoft Word desktop research](research/MICROSOFT_WORD_DESKTOP_REFERENCE_2026-12-07.md), [Microsoft Word parity matrix](MICROSOFT_WORD_PARITY_MATRIX.md), [Offline speech evaluation](PAGES_OFFLINE_SPEECH_ENGINE_EVALUATION.md), [Customer Help and onboarding plan](PAGES_USER_HELP_CONTENT_PLAN.md)
 
 This document defines the complete intended Pages user experience. It is a requirements target, not a claim that these features are already implemented. The implementation status for each feature must be taken from the current main branch and exact-head pull-request evidence.
 
@@ -310,6 +310,8 @@ Integration safety:
 - Each other product keeps its own data model and release readiness. Pages must not make the other product a runtime dependency if its integration contract is not available.
 
 Optional local Zotero integration may be evaluated separately as an external desktop-app bridge. It must be optional, user-initiated, local, documented and non-essential to Pages.
+
+The Pages-side product hand-off, data envelope, snapshot/embed/link semantics, Mailings source picker, linked-object controls, privacy rules and per-product acceptance requirements are defined in [PAGES_SUITE_INTEGRATION_CONTRACTS.md](PAGES_SUITE_INTEGRATION_CONTRACTS.md). The shared transport is intentionally not claimed as implemented: it requires a separate Common-Libs/Suite architecture decision and contract tests.
 
 ## 9. Accessibility, localisation and platform behaviour
 
