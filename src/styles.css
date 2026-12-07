@@ -865,3 +865,87 @@ html.pages-dark-mode .pages-status-zoom-button:hover,html.pages-dark-mode .pages
 
 .pages-status-zoom-slider{width:105px;max-width:18vw;accent-color:var(--bd-accent);cursor:pointer}
 .pages-status-zoom-slider:focus-visible{outline:2px solid var(--bd-accent);outline-offset:3px}
+
+
+/* Searchable built-in Pages paragraph Styles pane. */
+.pages-styles-manager{
+  margin:8px 0 2px;
+  border:1px solid #e4e6ed;
+  border-radius:7px;
+  background:#fbfbfd;
+}
+.pages-styles-manager>summary{
+  min-height:34px;
+  padding:9px 10px;
+  color:#454b5e;
+  font-size:11px;
+  font-weight:700;
+  cursor:pointer;
+  list-style-position:inside;
+}
+.pages-styles-manager>summary:hover{background:#f4f3ff;border-radius:7px}
+.pages-styles-manager-body{
+  display:flex;
+  flex-direction:column;
+  gap:7px;
+  padding:0 9px 10px;
+}
+.pages-styles-manager-intro{margin:0;color:#7b8192;font-size:9px;line-height:1.4}
+.pages-styles-current{
+  margin:0;
+  padding:6px 7px;
+  border-radius:5px;
+  background:#f0efff;
+  color:#514d98;
+  font-size:9px;
+  line-height:1.4;
+}
+.pages-styles-manager-list{display:flex;flex-direction:column;gap:4px}
+.pages-style-manager-item{
+  display:flex;
+  align-items:center;
+  gap:9px;
+  width:100%;
+  min-height:48px;
+  padding:6px 7px;
+  border:1px solid #e2e5ed;
+  border-radius:6px;
+  background:#fff;
+  color:#3f4658;
+  text-align:left;
+  cursor:pointer;
+}
+.pages-style-manager-item:hover{border-color:#a7aae1;background:#fafaff}
+.pages-style-manager-item[aria-pressed="true"]{border-color:#8f8be0;background:#f4f3ff;box-shadow:inset 2px 0 0 var(--bd-accent)}
+.pages-style-manager-item:focus-visible{outline:2px solid var(--bd-accent);outline-offset:2px}
+.pages-style-manager-sample{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  flex:0 0 68px;
+  min-height:33px;
+  border:1px solid #e6e7ee;
+  border-radius:4px;
+  background:#fbfbfd;
+  color:#474d66;
+  font-size:11px;
+  font-weight:650;
+}
+.pages-style-manager-sample-heading1{font-size:13px;color:#4642b8}
+.pages-style-manager-sample-heading2{font-size:12px;color:#626b9b}
+.pages-style-manager-sample-heading3{font-size:11px;color:#68728f}
+.pages-style-manager-sample-title{font-family:Georgia,serif;font-size:14px;color:#303653}
+.pages-style-manager-sample-subtitle{font-size:10px;font-weight:400;color:#85899a}
+.pages-style-manager-copy{display:flex;flex-direction:column;gap:3px;min-width:0}
+.pages-style-manager-copy strong{font-size:10px}
+.pages-style-manager-copy small{color:#858b9a;font-size:8px;line-height:1.35}
+.pages-styles-manager-empty{margin:4px 2px;color:#848a9a;font-size:9px}
+html.pages-dark-mode .pages-styles-manager{background:#252a34;border-color:#3a414e}
+html.pages-dark-mode .pages-styles-manager>summary{color:#e1e5ed}
+html.pages-dark-mode .pages-styles-manager>summary:hover{background:#34394a}
+html.pages-dark-mode .pages-styles-manager-intro,html.pages-dark-mode .pages-style-manager-copy small{color:#adb5c4}
+html.pages-dark-mode .pages-styles-current{background:#33334d;color:#d3d1ff}
+html.pages-dark-mode .pages-style-manager-item{background:#292e39;border-color:#4a5161;color:#e2e6ee}
+html.pages-dark-mode .pages-style-manager-item:hover{background:#34394a;border-color:#666c9f}
+html.pages-dark-mode .pages-style-manager-item[aria-pressed="true"]{background:#33334d;border-color:#7772c4}
+html.pages-dark-mode .pages-style-manager-sample{background:#20232b;border-color:#4a5161;color:#d9deea}
