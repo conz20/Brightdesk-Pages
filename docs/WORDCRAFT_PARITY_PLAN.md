@@ -302,5 +302,5 @@ The reference set includes all nine supplied Craft Wiki WordCraft guides, [WordC
 
 - PR #204 adds one-shot paragraph formatting capture and application with bounded paragraph tags, Brightdesk classes, custom-style IDs and safe CSS.
 - PR #205 extends the painter to selected text for approved font family, point size, text colour, highlight, bold, italic and underline properties.
-- The selected-text source snapshot currently uses the computed formatting at the starting text node. Mixed-format source ranges are not retained as multiple runs.
+- The selected-text source snapshot currently uses the computed formatting at the selection's anchor text node. Mixed-format source ranges are not retained as multiple runs.
 - Keep both PRs draft and stacked on the current custom Styles/pagination chain until exact-head tests, Electron selection/focus/undo review and accessibility acceptance are complete.
