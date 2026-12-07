@@ -118,10 +118,14 @@ function derivePrinterCapabilitySummary(options, platform = process.platform, ev
     summary.pagesPerSheet = capability(sheetValues.some(value => value > 1) ? 'supported' : 'unsupported', { values: sheetValues });
   }
 
-  const mediaValues = readIppTokens(options, 'media-supported');
-  if (mediaValues) {
-    const paperSizes = [...new Set(mediaValues.map(value => PAPER_MEDIA_KEYWORDS[value]).filter(Boolean))];
-    if (paperSizes.length) summary.paperSizes = capability('supported', { values: paperSizes });
+  if (Array.isArray(options['media-supported']) && options['media-supported'].length === 0) {
+    summary.paperSizes = capability('unsupported', { values: [] });
+  } else {
+    const mediaValues = readIppTokens(options, 'media-supported');
+    if (mediaValues) {
+      const paperSizes = [...new Set(mediaValues.map(value => PAPER_MEDIA_KEYWORDS[value]).filter(Boolean))];
+      if (paperSizes.length) summary.paperSizes = capability('supported', { values: paperSizes });
+    }
   }
 
   const copies = readIppCopiesRange(options);
@@ -143,15 +147,19 @@ function derivePrinterCapabilitySummary(options, platform = process.platform, ev
   const pageRangesSupported = readIppBoolean(options, 'page-ranges-supported');
   if (pageRangesSupported !== null) summary.pageRanges = capability(pageRangesSupported ? 'supported' : 'unsupported');
 
-  const orientationTokens = readIppTokens(options, 'orientation-requested-supported');
-  if (orientationTokens) {
-    const orientations = new Set();
-    for (const value of orientationTokens) {
-      if (value === '3' || value === 'portrait') orientations.add('portrait');
-      if (value === '4' || value === '5' || value === 'landscape') orientations.add('landscape');
-      if (value === '6') orientations.add('portrait');
+  if (Array.isArray(options['orientation-requested-supported']) && options['orientation-requested-supported'].length === 0) {
+    summary.orientation = capability('unsupported', { values: [] });
+  } else {
+    const orientationTokens = readIppTokens(options, 'orientation-requested-supported');
+    if (orientationTokens) {
+      const orientations = new Set();
+      for (const value of orientationTokens) {
+        if (value === '3' || value === 'portrait') orientations.add('portrait');
+        if (value === '4' || value === '5' || value === 'landscape') orientations.add('landscape');
+        if (value === '6') orientations.add('portrait');
+      }
+      if (orientations.size) summary.orientation = capability('supported', { values: [...orientations] });
     }
-    if (orientations.size) summary.orientation = capability('supported', { values: [...orientations] });
   }
 
   const discovered = Object.values(summary).some(value =>
