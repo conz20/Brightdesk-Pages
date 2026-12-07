@@ -2,6 +2,7 @@ const { app, BrowserWindow, Menu, ipcMain, dialog } = require('electron');
 const packageConfig = require('../package.json');
 const { PRODUCT_SLUGS } = require('./desktop-downloads');
 const { normalisePagesOpenPath, extractPagesOpenPaths } = require('./document-open');
+const { getAppImageIntegrationStatus, integrateAppImage, removeAppImageIntegration } = require('./linux-appimage-integration');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const fs = require('node:fs/promises');
@@ -187,6 +188,36 @@ ipcMain.handle('terms:decline', event => {
   return { ok: true };
 });
 ipcMain.handle('app:version', event => { if (!senderIsMain(event)) throw new Error('Invalid sender.'); return app.getVersion(); });
+
+function assertPagesLinuxIntegrationRequest(event) {
+  if (!senderIsMain(event)) throw new Error('Invalid sender.');
+  if (selectedProductId !== 'pages' || process.platform !== 'linux') {
+    throw new Error('AppImage desktop integration is available only in standalone Brightdesk Pages on Linux.');
+  }
+}
+
+ipcMain.handle('appimage:integration-status', async event => {
+  assertPagesLinuxIntegrationRequest(event);
+  return getAppImageIntegrationStatus({
+    appImagePath: process.env.APPIMAGE,
+    homeDir: app.getPath('home')
+  });
+});
+
+ipcMain.handle('appimage:integrate', async event => {
+  assertPagesLinuxIntegrationRequest(event);
+  const iconSvg = await fs.readFile(path.join(__dirname, 'assets', 'icons', 'pages.svg'), 'utf8');
+  return integrateAppImage({
+    appImagePath: process.env.APPIMAGE,
+    homeDir: app.getPath('home'),
+    iconSvg
+  });
+});
+
+ipcMain.handle('appimage:remove', async event => {
+  assertPagesLinuxIntegrationRequest(event);
+  return removeAppImageIntegration({ homeDir: app.getPath('home') });
+});
 
 
 function languagePackDirectory() {
