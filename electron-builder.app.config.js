@@ -77,7 +77,12 @@ module.exports = {
     allowToChangeInstallationDirectory: true,
     createDesktopShortcut: true,
     createStartMenuShortcut: true,
-    license: 'TERMS_AND_CONDITIONS.txt'
+    license: 'TERMS_AND_CONDITIONS.txt',
+    ...(appId === 'pages' ? {
+      perMachine: false,
+      allowElevation: false,
+      include: path.join(__dirname, 'build', 'pages-file-associations.nsh')
+    } : {})
   },
   mac: {
     target: ['dmg', 'pkg', 'zip'],
