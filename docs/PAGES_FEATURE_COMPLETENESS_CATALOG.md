@@ -301,6 +301,8 @@ The full File > Print and export contract is in [PAGES_PRINT_AND_OUTPUT_SPEC.md]
 
 No product integration may introduce cloud sync, online collaboration, customer uploads or a new product. Missing or unsupported source products must be handled as optional integrations, not hard runtime dependencies.
 
+The Pages-specific logical contract, user journeys, product-by-product representations, local-link lifecycle, security model and completion evidence are specified in [PAGES_SUITE_INTEGRATION_CONTRACTS.md](PAGES_SUITE_INTEGRATION_CONTRACTS.md). This document is the design target, not proof of an implemented shared transport or provider.
+
 ## 13. Explicit exclusions
 
 - Cloud document storage, cloud sync, co-authoring, share links and server-side version history.
