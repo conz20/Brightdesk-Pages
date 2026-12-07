@@ -1,5 +1,7 @@
 const { app, BrowserWindow, Menu, ipcMain, dialog } = require('electron');
 const packageConfig = require('../package.json');
+const { PRODUCT_SLUGS } = require('./desktop-downloads');
+const { canGrantSpeechMediaPermission, canCheckSpeechMediaPermission } = require('./speech-permissions');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const fs = require('node:fs/promises');
@@ -20,6 +22,8 @@ let lastUpdateCheckAt = 0;
 let dictionaryService;
 let recoveryService;
 let docxPackageStore;
+let speechMicrophoneArmedUntil = 0;
+function speechMicrophoneIsArmed() { return Date.now() < speechMicrophoneArmedUntil; }
 const productNames = {
   pages: 'Pages', sheets: 'Sheets', slides: 'Decks', notes: 'Notes',
   database: 'Database', forms: 'Forms', lists: 'Lists', planner: 'Planner',
@@ -41,9 +45,40 @@ function createWindow() {
   mainWindow.loadFile(path.join(__dirname, 'index.html'));
   mainWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   mainWindow.webContents.on('will-navigate', event => event.preventDefault());
+  installSpeechPermissionHandlers();
+  mainWindow.on('closed', () => { speechMicrophoneArmedUntil = 0; });
   mainWindow.on('focus', () => { if (autoUpdater) checkForUpdates({ quiet: true }); });
 }
 function senderIsMain(event) { return mainWindow && event.sender === mainWindow.webContents; }
+function senderIsMainFrame(event) {
+  return senderIsMain(event) && event.senderFrame === mainWindow.webContents.mainFrame;
+}
+function installSpeechPermissionHandlers() {
+  const mediaSession = mainWindow.webContents.session;
+  mediaSession.setPermissionCheckHandler((webContents, permission, _requestingOrigin, details = {}) =>
+    canCheckSpeechMediaPermission({
+      webContentsIsMain: Boolean(mainWindow && webContents === mainWindow.webContents),
+      permission,
+      armed: speechMicrophoneIsArmed(),
+      isMainFrame: details?.isMainFrame === true,
+      requestingUrl: details?.requestingUrl,
+      expectedUrl: mainWindow && !mainWindow.isDestroyed() ? mainWindow.webContents.getURL() : '',
+      mediaType: details?.mediaType
+    })
+  );
+  mediaSession.setPermissionRequestHandler((webContents, permission, callback, details = {}) => {
+    const allowed = canGrantSpeechMediaPermission({
+      webContentsIsMain: Boolean(mainWindow && webContents === mainWindow.webContents),
+      permission,
+      armed: speechMicrophoneIsArmed(),
+      isMainFrame: details.isMainFrame === true,
+      requestingUrl: details.requestingUrl,
+      expectedUrl: mainWindow && !mainWindow.isDestroyed() ? mainWindow.webContents.getURL() : '',
+      mediaTypes: details?.mediaTypes
+    });
+    callback(allowed);
+  });
+}
 
 function termsFilePath() { return path.join(app.getAppPath(), 'TERMS_AND_CONDITIONS.txt'); }
 async function readTerms() { return fs.readFile(termsFilePath(), 'utf8'); }
@@ -103,6 +138,17 @@ ipcMain.handle('terms:decline', event => {
   return { ok: true };
 });
 ipcMain.handle('app:version', event => { if (!senderIsMain(event)) throw new Error('Invalid sender.'); return app.getVersion(); });
+ipcMain.handle('speech:arm-microphone', event => {
+  if (!senderIsMainFrame(event)) throw new Error('Invalid speech permission request.');
+  if (selectedProductId !== 'pages') throw new Error('Microphone access is available only in Brightdesk Pages.');
+  speechMicrophoneArmedUntil = Date.now() + 10_000;
+  return { armed: true, expiresAt: speechMicrophoneArmedUntil };
+});
+ipcMain.handle('speech:disarm-microphone', event => {
+  if (!senderIsMainFrame(event)) throw new Error('Invalid speech permission request.');
+  speechMicrophoneArmedUntil = 0;
+  return { armed: false };
+});
 
 
 function languagePackDirectory() {
