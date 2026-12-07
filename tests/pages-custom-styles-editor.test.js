@@ -38,3 +38,15 @@ test('sanitises custom style metadata and bounded block formatting before saving
   assert.match(app, /SAFE_PAGES_BLOCK_ALIGNMENTS\.has\(rawValue\)/);
   assert.match(app, /SAFE_PAGES_TEXT_COLORS\.test\(lower\)/);
 });
+
+test('adds custom-style loss warnings to DOCX export and disables the safe text-only shortcut', () => {
+  assert.match(app, /function collectPagesCustomStyleExportWarnings/);
+  assert.match(app, /pagesCustomStyles\.getDocxExportWarnings/);
+  const start = app.indexOf('async function exportPayload');
+  const end = app.indexOf('\nfunction importProject', start);
+  const exportCode = app.slice(start, end);
+  assert.match(exportCode, /customStyleExportWarnings/);
+  assert.match(exportCode, /customStyleExportWarnings\.length === 0/);
+  assert.match(exportCode, /importWarnings:normalisePagesImportWarnings/);
+  assert.match(exportCode, /docxProjection/);
+});

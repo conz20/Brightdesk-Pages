@@ -2917,11 +2917,22 @@ function collectDocxBlocks() {
   };
   editor.childNodes.forEach(n=>walk(n));return blocks;
 }
+function collectPagesCustomStyleExportWarnings(doc, html) {
+  if (typeof html !== 'string') return [];
+  const usedIds = [];
+  const pattern = /data-pages-custom-style="(custom-[a-z0-9]+(?:-[a-z0-9]+)*)"/g;
+  let match;
+  while ((match = pattern.exec(html)) !== null) usedIds.push(match[1]);
+  return pagesCustomStyles.getDocxExportWarnings(doc?.customStyles, usedIds);
+}
+
 async function exportPayload(){
   const doc=activeDoc(),title=$('doc-title').value||'Brightdesk file';doc.title=title;
   if(state.app==='pages'){
-    const sourceProjection = doc.docxSourceId && doc.docxSourceLayoutFingerprint ? collectDocxSourceProjection() : undefined;
     const html=serializePagesDocument();
+    const customStyleExportWarnings = collectPagesCustomStyleExportWarnings(doc, html);
+    const sourceProjection = doc.docxSourceId && doc.docxSourceLayoutFingerprint && customStyleExportWarnings.length === 0
+      ? collectDocxSourceProjection() : undefined;
     let docxSourceUnchanged=false;
     let docxSourceLayoutUnchanged=false;
     let docxProjection;
@@ -2937,7 +2948,7 @@ async function exportPayload(){
     }
     return {
       kind:'pages',title,html,blocks:collectDocxBlocks(),
-      importWarnings:normalisePagesImportWarnings(doc.importWarnings),
+      importWarnings:normalisePagesImportWarnings([...normalisePagesImportWarnings(doc.importWarnings), ...customStyleExportWarnings]),
       ...(doc.docxSourceId ? { docxSourceId:doc.docxSourceId, docxSourceUnchanged, docxSourceLayoutUnchanged, ...(docxProjection ? { docxProjection } : {}) } : {})
     };
   }

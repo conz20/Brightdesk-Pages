@@ -298,6 +298,13 @@ Active integration: [PR #181](https://github.com/conz20/Brightdesk-Pages/pull/18
 The reference set includes all nine supplied Craft Wiki WordCraft guides, [WordCraft upstream](https://github.com/storytold/wordcraft), [ArtCraft WordCraft product page](https://getartcraft.com/apps/wordcraft), and the Microsoft Word desktop/support sources listed above.
 
 
+## Custom paragraph Styles and DOCX conversion safety
+
+- PR #202 adds local custom paragraph style creation, editing, deletion and application with bounded formatting, inheritance and document/recovery persistence.
+- PR #206 detects custom-style markers used in the document, names them in the cancel-first DOCX conversion warning, and disables the retained-source text-only shortcut where formatting changes cannot be represented by that shortcut.
+- This is deliberately a warning and safe fallback, not a claim of custom style mapping to WordprocessingML styles. Proper DOCX style definitions, relationships, inheritance and round-trip fixtures remain future work.
+
+
 ## Format Painter
 
 - PR #204 adds one-shot paragraph formatting capture and application with bounded paragraph tags, Brightdesk classes, custom-style IDs and safe CSS.

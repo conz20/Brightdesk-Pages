@@ -158,6 +158,21 @@ function toSafeBlockStyle(properties) {
   return declarations.join(';');
 }
 
+function getDocxExportWarnings(input, usedIds) {
+  if (!Array.isArray(usedIds) || !usedIds.length) return [];
+  const definitions = normaliseCustomStyles(input);
+  const byId = new Map(definitions.map(style => [style.id, style]));
+  const validIds = [...new Set(usedIds.filter(id => typeof id === 'string' && ID_PATTERN.test(id)))];
+  const ids = validIds.slice(0, STYLE_LIMIT);
+  if (!ids.length) return [];
+  const names = ids.map(id => byId.get(id)?.name || id);
+  const suffix = ids.length < validIds.length ? ', and other styles' : '';
+  const detail = (names.join(', ') + suffix).slice(0, 360);
+  return [
+    `Custom paragraph styles are not yet mapped to Word styles. Formatting for these styles may be simplified during DOCX conversion: ${detail}.`
+  ];
+}
+
 const BrightdeskPagesCustomStyles = {
   STYLE_LIMIT,
   cleanProperties,
@@ -166,7 +181,8 @@ const BrightdeskPagesCustomStyles = {
   updateCustomStyle,
   deleteCustomStyle,
   resolveCustomStyle,
-  toSafeBlockStyle
+  toSafeBlockStyle,
+  getDocxExportWarnings
 };
 if (typeof module !== 'undefined' && module.exports) module.exports = BrightdeskPagesCustomStyles;
 if (typeof window !== 'undefined') window.BrightdeskPagesCustomStyles = BrightdeskPagesCustomStyles;
