@@ -1000,6 +1000,7 @@ function applyPagesInlineFormat(property, value) {
     setStatus('That formatting choice is not supported.');
     return false;
   }
+  editor.focus();
   if (!restorePagesEditorSelection()) {
     setStatus('Select some document text first, then choose the formatting.');
     return false;
@@ -1104,11 +1105,11 @@ function addPagesFontControls(container) {
 function applyPagesParagraphCommand(command) {
   const allowed = new Set(['justifyLeft','justifyCenter','justifyRight','justifyFull','indent','outdent']);
   if (!allowed.has(command)) return false;
+  editor.focus();
   if (!restorePagesEditorSelection()) {
     setStatus('Place the cursor in a paragraph first.');
     return false;
   }
-  editor.focus();
   document.execCommand(command);
   finishPagesFormattingChange();
   return true;
@@ -1130,8 +1131,8 @@ function renderToolbar() {
       const font = group('text');
       addPagesFontControls(toolbar);
       [[label('bold'),'bold'],[label('italic'),'italic'],[label('underline'),'underline'],[label('heading1'),'heading'],[label('heading2'),'subheading']].forEach(([buttonLabel, cmd]) => addButton(font, buttonLabel, () => {
-        restorePagesEditorSelection();
         editor.focus();
+        restorePagesEditorSelection();
         if (cmd === 'heading') document.execCommand('formatBlock', false, 'H1');
         else if (cmd === 'subheading') document.execCommand('formatBlock', false, 'H2');
         else document.execCommand(cmd);
@@ -1143,9 +1144,9 @@ function renderToolbar() {
         ['Align left','justifyLeft'],['Centre','justifyCenter'],['Align right','justifyRight'],
         ['Justify','justifyFull'],['Increase indent','indent'],['Decrease indent','outdent']
       ].forEach(([buttonLabel, command]) => addButton(para, buttonLabel, () => applyPagesParagraphCommand(command), buttonLabel));
-      addButton(para, label('bullets'), () => { restorePagesEditorSelection(); editor.focus(); document.execCommand('insertUnorderedList'); finishPagesFormattingChange(); });
-      addButton(para, label('numbering'), () => { restorePagesEditorSelection(); editor.focus(); document.execCommand('insertOrderedList'); finishPagesFormattingChange(); });
-      addButton(para, label('quote'), () => { restorePagesEditorSelection(); editor.focus(); document.execCommand('formatBlock', false, 'BLOCKQUOTE'); finishPagesFormattingChange(); });
+      addButton(para, label('bullets'), () => { editor.focus(); restorePagesEditorSelection(); document.execCommand('insertUnorderedList'); finishPagesFormattingChange(); });
+      addButton(para, label('numbering'), () => { editor.focus(); restorePagesEditorSelection(); document.execCommand('insertOrderedList'); finishPagesFormattingChange(); });
+      addButton(para, label('quote'), () => { editor.focus(); restorePagesEditorSelection(); document.execCommand('formatBlock', false, 'BLOCKQUOTE'); finishPagesFormattingChange(); });
       const edit = group('editing');
       addButton(edit, 'Find & Replace', openPagesFindPanel, 'Find and replace text in this document');
       addButton(edit, label('undo'), () => { editor.focus(); document.execCommand('undo'); persist(); });
