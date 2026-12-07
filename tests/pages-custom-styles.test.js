@@ -105,4 +105,5 @@ test('deduplicates style IDs in DOCX conversion warnings', () => {
   const warnings = styles.getDocxExportWarnings(definitions, ['custom-callout', 'custom-callout']);
   assert.equal(warnings.length, 1);
   assert.match(warnings[0], /Callout/);
+  assert.doesNotMatch(warnings[0], /other styles/);
 });
