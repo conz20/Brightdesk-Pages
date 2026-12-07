@@ -53,7 +53,7 @@ These are configured build targets, not confirmation that a package has passed i
 ## Current first-use workflows
 
 - Open File to access New, Open, Save, Save project as, Export, Export PDF and Print, plus local document information. Use Alt+F for File, Ctrl/Command+N for New and Ctrl/Command+P for Print.
-- In Print, select a printer, copies and a validated list of page numbers/ranges (for example `1-3, 5, 8-10`), plus duplex, pages per sheet and paper size where supported by the selected printer. On macOS, use the System Print Dialog for multiple separate ranges; direct printing is limited to one effective range.
+- In Print, select a printer, copies and a validated list of page numbers/ranges (for example `1-3, 5, 8-10`), plus colour/grayscale, duplex, pages per sheet, background printing and collation. The print job uses the document's current paper size and orientation; use More printer options for driver-specific paper or tray settings. On macOS, use the System Print Dialog for multiple separate ranges; direct printing is limited to one effective range.
 - Use New document to start a blank document; Pages asks to save non-empty work as a separate Brightdesk project first.
 - Use the Pages Quick Access Toolbar to save the current document locally or run Undo and Redo without changing ribbon tabs.
 - Search supported Pages commands locally with Alt+Q; use the arrow keys to choose a result, Enter to run it and Escape to close search.
