@@ -162,6 +162,14 @@ Sources:
 - [Printing and print preview](https://support.microsoft.com/en-us/office/printing-and-print-preview)
 - [Track Changes in Word — print markup](https://support.microsoft.com/en-us/word/training/track-changes-in-word)
 
+
+
+**Cross-platform print caveat:** Microsoft Word for Mac documents comma-separated page/range selections (for example, a single page plus a page range). The Electron `webContents.print()` API, however, documents that macOS honours only one `pageRanges` entry for direct printing. Brightdesk must not silently claim the same direct-print behaviour on macOS. Adjacent ranges can be combined into a single continuous range; disjoint ranges use the system print dialog, where the user must re-enter the selection because Pages does not forward its range field into that dialog.
+
+Additional sources:
+- [Print a document in Word for Mac](https://support.microsoft.com/en-au/word/print-a-document-in-word-for-mac)
+- [Electron webContents.print() API](https://www.electronjs.org/docs/latest/api/web-contents/)
+
 ### Dictation and transcription
 
 Microsoft's current Dictate help says dictation uses a microphone and a reliable internet connection and requires the user to be signed into Microsoft 365. Its privacy notes say speech utterances are sent to Microsoft to provide text results. This is not an acceptable implementation for Brightdesk's offline, account-free requirements.
