@@ -173,6 +173,26 @@ async function refreshRecoveryCandidate() {
     console.warn('Local recovery copies could not be checked.', error);
   }
 }
+function createPageRecoveryPayload(doc, id) {
+  return {
+    id,
+    productId: 'pages',
+    title: String(doc.title || defaults.pages.title),
+    html: String(doc.html || ''),
+    pageSettings: doc.pageSettings || {},
+    styleSet: pagesStyleSets.normalizeStyleSet(doc.styleSet),
+    watermark: pagesStyleSets.normalizeWatermark(doc.watermark),
+    pageColor: pagesStyleSets.normalizePageColor(doc.pageColor),
+    pageBorder: pagesStyleSets.normalizePageBorder(doc.pageBorder),
+    importWarnings: normalisePagesImportWarnings(doc.importWarnings),
+    ...(doc.docxSourceId && doc.docxSourceFingerprint ? {
+      docxSourceId: doc.docxSourceId,
+      docxSourceFingerprint: doc.docxSourceFingerprint,
+      ...(doc.docxSourceLayoutFingerprint ? { docxSourceLayoutFingerprint: doc.docxSourceLayoutFingerprint } : {})
+    } : {})
+  };
+}
+
 async function flushPageRecovery() {
   if (!pageRecoveryDirty || pageRecoveryInFlight || state.app !== 'pages' || !window.brightdesk.saveRecovery) return;
   const doc = state.docs.pages || defaults.pages;
@@ -189,23 +209,7 @@ async function flushPageRecovery() {
     }
     return;
   }
-  const payload = {
-    id: 'pages-active',
-    productId: 'pages',
-    title: String(doc.title || defaults.pages.title),
-    html: String(doc.html || ''),
-    pageSettings: doc.pageSettings || {},
-    styleSet: pagesStyleSets.normalizeStyleSet(doc.styleSet),
-    watermark: pagesStyleSets.normalizeWatermark(doc.watermark),
-    pageColor: pagesStyleSets.normalizePageColor(doc.pageColor),
-    pageBorder: pagesStyleSets.normalizePageBorder(doc.pageBorder),
-    importWarnings: normalisePagesImportWarnings(doc.importWarnings),
-    ...(doc.docxSourceId && doc.docxSourceFingerprint ? {
-      docxSourceId: doc.docxSourceId,
-      docxSourceFingerprint: doc.docxSourceFingerprint,
-      ...(doc.docxSourceLayoutFingerprint ? { docxSourceLayoutFingerprint: doc.docxSourceLayoutFingerprint } : {})
-    } : {})
-  };
+  const payload = createPageRecoveryPayload(doc, 'pages-active');
   const pending = window.brightdesk.saveRecovery(payload);
   pageRecoveryInFlight = pending;
   try {
@@ -235,6 +239,41 @@ async function clearPageRecoverySnapshot() {
   } catch (error) {
     console.warn('The saved document recovery copy could not be removed.', error);
   }
+}
+async function preservePagesDocumentBeforeExternalOpen() {
+  if (recoveryCandidate && !recoveryDismissed) {
+    throw new Error('Please restore or discard the existing recovery copy before opening another document.');
+  }
+  const doc = state.docs.pages || defaults.pages;
+  if (!pageHasRecoverableState(doc)) return null;
+  if (typeof window.brightdesk.listRecoveries !== 'function' ||
+      typeof window.brightdesk.saveRecovery !== 'function' ||
+      typeof window.brightdesk.deleteRecovery !== 'function') {
+    throw new Error('Pages could not access local recovery storage. The current document has been left open.');
+  }
+  const snapshots = await window.brightdesk.listRecoveries();
+  const externalCopies = snapshots
+    .filter(item => item.productId === 'pages' && typeof item.id === 'string' && item.id.startsWith('pages-open-'))
+    .sort((a, b) => Date.parse(a.savedAt) - Date.parse(b.savedAt));
+  while (externalCopies.length >= 10) {
+    const oldest = externalCopies.shift();
+    await window.brightdesk.deleteRecovery(oldest.id);
+  }
+  const randomSuffix = Math.random().toString(36).slice(2, 9);
+  const id = `pages-open-${Date.now().toString(36)}-${randomSuffix}`;
+  const recoveryPayload = createPageRecoveryPayload(doc, id);
+  const saved = await window.brightdesk.saveRecovery(recoveryPayload);
+  recoveryCandidate = {
+    id: saved.id,
+    productId: 'pages',
+    title: saved.title,
+    savedAt: saved.savedAt
+  };
+  recoveryDismissed = false;
+  pageRecoveryHasSnapshot = true;
+  renderRecoveryBanner();
+  setStatus('Your previous document has been kept in local recovery.');
+  return recoveryCandidate;
 }
 function persist() {
   try {
@@ -1994,6 +2033,9 @@ async function exportCurrent(){try{const payload=await exportPayload();const res
 async function exportPdf(){try{const settings=pageLayout.normalizePageLayout(activeDoc().pageSettings||{});const result=await window.brightdesk.exportPdf({title:$('doc-title').value,pageSize:settings.size,landscape:settings.orientation==='landscape'});if(!result?.canceled){if(state.app==='pages')await clearPageRecoverySnapshot();setStatus('PDF exported');}}catch(error){alert(`PDF export failed: ${error.message}`);}}
 function importProject(data){
   if (launchAppId && data?.kind && data.kind !== launchAppId) throw new Error(`This Brightdesk ${appLabel(launchAppId)} installation opens ${appLabel(launchAppId)} files only.`);
+  if (launchAppId === 'pages' && data?.docs && (!data.docs.pages || typeof data.docs.pages !== 'object')) {
+    throw new Error('This Brightdesk project does not contain a Pages document.');
+  }
   if(data?.docs && typeof data.docs === 'object'){
     state.docs={...clone(defaults),...data.docs};
     for (const id of Object.keys(configs)) if (!state.docs[id] || typeof state.docs[id] !== 'object') state.docs[id] = clone(defaults[id]);
@@ -2018,34 +2060,55 @@ function importProject(data){
   state.app=kind; state.ribbonTab='home';
 }
 function escapeHtml(value){return String(value).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));}
+async function importOpenedFileData(data) {
+  const freshDocxImport = data?.kind === 'pages' && typeof data.docxSourceId === 'string';
+  stopPagesReadAloud(false);
+  importProject(data);
+  render();
+  if(freshDocxImport && state.app==='pages' && state.docs.pages.docxSourceId && !state.docs.pages.docxSourceFingerprint){
+    try { await bindPagesDocxSourceParagraphs(state.docs.pages); }
+    catch (error) {
+      state.docs.pages.importWarnings = normalisePagesImportWarnings([...normalisePagesImportWarnings(state.docs.pages.importWarnings), 'Pages could not establish a safe Word text-edit mapping. The original remains available while unchanged; edited DOCX export will require the loss-warning confirmation.']);
+      console.warn('The DOCX source paragraph map could not be established.', error);
+    }
+    state.docs.pages.html=serializePagesDocument();
+    let fingerprint=null;
+    try { fingerprint=await fingerprintPagesDocxState(state.docs.pages); } catch {}
+    if(fingerprint) state.docs.pages.docxSourceFingerprint=fingerprint;
+    else {
+      delete state.docs.pages.docxSourceId;
+      delete state.docs.pages.docxSourceLayoutFingerprint;
+      state.docs.pages.importWarnings.push('This runtime could not verify the original DOCX package against the current document. DOCX export will use conversion.');
+    }
+  }
+  persist();
+  renderPagesImportWarning();
+  setStatus('File opened');
+}
+
 async function openFile(){
   try{
     const data=await window.brightdesk.openFile();
     if(!data)return;
-    const freshDocxImport = data?.kind === 'pages' && typeof data.docxSourceId === 'string';
-    stopPagesReadAloud(false);
-    importProject(data);
-    render();
-    if(freshDocxImport && state.app==='pages' && state.docs.pages.docxSourceId && !state.docs.pages.docxSourceFingerprint){
-      try { await bindPagesDocxSourceParagraphs(state.docs.pages); }
-      catch (error) {
-        state.docs.pages.importWarnings = normalisePagesImportWarnings([...normalisePagesImportWarnings(state.docs.pages.importWarnings), 'Pages could not establish a safe Word text-edit mapping. The original remains available while unchanged; edited DOCX export will require the loss-warning confirmation.']);
-        console.warn('The DOCX source paragraph map could not be established.', error);
-      }
-      state.docs.pages.html=serializePagesDocument();
-      let fingerprint=null;
-      try { fingerprint=await fingerprintPagesDocxState(state.docs.pages); } catch {}
-      if(fingerprint) state.docs.pages.docxSourceFingerprint=fingerprint;
-      else {
-        delete state.docs.pages.docxSourceId;
-        delete state.docs.pages.docxSourceLayoutFingerprint;
-        state.docs.pages.importWarnings.push('This runtime could not verify the original DOCX package against the current document. DOCX export will use conversion.');
-      }
-    }
-    persist();
-    renderPagesImportWarning();
-    setStatus('File opened');
+    await importOpenedFileData(data);
   }catch(error){alert(`Could not open file: ${error.message}`);}
+}
+
+async function openExternalPagesFile(filePath) {
+  if (launchAppId !== 'pages' || typeof filePath !== 'string') return;
+  const data = await window.brightdesk.openFilePath(filePath);
+  if (!data) return;
+  let pagesData = data;
+  if (data.docs && typeof data.docs === 'object') {
+    if (!data.docs.pages || typeof data.docs.pages !== 'object') {
+      throw new Error('This Brightdesk project does not contain a Pages document.');
+    }
+    pagesData = { title: data.title, docs: { pages: data.docs.pages } };
+  } else if (data.kind !== 'pages') {
+    throw new Error('This file is not a supported Pages document.');
+  }
+  await preservePagesDocumentBeforeExternalOpen();
+  await importOpenedFileData(pagesData);
 }
 async function saveProject(){try{const result=await window.brightdesk.saveProject({title:$('doc-title').value,docs:state.docs});if(!result?.canceled){if(state.app==='pages')await clearPageRecoverySnapshot();setStatus('Project saved');}}catch(error){alert(`Could not save project: ${error.message}`);}}
 function setApp(app){if((launchAppId && app !== launchAppId) || !(configs[app] || genericConfigs[app]) || !installedApp(app))return;if(state.app==='pages'&&app!=='pages')stopPagesReadAloud(false);state.app=app;state.view='workspace';state.ribbonTab='home';render();persist();}
@@ -2203,6 +2266,18 @@ window.addEventListener('beforeunload', () => stopPagesReadAloud(false));
 window.addEventListener('blur', () => { void flushPageRecovery(); });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') void flushPageRecovery(); });
 
+let resolveExternalOpenReady;
+const externalOpenReady = new Promise(resolve => { resolveExternalOpenReady = resolve; });
+let externalOpenChain = Promise.resolve();
+window.brightdesk.onExternalFileOpen?.(filePath => {
+  externalOpenChain = externalOpenChain.then(async () => {
+    await externalOpenReady;
+    await openExternalPagesFile(filePath);
+  }).catch(error => {
+    alert(`Could not open the requested document: ${error.message}`);
+  });
+});
+
 loadLocal();$('platform').textContent=`Desktop app · ${window.brightdesk.platform}`;
 (async()=>{
   try {
@@ -2213,4 +2288,5 @@ loadLocal();$('platform').textContent=`Desktop app · ${window.brightdesk.platfo
   try { await refreshDictionaries(); } catch(error) { console.error('Spelling dictionaries could not be loaded.',error); }
   try { await refreshRecoveryCandidate(); } catch(error) { console.error('Recovery copies could not be checked.',error); }
   render();
+  resolveExternalOpenReady();
 })();
