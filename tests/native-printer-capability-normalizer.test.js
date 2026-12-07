@@ -345,3 +345,33 @@ test('Windows PrintCapabilities accepts the documented eight-up integer value', 
   assert.equal(summary.pagesPerSheet.status, 'supported');
   assert.ok(summary.pagesPerSheet.values.includes(8));
 });
+
+
+test('Windows and macOS helper source uses platform-native capability APIs and not PPD metadata', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const root = path.resolve(__dirname, '..');
+  const windows = fs.readFileSync(path.join(root, 'src', 'native', 'windows', 'printer-capabilities.ps1'), 'utf8');
+  const macos = fs.readFileSync(path.join(root, 'src', 'native', 'macos', 'printer-capabilities.c'), 'utf8');
+  assert.ok(windows.includes('GetPrintCapabilities()'));
+  assert.ok(windows.includes('OutputColorCapability'));
+  assert.ok(windows.includes('DuplexingCapability'));
+  assert.ok(windows.includes('PagesPerSheetCapability'));
+  assert.ok(windows.includes('PageMediaSizeCapability'));
+  assert.ok(macos.includes('cupsGetNamedDest'));
+  assert.ok(macos.includes('cupsCopyDestInfo'));
+  assert.ok(macos.includes('cupsFindDestSupported'));
+  assert.ok(macos.includes('color-supported'));
+  assert.ok(macos.includes('orientation-requested-supported'));
+  assert.ok(!macos.includes('ppdOpenFile'));
+  assert.ok(!macos.includes('ppdFindAttr'));
+});
+
+test('Windows native helper treats an absent colour capability as explicitly unsupported', () => {
+  const source = require('node:fs').readFileSync(
+    require('node:path').join(__dirname, '..', 'src', 'native', 'windows', 'printer-capabilities.ps1'),
+    'utf8'
+  );
+  assert.ok(source.includes('if ($null -eq $capabilities.OutputColorCapability)'));
+  assert.ok(source.includes('$evidence.colour = @()'));
+});
