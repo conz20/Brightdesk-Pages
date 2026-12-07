@@ -298,6 +298,11 @@ Active integration: [PR #181](https://github.com/conz20/Brightdesk-Pages/pull/18
 The reference set includes all nine supplied Craft Wiki WordCraft guides, [WordCraft upstream](https://github.com/storytold/wordcraft), [ArtCraft WordCraft product page](https://getartcraft.com/apps/wordcraft), and the Microsoft Word desktop/support sources listed above.
 
 
+## Custom style creation from selection
+
+PR #207 adds a `New style from selection` action that captures only approved computed paragraph properties into a reviewable Styles form before saving. It also exposes an optional paragraph background colour with an explicit toggle, preserving inheritance when no fill is selected. This builds on the local custom style model and remains subject to keyboard, accessibility, real Electron and DOCX round-trip acceptance.
+
+
 ## Custom paragraph Styles and DOCX conversion safety
 
 - PR #202 adds local custom paragraph style creation, editing, deletion and application with bounded formatting, inheritance and document/recovery persistence.
