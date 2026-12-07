@@ -219,3 +219,33 @@ The Pages main branch at the start of this assessment remained c437f59f517570edf
 The target catalogue is intentionally broader than the current shell milestone. Do not expose unfinished tabs or buttons merely to make the interface resemble Word. Implement the underlying command, data model, undo behaviour, file persistence, accessibility, tests and platform workflow before enabling each command.
 
 Microsoft's feature comparison is a desktop-versus-web comparison, not a guarantee that every feature behaves identically on Windows and macOS. Record the actual OS and Word build when using Microsoft behaviour as a test reference.
+
+
+## Additional Microsoft desktop feature coverage — 7 December 2026
+
+The feature matrix is further reconciled against Microsoft's current desktop feature inventory. The following additional items are part of the target scope and are tracked in the canonical [feature completeness catalogue](PAGES_FEATURE_COMPLETENESS_CATALOG.md) and [interface blueprint](PAGES_PRODUCT_EXPERIENCE_BLUEPRINT.md).
+
+| Capability | Brightdesk target | Evidence status |
+|---|---|---|
+| Local audio/video insertion | Local file picker, bounded formats, accessible object label and playback; static representation in print/PDF | Missing / unverified |
+| GIF and emoji | Local GIF insertion with reduced-motion/static-print handling; Unicode emoji with font fallback | Missing / partial |
+| 3D models | Optional safe local object formats, no external assets or executable content | P3 research / unverified |
+| Ink and stylus | Pen, highlighter, eraser, lasso, colour/width and undo; conversion only as a separate offline reviewed action | Missing / unverified |
+| Local file reuse | Preview and insert supported content from a second local file; preserve original | Missing / unverified |
+| Local source/research manager | Manually entered/imported local sources, citations and bibliography; no hosted Researcher service | Partial / unverified |
+| Table of Authorities | Specialist legal citation marking, categories and generated index | P3 / unverified |
+| Fillable content controls | Accessible text/date/checkbox/dropdown and supported repeating controls; no scripts | Missing / unverified |
+| Comment reactions and image attachments | Optional local thread enhancements with accessibility, size/type and format-preservation gates | P3 / unverified |
+| Signature lines | Printable placeholder only; no claim of verified digital signing | Missing / unverified |
+| DAISY/accessible publication export | Investigate licensed format support and assistive-technology acceptance | P3 feasibility only |
+| Advanced print options | Native copies, collation, duplex, pages-per-sheet, page ranges and print markup where printer supports them | Partial / native acceptance pending |
+| Gridlines and guides | Non-printing layout aids separate from borders | Missing / unverified |
+| Document Inspector | Inspect a safe copy; category-by-category findings and explicit removal approval | Missing / unverified |
+| Compare and Combine | Separate new output document; preserve both source documents | Missing / unverified |
+| Local Version History | Bounded checkpoints and restore-as-new-copy, distinct from crash recovery | Missing / unverified |
+
+### Scope interpretation
+
+The Microsoft feature comparison includes Microsoft 365 and edition-dependent features. Brightdesk uses it as a discovery checklist, not a requirement to adopt Microsoft services. Every item above follows the local-first boundaries in the research document: no online galleries, hosted Researcher, cloud collaboration, remote speech, macros, ActiveX or PDF-to-editable conversion.
+
+Do not claim these capabilities from a menu label or a preserved DOCX placeholder. They require a real user workflow, document-model support, undo/redo, persistence, file interoperability, accessibility and native platform evidence.
