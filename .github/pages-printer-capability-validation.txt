@@ -1,0 +1,1 @@
+Temporary validation marker for the corrected printer-capability implementation. Not product documentation or code.
