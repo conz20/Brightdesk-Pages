@@ -106,6 +106,7 @@ function normaliseWindowsPrintCapabilities(value) {
     if (modes.has('Portrait')) supported.push(3);
     if (modes.has('Landscape')) supported.push(4);
     if (modes.has('ReverseLandscape')) supported.push(5);
+    if (modes.has('ReversePortrait')) supported.push(6);
     if (supported.length) options['orientation-requested-supported'] = supported;
     else if (value.orientation.length === 0) options['orientation-requested-supported'] = [];
   }
