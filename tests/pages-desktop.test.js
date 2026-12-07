@@ -112,3 +112,23 @@ test('Pages renderer receives OS file-open requests without switching products',
   assert.match(app, /openFilePath/);
   assert.match(app, /pageHasRecoverableState/);
 });
+
+
+test('Pages offers AppImage desktop integration only through a narrow, user-initiated Linux control', () => {
+  const root = path.resolve(__dirname, '..');
+  const main = fs.readFileSync(path.join(root, 'src', 'main.js'), 'utf8');
+  const preload = fs.readFileSync(path.join(root, 'src', 'preload.js'), 'utf8');
+  const app = fs.readFileSync(path.join(root, 'src', 'app.js'), 'utf8');
+  const html = fs.readFileSync(path.join(root, 'src', 'index.html'), 'utf8');
+  assert.match(main, /appimage:integration-status/);
+  assert.match(main, /appimage:integrate/);
+  assert.match(main, /appimage:remove/);
+  assert.match(main, /selectedProductId !== 'pages' \|\| process\.platform !== 'linux'/);
+  assert.match(preload, /getAppImageIntegrationStatus/);
+  assert.match(preload, /integrateAppImageDesktop/);
+  assert.match(preload, /removeAppImageDesktopIntegration/);
+  assert.match(app, /appimage-integration-button/);
+  assert.match(app, /window\.confirm\(/);
+  assert.match(html, /id="appimage-integration-button" hidden/);
+  assert.match(html, /id="appimage-integration-status" role="status"/);
+});
