@@ -64,6 +64,7 @@ No row becomes “complete” based only on its appearance in a mock-up or a pas
 | Standalone launch and Suite entry | P0 | Pages has a dedicated product identity/package; Suite-to-Pages launch is not verified in this Pages repository | Launch Pages directly without Suite; selecting Pages in Suite starts or focuses the separate Pages application/window; never embed the Pages UI; handle already-running, unavailable and launch-failure states; test Windows/macOS/Linux; no Suite runtime dependency |
 | Quick Access Toolbar | P0 | Open PR #185; not on main | Default Save/Undo/Redo, customizable local commands, reset and accessible keyboard operation |
 | Ribbon tabs and groups | P0 | Partial on main | All supported tabs and groups follow the product experience blueprint |
+| Developer tab and safe authoring tools | P2 | Missing / unverified | Local content controls, form design, document-property fields, field/code inspection and supported XML metadata tools; no VBA, macros, ActiveX, add-ins, scripts or arbitrary code execution |
 | Ribbon collapse/expand | P0 | Open PR #185 onward; not on main | Ctrl+F1, button state, remembered preference and no hidden-only command access |
 | Keyboard ribbon navigation | P0 | Open PR #185; not on main | Tab, Shift+Tab, arrow keys, Home/End, access-key hints, Enter/Space, Escape and screen-reader states |
 | Ribbon customisation | P2 | Missing / unverified — tracked in [#211](https://github.com/conz20/Brightdesk-Pages/issues/211) | File > Options editor with available-command search and current ribbon tree; create/rename/reorder/remove custom tabs and groups; add/remove supported command IDs; hide/show supported default tabs while keeping File available; live preview, Apply/Cancel, local versioned persistence, validated export/import, reset-to-defaults; no scripts, macros, add-ins or inert commands |
@@ -158,6 +159,9 @@ No row becomes “complete” based only on its appearance in a mock-up or a pas
 - Picture compression only with preview and never destructive to original file unless confirmed.
 - Shapes, lines, arrows, callouts, text boxes, grouping, z-order, align/distribute and rotation.
 - Diagram/SmartArt-like objects with original Brightdesk visual language.
+- Editable WordArt-like text effects with original Brightdesk presets, text fill/outline/effects, rotation and accessibility-safe fallbacks; preserve unsupported effects opaquely where safe.
+- Equation editor for inline/display mathematics with editable equation structures, keyboard input and safe DOCX/MathML/OMML round-trip fixtures.
+- Symbol and special-character picker with Unicode search, recently used items, font/script awareness and safe insertion at the current caret.
 - Editable charts with embedded local data or linked Sheets range where supported.
 - Screenshots/screen clippings only through an explicit OS/API action; do not silently capture desktop content.
 - Unsupported or uneditable objects are preserved opaquely when safe and shown with an honest warning.
