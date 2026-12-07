@@ -3416,7 +3416,9 @@ async function refreshPagesPrinters() {
   const select = $('pages-print-printer');
   if (!select) return;
   const previous = select.value;
+  pagesPrintPrinters = [];
   select.replaceChildren(new Option('Finding installed printers…', ''));
+  applyPagesPrintCapabilityControls();
   setPagesPrintStatus('Finding installed printers on this device…');
   try {
     if (typeof window.brightdesk.listPrinters !== 'function') {
@@ -3428,6 +3430,7 @@ async function refreshPagesPrinters() {
     select.replaceChildren();
     if (!printers.length) {
       select.add(new Option('No printers found', ''));
+      applyPagesPrintCapabilityControls();
       setPagesPrintStatus('No installed printers were found. Connect a printer or use More printer options.', true);
       return;
     }
