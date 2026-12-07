@@ -162,7 +162,13 @@ test('Pages Windows installer registers per-user Open With and preserves user de
   assert.ok(script.includes('ms-settings:defaultapps'));
   assert.ok(script.includes('!macro customUnInstall'));
   assert.doesNotMatch(script, /\bHKLM\b/);
-  assert.doesNotMatch(script, /WriteRegStr HKCU "Software\\Classes\\\\\./);
+  for (const extension of ['.docx', '.txt', '.md', '.html', '.bdesk']) {
+    assert.ok(script.includes('Software\\Classes\\' + extension + '\\OpenWithProgids'), 'missing per-user Open With registration for ' + extension);
+    assert.ok(!script.includes('WriteRegStr HKCU "Software\\Classes\\' + extension + '" ""'), 'installer must not set the default app for ' + extension);
+    assert.ok(script.includes('Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\FileExts\\' + extension + '\\UserChoice'), 'uninstaller must check whether ' + extension + ' still defaults to Pages');
+  }
+  assert.ok(script.includes('Run the uninstaller again after changing them.'));
+  assert.ok(script.includes('ExecShell "open" "ms-settings:defaultapps"'));
   assert.doesNotMatch(script, /WriteRegStr HKCU .*UserChoice/);
   assert.doesNotMatch(script, /DeleteReg.*UserChoice/);
   for (const progId of ['Brightdesk.Pages.Document', 'Brightdesk.Pages.Text', 'Brightdesk.Pages.Markdown', 'Brightdesk.Pages.HTML', 'Brightdesk.Pages.Project']) {
