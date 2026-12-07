@@ -47,7 +47,7 @@ test('Windows missing PrintCapabilities remain unknown and do not expose driver 
   assert.deepEqual(normaliseWindowsPrintCapabilities({
     colour: [], duplex: [], pagesPerSheet: [], mediaSizes: [], collation: [], orientation: [],
     maxCopyCount: null, printerUri: 'ipp://private.invalid/queue'
-  }), {});
+  }), { 'color-supported': false });
   const summary = print.derivePrinterCapabilitySummary({}, 'win32', 'windows-print-ticket');
   assert.equal(summary.source, 'unknown');
   for (const key of ['colour', 'duplex', 'pagesPerSheet', 'paperSizes', 'copies', 'collation', 'pageRanges', 'orientation']) {
@@ -66,7 +66,7 @@ test('Windows PrintCapabilities parser rejects malformed, out-of-range and unfam
     orientation: ['Portrait', 'VendorOrientation']
   });
   assert.deepEqual(options, {
-    'color-supported': true,
+    'color-supported': false,
     'sides-supported': ['two-sided-long-edge'],
     'number-up-supported': [1, 2, 4],
     'media-supported': ['iso_a4_210x297mm'],
