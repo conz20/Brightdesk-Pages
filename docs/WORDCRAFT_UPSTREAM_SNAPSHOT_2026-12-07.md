@@ -116,12 +116,13 @@ Do not add a production dependency or model weights to Pages until those gates p
 
 ## 6. Recommended continuation order
 
-1. Keep #198's successful exact-head result and review it before any toolchain change reaches main.
-2. Review #185, then reconcile #186 and #187 against the current #185 head. Re-run their exact-head workflows after the update.
-3. Continue #188 → #191 in order, then #193 → #196. Choose a single tested custom-Styles path; resolve or retire the failed #192 alternative only after comparing its unique changes.
-4. Capture and inspect the real Electron workspace. Test File, Home, Review, References, Design, Layout and dark mode; keyboard-only focus; screen-reader names/states; zoom/text scaling; reduced motion; and real document save/reopen behaviour.
-5. Build the legally usable DOCX fixture route and open/edit/save/reopen evidence. Then tackle real paragraph/table pagination, sections, tables, headers/footers, review markup and references.
-6. Complete offline dictation proof-of-concept and native print/platform acceptance without introducing hosted AI, cloud document storage, telemetry, accounts or a self-hosted Mac runner dependency.
+1. Keep PR #198's successful exact-head toolchain result and PR #199's offline-dictation research as separate review items; do not merge or publish either automatically.
+2. Review the coherent #185 → #186 → #187 → #188 → #189 → #190 workspace stack through the normal PR process. Its historical exact-head checks do not replace live Electron visual, keyboard, screen-reader or native OS acceptance.
+3. Continue the canonical Styles branch in dependency order: #201 model → #202 editable paragraph Styles → #203 keep-with-next → #204 paragraph Format Painter → #205 selected-text Format Painter → #206 DOCX warning → #207 create paragraph style from selection → #210 custom character Styles. The old #191–#196 branches are closed unmerged; #192 had four test failures; duplicate #208 is closed. Do not revive those branches.
+4. Complete Styles acceptance: verify selection retention, custom-style inheritance, delete dependencies, Undo/Redo, local recovery, keyboard focus and screen-reader names/states. Add linked styles, Style Inspector and richer character effects only as separately tested slices.
+5. Implement real DOCX style mapping and open/edit/save/reopen fixtures. Used custom paragraph and character styles currently trigger a cancel-first conversion warning; do not claim DOCX style round-trip.
+6. Capture and inspect the real Electron workspace. Test File, Home, Review, References, Design, Layout and dark mode; keyboard-only focus; screen-reader names/states; zoom/text scaling; reduced motion; and real document save/reopen behaviour.
+7. Continue true paragraph/table pagination, sections, tables, headers/footers, review markup and references. Complete offline dictation proof-of-concept and native print/platform acceptance without hosted AI, cloud document storage, telemetry, accounts or a self-hosted Mac runner dependency.
 
 ## 7. Completion rules
 
