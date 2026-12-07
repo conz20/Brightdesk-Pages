@@ -56,7 +56,7 @@ function parsePageRange(value, pageCount) {
     }
   }
 
-  return pageRanges;
+  return orderedRanges;
 }
 
 function coalesceAdjacentPageRanges(pageRanges) {
