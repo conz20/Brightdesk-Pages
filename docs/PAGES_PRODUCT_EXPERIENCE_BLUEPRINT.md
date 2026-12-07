@@ -45,6 +45,8 @@ The normal editor frame contains:
 
 Do not add a permanently visible second navigation rail inside the document area. Product navigation belongs to the shared Brightdesk product shell; document navigation belongs to Pages.
 
+**Standalone application and Suite entry:** Brightdesk Pages is packaged and launched as its own desktop application, with its own executable, process/window, settings and local document workspace. It must open directly without Brightdesk Office Suite running. Selecting Pages in the Suite should start or focus the installed Pages application as a separate window; the Suite must not embed the Pages interface. Pages remains usable independently. The Suite-side launcher is implemented and verified in the Suite repository; this Pages specification defines the required product-side identity and behaviour without adding a runtime dependency on Suite.
+
 ### 2.2 Start page and File backstage
 
 File is a backstage workspace, not a normal ribbon formatting tab. It must be accessible without losing the current document or caret state.
