@@ -87,6 +87,7 @@ test('printer picker exposes only the allow-listed capability summary from the c
   assert.ok(main.includes('getPrinterCapabilitySummary(printer, nativeCapabilities)'));
   assert.ok(main.includes('derivePrinterCapabilitySummary(printer?.options, process.platform)'));
   assert.ok(main.includes("evidence?.source || null"));
+  assert.ok(main.includes("if (process.platform === 'linux') return new Map();"));
   assert.ok(!main.includes('options: printer.options'));
   assert.ok(!main.includes('description: String(printer.description'));
 });
@@ -100,6 +101,7 @@ test('native printer helper resources are packaged only for their matching Pages
   assert.ok(builder.includes("to: path.join('native', 'macos', 'brightdesk-printer-capabilities')"));
   assert.ok(builder.includes("'!src/native/**'"));
   assert.ok(build.includes("scripts/build-macos-printer-capabilities.js"));
+  assert.ok(build.includes("platform === 'mac' && process.platform !== 'darwin'"));
 });
 
 test('Print Backstage explains unknown capabilities and leaves printer-specific choices to the system dialog', () => {
