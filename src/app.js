@@ -2173,6 +2173,88 @@ $('lists-delete').addEventListener('click',deleteCurrentList);
 $('lists-column-type').addEventListener('change',()=>{$('lists-column-options-wrap').hidden=$('lists-column-type').value!=='choice';});
 $('export-button').addEventListener('click',exportCurrent);$('open-button').addEventListener('click',openFile);$('save-project').addEventListener('click',saveProject);
 window.brightdesk.onOpenFileRequest?.(filePath => { void openFilePath(filePath); });
+async function refreshAppImageIntegration() {
+  const button = $('appimage-integration-button');
+  const message = $('appimage-integration-status');
+  if (
+    !button ||
+    !message ||
+    launchAppId !== 'pages' ||
+    window.brightdesk.platform !== 'linux' ||
+    typeof window.brightdesk.getAppImageIntegrationStatus !== 'function'
+  ) {
+    if (button) button.hidden = true;
+    if (message) message.hidden = true;
+    return;
+  }
+
+  try {
+    const status = await window.brightdesk.getAppImageIntegrationStatus();
+    if (!status?.available) {
+      button.hidden = true;
+      message.hidden = true;
+      return;
+    }
+
+    button.hidden = false;
+    message.hidden = false;
+    button.disabled = Boolean(status.conflict);
+    if (status.conflict) {
+      button.textContent = 'Desktop integration unavailable';
+      message.textContent = status.reason || 'A file already exists where Pages would add its desktop integration.';
+    } else if (status.integrated && status.needsUpdate) {
+      button.textContent = 'Update desktop integration';
+      message.textContent = 'Pages has moved. Update the desktop entry to use this AppImage location.';
+    } else if (status.integrated) {
+      button.textContent = 'Remove desktop integration';
+      message.textContent = 'Pages is listed in this user account. It is not set as the default app.';
+    } else {
+      button.textContent = 'Integrate Pages with desktop';
+      message.textContent = 'Add Pages to this user account’s Open With choices. Your default app will not change.';
+    }
+  } catch (error) {
+    button.hidden = false;
+    button.disabled = true;
+    button.textContent = 'Desktop integration unavailable';
+    message.hidden = false;
+    message.textContent = error.message || 'Pages could not check desktop integration.';
+  }
+}
+
+$('appimage-integration-button')?.addEventListener('click', async () => {
+  const button = $('appimage-integration-button');
+  const message = $('appimage-integration-status');
+  if (!button || button.disabled) return;
+  button.disabled = true;
+  try {
+    const status = await window.brightdesk.getAppImageIntegrationStatus();
+    if (status?.conflict) throw new Error(status.reason || 'A desktop integration file already exists and is not managed by Pages.');
+
+    if (status?.integrated && !status.needsUpdate) {
+      const approved = window.confirm(
+        'Remove the Brightdesk Pages desktop entry and Open With choices from this user account? This will not change the default app for any file type.'
+      );
+      if (approved) {
+        await window.brightdesk.removeAppImageDesktopIntegration();
+        message.textContent = 'Pages desktop integration removed for this user.';
+      }
+    } else {
+      const approved = window.confirm(
+        'Add Brightdesk Pages to this user account’s desktop applications and Open With choices? This will not change your default application for any file type.'
+      );
+      if (approved) {
+        await window.brightdesk.integrateAppImageDesktop();
+        message.textContent = 'Pages desktop integration added for this user. Choose Pages from Open With when you want to open a document.';
+      }
+    }
+  } catch (error) {
+    message.textContent = error.message || 'Pages desktop integration could not be changed.';
+  } finally {
+    await refreshAppImageIntegration();
+    button.disabled = false;
+  }
+});
+
 function setUpdateMessage(message, loading = false) {
   const msg = $('update-message');
   msg.hidden = false;
@@ -2245,5 +2327,6 @@ loadLocal();$('platform').textContent=`Desktop app · ${window.brightdesk.platfo
   try { await refreshLanguageData(); } catch(error) { console.error('Language packs could not be loaded.',error); }
   try { await refreshDictionaries(); } catch(error) { console.error('Spelling dictionaries could not be loaded.',error); }
   try { await refreshRecoveryCandidate(); } catch(error) { console.error('Recovery copies could not be checked.',error); }
+  try { await refreshAppImageIntegration(); } catch(error) { console.warn('AppImage desktop integration status could not be checked.', error); }
   render();
 })();
