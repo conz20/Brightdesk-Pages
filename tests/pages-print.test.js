@@ -94,3 +94,19 @@ test('rejects non-text and overlong page-range input instead of treating it as a
   assert.throws(() => print.parsePageRange(['1-3'], 8), /text|string/i);
   assert.throws(() => print.parsePageRange('1'.repeat(10001), 100000), /too long|length/i);
 });
+
+
+test('coalesces adjacent page ranges for macOS direct printing', () => {
+  const options = print.normalisePrintOptions({
+    deviceName: 'Office_Printer',
+    pageRange: '1-3, 4-5'
+  }, 10, ['Office_Printer'], 'darwin');
+  assert.deepEqual(options.pageRanges, [{ from: 0, to: 4 }]);
+});
+
+test('rejects separate page ranges for macOS direct printing instead of silently omitting them', () => {
+  assert.throws(() => print.normalisePrintOptions({
+    deviceName: 'Office_Printer',
+    pageRange: '1-3, 5, 8-10'
+  }, 10, ['Office_Printer'], 'darwin'), /macOS.*one page range|one page range.*macOS/i);
+});
