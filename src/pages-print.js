@@ -3,22 +3,60 @@
 const PAPER_SIZES = new Set(['A0', 'A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'Legal', 'Letter', 'Tabloid']);
 const DUPLEX_MODES = new Set(['simplex', 'longEdge', 'shortEdge']);
 const SHEET_COUNTS = new Set([1, 2, 4, 6, 9, 16]);
+const MAX_PAGE_RANGE_ITEMS = 1000;
+const MAX_PAGE_RANGE_LENGTH = 10000;
 
 function parsePageRange(value, pageCount) {
-  const range = typeof value === 'string' ? value.trim() : '';
+  if (value === undefined || value === null || value === '') return [];
+  if (typeof value !== 'string') {
+    throw new TypeError('Page range must be entered as text.');
+  }
+
+  const range = value.trim();
   if (!range) return [];
+  if (Buffer.byteLength(range, 'utf8') > MAX_PAGE_RANGE_LENGTH) {
+    throw new RangeError('The page range is too long.');
+  }
   if (!Number.isInteger(pageCount) || pageCount < 1 || pageCount > 100000) {
     throw new RangeError('A valid document page count is required for a page range.');
   }
-  const match = range.match(/^([1-9]\d*)(?:-([1-9]\d*))?$/);
-  if (!match) throw new TypeError('Enter one page number or a single page range, such as 2-4.');
-  const from = Number(match[1]);
-  const to = Number(match[2] || match[1]);
-  if (!Number.isSafeInteger(from) || !Number.isSafeInteger(to) || to < from) {
-    throw new RangeError('The page range is invalid or reversed.');
+
+  const entries = range.split(',');
+  if (entries.length > MAX_PAGE_RANGE_ITEMS) {
+    throw new RangeError(`A page range can contain at most ${MAX_PAGE_RANGE_ITEMS} entries.`);
   }
-  if (to > pageCount) throw new RangeError(`The page range exceeds the document page count (${pageCount}).`);
-  return [{ from: from - 1, to: to - 1 }];
+
+  const pageRanges = entries.map((entry, index) => {
+    const segment = entry.trim();
+    if (!segment) {
+      throw new TypeError(`Page range entry ${index + 1} is empty.`);
+    }
+
+    const match = segment.match(/^([1-9]\\d*)\\s*(?:-\\s*([1-9]\\d*))?$/);
+    if (!match) {
+      throw new TypeError('Enter page numbers or ranges separated by commas, such as 1-3, 5, 8-10.');
+    }
+
+    const from = Number(match[1]);
+    const to = Number(match[2] || match[1]);
+    if (!Number.isSafeInteger(from) || !Number.isSafeInteger(to) || to < from) {
+      throw new RangeError(`Page range entry ${index + 1} is invalid or reversed.`);
+    }
+    if (to > pageCount) {
+      throw new RangeError(`Page range entry ${index + 1} exceeds the document page count (${pageCount}).`);
+    }
+
+    return { from: from - 1, to: to - 1 };
+  });
+
+  const orderedRanges = [...pageRanges].sort((left, right) => left.from - right.from);
+  for (let index = 1; index < orderedRanges.length; index += 1) {
+    if (orderedRanges[index].from <= orderedRanges[index - 1].to) {
+      throw new RangeError('Page ranges must not contain duplicate or overlapping pages.');
+    }
+  }
+
+  return pageRanges;
 }
 
 function normalisePrintOptions(input, pageCount, availablePrinterNames) {
@@ -55,4 +93,12 @@ function normalisePrintOptions(input, pageCount, availablePrinterNames) {
   };
 }
 
-module.exports = { parsePageRange, normalisePrintOptions, PAPER_SIZES, DUPLEX_MODES, SHEET_COUNTS };
+module.exports = {
+  parsePageRange,
+  normalisePrintOptions,
+  PAPER_SIZES,
+  DUPLEX_MODES,
+  SHEET_COUNTS,
+  MAX_PAGE_RANGE_ITEMS,
+  MAX_PAGE_RANGE_LENGTH
+};
