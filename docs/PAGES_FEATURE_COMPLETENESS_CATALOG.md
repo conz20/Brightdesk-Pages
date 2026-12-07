@@ -340,3 +340,27 @@ The Microsoft desktop-versus-web comparison pass has been reconciled against thi
 | Multiple document windows and view state | P1 | Partial / platform validation needed | Independent document identity, selection, save state and recovery per window; accurate page/status values |
 
 The full rationale and source links are in [Microsoft Word desktop reference research](research/MICROSOFT_WORD_DESKTOP_REFERENCE_2026-12-07.md), section 8. These additions extend the target scope; they do not imply implementation. Each feature must still pass the completion evidence in section 14.
+
+
+## 16. Additional Microsoft desktop workflows — added 7 December 2026
+
+The Microsoft feature comparison pass identified additional Insert, Draw, References and form workflows. These are now recorded as separate capabilities with honest status and acceptance requirements.
+
+| Capability | Priority | Current evidence | Required acceptance |
+|---|---:|---|---|
+| Local audio insertion | P2 | Missing / unverified | User-selected local audio only; bounded file types/size, labelled object, accessible controls and safe save/reopen; no remote media |
+| Local video insertion | P2 | Missing / unverified | User-selected local video only; supported codecs documented, poster/alt description, playback and offline tests; print/PDF uses a clear static placeholder |
+| Animated GIF insertion | P2 | Missing / unverified | Local file picker, bounded decode and size, reduced-motion handling, predictable static print/PDF output |
+| Unicode emoji insertion | P1 | Partial / platform validation needed | Native Unicode text insertion, font fallback and DOCX round-trip across mixed scripts |
+| 3D model objects | P3 | Missing / unverified | Only a documented safe format/renderer; no remote assets or executable payloads; preserve unsupported objects safely |
+| Ink and stylus tools | P2 | Partial / unverified | Pen, highlighter, eraser, width/colour, touch/stylus input and undo; accessible keyboard alternatives |
+| Ink-to-text / ink-to-shape | P3 | Missing / unverified | Optional offline recognition with explicit preview, locale evaluation and no remote fallback |
+| Reuse content from local files | P1 | Missing / unverified | Select local source file, preview supported content, insert with verified structure and undo; no cloud file picker |
+| Local research/source manager | P2 | Partial / unverified | User-entered/imported local sources, citation records and bibliography; no online Researcher service or hidden browsing |
+| Table of Authorities | P3 | Missing / unverified | Mark authorities, categories, jurisdiction-aware formats and regenerate index with round-trip tests |
+| Content controls / fillable document fields | P2 | Missing / unverified | Plain/rich text, date, checkbox, dropdown and repeating section where safely supported; keyboard/screen-reader and DOCX tests |
+| Comment reactions | P3 | Missing / unverified | Local reaction state, accessible labels and DOCX preservation or explicit export warning |
+| Image attachments in comments | P3 | Missing / unverified | Local image attachment with size/type validation, alt text, preview and explicit unsupported-format warning |
+| DAISY / accessible publication export | P3 | Research only | Format/library licence, semantic navigation, reading order and assistive-technology acceptance before implementation |
+
+The research rationale and Microsoft source links are in [Microsoft Word desktop reference research](research/MICROSOFT_WORD_DESKTOP_REFERENCE_2026-12-07.md), section 9. The P3 items are recorded so they are not forgotten, but they must not delay foundational editing, DOCX fidelity, pagination, accessibility, printing or offline dictation.
