@@ -315,3 +315,28 @@ Every feature must be reported independently as:
 - interoperability verified by open/edit/save/reopen where applicable.
 
 Feature count or command catalogue coverage is not a substitute for depth, stability, file fidelity or user acceptance. The target is the complete feature set in this catalogue; implementation status is not upgraded by writing this document.
+
+
+## 15. Microsoft desktop comparison closure — added 7 December 2026
+
+The Microsoft desktop-versus-web comparison pass has been reconciled against this catalogue. The following capabilities are now explicit acceptance items so they are not lost between the ribbon design, implementation issues and customer Help:
+
+| Capability | Priority | Current evidence | Required acceptance |
+|---|---:|---|---|
+| Non-printing gridlines and alignment guides | P2 | Missing / unverified | Toggle page/object guides independently of printed borders; no document-content mutation |
+| Cover pages and reusable building blocks | P1 | Partial / missing | Original Brightdesk cover layouts and local reusable editable blocks; no online template gallery |
+| Explicit screen clipping / screenshot import | P2 | Missing / unverified | User-triggered OS capture or image import with preview; no silent desktop capture |
+| Signature-line object | P2 | Missing / unverified | Printable signature placeholder with accessible label; do not imply certificate-backed digital signing |
+| Safe embedded objects | P2 | Partial / unverified | Allow-list bounded formats and sizes; never execute embedded code; preserve/report unsupported objects safely |
+| Table-to-text and text-to-table | P1 | Missing / unverified | Preserve content and order, support preview/undo and DOCX round-trip; maintain semantic table headers |
+| Refreshable Braille acceptance | P2 | Missing / unverified | Test supported OS screen-reader/Braille combinations with real hardware or documented simulators; semantic labels alone are insufficient evidence |
+| Immersive reading workspace | P1 | Partial / unverified | Adjustable text, columns, spacing and page colour without changing document formatting; restore caret/selection |
+| Offline translation | P3 | Missing / unverified | Only approved local language resources; otherwise clearly unavailable; no hosted translation or network fallback |
+| Password protection / restricted editing | P3 | Excluded pending security design | No weak home-grown encryption; require threat model, interoperable format design, recovery and security review before enabling |
+| Macros, VBA, ActiveX and executable controls | Excluded | Excluded by safety boundary | Never execute; inert preservation or inspection only where safe |
+| Cloud co-authoring, share links and cloud history | Excluded | Excluded by local-first boundary | Use local compare/combine and local version checkpoints instead |
+| Advanced native print settings | P1 | Partial / platform validation needed | Copies, collation, duplex, pages per sheet, page ranges and printer properties only when supported by the selected OS printer |
+| Independent print-markup setting | P1 | Missing / unverified | Print comments/revisions independently of editor visibility; printing without markup must not mutate saved revisions |
+| Multiple document windows and view state | P1 | Partial / platform validation needed | Independent document identity, selection, save state and recovery per window; accurate page/status values |
+
+The full rationale and source links are in [Microsoft Word desktop reference research](research/MICROSOFT_WORD_DESKTOP_REFERENCE_2026-12-07.md), section 8. These additions extend the target scope; they do not imply implementation. Each feature must still pass the completion evidence in section 14.
