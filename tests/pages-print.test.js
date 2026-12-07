@@ -199,7 +199,7 @@ test('rejects direct print settings that the selected printer explicitly does no
     deviceName: 'Office_Printer', color: true
   }, 8, ['Office_Printer'], 'linux', grayscaleOnly), /support for the requested colour mode/i);
   assert.throws(() => print.normalisePrintOptions({
-    deviceName: 'Office_Printer', duplexMode: 'shortEdge'
+    deviceName: 'Office_Printer', color: false, duplexMode: 'shortEdge'
   }, 8, ['Office_Printer'], 'linux', capabilities), /support for the requested two-sided mode/i);
   assert.throws(() => print.normalisePrintOptions({
     deviceName: 'Office_Printer', pagesPerSheet: 4
