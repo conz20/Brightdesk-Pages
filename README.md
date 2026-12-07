@@ -91,7 +91,7 @@ The desktop packages declare Pages as an alternate document handler; they do not
 - **Windows:** the Pages NSIS installer registers an Open With option for the current Windows user only. It does not set a file-type default or write machine-wide registry keys. When Pages is still selected as a default, the uninstaller opens Windows Default Apps settings and stops until another default is selected.
 - **macOS:** the application declares the supported document types as an alternate editor. The user chooses whether Pages is the default in Finder.
 - **Linux DEB:** the package declares supported MIME associations for the desktop environment.
-- **Linux AppImage:** the image carries the association metadata, but AppImages do not integrate with the desktop automatically. Use an AppImage integration tool or the desktop environment's supported manual integration flow before expecting file-manager Open With choices.
+- **Linux AppImage:** AppImages do not integrate with the desktop automatically. Pages provides an optional **Integrate Pages with desktop** action when running from an AppImage. After confirmation, it writes a desktop entry and icon only under the current user's `~/.local` folders, making Pages available in Open With without changing any default application. The matching remove action deletes only files marked as managed by Pages.
 
 The OS launch handler and package metadata are covered by automated tests. Native installer, upgrade, uninstall and file-manager acceptance on Windows, macOS and Linux are still required; these behaviours are not yet described as platform-verified.
 
