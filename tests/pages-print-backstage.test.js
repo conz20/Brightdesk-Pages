@@ -101,3 +101,11 @@ test('Print Backstage refreshes the capability controls when the selected printe
   assert.match(app, /pages-print-printer['"]\)\.addEventListener\(['"]change['"]/);
   assert.match(app, /applyPagesPrinterCapabilities\(/);
 });
+
+
+test('the main process returns only normalized printer capabilities and re-reads them before direct printing', () => {
+  const main = read('main.js');
+  assert.match(main, /capabilities:\s*normalisePrinterCapabilities\(printer\.options\)/);
+  assert.match(main, /normalisePrintOptions\([\s\S]*?process\.platform,[\s\S]*?capabilities/);
+  assert.doesNotMatch(main, /return printers\.map\(printer => \(\{[\s\S]*?options:\s*printer\.options/);
+});
