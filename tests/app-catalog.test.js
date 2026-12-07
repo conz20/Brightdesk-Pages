@@ -119,6 +119,16 @@ test('standalone app packaging has independent product IDs and all three platfor
       assert.ok(config.mac.target.includes('pkg'), `${name} mac build must include pkg for installer licence`);
       assert.ok(config.mac.target.includes('dmg'), `${name} mac build must include dmg`);
       assert.ok(config.mac.target.includes('zip'), `${name} mac build must include zip`);
+      if (id === 'pages') {
+        const supportedExtensions = ['docx', 'txt', 'md', 'html', 'bdesk'];
+        assert.deepEqual(config.mac.fileAssociations.map(item => item.ext), supportedExtensions);
+        assert.ok(config.mac.fileAssociations.every(item => item.role === 'Editor' && item.rank === 'Alternate'));
+        assert.deepEqual(config.linux.fileAssociations.map(item => item.ext), supportedExtensions);
+        assert.ok(config.linux.fileAssociations.every(item => typeof item.mimeType === 'string' && item.mimeType.includes('/')));
+      } else {
+        assert.equal(config.mac.fileAssociations, undefined, `${name} must not register Pages document types`);
+        assert.equal(config.linux.fileAssociations, undefined, `${name} must not register Pages document types`);
+      }
       products.push(config.productName);
     }
   } finally {
