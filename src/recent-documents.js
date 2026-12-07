@@ -145,12 +145,23 @@ class RecentDocumentsService {
     return { id, displayName: path.basename(canonicalPath) };
   }
 
+  async isCanonicalRegularFile(filePath) {
+    try {
+      const resolved = await fs.realpath(filePath);
+      const expected = path.normalize(filePath);
+      const matches = process.platform === 'win32'
+        ? resolved.toLowerCase() === expected.toLowerCase()
+        : resolved === expected;
+      if (!matches) return false;
+      return (await fs.stat(resolved)).isFile();
+    } catch { return false; }
+  }
+
   async listRecent() {
     const records = await this.readStore();
     const results = [];
     for (const record of records) {
-      let available = false;
-      try { available = (await fs.stat(record.filePath)).isFile(); } catch {}
+      const available = await this.isCanonicalRegularFile(record.filePath);
       const extension = path.extname(record.filePath).replace(/^\./, '').toUpperCase().slice(0, 12);
       results.push({
         id: record.id,
@@ -167,11 +178,7 @@ class RecentDocumentsService {
   async resolvePath(id) {
     const validId = assertRecentId(id);
     const record = (await this.readStore()).find(item => item.id === validId);
-    if (!record) return null;
-    try {
-      const info = await fs.stat(record.filePath);
-      if (!info.isFile()) return null;
-    } catch { return null; }
+    if (!record || !(await this.isCanonicalRegularFile(record.filePath))) return null;
     return record.filePath;
   }
 
