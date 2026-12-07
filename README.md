@@ -35,6 +35,10 @@ Individual Pages windows use the canonical [Brightdesk Design System product-win
 
 The product stylesheet is mirrored into the Pages source so the installed product works offline. It does not load the Design System over the network at runtime. Keep `src/product-window.css` aligned with the canonical Design System file.
 
+## Standalone application and Suite launch
+
+Brightdesk Pages is an independent desktop application with its own executable, application window, document workspace, settings and local files. It can be opened directly from the operating system without Brightdesk Office Suite running. When opened from the Suite, the intended behaviour is for the Suite launcher to start or focus the installed Brightdesk Pages application as a separate window; Pages must never be embedded inside the Suite window. Suite-side launcher wiring is owned by the Suite repository and is not claimed as implemented by this Pages repository. Pages remains usable on its own, and future cross-product content exchange must use the reviewed local Brightdesk integration contract rather than sharing an application renderer or requiring cloud services.
+
 ## Cross-platform consistency
 
 The Windows, macOS and Linux editions use the same approved Brightdesk interface and supported product scope. Shared layout, typography, spacing, component states and navigation follow the [Brightdesk visual and interaction standard](https://github.com/conz20/Brightdesk-suite/blob/main/docs/BRIGHTDESK_VISUAL_STANDARD.md). This product's original icon and approved accent remain the same on every operating system. Only operating-system integrations such as window controls, native file dialogs, keyboard conventions and package formats may adapt to platform conventions.
