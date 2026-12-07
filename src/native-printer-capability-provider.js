@@ -118,7 +118,7 @@ function parseWindowsPrinterCapabilitiesResponse(output, requestedNames) {
   const requested = new Set(cleanPrinterNames(requestedNames));
   const results = new Map();
   for (const item of payload.printers) {
-    if (!item || typeof item.name !== 'string' || !requested.has(item.name) || !item.capabilities || typeof item.capabilities !== 'object') continue;
+    if (!item || typeof item.name !== 'string' || !requested.has(item.name) || results.has(item.name) || !item.capabilities || typeof item.capabilities !== 'object') continue;
     const options = normaliseWindowsPrintCapabilities(item.capabilities);
     if (options && Object.keys(options).length) results.set(item.name, { source: 'windows-print-ticket', options });
   }
@@ -131,7 +131,7 @@ function parseMacOSPrinterCapabilitiesResponse(output, requestedNames) {
   const requested = new Set(cleanPrinterNames(requestedNames));
   const results = new Map();
   for (const item of payload.printers) {
-    if (!item || typeof item.name !== 'string' || !requested.has(item.name)) continue;
+    if (!item || typeof item.name !== 'string' || !requested.has(item.name) || results.has(item.name)) continue;
     const options = normaliseMacOSPrinterCapabilities(item.capabilities);
     if (options && Object.keys(options).length) results.set(item.name, { source: 'macos-cups', options });
   }
