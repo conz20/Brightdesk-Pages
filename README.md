@@ -66,6 +66,7 @@ These are configured build targets, not confirmation that a package has passed i
 - Browse a document outline of Heading 1–3 paragraphs, search headings and jump to a selected section.
 - Find text locally and use Find next, Replace and Replace all, with match-case and whole-word options.
 - Use the Home style gallery and searchable Styles pane to apply built-in styles, then create, edit, delete and apply up to 20 local custom paragraph styles. Custom styles support safe font, size, colour, alignment, spacing and line-height properties, inheritance, and local document/recovery persistence. Character styles, advanced linked styles and full DOCX style round-trip are not yet supported.
+- Use the one-shot Format Painter to copy a supported paragraph's tag, Brightdesk style class, custom-style reference and approved paragraph formatting to another paragraph; press Escape to cancel.
 - Export Heading 1–3 paragraphs to DOCX using the corresponding Word heading styles.
 - Use the View ruler to measure the selected page width and margins in centimetres.
 - Choose a Brightdesk, Editorial or Modern document design preset, set Draft or Confidential watermarks, and adjust page colour and border.
