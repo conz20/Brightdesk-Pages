@@ -2115,6 +2115,7 @@ async function openExternalPagesFile(filePath) {
   }
   await preservePagesDocumentBeforeExternalOpen();
   await importOpenedFileData(pagesData);
+  await flushPageRecovery();
 }
 async function saveProject(){try{const result=await window.brightdesk.saveProject({title:$('doc-title').value,docs:state.docs});if(!result?.canceled){if(state.app==='pages')await clearPageRecoverySnapshot();setStatus('Project saved');}}catch(error){alert(`Could not save project: ${error.message}`);}}
 function setApp(app){if((launchAppId && app !== launchAppId) || !(configs[app] || genericConfigs[app]) || !installedApp(app))return;if(state.app==='pages'&&app!=='pages')stopPagesReadAloud(false);state.app=app;state.view='workspace';state.ribbonTab='home';render();persist();}
