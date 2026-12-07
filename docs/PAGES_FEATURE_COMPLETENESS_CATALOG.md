@@ -64,7 +64,7 @@ No row becomes “complete” based only on its appearance in a mock-up or a pas
 | Ribbon tabs and groups | P0 | Partial on main | All supported tabs and groups follow the product experience blueprint |
 | Ribbon collapse/expand | P0 | Open PR #185 onward; not on main | Ctrl+F1, button state, remembered preference and no hidden-only command access |
 | Keyboard ribbon navigation | P0 | Open PR #185; not on main | Tab, Shift+Tab, arrow keys, Home/End, access-key hints, Enter/Space, Escape and screen-reader states |
-| Ribbon customisation | P2 | Missing / unverified | Add/remove/reorder tabs, groups and supported command IDs; reset; safe persistence |
+| Ribbon customisation | P2 | Missing / unverified | File > Options editor with available-command search and current ribbon tree; create/rename/reorder/remove custom tabs and groups; add/remove supported command IDs; hide/show supported default tabs while keeping File available; live preview, Apply/Cancel, local versioned persistence, validated export/import, reset-to-defaults; no scripts, macros, add-ins or inert commands |
 | Local command search | P1 | Open PR #188; not on main | Search command labels/synonyms/help locally, filter disabled actions, execute same command handlers |
 | Contextual tabs | P1 | Missing / unverified | Table/image/shape/chart/header/equation selection displays only relevant working commands |
 | Navigation pane | P0 | On main / partial | Headings, pages, Find, Replace, bookmarks and focus-preserving navigation |
@@ -76,7 +76,7 @@ No row becomes “complete” based only on its appearance in a mock-up or a pas
 | Status bar | P0 | Open PR #189; not on main | Accurate page count, word count, language, zoom and view mode; no stale figures |
 | Multiple task panes | P1 | Missing / unverified | Independently open/close/resize and preserve focus and document state |
 | Keyboard shortcuts | P0 | Partial / needs catalogue | Standard common shortcuts, platform-specific mapping, conflict audit and user-visible reference |
-| Custom keyboard shortcuts | P2 | Missing / unverified | Assign/remove/reset with conflict detection and export/import only as a local settings file |
+| Custom keyboard shortcuts | P2 | Missing / unverified | Search/browse the command registry; show current assignments; press/assign/remove keys; detect and explain command, OS and platform conflicts; protect essential defaults; support Windows/macOS/Linux mappings and international layouts/IMEs; reset one/all; validated local export/import; keyboard and screen-reader acceptance |
 | Tooltips and command help | P0 | Partial | Label, concise purpose, shortcut, disabled reason and accessible announcement |
 | Undo/Redo command registry | P0 | On main / partial | All editor mutations form safe transactions; undo restores selection and document state |
 | Command diagnostics | P2 | Missing / unverified | Optional local diagnostics only, no telemetry or source/document content upload |
