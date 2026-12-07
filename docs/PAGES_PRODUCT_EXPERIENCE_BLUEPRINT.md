@@ -4,7 +4,7 @@
 **Product:** Brightdesk Pages, the desktop word processor in the fixed ten-product Brightdesk Office Suite  
 **Primary workflow benchmark:** Microsoft Word desktop  
 **Supporting engineering reference:** WordCraft and its public technical documentation  
-**Companion documents:** [Feature completeness catalogue](PAGES_FEATURE_COMPLETENESS_CATALOG.md), [Print and output specification](PAGES_PRINT_AND_OUTPUT_SPEC.md), [Microsoft Word desktop research](research/MICROSOFT_WORD_DESKTOP_REFERENCE_2026-12-07.md), [Microsoft Word parity matrix](MICROSOFT_WORD_PARITY_MATRIX.md), [Offline speech evaluation](PAGES_OFFLINE_SPEECH_ENGINE_EVALUATION.md)
+**Companion documents:** [Feature completeness catalogue](PAGES_FEATURE_COMPLETENESS_CATALOG.md), [Print and output specification](PAGES_PRINT_AND_OUTPUT_SPEC.md), [Microsoft Word desktop research](research/MICROSOFT_WORD_DESKTOP_REFERENCE_2026-12-07.md), [Microsoft Word parity matrix](MICROSOFT_WORD_PARITY_MATRIX.md), [Offline speech evaluation](PAGES_OFFLINE_SPEECH_ENGINE_EVALUATION.md), [Customer Help and onboarding plan](PAGES_USER_HELP_CONTENT_PLAN.md)
 
 This document defines the complete intended Pages user experience. It is a requirements target, not a claim that these features are already implemented. The implementation status for each feature must be taken from the current main branch and exact-head pull-request evidence.
 
