@@ -3069,35 +3069,54 @@ function importProject(data){
   state.app=kind; state.ribbonTab='home';
 }
 function escapeHtml(value){return String(value).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));}
-async function openFile(){
-  try{
-    const data=await window.brightdesk.openFile();
-    if(!data)return false;
-    const freshDocxImport = data?.kind === 'pages' && typeof data.docxSourceId === 'string';
-    stopPagesReadAloud(false);
-    importProject(data);
-    render();
-    if(freshDocxImport && state.app==='pages' && state.docs.pages.docxSourceId && !state.docs.pages.docxSourceFingerprint){
-      try { await bindPagesDocxSourceParagraphs(state.docs.pages); }
-      catch (error) {
-        state.docs.pages.importWarnings = normalisePagesImportWarnings([...normalisePagesImportWarnings(state.docs.pages.importWarnings), 'Pages could not establish a safe Word text-edit mapping. The original remains available while unchanged; edited DOCX export will require the loss-warning confirmation.']);
-        console.warn('The DOCX source paragraph map could not be established.', error);
-      }
-      state.docs.pages.html=serializePagesDocument();
-      let fingerprint=null;
-      try { fingerprint=await fingerprintPagesDocxState(state.docs.pages); } catch {}
-      if(fingerprint) state.docs.pages.docxSourceFingerprint=fingerprint;
-      else {
-        delete state.docs.pages.docxSourceId;
-        delete state.docs.pages.docxSourceLayoutFingerprint;
-        state.docs.pages.importWarnings.push('This runtime could not verify the original DOCX package against the current document. DOCX export will use conversion.');
-      }
+async function importOpenedFile(data) {
+  if (!data) return false;
+  const freshDocxImport = data?.kind === 'pages' && typeof data.docxSourceId === 'string';
+  stopPagesReadAloud(false);
+  state.fileBackstageOpen = false;
+  pagesFileReturnFocus = null;
+  importProject(data);
+  render();
+  if (freshDocxImport && state.app === 'pages' && state.docs.pages.docxSourceId && !state.docs.pages.docxSourceFingerprint) {
+    try { await bindPagesDocxSourceParagraphs(state.docs.pages); }
+    catch (error) {
+      state.docs.pages.importWarnings = normalisePagesImportWarnings([...normalisePagesImportWarnings(state.docs.pages.importWarnings), 'Pages could not establish a safe Word text-edit mapping. The original remains available while unchanged; edited DOCX export will require the loss-warning confirmation.']);
+      console.warn('The DOCX source paragraph map could not be established.', error);
     }
-    persist();
-    renderPagesImportWarning();
-    setStatus('File opened');
-    return true;
-  }catch(error){alert(`Could not open file: ${error.message}`);return false;}
+    state.docs.pages.html = serializePagesDocument();
+    let fingerprint = null;
+    try { fingerprint = await fingerprintPagesDocxState(state.docs.pages); } catch {}
+    if (fingerprint) state.docs.pages.docxSourceFingerprint = fingerprint;
+    else {
+      delete state.docs.pages.docxSourceId;
+      delete state.docs.pages.docxSourceLayoutFingerprint;
+      state.docs.pages.importWarnings.push('This runtime could not verify the original DOCX package against the current document. DOCX export will use conversion.');
+    }
+  }
+  persist();
+  renderPagesImportWarning();
+  setStatus('File opened');
+  return true;
+}
+async function openFile() {
+  try {
+    const data = await window.brightdesk.openFile();
+    if (!data) return false;
+    return await importOpenedFile(data);
+  } catch (error) {
+    alert(`Could not open file: ${error.message}`);
+    return false;
+  }
+}
+async function openRecentPagesDocument(id) {
+  try {
+    const data = await window.brightdesk.openRecentDocument(id);
+    if (!data) throw new Error('This recent document is no longer available at its saved location.');
+    return await importOpenedFile(data);
+  } catch (error) {
+    alert(`Could not open recent document: ${error.message}`);
+    return false;
+  }
 }
 async function saveProject(){
   try {
@@ -3110,6 +3129,108 @@ async function saveProject(){
     alert(`Could not save project: ${error.message}`);
     return false;
   }
+}
+function formatRecentDocumentDate(value) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return 'Date unavailable';
+  return date.toLocaleString('en-AU', { dateStyle: 'medium', timeStyle: 'short' });
+}
+async function renderPagesRecentDocuments() {
+  const list = $('pages-recent-documents');
+  if (!list) return;
+  list.replaceChildren();
+  const loading = document.createElement('p');
+  loading.className = 'pages-recent-empty';
+  loading.textContent = 'Loading recent documents…';
+  list.append(loading);
+  try {
+    if (typeof window.brightdesk.listRecentDocuments !== 'function') {
+      throw new Error('Recent document history is not available in this desktop session.');
+    }
+    const records = await window.brightdesk.listRecentDocuments();
+    list.replaceChildren();
+    if (!Array.isArray(records) || records.length === 0) {
+      const empty = document.createElement('p');
+      empty.className = 'pages-recent-empty';
+      empty.textContent = 'Documents you open will appear here. Your files stay in their original locations.';
+      list.append(empty);
+      $('pages-recent-clear').disabled = true;
+      return;
+    }
+    $('pages-recent-clear').disabled = false;
+    for (const record of records) {
+      if (!record || typeof record.id !== 'string') continue;
+      const entry = document.createElement('article');
+      entry.className = 'pages-recent-entry';
+      entry.setAttribute('role', 'listitem');
+
+      const open = document.createElement('button');
+      open.type = 'button';
+      open.className = 'pages-recent-open';
+      open.dataset.pagesRecentAction = 'open';
+      open.dataset.recentId = record.id;
+      open.disabled = record.available !== true;
+      open.setAttribute('aria-label', `Open ${String(record.displayName || 'recent document')}`);
+      const name = document.createElement('strong');
+      name.className = 'pages-recent-name';
+      name.textContent = String(record.displayName || 'Untitled document').slice(0, 255);
+      const details = document.createElement('span');
+      details.className = 'pages-recent-details';
+      details.textContent = `${String(record.fileType || 'FILE')} · ${formatRecentDocumentDate(record.openedAt)} · On this device`;
+      open.append(name, details);
+      entry.append(open);
+
+      if (record.available !== true) {
+        const unavailable = document.createElement('span');
+        unavailable.className = 'pages-recent-unavailable';
+        unavailable.textContent = 'File not found';
+        entry.append(unavailable);
+      }
+
+      const pin = document.createElement('button');
+      pin.type = 'button';
+      pin.className = 'pages-recent-action';
+      pin.dataset.pagesRecentAction = 'pin';
+      pin.dataset.recentId = record.id;
+      pin.textContent = record.pinned === true ? 'Unpin' : 'Pin';
+      pin.setAttribute('aria-label', `${record.pinned === true ? 'Unpin' : 'Pin'} ${String(record.displayName || 'recent document')}`);
+      entry.append(pin);
+
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.className = 'pages-recent-action';
+      remove.dataset.pagesRecentAction = 'remove';
+      remove.dataset.recentId = record.id;
+      remove.textContent = 'Remove';
+      remove.setAttribute('aria-label', `Remove ${String(record.displayName || 'recent document')} from the list`);
+      entry.append(remove);
+      list.append(entry);
+    }
+    if (!list.children.length) {
+      const empty = document.createElement('p');
+      empty.className = 'pages-recent-empty';
+      empty.textContent = 'Documents you open will appear here.';
+      list.append(empty);
+    }
+  } catch {
+    list.replaceChildren();
+    const unavailable = document.createElement('p');
+    unavailable.className = 'pages-recent-empty';
+    unavailable.textContent = 'Recent documents could not be loaded. Your original files have not been changed.';
+    list.append(unavailable);
+    $('pages-recent-clear').disabled = true;
+  }
+}
+async function showPagesStartBackstage() {
+  if (!state.fileBackstageOpen) openPagesBackstage();
+  $('pages-file-content').hidden = false;
+  $('pages-print-panel').hidden = true;
+  document.querySelectorAll('[data-pages-file-action]').forEach(button => {
+    if (button.dataset.pagesFileAction === 'start') button.setAttribute('aria-current', 'page');
+    else button.removeAttribute('aria-current');
+  });
+  renderPagesFileDetails();
+  await renderPagesRecentDocuments();
 }
 function renderPagesFileDetails() {
   const doc = state.docs.pages || defaults.pages;
@@ -3129,8 +3250,13 @@ function openPagesBackstage() {
   renderPagesFileDetails();
   $('pages-file-content').hidden = false;
   $('pages-print-panel').hidden = true;
+  document.querySelectorAll('[data-pages-file-action]').forEach(button => {
+    if (button.dataset.pagesFileAction === 'start') button.setAttribute('aria-current', 'page');
+    else button.removeAttribute('aria-current');
+  });
   $('pages-file-backstage').hidden = false;
   $('workspace').classList.add('pages-file-open');
+  void renderPagesRecentDocuments();
   $('pages-file-back').focus();
 }
 function closePagesBackstage() {
@@ -3219,6 +3345,10 @@ function openPagesPrintBackstage() {
   $('pages-file-content').hidden = true;
   $('pages-print-panel').hidden = false;
   $('pages-file-backstage').hidden = false;
+  document.querySelectorAll('[data-pages-file-action]').forEach(button => {
+    if (button.dataset.pagesFileAction === 'print') button.setAttribute('aria-current', 'page');
+    else button.removeAttribute('aria-current');
+  });
   $('workspace').classList.add('pages-file-open');
   void refreshPagesPrinters();
   $('pages-print-printer').focus();
@@ -3273,6 +3403,9 @@ async function submitPagesPrint(useSystemDialog = false) {
 }
 async function executePagesFileAction(action) {
   switch (action) {
+    case 'start':
+      await showPagesStartBackstage();
+      return true;
     case 'new': {
       if (pageHasRecoverableState(activeDoc())) {
         const shouldSave = confirm('Save the current document as a Brightdesk project before creating a new blank document?');
@@ -3519,6 +3652,37 @@ document.querySelectorAll('[data-pages-file-action]').forEach(button => {
 });
 $('pages-print-submit').addEventListener('click', () => { void submitPagesPrint(false); });
 $('pages-print-system-dialog').addEventListener('click', () => { void submitPagesPrint(true); });
+$('pages-recent-clear').addEventListener('click', async () => {
+  try {
+    const records = await window.brightdesk.listRecentDocuments();
+    if (!Array.isArray(records) || records.length === 0) return;
+    if (!confirm('Clear the recent document list? This will not delete any files.')) return;
+    await window.brightdesk.clearRecentDocuments();
+    await renderPagesRecentDocuments();
+  } catch {
+    alert('The recent document list could not be cleared. Your original files have not been changed.');
+  }
+});
+$('pages-recent-documents').addEventListener('click', async event => {
+  const button = event.target.closest('button[data-pages-recent-action]');
+  if (!button || button.disabled) return;
+  const id = button.dataset.recentId;
+  try {
+    if (button.dataset.pagesRecentAction === 'open') {
+      await openRecentPagesDocument(id);
+    } else if (button.dataset.pagesRecentAction === 'pin') {
+      const pinned = button.textContent.trim() !== 'Unpin';
+      await window.brightdesk.setRecentDocumentPinned(id, pinned);
+      await renderPagesRecentDocuments();
+    } else if (button.dataset.pagesRecentAction === 'remove') {
+      await window.brightdesk.removeRecentDocument(id);
+      await renderPagesRecentDocuments();
+    }
+  } catch {
+    alert('The recent document action could not be completed.');
+    await renderPagesRecentDocuments();
+  }
+});
 $('pages-ribbon-toggle').addEventListener('click', togglePagesRibbon);
 $('export-button').addEventListener('click',exportCurrent);$('open-button').addEventListener('click',openFile);$('save-project').addEventListener('click',saveProject);
 function setUpdateMessage(message, loading = false) {
