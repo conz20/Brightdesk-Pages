@@ -328,18 +328,19 @@ function isSafePagesInlineStyle(value) {
 function isSafePagesBlockStyle(value) {
   if (typeof value !== 'string' || value.length > 512) return false;
   const declarations = value.split(';').map(item => item.trim()).filter(Boolean);
-  if (!declarations.length || declarations.length > 8) return false;
+  if (!declarations.length || declarations.length > 10) return false;
   const seen = new Set();
   return declarations.every(declaration => {
     const separator = declaration.indexOf(':');
     if (separator < 1) return false;
     const property = declaration.slice(0, separator).trim().toLowerCase();
-    const rawValue = declaration.slice(separator + 1).trim();
-    const lower = rawValue.toLowerCase();
+    const rawValue = declaration.slice(separator + 1).trim().toLowerCase();
+    const exactValue = declaration.slice(separator + 1).trim();
+    const lower = rawValue;
     if (seen.has(property)) return false;
     seen.add(property);
-    if (property === 'text-align') return SAFE_PAGES_BLOCK_ALIGNMENTS.has(lower);
-    if (property === 'font-family') return Object.hasOwn(SAFE_PAGES_FONT_FAMILIES, rawValue);
+    if (property === 'text-align') return SAFE_PAGES_BLOCK_ALIGNMENTS.has(rawValue);
+    if (property === 'font-family') return Object.hasOwn(SAFE_PAGES_FONT_FAMILIES, exactValue);
     if (property === 'font-size') {
       const size = lower.endsWith('pt') ? Number(lower.slice(0, -2)) : NaN;
       return SAFE_PAGES_FONT_SIZES.has(lower) && Number.isInteger(size) && size >= 8 && size <= 72;
