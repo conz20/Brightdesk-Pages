@@ -2,7 +2,7 @@
 
 const PAPER_SIZES = new Set(['A0', 'A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'Legal', 'Letter', 'Tabloid']);
 const DUPLEX_MODES = new Set(['simplex', 'longEdge', 'shortEdge']);
-const SHEET_COUNTS = new Set([1, 2, 4, 6, 9, 16]);
+const SHEET_COUNTS = new Set([1, 2, 4, 6, 8, 9, 16]);
 const MAX_PAGE_RANGE_ITEMS = 1000;
 const MAX_PAGE_RANGE_LENGTH = 10000;
 
