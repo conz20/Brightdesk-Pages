@@ -8,8 +8,10 @@
 
 Repository: [storytold/wordcraft](https://github.com/storytold/wordcraft)
 
-- Latest upstream `main` checked: [`3248ef92626078e692b900231b25b2f1d203ed30`](https://github.com/storytold/wordcraft/commit/3248ef92626078e692b900231b25b2f1d203ed30), committed 7 December 2026 at 05:11 UTC.
+- Latest upstream main checked: [7350982fed2e5c30ca18d914a4ce638538f777b6](https://github.com/storytold/wordcraft/commit/7350982fed2e5c30ca18d914a4ce638538f777b6), committed 7 December 2026 at 06:56:58 UTC.
 - Latest non-prerelease release: [v0.20.2](https://github.com/storytold/wordcraft/releases/tag/v0.20.2), published 7 December 2026 at 03:43 UTC. The previous handover's v0.20.1 release reference is now superseded.
+- The v0.20.2 release notes include desktop browser-image paste, clipboard-pixel paste when rich formats have no content, tracked-change hover details, Windows maximize/full-screen restoration, comment-thread resolution, review/caret fixes, font-fallback checks and PDF link reading order. See the release notes for the full change list.
+- The GitHub comparison from the v0.20.2 release target (683cf4f8c89b7cad951f6189aa57696f8acd20a4) to the current main commit reports diverged (34 commits ahead, 12 behind). Keep the release-tag and current-main snapshots distinct; do not assume a simple fast-forward relationship.
 - The current README explicitly labels WordCraft **alpha**. The latest release does not make it a beta or establish complete Microsoft Word compatibility.
 - The README describes approximately 60% readiness for real work, 55% for a typical professional's weekly work and 63% for everyday essentials. These are the project's estimates, not independent measurements.
 - The detailed [target-app parity report](https://github.com/storytold/wordcraft/blob/main/docs/target-app-parity.md) is still dated 28 November 2026 and reports 510/522 (97.7%) ribbon/menu catalogue coverage. It has not been remeasured against v0.20.2. The README separately lists 422 command IDs and rounds catalogue coverage to 97%; those are different counts and must not be presented as one current parity measurement.
@@ -22,11 +24,19 @@ These issues were open when checked on 7 December. Filing an issue is not proof 
 
 | Issue | Report | Date/version qualification |
 |---|---|---|
-| [#9964](https://github.com/storytold/wordcraft/issues/9964) | Print-preview accuracy comparison with an older 19.01 build | Filed before v0.20.2 was published; needs a controlled reproduction on v0.20.2 |
-| [#9954](https://github.com/storytold/wordcraft/issues/9954) | Editing/moving an image can jump the page to the top | Report names v0.20.1; predates v0.20.2 |
-| [#9871](https://github.com/storytold/wordcraft/issues/9871) | Updating TOC fields in Web, Draft or Outline view writes page 1 for each entry | Open report dated 6 December; reproduce on current main |
+| [#10006](https://github.com/storytold/wordcraft/issues/10006) | Typing performance: one pass per key frame | Opened after v0.20.2; performance report, not independently reproduced |
+| [#10004](https://github.com/storytold/wordcraft/issues/10004) | Right-to-left paragraph direction buttons display conditionally | Opened after v0.20.2; current UI bug report |
+| [#10000](https://github.com/storytold/wordcraft/issues/10000) | Merge Formatting drops bold/italic from pasted fields and inline objects | Opened after v0.20.2; formatting regression report |
+| [#9999](https://github.com/storytold/wordcraft/issues/9999) | WordCraft benchmarked in neurotic_docx_bench 2026-12 | Open benchmark/infra discussion; not a product defect by itself |
+| [#9986](https://github.com/storytold/wordcraft/issues/9986) | 4K display problem | Filed after v0.20.2; still requires maintainer triage/reproduction |
+| [#9984](https://github.com/storytold/wordcraft/issues/9984) | Text-box typing triggers repeated whole-document scans | Opened after v0.20.2; performance report |
+| [#9976](https://github.com/storytold/wordcraft/issues/9976) | Dictate capsule clearance check covers only part of the capsule | Opened after v0.20.2; test/visual regression report |
+| [#9975](https://github.com/storytold/wordcraft/issues/9975) | Bibliography sources have no translator field | Open missing-feature report |
 | [#9971](https://github.com/storytold/wordcraft/issues/9971) | Japanese kinsoku compatibility-mode behaviour differs from Word | Filed before v0.20.2; specific to compatibility mode 14 |
-| [#9986](https://github.com/storytold/wordcraft/issues/9986) | 4K display problem | Filed after the v0.20.2 release; still requires maintainer triage/reproduction |
+| [#9964](https://github.com/storytold/wordcraft/issues/9964) | Print-preview accuracy comparison with an older 19.01 build | Filed before v0.20.2; needs controlled reproduction on v0.20.2 |
+| [#9954](https://github.com/storytold/wordcraft/issues/9954) | Editing/moving an image can jump the page to the top | Report names v0.20.1; predates v0.20.2 |
+| [#9949](https://github.com/storytold/wordcraft/issues/9949) | Tables | Open missing-feature / needs-decision discussion; assess scope, not a reproduced regression |
+| [#9948](https://github.com/storytold/wordcraft/issues/9948) | Text boxes | Open missing-feature / needs-decision discussion; assess scope, not a reproduced regression |
 
 Use WordCraft's observed workflows and public format behaviour as research only. Do not import WordCraft or ArtCraft code, logos, screenshots, fonts, illustrations or distinctive wording. Its MIT/Apache code licence does not automatically license every model, font, image or other asset. Recreate useful interaction patterns with original Brightdesk design and implementation.
 
@@ -58,23 +68,34 @@ Status below was checked against the live pull requests, their branch refs and e
 
 | Work | Verified state | Remaining action |
 |---|---|---|
-| [#184 — familiar workspace specification](https://github.com/conz20/Brightdesk-Pages/pull/184) | Open, ready for review; docs-only. README, archive and Pages workflow checks passed before this handover refresh | Review the design specification; it does not implement the runtime shell |
-| [#185 — Quick Access and accessible ribbon](https://github.com/conz20/Brightdesk-Pages/pull/185) | Open, ready for review; exact-head Pages, README and archive checks passed | Review and perform live Electron keyboard/focus/screen-reader and platform acceptance |
-| [#186 — File/backstage workspace](https://github.com/conz20/Brightdesk-Pages/pull/186) | Open, ready for review; exact-head Pages, README and archive checks succeeded | Direct compare from the current #185 head to #186 reports 28 commits ahead and 0 behind; the earlier stale-base warning is no longer accurate |
-| [#187 — Home ribbon font and paragraph controls](https://github.com/conz20/Brightdesk-Pages/pull/187) | Open, ready for review; exact-head Pages, README and archive checks succeeded | Direct compare from #186 to #187 reports 16 commits ahead and 0 behind; stack is coherent through Home formatting |
-| [#188–#190 — command search, status bar and searchable Styles pane](https://github.com/conz20/Brightdesk-Pages/pulls) | Open, ready for review; #188/#189 recorded checks passed; #190 latest exact head passed 580 tests, 0 failures, 2 skips plus README/archive checks | Direct compare confirms #188 descends from #187, #189 from #188 and #190 from #189. Live Electron/accessibility/platform acceptance remains open |
-| [#192 — alternate combined custom Styles editor](https://github.com/conz20/Brightdesk-Pages/pull/192) | Open draft from main; exact-head workflow failed: 572 tests, 566 passed, 4 failed, 2 skipped | Failing tests cover custom-style project/recovery persistence, DOCX warning propagation, and Styles-pane refresh. Do not merge this alternate aggregate branch without resolving the failures and choosing one canonical Styles path |
-| [#193–#196 — editable Styles manager, keep-with-next pagination and Format Painter](https://github.com/conz20/Brightdesk-Pages/pulls) | Open stacked drafts; their recorded exact-head checks passed on the old #191 line | They are based on the stale #191 model branch and must be ported/revalidated on replacement PR #201 before integration |
-| [#197 — Electron 45.6.1 Dependabot update](https://github.com/conz20/Brightdesk-Pages/pull/197) | Original automated PR remains open | Use the combined, validated companion PR #198 rather than integrating both separately |
-| [#198 — Electron 45.6.1 plus test/README alignment](https://github.com/conz20/Brightdesk-Pages/pull/198) | Open, now ready for review. Exact-head checks all passed on `96de34430fba1f5a70e82cb91b912784581c0317`: 530 tests, 528 passed, 0 failed, 2 skipped; dependency-lock, README freshness and archive checks also passed | Review and integrate through the normal PR process. Installer-build and release jobs were skipped as designed; no native installer or release is claimed |
-| [#199 — sherpa offline-dictation research](https://github.com/conz20/Brightdesk-Pages/pull/199) | Open, ready for review; exact-head Pages, README and archive checks passed | Research only; no speech runtime, model, microphone permission or installer payload has been added |
+| [#184 — familiar workspace specification](https://github.com/conz20/Brightdesk-Pages/pull/184) | Open, ready for review; docs-only. Current checked head 34037a2fd73da4b4dc559bd40ee7d6a373c18ce0; Pages, README and archive checks passed | Review the specification and refreshed upstream/status documents; it does not implement runtime features |
+| [#185–#190 — ribbon, backstage, Home formatting, command search, status bar and searchable Styles](https://github.com/conz20/Brightdesk-Pages/pulls) | Open, ready for review; recorded exact-head Pages, README and archive checks passed; #190 passed 580 tests, 0 failed, 2 skipped | All remain unmerged; real Electron, keyboard/screen-reader and native-platform acceptance remains open |
+| [#191–#196 — earlier custom-style and Format Painter branches](https://github.com/conz20/Brightdesk-Pages/pulls) | Closed unmerged. Their branches followed the old #191 route and are no longer canonical; #192 had four test failures | Do not reopen or merge these stale branches. Useful work was rebuilt on #201–#207 |
+| [#201 — replacement custom paragraph-style model](https://github.com/conz20/Brightdesk-Pages/pull/201) | Open draft based on #190; exact-head Pages, README and archive checks passed | Remains a separate model foundation in the draft stack; DOCX style mapping/round-trip is still open |
+| [#202 — editable custom paragraph Styles manager](https://github.com/conz20/Brightdesk-Pages/pull/202) | Open draft on #201; exact-head checks passed: 594 tests, 0 failed, 2 skipped, plus README/archive | Native UI, Undo/Redo, screen-reader and DOCX interoperability remain open |
+| [#203 — keep headings with following content](https://github.com/conz20/Brightdesk-Pages/pull/203) | Open draft on #202; exact-head checks passed: 597 tests, 0 failed, 2 skipped, plus README/archive | Long paragraph and table pagination remain whole-block and are not solved by this slice |
+| [#204 — paragraph Format Painter](https://github.com/conz20/Brightdesk-Pages/pull/204) | Open draft on #203; exact-head checks passed: 603 tests, 0 failed, 2 skipped, plus README/archive | Repeat operation, native Undo/Redo and platform acceptance remain open |
+| [#205 — selected-text Format Painter](https://github.com/conz20/Brightdesk-Pages/pull/205) | Open draft on #204; exact-head checks passed: 606 tests, 0 failed, 2 skipped, plus README/archive | Captures supported formatting from the source selection's anchor text; mixed-run formatting is not preserved |
+| [#206 — DOCX warning for custom paragraph styles](https://github.com/conz20/Brightdesk-Pages/pull/206) | Open draft on #205; exact-head checks passed: 610 tests, 0 failed, 2 skipped, plus README/archive | DOCX style mapping/round-trip remains unimplemented; cancel-first warning is the current protection |
+| [#207 — create paragraph style from selection](https://github.com/conz20/Brightdesk-Pages/pull/207) | Open draft on #206; exact-head checks passed: 614 tests, 0 failed, 2 skipped, plus README/archive | Captures approved paragraph properties into a reviewable form; does not automatically create the style |
+| [#210 — local custom character Styles](https://github.com/conz20/Brightdesk-Pages/pull/210) | Open draft on #207; exact head 53b17b60d5bff9fea14e2bbe0bc46f8cf2e0776c passed 623 tests, 0 failed, 2 skipped, plus README freshness and archive checks. Four commits ahead, zero behind #207 | Basic selected-text character styles are under review; DOCX mapping, Undo/Redo, native UI/accessibility and Windows/macOS/Linux acceptance remain open |
+| [#208 — duplicate custom Styles draft](https://github.com/conz20/Brightdesk-Pages/pull/208) | Closed unmerged as a duplicate; it is not part of the canonical feature stack | No action; do not revive |
+| [#198 — Electron 45.6.1 alignment](https://github.com/conz20/Brightdesk-Pages/pull/198) | Open, ready for review; exact-head tests passed (528 passed, 0 failed, 2 skipped), README/archive/dependency-lock checks passed | Review through the normal PR process; no native installer or release is claimed |
+| [#199 — sherpa offline-dictation research](https://github.com/conz20/Brightdesk-Pages/pull/199) | Open, ready for review; exact-head Pages, README and archive checks passed | Documentation only; no engine or model has been integrated |
 
 ### Stack dependency detail
 
-- #186 and #187 were created against the earlier #185 base commit `deb5fe560dad477f10c6d6d401ecdf5a35dc976e`.
-- The current #185 head is `74875e9b0f838bc45d190b8c7f9650a57711dfb5`. Comparing the two shows seven newer #185 commits absent from both dependent branches. Their green historical runs therefore do not validate the combined latest stack.
-- #188 follows #187; #189 follows #188; #190 follows #189; #191 follows #190. #193 follows #191; #194 follows #193; #195 follows #194; #196 follows #195. Preserve that order when reconciling the stack.
-- #192 is a separate broad branch with four failing tests. Compare its unique changes against the #191 → #193 route before choosing; do not integrate both paths blindly.
+The current feature stack is:
+
+#185 → #186 → #187 → #188 → #189 → #190 → #201 → #202 → #203 → #204 → #205 → #206 → #207 → #210
+
+PR #201 is based on the validated #190 Styles-pane head. PR #202 adds the editable local paragraph Styles manager. PR #203 adds keep-with-next pagination, #204/#205 add paragraph and selected-text Format Painter, #206 adds the cancel-first DOCX warning for custom paragraph styles, #207 adds New style from selection and optional paragraph background colour, and #210 adds local custom character styles. The exact current #210 head is four commits ahead and zero behind #207.
+
+PRs #191–#196 are closed unmerged. Their older branches are no longer active dependencies. PR #192's alternate editor had four test failures. PR #208 was a duplicate draft and is also closed unmerged.
+
+PR #198 and PR #199 are separate main-based review items, not part of the stacked editor branch. PR #184 is the documentation/research branch. No PR in this feature stack is merged into main.
+
+
 
 The test counts above apply only to the exact commit that was tested. Any rebase, conflict resolution or new commit requires fresh exact-head validation. A green source test suite does not prove native installation, printing, visual correctness or screen-reader acceptance.
 
@@ -141,22 +162,18 @@ The following state was checked against GitHub after the expanded requirements w
 
 | Work | Current state | Validation / next action |
 |---|---|---|
-| #184 documentation branch | Open, ready for review; latest head at last check was ed4fc22518f4dc71df532d41f39ce9493a19f34a | README freshness and archive checks succeeded on the prior documentation head; Pages workflow was still running for the latest head. Recheck exact latest head before claiming final validation. |
-| #185 Quick Access/ribbon | Open, ready for review | Pages, README and archive checks succeeded on recorded head. |
-| #186 File backstage | Open, ready for review | Pages, README and archive checks succeeded on recorded head. Its current head is a descendant of #185's latest recorded head; the earlier stale-base concern was no longer present in the direct compare. |
-| #187 Home formatting | Open, ready for review | Pages, README and archive checks succeeded on recorded head; descendant of #186. |
-| #188 command search | Open, ready for review | Pages, README and archive checks succeeded on recorded head; descendant of #187. |
-| #189 status bar | Open, ready for review | Pages, README and archive checks succeeded on recorded head; descendant of #188. |
-| #190 searchable Styles pane | Open, ready for review (changed from draft after fixing stale test expectations) | Latest exact head 4dec4d6ff9c1c11fe469d10c27ba40b37c91f29d: 582 tests, 580 passed, 0 failed, 2 skipped; README freshness and archive checks succeeded. Installer builds and publishing are skipped in the PR validation workflow by design. |
-| #191 custom Styles model | Open draft; currently reports mergeable=false | Diverged from current #190; superseding model work is in replacement PR #201, based on #190. Do not use #191 as the active dependency for #193. |
-| #201 replacement custom Styles model | Open draft, based on current #190 head | Model and tests were rebuilt on #190 to avoid the old #191 divergence. Initial README freshness failed because code/tests changed without a README update; README status was added and exact-head checks are running. |
-| #192 alternate Styles editor | Open draft | Recorded run had four test failures; keep it out of the canonical path until fixed and compared with #201/#193. |
-| #193–#196 Styles manager, keep-with-next and Format Painter | Open drafts | Their recorded exact-head Pages/README/archive checks passed, but they are based on the old #191 line. Those results do not validate a rebased or combined stack. |
-| #198 Electron 45.6.1 alignment | Open, ready for review | Recorded exact-head Pages, README, archive and dependency-lock checks succeeded. Not merged. |
-| #199 sherpa offline dictation research | Open, ready for review | Recorded exact-head Pages, README and archive checks succeeded. Documentation only; no engine/model implementation. |
+| #184 documentation branch | Open, ready for review; current checked head 34037a2fd73da4b4dc559bd40ee7d6a373c18ce0 | Pages, README and archive checks passed before this documentation refresh; revalidate the updated docs head |
+| #185–#190 workspace stack | Open, ready for review | Recorded exact-head checks passed; native visual, keyboard/screen-reader and OS acceptance remain open |
+| #191–#196 stale Styles branches | Closed unmerged | Their work was superseded by the #201–#210 route; do not revive |
+| #201 custom paragraph-style model | Open draft on #190 | Exact-head Pages/README/archive checks passed |
+| #202–#207 paragraph Styles, pagination and Format Painter | Open drafts, correctly stacked in order | Recorded exact-head checks: 594, 597, 603, 606, 610 and 614 passed respectively; all had 0 failures and 2 skips, plus README/archive checks |
+| #210 custom character Styles | Open draft, four commits ahead and zero behind #207 | Exact head 53b17b60d5bff9fea14e2bbe0bc46f8cf2e0776c: 623 passed, 0 failed, 2 skipped; README freshness and archive checks passed |
+| #208 duplicate draft | Closed unmerged | No action; it is not part of the canonical stack |
+| #198 Electron 45.6.1 | Open, ready for review | Recorded exact-head Pages, README, archive and dependency-lock checks succeeded |
+| #199 offline dictation research | Open, ready for review | Documentation only; no engine or model implementation |
 
 The #190 repair changed only the two outdated test expectations: one now verifies the current focus/selection restoration sequence, and the other verifies the current PAGES_BUILT_IN_STYLES array definition. The first repair commit still failed because its test string used a literal backslash-n; that was corrected in the next commit. The final exact-head run then passed with 580/582 tests and two skips.
 
-**Stack decision:** #185 → #186 → #187 → #188 → #189 → #190 is currently a coherent dependency line by direct commit comparison. The custom Styles model in #191 is the remaining broken link; it diverged from the current #190 head. Do not force-update or merge any branch. Rebuild the #191 model as a new branch from the validated #190 head, then port the dependent #193–#196 work in order with fresh exact-head tests. Retain #192 as a separate alternate until its four failures and overlap are resolved.
+**Stack decision:** Continue only on #185 → #186 → #187 → #188 → #189 → #190 → #201 → #202 → #203 → #204 → #205 → #206 → #207 → #210. The old #191–#196 branches are closed and superseded. PR #210 is the current draft for selected-text character styles. Do not merge or publish the stack while it remains in draft and native/format acceptance is outstanding.
 
-Repeated failures of .github/workflows/brightdesk-private-maintenance.yml were observed on push events from these feature/document branches. Those are separate from the product PR validation workflows and their cause has not been established here. Do not claim the private maintenance workflow passed; inspect its exact logs and permissions separately before changing it.
+Repeated failures of .github/workflows/brightdesk-private-maintenance.yml were observed on push events from these feature/document branches, including the current character-style branch. Those failures are separate from Pages product validation workflows; their cause has not been established. Do not treat them as product-test failures or claim the private maintenance workflow passed. Inspect its exact logs and permissions before changing it.

@@ -68,8 +68,9 @@ No row becomes “complete” based only on its appearance in a mock-up or a pas
 | Local command search | P1 | Open PR #188; not on main | Search command labels/synonyms/help locally, filter disabled actions, execute same command handlers |
 | Contextual tabs | P1 | Missing / unverified | Table/image/shape/chart/header/equation selection displays only relevant working commands |
 | Navigation pane | P0 | On main / partial | Headings, pages, Find, Replace, bookmarks and focus-preserving navigation |
-| Styles pane | P1 | Open PR #190; not on main | Search, preview, current style and apply without losing selected text |
-| Custom Styles manager | P1 | Open PR #191/#193 route; not on main | Create/modify/rename/delete, inheritance, safe properties, persistence and DOCX mapping |
+| Styles pane | P1 | Open PR #190; not on main | Search, preview, current-style recognition and safe apply without losing editor selection; real Electron and accessibility checks remain open |
+| Custom paragraph Styles manager | P1 | Open PRs #201/#202/#207; not on main | Local create/edit/delete/apply for up to 20 paragraph styles, bounded properties, inheritance, create-from-selection, optional paragraph background and local recovery; DOCX mapping/round-trip remains open |
+| Custom character Styles manager | P1 | Open PR #210; not on main | Create/edit/delete/apply local character styles to selected text; bounded font, size, text colour, highlight, bold/italic/underline; local document/recovery persistence and cancel-first DOCX warning; DOCX style mapping/round-trip remains open |
 | Selection pane | P2 | Missing / unverified | Order, rename, show/hide, select and group supported objects |
 | Context menus | P1 | Missing / partial | Selection-specific actions and keyboard menu parity |
 | Status bar | P0 | Open PR #189; not on main | Accurate page count, word count, language, zoom and view mode; no stale figures |
@@ -101,7 +102,7 @@ No row becomes “complete” based only on its appearance in a mock-up or a pas
 | Formatting marks | P1 | Missing / unverified | Show/hide spaces, tabs, paragraph marks, breaks and section markers |
 | AutoCorrect | P2 | Missing / unverified | Local configurable replacements, smart quotes/dashes and undo-safe changes |
 | Smart lists | P1 | Partial / unverified | Automatic list entry, Tab demotion, continuation/restart and no unexpected renumbering |
-| Format Painter | P1 | Open PRs #195/#196; not on main | Paragraph and selected-character formatting modes, repeat operation, keyboard support and undo |
+| Format Painter | P1 | Open PRs #204/#205; not on main | Paragraph and selected-text formatting modes with bounded font/size/colour/highlight/bold/italic/underline capture; repeat operation, keyboard/undo and native acceptance remain open |
 | Find/Replace | P0 | On main | Case, whole-word, selection/document, next/previous, Replace and Replace All with correct Unicode mapping |
 | Regex Find | P2 | Missing / unverified | Explicit opt-in and safe bounded matching |
 | Word count | P0 | On main / partial | Accurate live count plus document/selection/footnote/table inclusion rules |
@@ -114,7 +115,7 @@ No row becomes “complete” based only on its appearance in a mock-up or a pas
 ## 4. Styles, themes and reusable content
 
 - Normal, No Spacing, Title, Subtitle, Heading 1–9, Quote, Caption, List Paragraph and other standard paragraph styles.
-- Character styles and linked styles.
+- Character styles and linked styles. Basic local character-style create/edit/delete/apply for selected text is under review in PR #210 (not on main); linked styles and full DOCX style mapping/round-trip remain outstanding.
 - Create, modify, rename, delete and duplicate custom styles.
 - Based-on inheritance, next-paragraph style, outline level, keep-with-next and style separators where supported.
 - Live style previews and current-style recognition.
