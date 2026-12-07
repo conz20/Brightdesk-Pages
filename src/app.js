@@ -33,13 +33,14 @@ const installableCatalog = catalog.filter(item => item.availability === 'availab
 const state = {
   app: launchAppId || 'pages', view: 'workspace', docs: structuredClone(defaults),
   todoView: 'my-day', todoQuery: '',
-  selectedCell: { row: 0, col: 0 }, update: null, ribbonTab: 'home', ribbonCollapsed: false,
+  selectedCell: { row: 0, col: 0 }, update: null, ribbonTab: 'home', ribbonCollapsed: false, fileBackstageOpen: false,
   installedApps: [], setupComplete: false, firstRunSelection: new Set(installableCatalog.map(item => item.id)),
   slideTheme: 'lavender', focusMode: false, showRuler: true, theme: 'light', editorZoom: 100, sheetZoom: 100,
   languageCatalog: [], installedLanguagePacks: [], spellCheckerLanguages: [], usesNativeMacSpellChecker: false,
   displayLanguage: 'en-AU', proofingLanguage: 'en-AU',
   installedDictionaries: [], dictionaryCatalogue: [], selectedDictionary: localStorage.getItem('brightdesk-selected-dictionary') || ''
 };
+let pagesFileReturnFocus = null;
 let recoveryCandidate = null;
 let recoveryDismissed = false;
 let pageRecoveryDirty = false;
@@ -1944,6 +1945,8 @@ function render() {
     $('todo-wrap').hidden = !isTodo; $('lists-wrap').hidden = !isLists; $('forms-wrap').hidden = !isForms; $('planner-wrap').hidden = !isPlanner; $('database-wrap').hidden = !isDatabase; $('workspace-app-wrap').hidden = !isWorkspace;
     $('open-button').hidden = isTodo || isLists || isForms || isPlanner || isDatabase || isWorkspace; $('save-project').hidden = isTodo || isLists || isForms || isPlanner || isDatabase || isWorkspace; $('export-button').hidden = isTodo || isLists || isForms || isPlanner || isDatabase || isWorkspace;
     $('pages-ribbon-utility-bar').hidden = state.app !== 'pages';
+    $('pages-file-backstage').hidden = state.app !== 'pages' || !state.fileBackstageOpen;
+    $('workspace').classList.toggle('pages-file-open', state.app === 'pages' && state.fileBackstageOpen);
     document.querySelector('.document-bar').hidden = isTodo || isLists || isForms || isPlanner || isDatabase || isWorkspace; $('ribbon-tabs').hidden = isTodo || isLists || isForms || isPlanner || isDatabase || isWorkspace; $('toolbar').hidden = isTodo || isLists || isForms || isPlanner || isDatabase || isWorkspace;
     $('pages-editor-layout').hidden = state.app !== 'pages';
     editor.hidden = !['pages'].includes(state.app); sheetWrap.hidden = state.app !== 'sheets'; slideWrap.hidden = state.app !== 'slides'; notesWrap.hidden = !['notes'].includes(state.app);
@@ -2059,8 +2062,8 @@ async function exportPayload(){
   if(state.app==='slides')return {kind:'slides',title,slides:doc.slides||[]};
   return {kind:'notes',title,text:$('notes-editor').value||''};
 }
-async function exportCurrent(){try{const payload=await exportPayload();const result=await window.brightdesk.exportFile(payload);if(result?.canceled)return;if(state.app==='pages')await clearPageRecoverySnapshot();setStatus(result?.preservedSourcePackage?'Original Word document preserved':result?.appliedDocxTextTransaction?'Word text edits saved; other Word content preserved':'Exported successfully');}catch(error){alert(`Export failed: ${error.message}`);}}
-async function exportPdf(){try{const settings=pageLayout.normalizePageLayout(activeDoc().pageSettings||{});const result=await window.brightdesk.exportPdf({title:$('doc-title').value,pageSize:settings.size,landscape:settings.orientation==='landscape'});if(!result?.canceled){if(state.app==='pages')await clearPageRecoverySnapshot();setStatus('PDF exported');}}catch(error){alert(`PDF export failed: ${error.message}`);}}
+async function exportCurrent(){try{const payload=await exportPayload();const result=await window.brightdesk.exportFile(payload);if(result?.canceled)return false;if(state.app==='pages')await clearPageRecoverySnapshot();setStatus(result?.preservedSourcePackage?'Original Word document preserved':result?.appliedDocxTextTransaction?'Word text edits saved; other Word content preserved':'Exported successfully');return true;}catch(error){alert(`Export failed: ${error.message}`);return false;}}
+async function exportPdf(){try{const settings=pageLayout.normalizePageLayout(activeDoc().pageSettings||{});const result=await window.brightdesk.exportPdf({title:$('doc-title').value,pageSize:settings.size,landscape:settings.orientation==='landscape'});if(result?.canceled)return false;if(state.app==='pages')await clearPageRecoverySnapshot();setStatus('PDF exported');return true;}catch(error){alert(`PDF export failed: ${error.message}`);return false;}}
 function importProject(data){
   if (launchAppId && data?.kind && data.kind !== launchAppId) throw new Error(`This Brightdesk ${appLabel(launchAppId)} installation opens ${appLabel(launchAppId)} files only.`);
   if(data?.docs && typeof data.docs === 'object'){
@@ -2090,7 +2093,7 @@ function escapeHtml(value){return String(value).replace(/[&<>"']/g,ch=>({'&':'&a
 async function openFile(){
   try{
     const data=await window.brightdesk.openFile();
-    if(!data)return;
+    if(!data)return false;
     const freshDocxImport = data?.kind === 'pages' && typeof data.docxSourceId === 'string';
     stopPagesReadAloud(false);
     importProject(data);
@@ -2114,10 +2117,98 @@ async function openFile(){
     persist();
     renderPagesImportWarning();
     setStatus('File opened');
-  }catch(error){alert(`Could not open file: ${error.message}`);}
+    return true;
+  }catch(error){alert(`Could not open file: ${error.message}`);return false;}
 }
-async function saveProject(){try{const result=await window.brightdesk.saveProject({title:$('doc-title').value,docs:state.docs});if(!result?.canceled){if(state.app==='pages')await clearPageRecoverySnapshot();setStatus('Project saved');}}catch(error){alert(`Could not save project: ${error.message}`);}}
-function setApp(app){if((launchAppId && app !== launchAppId) || !(configs[app] || genericConfigs[app]) || !installedApp(app))return;if(state.app==='pages'&&app!=='pages')stopPagesReadAloud(false);state.app=app;state.view='workspace';state.ribbonTab='home';render();persist();}
+async function saveProject(){
+  try {
+    const result = await window.brightdesk.saveProject({ title: $('doc-title').value, docs: state.docs });
+    if (result?.canceled) return false;
+    if (state.app === 'pages') await clearPageRecoverySnapshot();
+    setStatus('Project saved');
+    return true;
+  } catch (error) {
+    alert(`Could not save project: ${error.message}`);
+    return false;
+  }
+}
+function renderPagesFileDetails() {
+  const doc = state.docs.pages || defaults.pages;
+  $('pages-file-title').textContent = String(doc.title || defaults.pages.title);
+  $('pages-file-word-count').textContent = String((editor.innerText.trim().match(/\S+/g) || []).length);
+  const pageCount = editor.querySelectorAll('.pages-document-page').length;
+  $('pages-file-page-count').textContent = pageCount ? String(pageCount) : 'Not available';
+}
+function openPagesBackstage() {
+  if (state.app !== 'pages') return;
+  const active = document.activeElement;
+  pagesFileReturnFocus = active && active !== $('pages-file-back') && !active.closest?.('#pages-file-backstage') ? active : $('pages-file-button');
+  activeDoc().html = serializePagesDocument();
+  activeDoc().title = $('doc-title').value;
+  persist();
+  state.fileBackstageOpen = true;
+  renderPagesFileDetails();
+  $('pages-file-backstage').hidden = false;
+  $('workspace').classList.add('pages-file-open');
+  $('pages-file-back').focus();
+}
+function closePagesBackstage() {
+  state.fileBackstageOpen = false;
+  $('pages-file-backstage').hidden = true;
+  $('workspace').classList.remove('pages-file-open');
+  const target = pagesFileReturnFocus;
+  pagesFileReturnFocus = null;
+  if (target?.isConnected && !target.closest('[hidden]')) target.focus();
+  else $('pages-file-button').focus();
+}
+async function executePagesFileAction(action) {
+  switch (action) {
+    case 'new': {
+      if (pageHasRecoverableState(activeDoc())) {
+        const shouldSave = confirm('Save the current document as a Brightdesk project before creating a new blank document?');
+        if (!shouldSave) return false;
+        const saved = await saveProject();
+        if (!saved) return false;
+      }
+      recoveryDismissed = true;
+      await clearPageRecoverySnapshot();
+      state.docs.pages = clone(defaults.pages);
+      state.fileBackstageOpen = false;
+      state.ribbonTab = 'home';
+      persist();
+      pagesFileReturnFocus = null;
+      render();
+      editor.focus();
+      setStatus('New blank document created');
+      return true;
+    }
+    case 'open':
+      closePagesBackstage();
+      return await openFile();
+    case 'save': {
+      const saved = executePagesQuickCommand('save');
+      closePagesBackstage();
+      return saved;
+    }
+    case 'save-project': {
+      closePagesBackstage();
+      return await saveProject();
+    }
+    case 'export':
+      closePagesBackstage();
+      return await exportCurrent();
+    case 'pdf':
+      closePagesBackstage();
+      return await exportPdf();
+    case 'print':
+      closePagesBackstage();
+      window.print();
+      return true;
+    default:
+      return false;
+  }
+}
+function setApp(app){if((launchAppId && app !== launchAppId) || !(configs[app] || genericConfigs[app]) || !installedApp(app))return;if(state.app==='pages'&&app!=='pages')stopPagesReadAloud(false);state.fileBackstageOpen=false;pagesFileReturnFocus=null;state.app=app;state.view='workspace';state.ribbonTab='home';render();persist();}
 
 document.querySelectorAll('.nav[data-app]').forEach(btn=>btn.addEventListener('click',()=>setApp(btn.dataset.app)));
 $('manage-apps').addEventListener('click',()=>{if (launchAppId) return; state.view='manager';render();});
@@ -2134,14 +2225,34 @@ editor.addEventListener('input',()=>{if(state.app==='pages'){activeDoc().html=se
 $('pages-outline-search').addEventListener('input', refreshPagesOutline);
 document.addEventListener('keydown', event => {
   if (state.app !== 'pages') return;
+  if (state.fileBackstageOpen && event.key === 'Escape') {
+    event.preventDefault();
+    closePagesBackstage();
+    return;
+  }
+  if (event.altKey && event.key.toLowerCase() === 'f') {
+    event.preventDefault();
+    openPagesBackstage();
+    return;
+  }
+  if (event.altKey) return;
   if (event.ctrlKey && event.key === 'F1') {
     event.preventDefault();
     togglePagesRibbon();
     return;
   }
-  if (event.altKey) return;
   const modifier = event.ctrlKey || event.metaKey;
   if (!modifier) return;
+  if (event.key.toLowerCase() === 'n') {
+    event.preventDefault();
+    void executePagesFileAction('new');
+    return;
+  }
+  if (event.key.toLowerCase() === 'p') {
+    event.preventDefault();
+    void executePagesFileAction('print');
+    return;
+  }
   if (event.key.toLowerCase() === 's') {
     event.preventDefault();
     executePagesQuickCommand('save');
@@ -2227,6 +2338,11 @@ document.querySelectorAll('#pages-quick-access [data-pages-command]').forEach(bu
 document.querySelector('#pages-quick-access [data-pages-command="save"]').addEventListener('click', () => executePagesQuickCommand('save'));
 document.querySelector('#pages-quick-access [data-pages-command="undo"]').addEventListener('click', () => executePagesQuickCommand('undo'));
 document.querySelector('#pages-quick-access [data-pages-command="redo"]').addEventListener('click', () => executePagesQuickCommand('redo'));
+$('pages-file-button').addEventListener('click', openPagesBackstage);
+$('pages-file-back').addEventListener('click', closePagesBackstage);
+document.querySelectorAll('[data-pages-file-action]').forEach(button => {
+  button.addEventListener('click', () => { void executePagesFileAction(button.dataset.pagesFileAction); });
+});
 $('pages-ribbon-toggle').addEventListener('click', togglePagesRibbon);
 $('export-button').addEventListener('click',exportCurrent);$('open-button').addEventListener('click',openFile);$('save-project').addEventListener('click',saveProject);
 function setUpdateMessage(message, loading = false) {
