@@ -14,9 +14,11 @@ This document turns the supplied WordCraft guides into a Brightdesk Pages implem
 
 ## Product direction
 
-Use WordCraft as the close feature, interaction and visual-quality benchmark. Keep Brightdesk Pages recognisably Brightdesk: original product name, SVGs, typography, icons, accent colour, source code and interface details. Do not copy Craft/ArtCraft branding, proprietary assets, source code or distinctive trade dress.
+Use Microsoft Word as the primary product, interaction, ribbon and document-workflow reference. Use WordCraft only as a supporting feature and technical reference where it adds useful editing, document-model, DOCX or workflow capabilities that complement the Word-first experience. WordCraft must not become a second customer-facing editor or override familiar Word interaction patterns.
 
-The target is a polished desktop word processor with the familiar ribbon-and-document workflow shown in the WordCraft references. Do not deliberately simplify the target just because the current Pages editor is smaller.
+Keep Brightdesk Pages recognisably Brightdesk: original product name, SVGs, typography, icons, accent colour, source code and interface details. Do not copy Microsoft or Craft/ArtCraft branding, proprietary assets, source code or distinctive trade dress.
+
+The target is a polished desktop word processor that feels familiar to Microsoft Word users: familiar ribbon organisation, command placement, document canvas, page layout, selection behaviour, keyboard conventions, Backstage and print workflows. Do not deliberately simplify the target just because the current Pages editor is smaller.
 
 ## Brightdesk requirements that remain in force
 
