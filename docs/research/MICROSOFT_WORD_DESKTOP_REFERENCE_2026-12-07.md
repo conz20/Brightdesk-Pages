@@ -258,3 +258,37 @@ An old successful exact-head workflow validates only that exact commit. Any reba
 Sources are public Microsoft Support/Open XML documentation and WordCraft public repository materials listed above. Recheck official documentation and platform availability before implementation; Microsoft editions and platform features can differ. Record the accessed date, target OS and exact behaviour. Use current public sources as requirements evidence, not as a substitute for runtime acceptance.
 
 A future research refresh should add only genuinely new capabilities or changed behaviour. It should not overwrite the evidence status of features already in the Pages implementation register.
+
+
+## 8. Desktop feature comparison closure — 7 December 2026
+
+A second pass against Microsoft's official desktop-versus-web comparison and Word help index identifies several desktop capabilities that are easy to miss when the interface is planned only around the main ribbon tabs. These are now explicit Brightdesk decisions and must remain visible in the feature catalogue or its exclusions.
+
+| Microsoft capability or workflow | Brightdesk requirement / decision | Boundary and acceptance |
+|---|---|---|
+| Gridlines and document guides | Add optional non-printing gridlines/guides for page and object alignment | Separate from printed borders; toggle must not alter document content |
+| Cover pages and reusable building blocks | Include original Brightdesk cover-page templates and local reusable content blocks | Local catalogue only; insert as editable content; never fetch online templates |
+| Screen clipping and screenshots | Support explicit user-triggered OS capture/import for a selected region or window | Show the capture action and preview; never capture silently or upload screen contents |
+| Signature lines | Support a simple printable signature-line object and local signature placeholder | Do not imply a legally verified digital-signature or certificate workflow |
+| Embedded objects | Support only a documented, bounded set of safe embedded file/object types | Never execute embedded content; show type/size and activation boundary; preserve unsupported objects opaquely when safe |
+| Table conversion and advanced table tools | Add text-to-table and table-to-text, sorting, repeat header rows, row/cell controls and table-specific contextual tabs | Keep semantic table structure, accessibility headers and DOCX round-trip tests |
+| Braille and assistive technology | Treat supported screen-reader and refreshable-Braille workflows as an accessibility acceptance target | Verify actual Windows/macOS/Linux assistive-technology combinations; do not claim Braille support from semantic HTML alone |
+| Immersive reading | Include a local reading workspace with adjustable text, columns, spacing and page colour | Keep it separate from document formatting; preserve editor caret and selection when entering/exiting |
+| Translate | Include only if an approved offline Brightdesk language resource can perform the selected translation locally | No Microsoft Translator, hosted translation, network fallback or document upload; otherwise mark unavailable |
+| Password protection / restricted editing | Keep as a separately gated security feature, not an assumed checkbox in File | Do not implement weak custom encryption; require a dedicated threat model, format compatibility and recovery design before enabling |
+| Macros, ActiveX and executable controls | Explicitly excluded from execution | May inspect/report or preserve inert content where safe; never execute VBA, ActiveX or arbitrary embedded scripts |
+| Real-time co-authoring, cloud links and cloud version history | Explicitly excluded | Local compare/combine and local version checkpoints are the Brightdesk alternatives |
+| Desktop print controls | Include copies, collation, duplex, pages-per-sheet, selected/ranged/odd/even pages and native driver properties where the OS exposes them | Capability-detect the selected printer; never show unsupported settings as active |
+| Review markup in print | Include independent print-markup/comment controls | Printing without markup must not accept, reject, hide or delete revisions in the saved document |
+| Multiple windows and document views | Include multiple local document windows and task-specific views where the editor model supports them | Each window has independent document identity, selection, save state and recovery; no stale status-bar values |
+
+The Microsoft comparison is a capability inventory, not a command to reproduce every Microsoft service. Brightdesk keeps the useful desktop workflow while excluding account/cloud dependencies, hosted AI, Outlook delivery, unsafe executable content and PDF-to-editable conversion.
+
+Sources:
+- [Microsoft Word features comparison: desktop vs web](https://support.microsoft.com/en-au/word/word-features-comparison-word-for-the-web-vs-desktop)
+- [Word help and learning: print, dictate, recover, mail merge and table of contents](https://support.microsoft.com/en-us/word/index)
+- [Microsoft ribbon customisation](https://support.microsoft.com/en-us/word/customize-the-ribbon-in-word)
+- [Microsoft Word navigation pane](https://support.microsoft.com/en-us/word/use-the-navigation-pane-in-word)
+- [Microsoft Word keyboard shortcuts](https://support.microsoft.com/en-au/accessibility/word/keyboard-shortcuts-in-word)
+
+These additions are requirements and exclusions only. Each positive capability still needs an implementation issue, exact-head tests, real Electron visual review and Windows/macOS/Linux acceptance before it can be called complete.
