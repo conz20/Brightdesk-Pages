@@ -54,6 +54,7 @@ These are configured build targets, not confirmation that a package has passed i
 
 - Write and format documents with headings, lists, tables and the existing document editor.
 - Open DOCX, plain-text TXT, Markdown and HTML documents in the standalone Pages editor, or open a Brightdesk project file. TXT paragraph breaks are retained. Markdown is currently shown as text; Markdown headings, lists and formatting are not converted into Word styles yet. Spreadsheet and presentation files are opened by their own Brightdesk applications, not switched into the Pages window.
+- When the operating system launches the standalone Pages executable with a supported DOCX, TXT, Markdown, HTML or Brightdesk project path, Pages queues and validates the request, focuses its single application instance and opens the file in the Pages window. Before replacing non-empty work, Pages saves a separate local recovery snapshot. This OS-open request handling is in an unmerged branch; installer file associations and default-app registration are still tracked separately in [#218](https://github.com/conz20/Brightdesk-Pages/issues/218) and are not yet configured.
 - Browse a document outline of Heading 1–3 paragraphs, search headings and jump to a selected section.
 - Find text locally and use Find next, Replace and Replace all, with match-case and whole-word options.
 - Use the Home style gallery for Normal, No Spacing, Heading 1, Title, Heading 2 and Subtitle paragraph styles.
