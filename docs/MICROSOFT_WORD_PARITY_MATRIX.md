@@ -197,6 +197,9 @@ The complete target includes the following feature groups even where the inspect
 | Accessibility checker | In-document findings for heading structure, alt text, table headers, link text, reading order and document language | Missing / unverified; application UI accessibility is a separate acceptance gate |
 | Reading modes | Print Layout, Read, Web, Draft, Outline, Focus and adjustable immersive reading | Partial; main has a starting editor/navigation/ruler/zoom foundation, not all views |
 | Comments and Track Changes | Separate comment/reply and revision models, reviewing pane, display modes, previous/next, accept/reject and print-markup options | Missing / unverified |
+| Compare and Combine | Compare two local files or combine revisions into a new document with tracked changes; preserve both originals | Missing / unverified |
+| Document Inspector | Inspect a safe copy for hidden/personal data and report removable vs unsupported items | Missing / unverified |
+| Local Version History | User-created checkpoints and bounded local snapshots, preview/compare and restore-as-new-copy; no cloud sync | Missing / unverified |
 | Compare documents | Local two-document compare with inserted/deleted content and stable navigation | Missing / unverified |
 | References expansion | Footnotes/endnotes, citation/source manager, bibliography, captions, cross-references, table of figures and index | Only a linked TOC foundation is on main; remaining workflows missing |
 | Advanced layout | Section breaks (next/continuous/odd/even), section-local orientation/margins/columns, headers/footers, page numbering and true pagination | Partial; basic page flow/page breaks do not establish full section fidelity |
