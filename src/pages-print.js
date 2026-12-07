@@ -76,7 +76,13 @@ function requireReportedCapability(capability, value, label, isDefault) {
     if (isDefault) return false;
     throw new Error(`The selected printer has not reported support for ${label}. Use the System Print Dialog.`);
   }
-  if (capability.status !== 'supported' || !capability.values?.includes(value) && !capability.modes?.includes(value)) {
+  const inReportedRange = Number.isInteger(value) &&
+    Number.isInteger(capability.min) &&
+    Number.isInteger(capability.max) &&
+    value >= capability.min &&
+    value <= capability.max;
+  const explicitlyListed = capability.values?.includes(value) || capability.modes?.includes(value);
+  if (capability.status !== 'supported' || (!inReportedRange && !explicitlyListed)) {
     if (isDefault && capability.status === 'unsupported') return false;
     throw new Error(`The selected printer has not reported support for ${label}. Use the System Print Dialog.`);
   }
