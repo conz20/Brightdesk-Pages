@@ -124,6 +124,7 @@ The handover has now been expanded from a shell-only review into the complete Wo
 - [PAGES_PRINT_AND_OUTPUT_SPEC.md](PAGES_PRINT_AND_OUTPUT_SPEC.md) — dedicated print preview, page ranges, native printer options, markup, PDF output, cancellation and cross-platform acceptance.
 - [research/MICROSOFT_WORD_DESKTOP_REFERENCE_2026-12-07.md](research/MICROSOFT_WORD_DESKTOP_REFERENCE_2026-12-07.md) — official Microsoft desktop comparison, ribbon/keyboard, mail merge, review, section layout, print and dictation behaviours with Brightdesk-specific decisions.
 - [PAGES_USER_HELP_CONTENT_PLAN.md](PAGES_USER_HELP_CONTENT_PLAN.md) — offline customer Help structure, onboarding topics, article standards, screenshots and release accuracy checks.
+- Document Inspector, Compare/Combine and Brightdesk-local Version History are explicitly included in the blueprint, feature catalogue and Help plan. Inspector works on a copy and never silently removes data; Compare/Combine creates a new file and preserves both originals; local version checkpoints are separate from crash recovery and do not use cloud sync.
 - [MICROSOFT_WORD_PARITY_MATRIX.md](MICROSOFT_WORD_PARITY_MATRIX.md) and [WORDCRAFT_PARITY_PLAN.md](WORDCRAFT_PARITY_PLAN.md) have been expanded to link and preserve this catalogue.
 - [Issue #200 — complete Word desktop feature set and Brightdesk integration scope](https://github.com/conz20/Brightdesk-Pages/issues/200) is the new umbrella tracking item. Existing #183, #163 and #166 remain the focused shell, DOCX and offline dictation workstreams.
 
