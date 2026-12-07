@@ -7,6 +7,7 @@ $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 
 try {
+    Add-Type -AssemblyName System.Printing
     Add-Type -AssemblyName ReachFramework
     $jsonBytes = [Convert]::FromBase64String($PrinterNamesBase64)
     $jsonText = [System.Text.Encoding]::UTF8.GetString($jsonBytes)
