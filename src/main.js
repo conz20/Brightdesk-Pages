@@ -348,6 +348,30 @@ function initUpdater() {
   } catch (error) { sendUpdateState({ status: 'unavailable', message: 'Update service is not configured in this build.' }); }
 }
 
+function getOfficeFileOpenOptions() {
+  return {
+    productId: selectedProductId,
+    retainDocxPackage: bytes => {
+      if (!docxPackageStore) throw new Error('Local DOCX package storage is not ready.');
+      return docxPackageStore.store(bytes);
+    },
+    retainDocxModel: (sourceId, model) => {
+      if (!docxPackageStore) throw new Error('Local DOCX package storage is not ready.');
+      return docxPackageStore.storeModel(sourceId, model);
+    }
+  };
+}
+
+async function openOfficeFileFromPath(filePath) {
+  const resolvedPath = selectedProductId === 'pages'
+    ? normalisePagesOpenPath(filePath)
+    : (typeof filePath === 'string' && filePath.length ? path.resolve(filePath) : null);
+  if (!resolvedPath) {
+    throw new Error('Pages can open DOCX, TXT, Markdown, HTML and Brightdesk project files only.');
+  }
+  return openOfficeFile(resolvedPath, getOfficeFileOpenOptions());
+}
+
 ipcMain.handle('file:open', async event => {
   if (!senderIsMain(event)) throw new Error('Invalid sender.');
   const fileExtensions = selectedProductId === 'pages'
@@ -358,17 +382,13 @@ ipcMain.handle('file:open', async event => {
     filters: [{ name: selectedProductId === 'pages' ? 'Pages documents' : 'Office files', extensions: fileExtensions }, { name: 'All files', extensions: ['*'] }]
   });
   if (result.canceled || !result.filePaths[0]) return null;
-  return openOfficeFile(result.filePaths[0], {
-    productId: selectedProductId,
-    retainDocxPackage: bytes => {
-      if (!docxPackageStore) throw new Error('Local DOCX package storage is not ready.');
-      return docxPackageStore.store(bytes);
-    },
-    retainDocxModel: (sourceId, model) => {
-      if (!docxPackageStore) throw new Error('Local DOCX package storage is not ready.');
-      return docxPackageStore.storeModel(sourceId, model);
-    }
-  });
+  return openOfficeFileFromPath(result.filePaths[0]);
+});
+
+ipcMain.handle('file:open-path', async (event, filePath) => {
+  if (!senderIsMain(event)) throw new Error('Invalid sender.');
+  if (selectedProductId !== 'pages') throw new Error('Operating-system document opening is available only in standalone Brightdesk Pages.');
+  return openOfficeFileFromPath(filePath);
 });
 ipcMain.handle('docx:read-source-model', async (event, sourceId) => {
   if (!senderIsMain(event)) throw new Error('Invalid sender.');
