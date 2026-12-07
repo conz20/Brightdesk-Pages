@@ -981,3 +981,10 @@ html.pages-dark-mode .pages-format-painter[aria-pressed="true"]{background:#3836
 .pages-custom-style-background-control input[type=checkbox]{width:16px;min-height:16px;margin:0;flex:0 0 auto}
 .pages-custom-style-background-control input[type=color]{flex:1;min-width:0;height:30px;padding:2px}
 #pages-custom-style-create-from-selection{min-height:30px;padding:6px 8px;font-size:10px}
+
+
+/* Local Print Backstage page overview */
+.pages-print-preview-area{min-width:0;display:flex;flex-direction:column;gap:10px}
+.pages-print-preview{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:12px;align-content:start;max-height:520px;overflow:auto;padding:12px;background:#f0f1f5;border:1px solid #e2e4eb;border-radius:8px}
+.pages-print-preview>*{min-width:0;max-width:210px;width:100%;margin:0 auto;background:#fff;box-shadow:0 2px 9px rgba(24,29,48,.14)}
+html.pages-dark-mode .pages-print-preview{background:#20242e;border-color:#3e4654}
