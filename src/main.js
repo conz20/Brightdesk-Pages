@@ -82,6 +82,7 @@ if (selectedProductId === 'pages' && hasPagesSingleInstanceLock) {
   app.on('open-file', (event, filePath) => {
     event.preventDefault();
     queueExternalOpenPath(filePath);
+    focusExistingPagesWindow();
   });
   app.on('second-instance', (_event, commandLine) => {
     queueExternalOpenArguments(commandLine);
