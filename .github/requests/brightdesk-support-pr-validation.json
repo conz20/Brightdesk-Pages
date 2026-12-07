@@ -6,8 +6,8 @@
     {
       "project": "Brightdesk-AI",
       "pr": 39,
-      "head_sha": "bdf24cb167f1eac7f200ed4587f96a65398312f7",
-      "base_sha": "ee8f09a5bba8661b85a446392d97afba7007c269",
+      "head_sha": "6d39ed8f3644d9f3cf1c37cb1dc8d67e81eab5ca",
+      "base_sha": "95de83dcb56de817bf2bf6d4c080fe92827621f1",
       "platform": "mac"
     },
     {
@@ -97,8 +97,8 @@
     {
       "project": "Brightdesk-AI",
       "pr": 39,
-      "head_sha": "bdf24cb167f1eac7f200ed4587f96a65398312f7",
-      "base_sha": "ee8f09a5bba8661b85a446392d97afba7007c269",
+      "head_sha": "6d39ed8f3644d9f3cf1c37cb1dc8d67e81eab5ca",
+      "base_sha": "95de83dcb56de817bf2bf6d4c080fe92827621f1",
       "platform": "linux"
     }
   ]
