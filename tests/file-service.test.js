@@ -404,3 +404,17 @@ test('unchanged DOCX round-trip preserves comments, custom XML and media package
     await fs.rm(directory, { recursive: true, force: true });
   }
 });
+
+
+test('plain text opens as a Pages document in the standalone Pages application', async () => {
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'brightdesk-pages-text-import-'));
+  const filePath = path.join(directory, 'letter.txt');
+  try {
+    await fs.writeFile(filePath, 'A plain text letter', 'utf8');
+    const imported = await openOfficeFile(filePath, { productId: 'pages' });
+    assert.equal(imported.kind, 'pages');
+    assert.equal(imported.text, 'A plain text letter');
+  } finally {
+    await fs.rm(directory, { recursive: true, force: true });
+  }
+});
