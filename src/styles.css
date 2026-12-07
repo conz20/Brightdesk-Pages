@@ -983,11 +983,7 @@ html.pages-dark-mode .pages-format-painter[aria-pressed="true"]{background:#3836
 #pages-custom-style-create-from-selection{min-height:30px;padding:6px 8px;font-size:10px}
 
 
-/* Local Print Backstage page overview */
-.pages-print-preview-area{min-width:0;display:flex;flex-direction:column;gap:10px}
-.pages-print-preview{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:12px;align-content:start;max-height:520px;overflow:auto;padding:12px;background:#f0f1f5;border:1px solid #e2e4eb;border-radius:8px}
-.pages-print-preview>*{min-width:0;max-width:210px;width:100%;margin:0 auto;background:#fff;box-shadow:0 2px 9px rgba(24,29,48,.14)}
-html.pages-dark-mode .pages-print-preview{background:#20242e;border-color:#3e4654}
+/* Print Backstage styles are defined with the full workspace below. */
 
 
 /* Word-style local Print workspace */
@@ -1007,7 +1003,7 @@ html.pages-dark-mode .pages-print-preview{background:#20242e;border-color:#3e465
 .pages-print-checkbox input{width:16px;height:16px;margin:0;accent-color:var(--bd-accent)}
 .pages-print-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:13px}
 .pages-print-actions button{min-height:36px;padding:8px 13px;font:inherit;font-size:11px}
-.pages-print-status{min-height:30px;margin:5px 0 0;color:var(--bd-muted);font-size:11px;line-height:1.5}
+#pages-print-status{min-height:30px;margin:5px 0 0;color:var(--bd-muted);font-size:11px;line-height:1.5}
 #pages-print-status[data-state=error]{color:#b42318}
 .pages-print-preview-area{min-width:0;display:flex;flex-direction:column;gap:10px}
 .pages-print-preview-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;color:var(--bd-ink);font-size:11px}
