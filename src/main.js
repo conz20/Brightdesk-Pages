@@ -62,6 +62,14 @@ function queueExternalOpenArguments(args) {
 }
 
 function focusExistingPagesWindow() {
+  if (selectedProductId === 'pages' && app.isReady() && BrowserWindow.getAllWindows().length === 0) {
+    if (termsAccepted) {
+      createWindow();
+      initUpdater();
+    } else {
+      createAgreementWindow();
+    }
+  }
   const target = mainWindow && !mainWindow.isDestroyed() ? mainWindow : agreementWindow;
   if (!target || target.isDestroyed()) return;
   if (target.isMinimized()) target.restore();
@@ -69,21 +77,18 @@ function focusExistingPagesWindow() {
   target.focus();
 }
 
-if (selectedProductId === 'pages') {
-  const hasSingleInstanceLock = app.requestSingleInstanceLock();
-  if (!hasSingleInstanceLock) {
-    app.quit();
-  } else {
-    app.on('open-file', (event, filePath) => {
-      event.preventDefault();
-      queueExternalOpenPath(filePath);
-    });
-    app.on('second-instance', (_event, commandLine) => {
-      queueExternalOpenArguments(commandLine);
-      focusExistingPagesWindow();
-    });
-    queueExternalOpenArguments(process.argv);
-  }
+const hasPagesSingleInstanceLock = selectedProductId !== 'pages' || app.requestSingleInstanceLock();
+if (selectedProductId === 'pages' && !hasPagesSingleInstanceLock) app.quit();
+if (selectedProductId === 'pages' && hasPagesSingleInstanceLock) {
+  app.on('open-file', (event, filePath) => {
+    event.preventDefault();
+    queueExternalOpenPath(filePath);
+  });
+  app.on('second-instance', (_event, commandLine) => {
+    queueExternalOpenArguments(commandLine);
+    focusExistingPagesWindow();
+  });
+  queueExternalOpenArguments(process.argv);
 }
 
 function sendUpdateState(state) { if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('updates:state', state); }
@@ -555,5 +560,5 @@ ipcMain.handle('updates:check', async event => { if (!senderIsMain(event)) throw
 ipcMain.handle('updates:download', async event => { if (!senderIsMain(event)) throw new Error('Invalid sender.'); if (!autoUpdater) return { ok: false }; await autoUpdater.downloadUpdate(); return { ok: true }; });
 ipcMain.handle('updates:install', async event => { if (!senderIsMain(event)) throw new Error('Invalid sender.'); if (!autoUpdater) return { ok: false }; autoUpdater.quitAndInstall(); return { ok: true }; });
 
-app.whenReady().then(async () => { app.setName(packageConfig.productName || 'Brightdesk'); docxPackageStore = new DocxPackageStore(app.getPath('userData')); dictionaryService = new DictionaryService(app.getPath('userData')); recoveryService = new RecoveryService(app.getPath('userData')); Menu.setApplicationMenu(null); termsAccepted = await hasCurrentTermsAcceptance(); if (termsAccepted) { createWindow(); initUpdater(); } else { createAgreementWindow(); } app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) { if (termsAccepted) createWindow(); else createAgreementWindow(); } }); });
+app.whenReady().then(async () => { if (selectedProductId === 'pages' && !hasPagesSingleInstanceLock) return; app.setName(packageConfig.productName || 'Brightdesk'); docxPackageStore = new DocxPackageStore(app.getPath('userData')); dictionaryService = new DictionaryService(app.getPath('userData')); recoveryService = new RecoveryService(app.getPath('userData')); Menu.setApplicationMenu(null); termsAccepted = await hasCurrentTermsAcceptance(); if (termsAccepted) { createWindow(); initUpdater(); } else { createAgreementWindow(); } app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) { if (termsAccepted) createWindow(); else createAgreementWindow(); } }); });
 app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
