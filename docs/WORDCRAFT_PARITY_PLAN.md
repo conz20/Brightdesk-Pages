@@ -347,3 +347,14 @@ Cloud storage, co-authoring, share links, Outlook sending, Microsoft Office Add-
 ### Evidence and implementation rule
 
 The new catalogue includes a capability even when it is missing from main. Do not display unfinished commands as active. For every feature, record specification, main-branch implementation, exact-head automated tests, real Electron visual review, native platform acceptance and format interoperability as separate states. A test result applies only to the tested commit. All new/rebased commits require fresh checks.
+
+
+## Live upstream and Pages implementation refresh — 7 December 2026
+
+The current WordCraft upstream and release state is recorded in the [dated live assessment](WORDCRAFT_UPSTREAM_SNAPSHOT_2026-12-07.md). Use that snapshot as the authoritative source for the 7 December release/main SHAs, generated command checklist, older readiness estimate, open issue reports and exact scope of what is not yet independently verified. In particular, do not treat command registration coverage as feature parity, and do not treat the 28 November readiness report as a fresh measurement of the 7 December build.
+
+The Pages product direction remains Microsoft Word desktop first. The new Microsoft reference and feature register add more detailed requirements for ribbon/keyboard customisation, local reusable content, AutoCorrect/AutoFormat, offline-only translation, native print workflows and local Suite object integration. The user journeys and transport boundary for the nine other Brightdesk products are defined in [PAGES_SUITE_INTEGRATION_CONTRACTS.md](PAGES_SUITE_INTEGRATION_CONTRACTS.md); its transport and providers are design work, not runtime dependencies already present.
+
+Focused follow-ups under [umbrella issue #200](https://github.com/conz20/Brightdesk-Pages/issues/200): [#211 ribbon/keyboard customisation](https://github.com/conz20/Brightdesk-Pages/issues/211), [#212 reusable content/AutoCorrect](https://github.com/conz20/Brightdesk-Pages/issues/212), [#213 offline translation research](https://github.com/conz20/Brightdesk-Pages/issues/213) and [#214 shared local integration contract](https://github.com/conz20/Brightdesk-Pages/issues/214).
+
+The current code branches must be read separately from the main baseline. PR #184 is the full Word-first documentation/research branch; #185–#190 are the shell and ribbon work; #201–#207 and #210 are the canonical custom Styles/pagination stack; #209 is now an incremental Start/Recent and Print Backstage continuation of #207. All remain unmerged at the time of this refresh. Recheck the exact head and native acceptance gates before any future merge.
