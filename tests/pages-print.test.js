@@ -185,7 +185,7 @@ test('allows only the printer modes and ranges explicitly reported as supported'
 test('rejects direct print settings that the selected printer explicitly does not support', () => {
   const capabilities = {
     copies: { status: 'supported', min: 1, max: 2 },
-    color: { status: 'supported', modes: ['grayscale'] },
+    color: { status: 'supported', modes: ['colour', 'grayscale'] },
     duplex: { status: 'supported', modes: ['simplex'] },
     pagesPerSheet: { status: 'supported', values: [1] },
     collate: { status: 'supported', values: [false] },
