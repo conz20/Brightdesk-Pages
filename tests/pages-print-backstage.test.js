@@ -86,6 +86,7 @@ test('Print Backstage reports selected-printer capability uncertainty and disabl
   const html = fs.readFileSync(path.join(root, 'src', 'index.html'), 'utf8');
   assert.match(html, /id="pages-print-capability-note"[^>]*role="status"/);
   assert.match(app, /function applyPagesPrinterCapabilities/);
+  assert.match(app, /select\.disabled = !supported \|\| values\.length < 2/);
   assert.match(app, /printer\?\.capabilities/);
   assert.match(app, /pages-print-copies/);
   assert.match(app, /pages-print-colour/);
