@@ -242,3 +242,17 @@ The exact #209 head reports **638 passed, 0 failed, 2 skipped**; README freshnes
 The #184 specification now includes detailed UX and acceptance requirements for custom ribbon tabs/groups, custom keyboard shortcuts and conflict handling, a local Reusable Content/Quick Parts gallery, AutoCorrect/AutoFormat-as-you-type, and offline-only Translate Selection/Document. The Pages blueprint, feature catalogue, Microsoft reference and customer Help plan were all updated together. These requirements are still specified / missing-unverified: no implementation or runtime feature is being claimed by this documentation work.
 
 A dedicated [local Office Suite integration contract](PAGES_SUITE_INTEGRATION_CONTRACTS.md) is now part of #184, specifying all nine Pages-to-product integration workflows, local snapshot/embed/link rules, Mailings sources, trust boundaries, data validation, privacy and accessibility. It explicitly records that the shared transport and adapters do not yet exist; the current Common-Libs API reviewed in this assessment is local JSON storage only.
+
+
+## 12. Focused follow-up issues — 7 December 2026
+
+The expanded Microsoft desktop requirements have now been split into four focused tracked work items under umbrella [issue #200](https://github.com/conz20/Brightdesk-Pages/issues/200):
+
+- [#211 — Ribbon and keyboard shortcut customisation](https://github.com/conz20/Brightdesk-Pages/issues/211). The current catalogue/blueprint link this ticket from the relevant rows and UI sections. It remains specified, not implemented.
+- [#212 — Local reusable content and AutoCorrect](https://github.com/conz20/Brightdesk-Pages/issues/212). Covers the Brightdesk Quick Parts/AutoText gallery and undo-safe local AutoCorrect/AutoFormat behaviour. Remains specified, not implemented.
+- [#213 — Offline translation language-pack evaluation](https://github.com/conz20/Brightdesk-Pages/issues/213). Research only; no production engine/model has been selected. Translation remains separate from dictation, proofing and Read Aloud languages.
+- [#214 — Local Brightdesk object integration contract](https://github.com/conz20/Brightdesk-Pages/issues/214). Coordinates the shared transport architecture decision and product-provider tests. The Pages contract itself is design only; no inter-product runtime transport is claimed.
+
+These are not additional PRs or completed functions. The master feature catalogue remains the status authority, and each capability stays missing/unverified until its implementation and exact-head/native acceptance evidence exists.
+
+The latest #184 documentation updates also link these issues from the blueprint, feature catalogue and integration specification. #184 remains an open documentation/research PR; do not count its branch content as part of Pages main. The latest exact-head Actions results must be checked on the current PR head before review; README/archive checks and product CI are distinct from the separate private-maintenance workflow failure recorded above.
