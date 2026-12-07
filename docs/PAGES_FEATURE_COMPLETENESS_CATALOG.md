@@ -1,0 +1,314 @@
+# Brightdesk Pages — feature completeness catalogue and acceptance register
+
+**Assessment date:** 7 December 2026  
+**Primary benchmark:** Microsoft Word desktop  
+**Supporting reference:** WordCraft v0.20.2 (upstream still labels itself alpha)  
+**Authority:** This is the exhaustive user-facing scope register for Brightdesk Pages. The UI blueprint defines how it is surfaced; the parity matrix records engineering gaps; individual issues and pull requests carry implementation work.
+
+## How to read this register
+
+All capabilities in this catalogue are part of the intended Pages product scope unless explicitly marked as an exclusion. Priority labels control delivery order, not whether a requirement is forgotten.
+
+- **P0 — foundational:** required for a dependable everyday editor and safe file handling.
+- **P1 — expected desktop workflow:** expected features for normal professional document work.
+- **P2 — advanced document workflow:** broader Word desktop capabilities, advanced review, automation-safe features and interoperability.
+- **P3 — specialist or optional integration:** useful specialised capabilities which must not compromise local-first operation or core product reliability.
+
+Evidence labels:
+- **On main:** the inspected Pages main branch has an implementation, with the limitations recorded.
+- **Open PR:** code exists only in an unmerged pull request.
+- **Research only:** a decision or evaluation exists, but no product implementation exists.
+- **Missing / unverified:** not established as implemented. It remains a requirement.
+- **Excluded:** intentionally outside Brightdesk scope, with the reason recorded.
+
+No row becomes “complete” based only on its appearance in a mock-up or a passing static test.
+
+## 1. File, document lifecycle and start page
+
+| Capability | Priority | Current evidence | Required acceptance |
+|---|---:|---|---|
+| New blank document | P0 | On main | New document has correct defaults, unique local identity and safe initial save flow |
+| New from built-in templates | P1 | Missing / unverified | Original Brightdesk letter, report, résumé, memo, agenda, newsletter and academic layouts; template preview; template updates never overwrite user files |
+| User-created local templates | P1 | Missing / unverified | Save a document as a template, browse local templates and start a copy without changing the source |
+| Recent documents | P0 | Missing / partial | Local-only list, open/pin/remove/clear, missing-file handling and no document content in logs |
+| File backstage | P0 | Open PR #186; not on main | Start, New, Open, Save, Save As, Export, Print, Info, Options and Help routes are real and keyboard-testable |
+| Open local file | P0 | On main / partial | Native file picker, format filters, read-only/unsupported preview and import warnings |
+| Save and Save As | P0 | On main / partial | Atomic write, correct extension, overwrite warning, destination selection and failure recovery |
+| Brightdesk project save/open | P0 | On main / partial | Versioned project container, validated members, migration and missing-linked-file handling |
+| Autosave / recovery | P0 | On main: active document recovery only | Debounced local recovery, multi-document snapshots, crash/relaunch, restore/discard, disk-full and corrupt-recovery tests |
+| Document properties | P1 | Missing / partial | Title, subject, author attribution, keywords and file metadata; no sign-in or account profile |
+| Local recent/pinned locations | P1 | Missing / unverified | Clearly local, user-clearable, no network paths inserted automatically |
+| File compatibility report | P0 | Partial | Identify editable, preserved opaque, converted, unsupported and risky content before changes |
+| Export to DOCX | P0 | On main, narrow copy-on-write plus conversion fallback | Supported edits reopen in Word and Pages; unsupported edits show cancel-first loss warning |
+| Export to ODT | P2 | Partial / converter-dependent | Semantic structure and supported formatting tested through round-trip fixtures |
+| Export to RTF | P2 | Partial / converter-dependent | Defined feature-support matrix and no silent data loss |
+| Export to HTML | P1 | Partial / converter-dependent | Semantic, safe HTML, assets handled locally, no external resource fetch |
+| Export to Markdown | P1 | Missing / unverified | Headings, lists, links, code, tables and image policy defined |
+| Export to plain text | P1 | Missing / unverified | Unicode-safe output, no unexpected formatting remnants |
+| Export to LaTeX | P3 | Research / unverified | Documented supported structures and clear loss report |
+| Export to PDF | P0 | Partial / native validation needed | True paginated output, embedded/subset fonts where licensed, selectable text, links/bookmarks where supported |
+| PDF open-to-edit conversion | Excluded | Excluded by Brightdesk policy | Do not provide PDF-to-DOCX or PDF-to-editable Pages conversion |
+| Print to PDF | P0 | Partial | Offline PDF output using the print/export pipeline; not an input conversion feature |
+| Document close and multiple windows | P1 | Partial / needs runtime acceptance | Unsaved-changes guard, switch windows, close/reopen, separate selections and recovery per document |
+| Read-only mode | P1 | Missing / unverified | Clearly identify read-only source; no accidental edit |
+| Document compare copy workflow | P2 | Missing | Compare two local documents and keep both originals unchanged |
+
+## 2. Desktop shell, navigation and command system
+
+| Capability | Priority | Current evidence | Required acceptance |
+|---|---:|---|---|
+| Native title/window area | P0 | On main / partial | Document name, unsaved state, native OS controls and window resizing/maximising |
+| Quick Access Toolbar | P0 | Open PR #185; not on main | Default Save/Undo/Redo, customizable local commands, reset and accessible keyboard operation |
+| Ribbon tabs and groups | P0 | Partial on main | All supported tabs and groups follow the product experience blueprint |
+| Ribbon collapse/expand | P0 | Open PR #185 onward; not on main | Ctrl+F1, button state, remembered preference and no hidden-only command access |
+| Keyboard ribbon navigation | P0 | Open PR #185; not on main | Tab, Shift+Tab, arrow keys, Home/End, access-key hints, Enter/Space, Escape and screen-reader states |
+| Ribbon customisation | P2 | Missing / unverified | Add/remove/reorder tabs, groups and supported command IDs; reset; safe persistence |
+| Local command search | P1 | Open PR #188; not on main | Search command labels/synonyms/help locally, filter disabled actions, execute same command handlers |
+| Contextual tabs | P1 | Missing / unverified | Table/image/shape/chart/header/equation selection displays only relevant working commands |
+| Navigation pane | P0 | On main / partial | Headings, pages, Find, Replace, bookmarks and focus-preserving navigation |
+| Styles pane | P1 | Open PR #190; not on main | Search, preview, current style and apply without losing selected text |
+| Custom Styles manager | P1 | Open PR #191/#193 route; not on main | Create/modify/rename/delete, inheritance, safe properties, persistence and DOCX mapping |
+| Selection pane | P2 | Missing / unverified | Order, rename, show/hide, select and group supported objects |
+| Context menus | P1 | Missing / partial | Selection-specific actions and keyboard menu parity |
+| Status bar | P0 | Open PR #189; not on main | Accurate page count, word count, language, zoom and view mode; no stale figures |
+| Multiple task panes | P1 | Missing / unverified | Independently open/close/resize and preserve focus and document state |
+| Keyboard shortcuts | P0 | Partial / needs catalogue | Standard common shortcuts, platform-specific mapping, conflict audit and user-visible reference |
+| Custom keyboard shortcuts | P2 | Missing / unverified | Assign/remove/reset with conflict detection and export/import only as a local settings file |
+| Tooltips and command help | P0 | Partial | Label, concise purpose, shortcut, disabled reason and accessible announcement |
+| Undo/Redo command registry | P0 | On main / partial | All editor mutations form safe transactions; undo restores selection and document state |
+| Command diagnostics | P2 | Missing / unverified | Optional local diagnostics only, no telemetry or source/document content upload |
+
+## 3. Writing, editing and text formatting
+
+| Capability | Priority | Current evidence | Required acceptance |
+|---|---:|---|---|
+| Rich text editor | P0 | On main | Stable insertion, deletion, selection, IME, Unicode and undo |
+| Cut/Copy/Paste | P0 | Partial | Text and supported object formats, paste options and safe clipboard boundaries |
+| Paste Special | P1 | Missing / unverified | Choose text/plain, formatted text and supported object forms; preview where ambiguity exists |
+| Drag/drop text | P1 | Missing / unverified | Move/copy selection predictably with undo and keyboard alternative |
+| Font family and size | P0 | Open PR #187; not on main | Safe installed-font catalogue, size validation, mixed-script fallback and persistence |
+| Bold/italic/underline/strike | P0 | Partial / branch | Selection-safe character formatting |
+| Subscript/superscript | P1 | Missing / unverified | Semantic formatting and DOCX round-trip |
+| Font colour/highlight | P0 | Branch / partial | Accessible colour choices, custom palette and clear formatting |
+| Character spacing/effects | P2 | Missing / unverified | Safe supported effects, kerning and fidelity warnings |
+| Change Case/Clear Formatting | P1 | Missing / unverified | Unicode-aware case conversion and explicit selection boundaries |
+| Paragraph alignment | P0 | Partial / branch | Left, centre, right, justified and distributed where supported |
+| Indents/tabs | P1 | Partial | Left/right/first-line/hanging indents, tab stops and leaders with accessible ruler alternatives |
+| Paragraph spacing/line spacing | P0 | Partial / branch | Before/after, exact/multiple/at-least, presets and style linkage |
+| Borders/shading | P1 | Partial / unverified | Paragraph/cell borders, shading and supported DOCX mapping |
+| Formatting marks | P1 | Missing / unverified | Show/hide spaces, tabs, paragraph marks, breaks and section markers |
+| AutoCorrect | P2 | Missing / unverified | Local configurable replacements, smart quotes/dashes and undo-safe changes |
+| Smart lists | P1 | Partial / unverified | Automatic list entry, Tab demotion, continuation/restart and no unexpected renumbering |
+| Format Painter | P1 | Open PRs #195/#196; not on main | Paragraph and selected-character formatting modes, repeat operation, keyboard support and undo |
+| Find/Replace | P0 | On main | Case, whole-word, selection/document, next/previous, Replace and Replace All with correct Unicode mapping |
+| Regex Find | P2 | Missing / unverified | Explicit opt-in and safe bounded matching |
+| Word count | P0 | On main / partial | Accurate live count plus document/selection/footnote/table inclusion rules |
+| Clipboard pane | P2 | Missing / unverified | Local-session-only history with preview/clear and sensitive content policy |
+| Thesaurus | P2 | Missing / unverified | Local word lookup where licensed language data exists |
+| Editor/grammar suggestions | P2 | Missing / unverified | Local-only engine/resource, language-specific evidence and explicit enable/disable |
+| Hyphenation | P2 | Missing / partial | Local language dictionaries, user override and print-layout accuracy |
+| Translation | P3 | Missing / unverified | Only a local approved language pack; no external translation or document upload |
+
+## 4. Styles, themes and reusable content
+
+- Normal, No Spacing, Title, Subtitle, Heading 1–9, Quote, Caption, List Paragraph and other standard paragraph styles.
+- Character styles and linked styles.
+- Create, modify, rename, delete and duplicate custom styles.
+- Based-on inheritance, next-paragraph style, outline level, keep-with-next and style separators where supported.
+- Live style previews and current-style recognition.
+- Update a style from selected text and reapply style across document.
+- Style Inspector and reveal-formatting view.
+- Brightdesk document themes, font sets, colour sets and style sets.
+- User-created local templates and reusable building blocks.
+- Cover pages, headers/footers, page layouts, Quick Parts-like fields and document property insertion.
+- Safe migration of style IDs and dependencies in DOCX.
+- Template previews must be original Brightdesk artwork. No online template gallery.
+
+**Acceptance:** create a local template and style, apply it to a new document, save, close, reopen, export to DOCX and verify supported style definitions.
+
+## 5. Lists, tables, objects and illustrations
+
+### Lists
+- Bulleted, numbered and multilevel lists.
+- Custom bullet glyphs and number formats.
+- Continue, restart, set numbering value, promote/demote, indent and list templates.
+- Lists inside tables and around page/section breaks.
+- Correct numbering when preceding items are inserted, deleted, moved or tracked.
+
+### Tables
+- Insert by grid and dialog; draw table where supported.
+- Select cells/rows/columns/table; add/delete/merge/split.
+- Resize rows/columns; distribute; alignment; cell margins and text direction.
+- Table styles, banded rows, header row, first/last column and total row options where applicable.
+- Repeat header rows on every page; row splitting and keep-together.
+- Sort; text-to-table/table-to-text.
+- Basic formula fields and recalculation only with a tested local formula model.
+- Accessible header associations and reading order.
+- Table Design and Table Layout contextual tabs.
+
+### Pictures and illustrations
+- Insert local pictures, screenshots, supported vector formats and original icons.
+- Inline and floating image placement; anchors; position; wrap modes; crop; resize; rotate; transparency and border.
+- Alt text, decorative image declaration and accessibility review.
+- Picture compression only with preview and never destructive to original file unless confirmed.
+- Shapes, lines, arrows, callouts, text boxes, grouping, z-order, align/distribute and rotation.
+- Diagram/SmartArt-like objects with original Brightdesk visual language.
+- Editable charts with embedded local data or linked Sheets range where supported.
+- Screenshots/screen clippings only through an explicit OS/API action; do not silently capture desktop content.
+- Unsupported or uneditable objects are preserved opaquely when safe and shown with an honest warning.
+
+### Embedded and linked content
+- Embedded file and object with size/type limits.
+- Linked local object with source path, last-updated time, update/relink/break-link controls.
+- No auto-update from network locations.
+- Object activation must be sandboxed; arbitrary embedded code is never executed.
+- Brightdesk Sheets/Decks/Lists/Database links use documented local schemas and versioned contracts.
+
+## 6. Page layout and pagination
+
+- Paper size presets and custom dimensions.
+- Portrait/landscape, margins, gutter and mirrored margins.
+- Columns, column breaks and section breaks: next page, continuous, odd page and even page.
+- Section-level orientation, paper size, margins, headers/footers, page numbering and columns.
+- Page breaks and keep-with-next/keep-lines-together.
+- Widow/orphan control, line numbering, hyphenation and paragraph pagination rules.
+- Vertical alignment, page borders, background colour and watermarks.
+- Page number formats, section restart/continue and first/even/odd header-footer variants.
+- Headers and footers linked/unlinked to previous sections.
+- Footnotes/endnotes with section/end-of-document placement and numbering.
+- Page thumbnails and outline update after pagination.
+- Print layout and print-preview output must use the same layout engine.
+
+**Acceptance:** test long paragraphs, multiple pages, tables spanning pages, section changes, mixed orientation and numbered front matter; compare output against legally usable Word-produced fixtures.
+
+## 7. References and long-document tools
+
+- Automatic/manual table of contents with heading levels, leaders and page numbers.
+- Update selected field or all fields; warn before field updates that can alter the document.
+- Footnotes and endnotes.
+- Source manager for books, articles, websites and other references.
+- Citation styles including common APA, MLA, Chicago and IEEE variants, subject to licensing of style data.
+- Insert citations and generate bibliography.
+- Captions, labels, table of figures and list of tables.
+- Cross-references to headings, figures, tables, bookmarks and numbered items.
+- Index entries, subentries, see/see-also and generated index.
+- Table of authorities only if the legal-reference workflow is sufficiently complete.
+- Bookmarks, hyperlinks, internal document links and link status.
+- Fields and document properties; unknown fields must be preserved or warned about.
+
+**Acceptance:** save/reopen, update fields, export, and verify field codes/results with supported Word fixtures.
+
+## 8. Mailings and local batch generation
+
+- Mailings tab with Start Mail Merge, Select Recipients, Edit Recipient List, Highlight Merge Fields, Address Block, Greeting Line, Insert Merge Field, Rules, Match Fields, Preview Results and Finish & Merge.
+- Local sources: CSV, supported XLSX ranges, Brightdesk Lists and Brightdesk Database.
+- Preview records before merge; sort/filter, choose record range, remove duplicates and validate missing fields.
+- Number/date/currency formatting and leading-zero preservation.
+- Personalized letters, directories/catalogues, envelopes and mailing labels.
+- Generate an editable merged document or print the result.
+- Print sample envelopes/labels before large batches.
+- Do not send email, connect to Outlook or upload mailing lists.
+- Retain a local link to the source data only when the user chooses to save the merge connection; missing sources are clearly reported.
+
+## 9. Review, proofreading, accessibility and document protection
+
+### Review
+- Add/edit/reply/resolve/reopen/delete comments.
+- Anchored comment ranges and stable relationships to document content.
+- Track insertions/deletions and supported formatting revisions.
+- Display options: all markup, simple markup, no markup and original.
+- Previous/next change, accept/reject selected, accept/reject all shown/all, stop tracking.
+- Reviewing pane summarises remaining comments/revisions and supports navigation.
+- Compare two local files and display insertions/deletions; do not replace either original.
+- Merge document revisions only after a safe local workflow is specified.
+- Optional document restrictions only after a dedicated threat model; no account-based permissions.
+
+### Proofing
+- Local spelling, grammar where supported, dictionary, thesaurus and proofing-language assignment.
+- Australian English as first target; separate UI locale and document proofing locale.
+- Mixed-language runs, personal dictionary, ignore once/always, suggestions and language pack status.
+- Word count, readability signals only where accurately defined.
+
+### Accessibility
+- Accessibility checker with issue list, severity, target object and “fix”/“learn more” options.
+- Heading structure, alt text, table headers, hyperlink text, document language, reading order and colour/contrast review.
+- Do not automatically modify user content without preview and undo.
+- Check document accessibility independently from application UI accessibility.
+
+### Protection boundary
+- Content controls and form fields may be provided for structured local documents.
+- Never run macros, embedded scripts, ActiveX or executable objects.
+- Password/encryption and editing restrictions require a separately approved file-security design and must not create product accounts or server authentication.
+- Unknown protected content should be preserved where safe and reported.
+
+## 10. Voice, reading and accessibility assistance
+
+### Live dictation
+- Offline model selection and installation through the approved local Brightdesk resource catalogue.
+- Microphone permission and active device selection.
+- Clear Listening/Paused/Processing/Stopped states.
+- Partial results preview; final segment insertion at saved caret as one undo transaction.
+- Language, punctuation and optional safe editing commands.
+- Pause/resume/stop/cancel and device-loss recovery.
+- No raw audio storage by default, no network inference, no remote fallback.
+
+### File transcription
+- Separate local workflow for user-selected audio.
+- File type/size/duration validation, progress/cancel, transcript edit and local export.
+- No assumed speaker identity. Any speaker labels require separate evaluation and consent.
+
+### Read Aloud and reading mode
+- Local OS voices, pause/resume/stop, reading selection/current page/document and language matching.
+- Focus/immersive reading, adjustable column, font size, page colour and line spacing.
+- Do not depend on online voice or cloud text analysis.
+
+## 11. Print and output
+
+The full File > Print and export contract is in [PAGES_PRINT_AND_OUTPUT_SPEC.md](PAGES_PRINT_AND_OUTPUT_SPEC.md). Required capabilities include:
+- Accurate multi-page preview and page navigation.
+- Printer selection and native driver properties.
+- Copies, collate, page range, current/selection pages, odd/even and reverse order where supported.
+- Paper size, orientation, scaling, margins, duplex, pages per sheet and colour options.
+- Print markup/comments on/off, independent of on-screen markup visibility.
+- Print job status, cancellation, error messages and return to editor.
+- PDF export with the same page layout as print output.
+- Native acceptance across Windows, macOS and Linux.
+
+## 12. Brightdesk Suite integrations
+
+| Source product | Pages workflow |
+|---|---|
+| Sheets | Embed or link tables/charts/ranges, refresh/relink/break links and preserve data source metadata |
+| Decks | Insert a slide snapshot or supported embedded object with clear edit boundary |
+| Notes | Insert selected local note content and source links |
+| Database | Local table/query mail-merge sources and selected record tables |
+| Forms | Fillable content controls and supported local form-definition interchange |
+| Lists | Filtered mail-merge source and formatted selected records |
+| Planner | Insert local task/plan summary or source link |
+| To Do | Insert local task-list summary or source link |
+| Workspace | Insert supported page/block content or open local source page |
+
+No product integration may introduce cloud sync, online collaboration, customer uploads or a new product. Missing or unsupported source products must be handled as optional integrations, not hard runtime dependencies.
+
+## 13. Explicit exclusions
+
+- Cloud document storage, cloud sync, co-authoring, share links and server-side version history.
+- Copilot/hosted AI, online rewrite, hosted grammar, online dictation/transcription and customer-document upload.
+- Outlook email/contact sending and external email delivery.
+- Microsoft Office Add-ins or online template stores.
+- Macro/VBA/ActiveX/script execution.
+- PDF-to-editable-document conversion.
+- Accounts, subscriptions, trials, billing, product passwords, activation services, ads and telemetry.
+- WordCraft/ArtCraft code or assets and Microsoft proprietary code/assets.
+
+## 14. Completion evidence
+
+Every feature must be reported independently as:
+- specified;
+- implemented on main;
+- automated tests passed at an exact commit;
+- visually verified in the running Electron app;
+- accepted on Windows/macOS/Linux;
+- interoperability verified by open/edit/save/reopen where applicable.
+
+Feature count or command catalogue coverage is not a substitute for depth, stability, file fidelity or user acceptance. The target is the complete feature set in this catalogue; implementation status is not upgraded by writing this document.
