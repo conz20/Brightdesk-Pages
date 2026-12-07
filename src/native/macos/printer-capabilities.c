@@ -57,6 +57,7 @@ static int print_string_list_attribute(const char *name, ipp_attribute_t *attrib
     ipp_tag_t tag;
     int count;
     int index;
+    int printed = 0;
     if (attribute == NULL) return 0;
     tag = ippGetValueTag(attribute);
     if (tag != IPP_TAG_KEYWORD && tag != IPP_TAG_NAME && tag != IPP_TAG_TEXT) return 0;
@@ -71,7 +72,7 @@ static int print_string_list_attribute(const char *name, ipp_attribute_t *attrib
         if (value == NULL) continue;
         length = strlen(value);
         if (length == 0 || length > MAX_ATTRIBUTE_TEXT) continue;
-        if (index > 0) putchar(',');
+        if (printed++) putchar(',');
         print_json_string(value);
     }
     fputs("]", stdout);
