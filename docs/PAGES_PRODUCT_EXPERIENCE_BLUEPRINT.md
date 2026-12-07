@@ -124,6 +124,8 @@ Ribbon requirements:
 
 ### 2.5 Personalise the ribbon and keyboard shortcuts
 
+Implementation tracking: [#211 — ribbon and keyboard shortcut customisation](https://github.com/conz20/Brightdesk-Pages/issues/211).
+
 Open these settings from **File > Options** (or the matching Brightdesk application Settings entry on macOS/Linux). Keep the wording and task flow familiar, but use original Brightdesk artwork and layout.
 
 **Customise Ribbon** uses a two-pane editor:
@@ -148,6 +150,8 @@ Custom ribbon layout and shortcut assignments change presentation/activation onl
 
 
 ### 2.6 Reusable content, AutoCorrect and offline translation
+
+Implementation/research tracking: [#212 — reusable content and AutoCorrect](https://github.com/conz20/Brightdesk-Pages/issues/212); [#213 — offline translation language-pack evaluation](https://github.com/conz20/Brightdesk-Pages/issues/213).
 
 **Reusable Content gallery** (Brightdesk's local equivalent of Word's Quick Parts/AutoText workflow) is available from Insert > Text. It provides search, category filters, a preview and an Insert action. Users can save a selected text range or supported text-and-image block, give it a name/category/description, and choose whether to preserve paragraph formatting. A local Building Blocks manager can insert, rename, replace/update, export, import and delete entries. Document-property fields (title, subject, date and other supported properties) are separate dynamic fields, not pasted fixed text. Entries are stored locally or in a chosen local template; no online gallery or cloud sync is provided. Insertion is undoable and preserves supported formatting, links and accessibility metadata.
 
