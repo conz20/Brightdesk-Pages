@@ -74,3 +74,16 @@ test('rejects missing printers and unsafe print settings', () => {
   assert.throws(() => print.normalisePrintOptions({ deviceName: 'available', pageSize: 'EXECUTABLE' }, 3, ['available']), /paper size/i);
   assert.throws(() => print.normalisePrintOptions({ deviceName: 'available', pagesPerSheet: 3 }, 3, ['available']), /pages per sheet/i);
 });
+
+
+test('passes multiple validated page ranges to the native printer options', () => {
+  const options = print.normalisePrintOptions({
+    deviceName: 'Office_Printer',
+    pageRange: '1-3, 5, 8-10'
+  }, 10, ['Office_Printer']);
+  assert.deepEqual(options.pageRanges, [
+    { from: 0, to: 2 },
+    { from: 4, to: 4 },
+    { from: 7, to: 9 }
+  ]);
+});
