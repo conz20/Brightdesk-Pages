@@ -4,7 +4,6 @@ run-name: Brightdesk archive ${{ github.event_name == 'workflow_dispatch' && 'fu
 on:
   # PRs validate code only. No App credentials are minted for untrusted PR code.
   pull_request:
-    branches: [main]
   schedule:
     # Fast change detection; scheduled GitHub events are best-effort, not instant.
     - cron: "3/5 * * * *"
