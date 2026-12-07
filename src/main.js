@@ -1,6 +1,7 @@
 const { app, BrowserWindow, Menu, ipcMain, dialog } = require('electron');
 const packageConfig = require('../package.json');
 const { PRODUCT_SLUGS } = require('./desktop-downloads');
+const { restrictProjectToStandalonePages } = require('./project-open-policy');
 const { normalisePagesOpenPath, extractPagesOpenPaths } = require('./document-open');
 const { getAppImageIntegrationStatus, integrateAppImage, removeAppImageIntegration } = require('./linux-appimage-integration');
 const path = require('node:path');
@@ -403,7 +404,11 @@ async function openOfficeFileFromPath(filePath) {
   if (!resolvedPath) {
     throw new Error('Pages can open DOCX, TXT, Markdown, HTML and Brightdesk project files only.');
   }
-  return openOfficeFile(resolvedPath, getOfficeFileOpenOptions());
+  const imported = await openOfficeFile(resolvedPath, getOfficeFileOpenOptions());
+  if (path.extname(resolvedPath).toLowerCase() === '.bdesk') {
+    return restrictProjectToStandalonePages(imported, selectedProductId);
+  }
+  return imported;
 }
 
 ipcMain.handle('file:open', async event => {
@@ -569,7 +574,7 @@ ipcMain.handle('project:open', async event => {
       pagesDocument.importWarnings = [...new Set(warnings)].slice(0, 20);
     }
   }
-  return project;
+  return restrictProjectToStandalonePages(project, selectedProductId);
 });
 ipcMain.handle('file:pdf', async (event, payload) => {
   if (!senderIsMain(event)) throw new Error('Invalid sender.');
