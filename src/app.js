@@ -1598,6 +1598,65 @@ function measurePagesDocumentBlocks(items, settings) {
   }
 }
 
+function getCurrentPagesPageNumber() {
+  const pages = [...editor.querySelectorAll('.pages-document-page[data-page-number]')];
+  if (!pages.length) return 1;
+  const selection = window.getSelection();
+  let anchor = selection?.anchorNode || null;
+  if (anchor?.nodeType === Node.TEXT_NODE) anchor = anchor.parentElement;
+  const selectedPage = anchor?.closest?.('.pages-document-page[data-page-number]');
+  const selectedNumber = Number(selectedPage?.dataset.pageNumber);
+  if (Number.isInteger(selectedNumber) && selectedNumber > 0) return selectedNumber;
+  const column = editor.closest('.pages-editor-column');
+  if (!column) return 1;
+  const columnRect = column.getBoundingClientRect();
+  const viewportCentre = columnRect.top + Math.min(column.clientHeight, window.innerHeight || column.clientHeight) / 2;
+  let nearestPage = pages[0];
+  let nearestDistance = Infinity;
+  for (const page of pages) {
+    const rect = page.getBoundingClientRect();
+    const centre = rect.top + rect.height / 2;
+    const distance = Math.abs(centre - viewportCentre);
+    if (distance < nearestDistance) {
+      nearestDistance = distance;
+      nearestPage = page;
+    }
+  }
+  const pageNumber = Number(nearestPage.dataset.pageNumber);
+  return Number.isInteger(pageNumber) && pageNumber > 0 ? pageNumber : 1;
+}
+function updatePagesStatusBar() {
+  const bar = $('pages-status-bar');
+  if (!bar) return;
+  if (state.app !== 'pages' || state.view !== 'workspace') {
+    bar.hidden = true;
+    return;
+  }
+  bar.hidden = false;
+  const pages = editor.querySelectorAll('.pages-document-page[data-page-number]');
+  const totalPages = Math.max(1, pages.length);
+  const currentPage = Math.min(totalPages, getCurrentPagesPageNumber());
+  const wordCount = (editor.innerText.trim().match(/\S+/g) || []).length;
+  $('pages-status-page-count').textContent = `Page ${currentPage} of ${totalPages}`;
+  $('pages-status-word-count').textContent = `${wordCount} ${wordCount === 1 ? 'word' : 'words'}`;
+  $('pages-status-zoom').textContent = `${state.editorZoom}%`;
+  $('pages-status-zoom').setAttribute('aria-label', `Document zoom ${state.editorZoom} percent`);
+  const slider = $('pages-status-zoom-slider');
+  slider.value = String(state.editorZoom);
+  slider.setAttribute('aria-valuetext', `Document zoom ${state.editorZoom} percent`);
+}
+
+
+
+let pagesStatusUpdateFrame = 0;
+function schedulePagesStatusBarUpdate() {
+  if (pagesStatusUpdateFrame) return;
+  pagesStatusUpdateFrame = window.requestAnimationFrame(() => {
+    pagesStatusUpdateFrame = 0;
+    updatePagesStatusBar();
+  });
+}
+
 function paginatePagesDocument() {
   if (state.app !== 'pages' || !pageLayout || !pagePagination) return 0;
   const selection = window.getSelection();
@@ -1696,6 +1755,7 @@ function paginatePagesDocument() {
       selection.addRange(savedRange);
     } catch {}
   }
+  updatePagesStatusBar();
   return pageGroups.length;
 }
 
@@ -1754,7 +1814,12 @@ function applyPageLayout() {
   updatePagesRuler();
 }
 function changeEditorZoom(delta) { state.editorZoom = Math.max(70, Math.min(160, state.editorZoom + delta)); applyEditorZoom(); }
-function applyEditorZoom() { editor.style.fontSize = `${14 * state.editorZoom / 100}px`; setStatus(`Document zoom ${state.editorZoom}%`); schedulePagesPagination(); }
+function applyEditorZoom() {
+  editor.style.fontSize = `${14 * state.editorZoom / 100}px`;
+  updatePagesStatusBar();
+  setStatus(`Document zoom ${state.editorZoom}%`);
+  schedulePagesPagination();
+}
 function changeSheetZoom(delta) { state.sheetZoom = Math.max(70, Math.min(160, state.sheetZoom + delta)); applySheetZoom(); }
 function applySheetZoom() { sheetWrap.style.zoom = `${state.sheetZoom}%`; setStatus(`Sheet zoom ${state.sheetZoom}%`); }
 function insertNoteText(value) { const input = $('notes-editor'); const start = input.selectionStart, end = input.selectionEnd; input.setRangeText(value, start, end, 'end'); activeDoc().text = input.value; persist(); input.focus(); }
@@ -2359,6 +2424,7 @@ function render() {
     $('todo-wrap').hidden = !isTodo; $('lists-wrap').hidden = !isLists; $('forms-wrap').hidden = !isForms; $('planner-wrap').hidden = !isPlanner; $('database-wrap').hidden = !isDatabase; $('workspace-app-wrap').hidden = !isWorkspace;
     $('open-button').hidden = isTodo || isLists || isForms || isPlanner || isDatabase || isWorkspace; $('save-project').hidden = isTodo || isLists || isForms || isPlanner || isDatabase || isWorkspace; $('export-button').hidden = isTodo || isLists || isForms || isPlanner || isDatabase || isWorkspace;
     $('pages-ribbon-utility-bar').hidden = state.app !== 'pages';
+    $('pages-status-bar').hidden = state.app !== 'pages';
     $('pages-file-backstage').hidden = state.app !== 'pages' || !state.fileBackstageOpen;
     $('workspace').classList.toggle('pages-file-open', state.app === 'pages' && state.fileBackstageOpen);
     document.querySelector('.document-bar').hidden = isTodo || isLists || isForms || isPlanner || isDatabase || isWorkspace; $('ribbon-tabs').hidden = isTodo || isLists || isForms || isPlanner || isDatabase || isWorkspace; $('toolbar').hidden = isTodo || isLists || isForms || isPlanner || isDatabase || isWorkspace;
@@ -2379,6 +2445,7 @@ function render() {
     else if (!['pages','sheets','slides','notes'].includes(state.app)) renderGenericWorkspace();
     renderToolbar();
     applyPagesRibbonCollapsed();
+    updatePagesStatusBar();
     $('workspace').classList.toggle('focus-mode', state.focusMode);
   }
   renderRecoveryBanner();
@@ -2636,8 +2703,25 @@ $('back-to-apps').addEventListener('click',()=>{state.view=state.setupComplete?'
 $('finish-app-setup').addEventListener('click',()=>{if(state.setupComplete){state.view='workspace';render();}else completeAppSetup();});
 $('doc-title').addEventListener('change',()=>{activeDoc().title=$('doc-title').value;persist();});
 editor.addEventListener('blur', rememberPagesEditorSelection);
-editor.addEventListener('input',()=>{if(state.app==='pages'){activeDoc().html=serializePagesDocument();schedulePagesPagination();}else{activeDoc().html=editor.innerHTML;}persist();refreshPagesOutline();if(!$('pages-find-panel').hidden)refreshPagesFindStatus();});
+editor.addEventListener('input',()=>{if(state.app==='pages'){activeDoc().html=serializePagesDocument();schedulePagesPagination();updatePagesStatusBar();}else{activeDoc().html=editor.innerHTML;}persist();refreshPagesOutline();if(!$('pages-find-panel').hidden)refreshPagesFindStatus();});
 $('pages-outline-search').addEventListener('input', refreshPagesOutline);
+document.addEventListener('selectionchange', updatePagesStatusBar);
+document.querySelectorAll('[data-pages-zoom]').forEach(button => {
+  button.addEventListener('click', () => {
+    if (button.dataset.pagesZoom === 'reset') {
+      state.editorZoom = 100;
+      applyEditorZoom();
+      return;
+    }
+    changeEditorZoom(Number(button.dataset.pagesZoom));
+  });
+});
+$('pages-status-zoom-slider').addEventListener('input', event => {
+  state.editorZoom = Math.max(70, Math.min(160, Number(event.target.value) || 100));
+  applyEditorZoom();
+});
+document.querySelector('.pages-editor-column')?.addEventListener('scroll', schedulePagesStatusBarUpdate, { passive: true });
+window.addEventListener('resize', schedulePagesStatusBarUpdate);
 document.addEventListener('keydown', event => {
   if (state.app !== 'pages') return;
   if (event.altKey && event.key.toLowerCase() === 'q') {
