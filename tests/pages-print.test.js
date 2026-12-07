@@ -205,7 +205,8 @@ test('direct print blocks unconfirmed requested options and allows only explicit
     'number-up-supported': '1,2,4',
     'media-supported': 'iso_a4_210x297mm,na_letter_8.5x11in',
     'copies-supported': '1-10',
-    'multiple-document-handling-supported': 'separate-documents-collated-copies'
+    'multiple-document-handling-supported': 'separate-documents-collated-copies',
+    'orientation-requested-supported': '3,4'
   }, 'linux');
   const request = { color: true, duplexMode: 'longEdge', pagesPerSheet: 2, copies: 2, collate: true, pageSize: 'A4', landscape: true, pageRange: '' };
   assert.deepEqual(print.getDirectPrintCapabilityBlockers(request, capabilities), []);
