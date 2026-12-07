@@ -1011,6 +1011,11 @@ function readPagesCustomStyleForm() {
   if (lineSpacing) properties.lineSpacing = Number(lineSpacing);
   return { name: $('pages-custom-style-name').value, basedOn: $('pages-custom-style-base').value, properties };
 }
+function setPagesCustomStyleStatus(message) {
+  const status = $('pages-custom-style-status');
+  if (status) status.textContent = String(message || '');
+}
+
 function capturePagesCustomStyleProperties(block) {
   if (!block || !editor.contains(block)) return {};
   const computed = getComputedStyle(block);
