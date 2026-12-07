@@ -137,6 +137,7 @@ test('printer capability discovery reads only explicit Linux IPP attributes and 
     'copies-supported': '1-99',
     'multiple-document-handling-supported': 'separate-documents-collated-copies,separate-documents-uncollated-copies',
     'page-ranges-supported': 'true',
+    'orientation-requested-supported': '3,4,5,6',
     'device-uri': 'ipp://private-printer.invalid/queue',
     'printer-commands': 'vendor-private-command',
     'printer-location': 'Private Office'
@@ -149,6 +150,7 @@ test('printer capability discovery reads only explicit Linux IPP attributes and 
   assert.deepEqual(capabilities.copies, { status: 'supported', minimum: 1, maximum: 99 });
   assert.deepEqual(capabilities.collation, { status: 'supported' });
   assert.deepEqual(capabilities.pageRanges, { status: 'supported' });
+  assert.deepEqual(capabilities.orientation, { status: 'supported', values: ['portrait', 'landscape'] });
   assert.equal(JSON.stringify(capabilities).includes('device-uri'), false);
   assert.equal(JSON.stringify(capabilities).includes('private-printer'), false);
   assert.equal(JSON.stringify(capabilities).includes('vendor-private-command'), false);
@@ -183,7 +185,8 @@ test('printer capability discovery reports explicit unsupported values separatel
     'media-supported': 'iso_a4_210x297mm',
     'copies-supported': '1-1',
     'multiple-document-handling-supported': 'separate-documents-uncollated-copies',
-    'page-ranges-supported': 'false'
+    'page-ranges-supported': 'false',
+    'orientation-requested-supported': '3'
   }, 'linux');
   assert.deepEqual(capabilities.colour, { status: 'unsupported' });
   assert.deepEqual(capabilities.duplex, { status: 'unsupported', modes: ['simplex'] });
@@ -192,6 +195,7 @@ test('printer capability discovery reports explicit unsupported values separatel
   assert.deepEqual(capabilities.copies, { status: 'unsupported', minimum: 1, maximum: 1 });
   assert.deepEqual(capabilities.collation, { status: 'unsupported' });
   assert.deepEqual(capabilities.pageRanges, { status: 'unsupported' });
+  assert.deepEqual(capabilities.orientation, { status: 'supported', values: ['portrait'] });
 });
 
 test('direct print blocks unconfirmed requested options and allows only explicitly supported values', () => {
@@ -203,12 +207,13 @@ test('direct print blocks unconfirmed requested options and allows only explicit
     'copies-supported': '1-10',
     'multiple-document-handling-supported': 'separate-documents-collated-copies'
   }, 'linux');
-  const request = { color: true, duplexMode: 'longEdge', pagesPerSheet: 2, copies: 2, collate: true, pageSize: 'A4', pageRange: '' };
+  const request = { color: true, duplexMode: 'longEdge', pagesPerSheet: 2, copies: 2, collate: true, pageSize: 'A4', landscape: true, pageRange: '' };
   assert.deepEqual(print.getDirectPrintCapabilityBlockers(request, capabilities), []);
   assert.deepEqual(print.getDirectPrintCapabilityBlockers({ ...request, duplexMode: 'shortEdge' }, capabilities), ['duplex']);
   assert.deepEqual(print.getDirectPrintCapabilityBlockers({ ...request, pagesPerSheet: 9 }, capabilities), ['pages per sheet']);
   assert.deepEqual(print.getDirectPrintCapabilityBlockers({ ...request, copies: 11 }, capabilities), ['copies']);
   assert.deepEqual(print.getDirectPrintCapabilityBlockers({ ...request, pageRange: '1-2' }, capabilities), ['page ranges']);
+  assert.deepEqual(print.getDirectPrintCapabilityBlockers({ ...request, pageSize: 'Legal' }, capabilities), ['paper size']);
   const unknown = print.derivePrinterCapabilitySummary({}, 'darwin');
   assert.ok(print.getDirectPrintCapabilityBlockers(request, unknown).length > 0);
 });
