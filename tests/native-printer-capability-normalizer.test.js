@@ -7,6 +7,12 @@ const {
   normaliseWindowsPrintCapabilities,
   normaliseMacOSPrinterCapabilities
 } = require('../src/native-printer-capability-normalizer');
+const {
+  cleanPrinterNames,
+  getPrinterCapabilityHelperPaths,
+  parseWindowsPrinterCapabilitiesResponse,
+  parseMacOSPrinterCapabilitiesResponse
+} = require('../src/native-printer-capability-provider');
 
 test('Windows PrintCapabilities values are mapped from explicit driver evidence only', () => {
   const options = normaliseWindowsPrintCapabilities({
@@ -142,4 +148,88 @@ test('platform-specific native evidence is required; Electron option bags cannot
   assert.equal(print.derivePrinterCapabilitySummary(options, 'darwin').source, 'unknown');
   assert.equal(print.derivePrinterCapabilitySummary(options, 'win32', 'macos-cups').source, 'unknown');
   assert.equal(print.derivePrinterCapabilitySummary(options, 'darwin', 'windows-print-ticket').source, 'unknown');
+});
+
+
+test('Windows native helper responses are matched only to requested printer names and sanitised', () => {
+  const response = JSON.stringify({
+    schema: 1,
+    printers: [
+      { name: 'Office Printer', capabilities: {
+        colour: ['Color', 'Grayscale'],
+        duplex: ['OneSided', 'TwoSidedLongEdge'],
+        pagesPerSheet: [1, 2, 4],
+        mediaSizes: ['ISOA4'],
+        maxCopyCount: 25,
+        collation: ['Collated'],
+        orientation: ['Portrait', 'Landscape'],
+        driverPrivateData: 'do not forward'
+      } },
+      { name: 'Unrequested Printer', capabilities: { colour: ['Color'] } },
+      { name: 'Office Printer', capabilities: { colour: ['Color'] } }
+    ]
+  });
+  const result = parseWindowsPrinterCapabilitiesResponse(response, ['Office Printer']);
+  assert.equal(result.size, 1);
+  assert.deepEqual(result.get('Office Printer'), {
+    source: 'windows-print-ticket',
+    options: {
+      'color-supported': true,
+      'sides-supported': ['one-sided', 'two-sided-long-edge'],
+      'number-up-supported': [1, 2, 4],
+      'media-supported': ['iso_a4_210x297mm'],
+      'copies-supported': '1-25',
+      'multiple-document-handling-supported': ['separate-documents-collated-copies'],
+      'orientation-requested-supported': [3, 4]
+    }
+  });
+});
+
+test('macOS native helper responses retain only the requested queue and supported IPP fields', () => {
+  const response = JSON.stringify({ printers: [
+    { name: 'Studio Queue', capabilities: {
+      'color-supported': true,
+      'sides-supported': ['one-sided', 'two-sided-short-edge'],
+      'number-up-supported': [1, 2],
+      'media-supported': ['iso_a4_210x297mm'],
+      'copies-supported': '1-5',
+      'page-ranges-supported': true,
+      'orientation-requested-supported': [3, 4],
+      'printer-uri-supported': 'ipp://private.invalid/queue'
+    } },
+    { name: 'Other Queue', capabilities: { 'color-supported': true } }
+  ] });
+  const result = parseMacOSPrinterCapabilitiesResponse(response, ['Studio Queue']);
+  assert.equal(result.size, 1);
+  assert.equal(result.get('Studio Queue').source, 'macos-cups');
+  assert.equal(JSON.stringify(result.get('Studio Queue')).includes('private.invalid'), false);
+  assert.equal(result.get('Studio Queue').options['page-ranges-supported'], true);
+});
+
+test('native helper paths stay inside app resources or the local source tree', () => {
+  const path = require('node:path');
+  assert.equal(
+    getPrinterCapabilityHelperPaths({ platform: 'win32', isPackaged: true, resourcesPath: 'C:/Brightdesk/resources' }).windowsScript,
+    path.join('C:/Brightdesk/resources', 'native', 'windows', 'printer-capabilities.ps1')
+  );
+  assert.equal(
+    getPrinterCapabilityHelperPaths({ platform: 'darwin', isPackaged: true, resourcesPath: '/Applications/Pages.app/Contents/Resources' }).macExecutable,
+    path.join('/Applications/Pages.app/Contents/Resources', 'native', 'macos', 'brightdesk-printer-capabilities')
+  );
+  assert.equal(
+    getPrinterCapabilityHelperPaths({ platform: 'darwin', sourceRoot: '/work/Pages' }).macExecutable,
+    path.join('/work/Pages', 'release', 'native', 'macos', 'brightdesk-printer-capabilities')
+  );
+});
+
+test('native printer names are bounded, de-duplicated and reject control characters', () => {
+  assert.deepEqual(cleanPrinterNames(['Queue A', 'Queue A', '', 'Queue ' + String.fromCharCode(10) + 'B', 'Queue B']), ['Queue A', 'Queue B']);
+  assert.equal(cleanPrinterNames(['x'.repeat(257)]).length, 0);
+  assert.equal(cleanPrinterNames(Array.from({ length: 100 }, (_, index) => 'Queue ' + index)).length, 64);
+});
+
+test('malformed native helper output fails closed to an empty capability map', () => {
+  assert.equal(parseWindowsPrinterCapabilitiesResponse('not json', ['Office Printer']).size, 0);
+  assert.equal(parseMacOSPrinterCapabilitiesResponse('{"printers":[]}', ['Office Printer']).size, 0);
+  assert.equal(parseWindowsPrinterCapabilitiesResponse(JSON.stringify({ schema: 2, printers: [] }), ['Office Printer']).size, 0);
 });
