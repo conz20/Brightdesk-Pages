@@ -11,7 +11,7 @@ const { RecoveryService } = require('./recovery-service');
 const { RecentDocumentsService } = require('./recent-documents');
 const { DocxPackageStore } = require('./docx-package-store');
 const { getDocxExportWarning } = require('./docx-export-policy');
-const { normalisePrintOptions, PAPER_SIZES } = require('./pages-print');
+const { normalisePrintOptions, PAPER_SIZES, derivePrinterCapabilitySummary, getDirectPrintCapabilityBlockers } = require('./pages-print');
 const { createDocxSourceParagraphBindings, buildDocxTextEditsFromProjection } = require('./docx-edit-map');
 let mainWindow;
 let agreementWindow;
@@ -456,9 +456,9 @@ ipcMain.handle('printers:list', async event => {
   return printers.map(printer => ({
     name: String(printer.name || '').slice(0, 256),
     displayName: String(printer.displayName || printer.name || 'Printer').slice(0, 256),
-    description: String(printer.description || '').slice(0, 512),
     isDefault: printer.isDefault === true,
-    status: Number.isFinite(printer.status) ? printer.status : null
+    status: Number.isFinite(printer.status) ? printer.status : null,
+    capabilities: derivePrinterCapabilitySummary(printer.options, process.platform)
   })).filter(printer => printer.name);
 });
 ipcMain.handle('file:print', async (event, payload) => {
@@ -468,6 +468,12 @@ ipcMain.handle('file:print', async (event, payload) => {
   }
   const printers = await mainWindow.webContents.getPrintersAsync();
   const options = normalisePrintOptions(payload, payload.pageCount, printers.map(printer => printer.name));
+  const selectedPrinter = printers.find(printer => printer.name === payload.deviceName);
+  const capabilities = derivePrinterCapabilitySummary(selectedPrinter?.options, process.platform);
+  const blockers = getDirectPrintCapabilityBlockers(payload, capabilities);
+  if (blockers.length) {
+    throw new Error(`Direct printing cannot confirm support for ${blockers.join(', ')} on this printer. Use More printer options to continue in the operating system's print dialog.`);
+  }
   return new Promise(resolve => {
     try {
       mainWindow.webContents.print(options, (success, failureReason) => {
@@ -487,11 +493,11 @@ ipcMain.handle('file:print-dialog', async (event, payload) => {
   const options = {
     silent: false,
     printBackground: payload?.printBackground === true,
-    color: payload?.color !== false,
     landscape: payload?.landscape === true,
     pageSize,
     margins: { marginType: 'none' }
   };
+  if (typeof payload?.color === 'boolean') options.color = payload.color;
   return new Promise(resolve => {
     try {
       mainWindow.webContents.print(options, (success, failureReason) => {

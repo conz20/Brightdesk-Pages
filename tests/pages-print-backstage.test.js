@@ -78,3 +78,21 @@ test('Print page preview is local, legible and excluded from printed output', ()
     '.pages-document-page'
   ]) assert.ok(css.includes(fragment), `Missing Print workspace styling: ${fragment}`);
 });
+
+
+test('printer picker exposes only the allow-listed capability summary to the renderer', () => {
+  const main = read('main.js');
+  assert.ok(main.includes('capabilities: derivePrinterCapabilitySummary(printer.options, process.platform)'));
+  assert.ok(main.includes('getDirectPrintCapabilityBlockers(payload, capabilities)'));
+  assert.ok(!main.includes('options: printer.options'));
+});
+
+test('Print Backstage explains unknown capabilities and leaves printer-specific choices to the system dialog', () => {
+  const html = read('index.html');
+  const app = read('app.js');
+  const main = read('main.js');
+  assert.ok(html.includes('id="pages-print-capability-note"'));
+  assert.ok(app.includes('function applyPagesPrintCapabilityControls'));
+  assert.ok(app.toLowerCase().includes('cannot be confirmed'));
+  assert.ok(main.includes("if (typeof payload?.color === 'boolean') options.color = payload.color"));
+});
