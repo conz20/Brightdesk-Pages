@@ -121,6 +121,31 @@ Ribbon requirements:
 - Search results can invoke the same command registry as ribbon buttons and keyboard shortcuts.
 - No silent focus loss when a tab, pane or contextual group appears/disappears.
 
+
+### 2.5 Personalise the ribbon and keyboard shortcuts
+
+Open these settings from **File > Options** (or the matching Brightdesk application Settings entry on macOS/Linux). Keep the wording and task flow familiar, but use original Brightdesk artwork and layout.
+
+**Customise Ribbon** uses a two-pane editor:
+- The left side searches/browses available commands by category and shows a short description, shortcut and availability state.
+- The right side shows the current ribbon tab/group tree in display order.
+- Add commands to a custom group; create, rename, reorder and remove custom groups; create, rename, reorder and remove custom tabs; show/hide supported default tabs; and restore the Brightdesk default layout.
+- Keep the File entry available at all times. Built-in tabs may be hidden where safe, but not deleted. Do not let an empty or unsupported tab leave commands unreachable.
+- Custom groups contain stable command IDs only. They cannot contain scripts, shell actions, macros, external add-ins or commands unavailable in the installed Pages build.
+- Provide a live preview, Apply/Cancel, unsaved-settings warning, undo within the dialog where practical, and a one-action reset. Do not change the document while customising the UI.
+- Persist preferences locally and version the settings format. Provide explicit local export/import for a settings file; validate it before applying, show a preview of changes, reject unknown required commands, and never sync it to an account or cloud.
+
+**Customise Keyboard Shortcuts** uses the same command registry:
+- Browse/search commands by category or name; show the command description and all current assignments.
+- Let the user press a new key combination, preview the resulting assignment, then Assign, Remove or Cancel.
+- Detect collisions with another Pages command, reserved OS shortcuts, essential editing commands and platform-specific key combinations. Identify the command that currently owns a conflicting shortcut and require an explicit choice before replacing it.
+- Preserve familiar default mappings (Ctrl on Windows/Linux and the appropriate Command/Option mapping on macOS) unless the user explicitly changes them. Do not assume the US keyboard layout; record physical/logical key semantics and test common international layouts and IMEs.
+- Offer Reset this command and Reset all shortcuts. Make it possible to restore core editing shortcuts without losing other custom preferences.
+- Store assignments locally; support export/import through a versioned settings file after preview and conflict validation.
+- All controls must work by keyboard and screen reader. Announce the currently selected command, current assignment, conflicting owner and final result.
+
+Custom ribbon layout and shortcut assignments change presentation/activation only. They must not create new command implementations or bypass enabled-state checks, permissions, document safety, undo transactions or test coverage. QAT customisation remains independently available but shares the same command registry.
+
 ## 3. Complete ribbon and command map
 
 The following is the target information architecture. Tab groups are requirements, not permission to display unfinished controls. A group or tab becomes visible when its first useful workflow is tested; later commands may be disabled with a clear explanation.
