@@ -46,6 +46,39 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npm test
 
+  native-helper-validation:
+    name: Validate ${{ matrix.platform }} printer capability helper
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: windows
+            runner: windows-latest
+          - platform: macos
+            runner: macos-latest
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Validate Windows PrintCapabilities helper
+        if: matrix.platform == 'windows'
+        shell: pwsh
+        run: |
+          $output = & powershell.exe -NoLogo -NoProfile -NonInteractive -ExecutionPolicy RemoteSigned -File "src/native/windows/printer-capabilities.ps1" -PrinterNamesBase64 "W10="
+          if ($LASTEXITCODE -ne 0) { throw "Windows printer capability helper failed with exit code $LASTEXITCODE" }
+          $result = $output | ConvertFrom-Json
+          if ($result.schema -ne 1 -or $result.printers.Count -ne 0) { throw "Unexpected Windows printer capability helper response" }
+      - name: Build and self-test universal macOS CUPS helper
+        if: matrix.platform == 'macos'
+        shell: bash
+        run: |
+          node scripts/build-macos-printer-capabilities.js
+          output="$(release/native/macos/brightdesk-printer-capabilities --self-test)"
+          test "$output" = '{"printers":[]}'
+          rm -rf release/native/macos
   build:
     name: Build ${{ matrix.platform }} desktop installer
     if: github.event_name == 'workflow_dispatch' && inputs.build_installers == true
