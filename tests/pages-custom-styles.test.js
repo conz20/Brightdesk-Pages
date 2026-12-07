@@ -72,3 +72,12 @@ test('normalises a custom style whose parent appears later in the stored list', 
   ];
   assert.deepEqual(styles.resolveCustomStyle(stored, 'custom-child'), { color: '#123456', fontSize: 16 });
 });
+
+test('caps the number of custom paragraph styles and rejects the next item', () => {
+  let definitions = [];
+  for (let index = 1; index <= styles.STYLE_LIMIT; index++) {
+    definitions = styles.createCustomStyle(definitions, { name: `Style ${index}` });
+  }
+  assert.equal(definitions.length, styles.STYLE_LIMIT);
+  assert.throws(() => styles.createCustomStyle(definitions, { name: 'One too many' }), /limit/i);
+});
