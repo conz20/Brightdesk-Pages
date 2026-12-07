@@ -113,3 +113,21 @@ Record each capability separately as:
 - interoperable through open/edit/save/reopen DOCX fixtures.
 
 Do not claim full Word compatibility, complete DOCX fidelity, offline dictation or cross-platform acceptance until the matching evidence exists. Preserve Brightdesk's fixed ten-product scope, original branding and all existing local-first, privacy and release-approval rules.
+
+
+## 8. Expanded Pages requirements added — 7 December 2026
+
+The handover has now been expanded from a shell-only review into the complete Word desktop feature and integration target:
+
+- [PAGES_PRODUCT_EXPERIENCE_BLUEPRINT.md](PAGES_PRODUCT_EXPERIENCE_BLUEPRINT.md) — full File backstage, QAT, ribbon tabs/groups, contextual tabs, navigation/task panes, canvas, status bar, voice, accessibility and local suite integration.
+- [PAGES_FEATURE_COMPLETENESS_CATALOG.md](PAGES_FEATURE_COMPLETENESS_CATALOG.md) — complete feature register and acceptance expectations across editing, styles, tables, objects, pagination, References, Mailings, Review, reading, proofing, dictation, transcription, printing and interoperability.
+- [PAGES_PRINT_AND_OUTPUT_SPEC.md](PAGES_PRINT_AND_OUTPUT_SPEC.md) — dedicated print preview, page ranges, native printer options, markup, PDF output, cancellation and cross-platform acceptance.
+- [research/MICROSOFT_WORD_DESKTOP_REFERENCE_2026-12-07.md](research/MICROSOFT_WORD_DESKTOP_REFERENCE_2026-12-07.md) — official Microsoft desktop comparison, ribbon/keyboard, mail merge, review, section layout, print and dictation behaviours with Brightdesk-specific decisions.
+- [MICROSOFT_WORD_PARITY_MATRIX.md](MICROSOFT_WORD_PARITY_MATRIX.md) and [WORDCRAFT_PARITY_PLAN.md](WORDCRAFT_PARITY_PLAN.md) have been expanded to link and preserve this catalogue.
+- [Issue #200 — complete Word desktop feature set and Brightdesk integration scope](https://github.com/conz20/Brightdesk-Pages/issues/200) is the new umbrella tracking item. Existing #183, #163 and #166 remain the focused shell, DOCX and offline dictation workstreams.
+
+These are documentation and planning additions on the #184 documentation branch. They do not implement the listed runtime features, merge the existing PR stack or change the Pages main branch.
+
+The final product target intentionally includes features beyond the current shell milestone: Draw/ink, Mailings, document accessibility checking, reading modes, comments and tracked revisions, local compare, advanced References, section-aware pagination, native printing/preview, offline dictation, separate audio transcription, safe Developer/content-control workflows and local Brightdesk Suite integrations. See the feature catalogue for exact boundaries and acceptance rules.
+
+The user experience remains local-first. Cloud storage/co-authoring, hosted AI/Copilot, email sending, Office Add-ins, accounts, telemetry, advertisements, PDF-to-editable conversion and execution of VBA/ActiveX/arbitrary embedded scripts remain outside Brightdesk scope.
