@@ -33,6 +33,9 @@ This plan defines the ordinary-user Help experience. It is not a claim that all 
 - Customise the ribbon, create/reorder tabs and groups, and restore the default layout.
 - Assign, remove and reset keyboard shortcuts; understand conflicts and platform differences.
 - Export or import a local Pages ribbon/shortcut settings file.
+- Save, organise, update and insert reusable content blocks and document-property fields.
+- Configure AutoCorrect and automatic list/formatting behaviour; undo an automatic change.
+- Translate selected text or a document with an installed, approved offline language pack; understand when a language is unavailable.
 
 ### Everyday writing
 - Type, select, move and delete text.
