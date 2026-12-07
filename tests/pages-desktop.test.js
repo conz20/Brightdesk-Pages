@@ -100,6 +100,7 @@ test('Pages main process registers one-instance OS document-open handlers before
   assert.ok(main.indexOf("app.on('second-instance'") < readyIndex);
   assert.ok(main.includes("if (selectedProductId === 'pages' && !hasPagesSingleInstanceLock) return;"));
   assert.ok(main.includes("if (selectedProductId === 'pages' && hasPagesSingleInstanceLock)"));
+  assert.ok(main.includes('queueExternalOpenPath(filePath);\n    focusExistingPagesWindow();'));
 });
 
 test('standalone Pages external open requests cross only the narrow preload API', () => {
