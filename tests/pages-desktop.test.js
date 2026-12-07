@@ -120,7 +120,7 @@ test('OS-opened Pages documents are preserved as separate local recovery history
   assert.ok(app.includes('async function preservePagesDocumentBeforeExternalOpen'));
   assert.ok(app.includes('saveRecovery(recoveryPayload)'));
   assert.ok(app.includes('pages-open-'));
-  assert.ok(app.includes('doc.html = serializePagesDocument()'));
+  assert.ok(app.includes('html: serializePagesDocument()'));
   assert.ok(app.includes('async function openExternalPagesFile'));
   const preserve = app.slice(
     app.indexOf('async function preservePagesDocumentBeforeExternalOpen'),
