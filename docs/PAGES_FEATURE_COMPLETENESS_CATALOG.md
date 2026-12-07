@@ -313,8 +313,8 @@ The Pages-specific logical contract, user journeys, product-by-product represent
 
 - Draft PR #220 combines the initial Start/Recent and Print Backstage work with the local custom character Styles implementation. Its validation bridge recorded 659 tests, 657 passed, 0 failed and 2 skipped.
 - Separate PR #226 adds capability-aware direct-print gating (671 tests, 669 passed); PR #227 adds the Linux IPP capability boundary (656 tests, 654 passed); PR #229 adds Windows/macOS native capability providers. The latest PR #229 exact head `216de71044d630920281e289fb7360f0d33bcfe3` passed 677 tests, 675 passed, 0 failed and 2 skipped; its Windows PowerShell and macOS CUPS helper CI checks passed.
-- These are **not yet one integrated branch**. PR #220/#226 and PR #227/#229 have diverged and modify overlapping print/editor files. A dedicated integration branch must combine them, resolve the shared `src/app.js`, `src/index.html`, `src/main.js`, `src/pages-print.js` and test changes, then rerun the full suite. No main merge has been made.
-- CI helper probes do not prove compatibility with physical printers. Real Windows/macOS/Linux printer-driver tests, packaged installer checks, settings-aware preview and print-only page overrides remain outstanding.
+- The feature branches have now been combined: [integration PR #230](https://github.com/conz20/Brightdesk-Pages/pull/230) merged the native capability provider branch into the Print Backstage/custom-character-Styles feature branch in PR #220. Combined feature head: `8af12de3cd93f12a10ad63c99e2a0f50e0515011`. [Validation-only PR #231](https://github.com/conz20/Brightdesk-Pages/pull/231) is checking this exact combined tree against `main`; it is not intended to be merged. Windows helper validation has passed; the full suite and macOS helper check are pending.
+- CI helper probes do not prove compatibility with physical printers. Real Windows/macOS/Linux printer-driver tests, packaged installer checks, settings-aware preview and print-only page overrides remain outstanding. No feature merge into `main` has been made.
 
 ## 13. Explicit exclusions
 
