@@ -77,5 +77,6 @@ try {
     $server.Dispose()
     [pscustomobject]@{ schema = 1; printers = $results } | ConvertTo-Json -Depth 6 -Compress
 } catch {
+    [Console]::Error.WriteLine(('Windows printer capability helper failed: ' + $_.Exception.Message))
     exit 2
 }
