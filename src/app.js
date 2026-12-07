@@ -460,6 +460,199 @@ function executePagesQuickCommand(command) {
   });
 }
 
+const PAGES_LOCAL_COMMANDS = Object.freeze([
+  { id: 'save', label: 'Save', searchText: 'save document local quick access', tab: 'home' },
+  { id: 'undo', label: 'Undo', searchText: 'undo reverse last edit', tab: 'home' },
+  { id: 'redo', label: 'Redo', searchText: 'redo repeat restored edit', tab: 'home' },
+  { id: 'bold', label: 'Bold', searchText: 'bold strong font emphasis', tab: 'home' },
+  { id: 'italic', label: 'Italic', searchText: 'italic slanted font emphasis', tab: 'home' },
+  { id: 'underline', label: 'Underline', searchText: 'underline text decoration', tab: 'home' },
+  { id: 'font-family', label: 'Font family', searchText: 'font family typeface aptos arial calibri georgia', tab: 'home', targetId: 'pages-font-family' },
+  { id: 'font-size', label: 'Font size', searchText: 'font size point text sizing', tab: 'home', targetId: 'pages-font-size' },
+  { id: 'text-colour', label: 'Text colour', searchText: 'font colour text color type colour', tab: 'home', targetId: 'pages-font-color' },
+  { id: 'highlight', label: 'Text highlight', searchText: 'highlight marker background colour color', tab: 'home', targetId: 'pages-font-highlight' },
+  { id: 'heading-1', label: 'Heading 1', searchText: 'heading one title heading style', tab: 'home' },
+  { id: 'heading-2', label: 'Heading 2', searchText: 'heading two subheading style', tab: 'home' },
+  { id: 'align-left', label: 'Align left', searchText: 'paragraph align left alignment', tab: 'home' },
+  { id: 'align-centre', label: 'Centre paragraph', searchText: 'centre center paragraph alignment', tab: 'home' },
+  { id: 'align-right', label: 'Align right', searchText: 'paragraph align right alignment', tab: 'home' },
+  { id: 'justify', label: 'Justify paragraph', searchText: 'justify paragraph alignment both margins', tab: 'home' },
+  { id: 'increase-indent', label: 'Increase indent', searchText: 'increase indent paragraph move right', tab: 'home' },
+  { id: 'decrease-indent', label: 'Decrease indent', searchText: 'decrease indent outdent paragraph move left', tab: 'home' },
+  { id: 'bullets', label: 'Bulleted list', searchText: 'bullets bullet list unordered', tab: 'home' },
+  { id: 'numbering', label: 'Numbered list', searchText: 'numbering numbered ordered list', tab: 'home' },
+  { id: 'quote', label: 'Quote paragraph', searchText: 'quote quotation blockquote paragraph', tab: 'home' },
+  { id: 'find-replace', label: 'Find and Replace', searchText: 'find replace search text edit', tab: 'home' },
+  { id: 'insert-table', label: 'Insert table', searchText: 'insert table grid rows columns', tab: 'insert' },
+  { id: 'insert-horizontal-rule', label: 'Insert horizontal line', searchText: 'insert horizontal line rule divider', tab: 'insert' },
+  { id: 'insert-date', label: 'Insert date', searchText: 'insert current date', tab: 'insert' },
+  { id: 'page-break', label: 'Insert page break', searchText: 'insert page break new page', tab: 'insert' },
+  { id: 'table-of-contents', label: 'Table of contents', searchText: 'references table contents headings toc', tab: 'references' },
+  { id: 'read-aloud', label: 'Read Aloud', searchText: 'read aloud speak reading voice', tab: 'review' },
+  { id: 'stop-read-aloud', label: 'Stop Read Aloud', searchText: 'stop speech reading aloud voice', tab: 'review' },
+  { id: 'export-pdf', label: 'Export PDF', searchText: 'export save pdf document', tab: 'home' },
+  { id: 'dark-mode', label: 'Switch workspace theme', searchText: 'dark light mode theme appearance', tab: 'view' }
+]);
+let pagesCommandMatches = [];
+let pagesCommandActiveIndex = -1;
+
+function normalisePagesCommandSearch(value) {
+  return String(value || '').normalize('NFKD').toLocaleLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+}
+function filterPagesCommands(query) {
+  const normalised = normalisePagesCommandSearch(query);
+  if (!normalised) return [];
+  const terms = normalised.split(/\s+/).filter(Boolean);
+  return PAGES_LOCAL_COMMANDS.filter(command => {
+    const searchText = normalisePagesCommandSearch(command.searchText + ' ' + command.label);
+    return terms.every(term => searchText.includes(term));
+  }).slice(0, 8);
+}
+function renderPagesCommandResults(query) {
+  const search = $('pages-command-search');
+  const results = $('pages-command-results');
+  pagesCommandMatches = filterPagesCommands(query);
+  pagesCommandActiveIndex = pagesCommandMatches.length ? 0 : -1;
+  results.replaceChildren();
+  pagesCommandMatches.forEach((command, index) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.id = `pages-command-result-${command.id}`;
+    button.className = 'pages-command-result';
+    button.dataset.pagesCommandResult = command.id;
+    button.setAttribute('role', 'option');
+    button.setAttribute('aria-selected', String(index === pagesCommandActiveIndex));
+    button.textContent = command.label;
+    button.title = command.searchText;
+    button.addEventListener('pointerdown', rememberPagesEditorSelection);
+    button.addEventListener('click', () => executePagesCommand(command.id));
+    results.append(button);
+  });
+  results.hidden = pagesCommandMatches.length === 0;
+  search.setAttribute('aria-expanded', String(pagesCommandMatches.length > 0));
+  if (pagesCommandActiveIndex >= 0) search.setAttribute('aria-activedescendant', `pages-command-result-${pagesCommandMatches[0].id}`);
+  else search.removeAttribute('aria-activedescendant');
+}
+function closePagesCommandSearch(restoreFocus = false) {
+  const search = $('pages-command-search');
+  const results = $('pages-command-results');
+  search.value = '';
+  search.setAttribute('aria-expanded', 'false');
+  search.removeAttribute('aria-activedescendant');
+  results.hidden = true;
+  results.replaceChildren();
+  pagesCommandMatches = [];
+  pagesCommandActiveIndex = -1;
+  if (restoreFocus) search.focus();
+}
+function executePagesCommand(commandId) {
+  const definition = PAGES_LOCAL_COMMANDS.find(command => command.id === commandId);
+  if (!definition || state.app !== 'pages') return false;
+  closePagesCommandSearch(false);
+  state.ribbonTab = definition.tab;
+  renderToolbar();
+  if (definition.targetId) {
+    $(definition.targetId)?.focus();
+    return true;
+  }
+  switch (commandId) {
+    case 'save': return executePagesQuickCommand('save');
+    case 'undo': return executePagesQuickCommand('undo');
+    case 'redo': return executePagesQuickCommand('redo');
+    case 'bold':
+    case 'italic':
+    case 'underline':
+      editor.focus();
+      if (!restorePagesEditorSelection()) { setStatus('Select text first.'); return false; }
+      document.execCommand(commandId);
+      finishPagesFormattingChange();
+      return true;
+    case 'heading-1':
+      editor.focus();
+      restorePagesEditorSelection();
+      applyPagesParagraphStyle('heading1');
+      return true;
+    case 'heading-2':
+      editor.focus();
+      restorePagesEditorSelection();
+      applyPagesParagraphStyle('heading2');
+      return true;
+    case 'align-left': return applyPagesParagraphCommand('justifyLeft');
+    case 'align-centre': return applyPagesParagraphCommand('justifyCenter');
+    case 'align-right': return applyPagesParagraphCommand('justifyRight');
+    case 'justify': return applyPagesParagraphCommand('justifyFull');
+    case 'increase-indent': return applyPagesParagraphCommand('indent');
+    case 'decrease-indent': return applyPagesParagraphCommand('outdent');
+    case 'bullets':
+    case 'numbering':
+      editor.focus();
+      if (!restorePagesEditorSelection()) { setStatus('Place the cursor in a paragraph first.'); return false; }
+      document.execCommand(commandId === 'bullets' ? 'insertUnorderedList' : 'insertOrderedList');
+      finishPagesFormattingChange();
+      return true;
+    case 'quote':
+      editor.focus();
+      if (!restorePagesEditorSelection()) { setStatus('Place the cursor in a paragraph first.'); return false; }
+      document.execCommand('formatBlock', false, 'BLOCKQUOTE');
+      finishPagesFormattingChange();
+      return true;
+    case 'find-replace':
+      openPagesFindPanel(false);
+      return true;
+    case 'insert-table':
+      editor.focus();
+      restorePagesEditorSelection();
+      document.execCommand('insertHTML', false, '<table><tbody><tr><td> </td><td> </td></tr><tr><td> </td><td> </td></tr></tbody></table><p></p>');
+      finishPagesFormattingChange();
+      return true;
+    case 'insert-horizontal-rule':
+      editor.focus();
+      restorePagesEditorSelection();
+      document.execCommand('insertHorizontalRule');
+      finishPagesFormattingChange();
+      return true;
+    case 'insert-date':
+      editor.focus();
+      restorePagesEditorSelection();
+      document.execCommand('insertText', false, new Date().toLocaleDateString());
+      finishPagesFormattingChange();
+      return true;
+    case 'page-break':
+      editor.focus();
+      restorePagesEditorSelection();
+      insertPagesPageBreak();
+      return true;
+    case 'table-of-contents':
+      insertOrUpdatePagesTableOfContents();
+      return true;
+    case 'read-aloud':
+      togglePagesReadAloud();
+      return true;
+    case 'stop-read-aloud':
+      stopPagesReadAloud();
+      return true;
+    case 'export-pdf':
+      void exportPdf();
+      return true;
+    case 'dark-mode':
+      togglePagesTheme();
+      return true;
+    default:
+      return false;
+  }
+}
+function setPagesCommandActiveIndex(index) {
+  if (!pagesCommandMatches.length) return;
+  pagesCommandActiveIndex = (index + pagesCommandMatches.length) % pagesCommandMatches.length;
+  const search = $('pages-command-search');
+  const active = pagesCommandMatches[pagesCommandActiveIndex];
+  search.setAttribute('aria-activedescendant', `pages-command-result-${active.id}`);
+  $('pages-command-results').querySelectorAll('[data-pages-command-result]').forEach(button => {
+    button.setAttribute('aria-selected', String(button.dataset.pagesCommandResult === active.id));
+  });
+}
+
+
 function refreshPagesOutline() {
   const list = $('pages-outline');
   if (!list) return;
@@ -659,6 +852,7 @@ function applyPagesParagraphStyle(styleKey) {
   const style = styles[styleKey];
   if (!style) return;
   editor.focus();
+  restorePagesEditorSelection();
   document.execCommand('formatBlock', false, style.tag);
   const selection = window.getSelection();
   let block = selection?.anchorNode;
@@ -700,6 +894,7 @@ function addPagesStylesGallery(toolbar) {
     label.className = 'pages-style-label';
     label.textContent = choice.label;
     button.append(sample, label);
+    button.addEventListener('pointerdown', rememberPagesEditorSelection);
     button.addEventListener('click', () => applyPagesParagraphStyle(choice.styleKey));
     commands.append(button);
   });
@@ -2445,6 +2640,13 @@ editor.addEventListener('input',()=>{if(state.app==='pages'){activeDoc().html=se
 $('pages-outline-search').addEventListener('input', refreshPagesOutline);
 document.addEventListener('keydown', event => {
   if (state.app !== 'pages') return;
+  if (event.altKey && event.key.toLowerCase() === 'q') {
+    event.preventDefault();
+    rememberPagesEditorSelection();
+    $('pages-command-search').focus();
+    $('pages-command-search').select();
+    return;
+  }
   if (state.fileBackstageOpen && event.key === 'Escape') {
     event.preventDefault();
     closePagesBackstage();
@@ -2487,6 +2689,25 @@ document.addEventListener('keydown', event => {
   if (event.key.toLowerCase() === 'h' && (!event.ctrlKey || event.metaKey)) return;
   event.preventDefault();
   openPagesFindPanel(event.key.toLowerCase() === 'h');
+});
+$('pages-command-search').addEventListener('pointerdown', rememberPagesEditorSelection);
+$('pages-command-search').addEventListener('focus', rememberPagesEditorSelection);
+$('pages-command-search').addEventListener('input', event => renderPagesCommandResults(event.target.value));
+$('pages-command-search').addEventListener('keydown', event => {
+  if (event.key === 'ArrowDown' && pagesCommandMatches.length) {
+    event.preventDefault();
+    setPagesCommandActiveIndex(pagesCommandActiveIndex + 1);
+  } else if (event.key === 'ArrowUp' && pagesCommandMatches.length) {
+    event.preventDefault();
+    setPagesCommandActiveIndex(pagesCommandActiveIndex - 1);
+  } else if (event.key === 'Enter' && pagesCommandMatches.length) {
+    event.preventDefault();
+    const selected = pagesCommandMatches[Math.max(0, pagesCommandActiveIndex)];
+    if (selected) executePagesCommand(selected.id);
+  } else if (event.key === 'Escape') {
+    event.preventDefault();
+    closePagesCommandSearch(true);
+  }
 });
 $('pages-find-toggle').addEventListener('click', () => {
   const panel = $('pages-find-panel');
