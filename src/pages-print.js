@@ -152,9 +152,12 @@ function normalisePrintOptions(input, pageCount, availablePrinterNames, platform
   if (requireReportedCapability(printerCapabilities.collate, input.collate === true, 'collation', input.collate !== false)) {
     options.collate = input.collate === true;
   }
-  if (printerCapabilities.paperSizes?.status === 'supported' && printerCapabilities.paperSizes.values?.includes(pageSize)) {
+  if (
+    printerCapabilities.paperSizes?.status === 'supported' &&
+    printerCapabilities.paperSizes.values?.includes(pageSize)
+  ) {
     options.pageSize = pageSize;
-  } else if (printerCapabilities.paperSizes?.status === 'supported') {
+  } else {
     throw new Error(`This printer has not reported support for ${pageSize} paper. Use the System Print Dialog.`);
   }
 
