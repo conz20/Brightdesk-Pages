@@ -1,0 +1,1 @@
+Temporary validation marker for the current Pages printer-capability implementation. This file is not product code or documentation and this validation pull request is not intended to be merged.
