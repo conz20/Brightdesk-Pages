@@ -35,6 +35,31 @@ if (!appNames[appId]) {
 const appName = appNames[appId];
 const appSlug = appSlugs[appId];
 
+const pagesDocumentAssociations = [
+  {
+    ext: 'docx',
+    name: 'Word document',
+    description: 'Microsoft Word document',
+    mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+  },
+  { ext: 'txt', name: 'Plain text document', description: 'Plain text document', mimeType: 'text/plain' },
+  { ext: 'md', name: 'Markdown document', description: 'Markdown text document', mimeType: 'text/markdown' },
+  { ext: 'html', name: 'HTML document', description: 'HTML document', mimeType: 'text/html' },
+  { ext: 'bdesk', name: 'Brightdesk Pages project', description: 'Brightdesk project containing a Pages document', mimeType: 'application/vnd.brightdesk.project+json' }
+];
+const macPagesFileAssociations = pagesDocumentAssociations.map(({ ext, name }) => ({
+  ext,
+  name,
+  role: 'Editor',
+  rank: 'Alternate'
+}));
+const linuxPagesFileAssociations = pagesDocumentAssociations.map(({ ext, name, description, mimeType }) => ({
+  ext,
+  name,
+  description,
+  mimeType
+}));
+
 module.exports = {
   appId: `org.brightdesk.${appId}`,
   productName: 'Brightdesk ' + appName,
@@ -57,7 +82,8 @@ module.exports = {
   mac: {
     target: ['dmg', 'pkg', 'zip'],
     category: 'public.app-category.productivity',
-    artifactName: 'Brightdesk-' + appSlug + '-${version}-${arch}.${ext}'
+    artifactName: 'Brightdesk-' + appSlug + '-${version}-${arch}.${ext}',
+    ...(appId === 'pages' ? { fileAssociations: macPagesFileAssociations } : {})
   },
   pkg: {
     license: 'TERMS_AND_CONDITIONS.txt',
@@ -68,6 +94,7 @@ module.exports = {
   linux: {
     target: ['AppImage', 'deb'],
     category: 'Office',
-    artifactName: 'brightdesk-' + appSlug.toLowerCase() + '-${version}-${arch}.${ext}'
+    artifactName: 'brightdesk-' + appSlug.toLowerCase() + '-${version}-${arch}.${ext}',
+    ...(appId === 'pages' ? { fileAssociations: linuxPagesFileAssociations } : {})
   }
 };
