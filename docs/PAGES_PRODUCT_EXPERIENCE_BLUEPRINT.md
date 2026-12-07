@@ -57,6 +57,7 @@ File is a backstage workspace, not a normal ribbon formatting tab. It must be ac
 - Recent local documents with date, file type and location; hide paths where they would expose private information in shared screenshots.
 - Pin and remove recent entries; clear the complete recent list.
 - Recover unsaved documents.
+- Browse local version checkpoints and restore a selected version as a new copy.
 - Help and local setup guidance.
 
 **Open**
@@ -82,8 +83,10 @@ File is a backstage workspace, not a normal ribbon formatting tab. It must be ac
 **Print**
 - Opens the dedicated print and preview workspace specified in [PAGES_PRINT_AND_OUTPUT_SPEC.md](PAGES_PRINT_AND_OUTPUT_SPEC.md).
 
-**Document information**
+**Document information and local history**
 - File name, format, file size, created/modified dates when available, page and word counts when accurate, author/title/subject fields where supported, language, editability and compatibility warnings.
+- Local Version History provides bounded, user-visible checkpoints; the user can inspect, compare and restore a snapshot as a new copy. It is separate from crash recovery and never uses cloud storage.
+- Document Inspector checks a protected working copy for hidden or personal information: comments, revisions, properties, hidden text, headers/footers, watermarks, invisible objects and custom XML. It reports external links and embedded objects that may contain additional data. The user reviews findings and chooses what to remove; Pages never strips content automatically.
 - Document properties must be local and editable; no user profile or account is required.
 
 **Settings and Help**
@@ -132,7 +135,7 @@ The following is the target information architecture. Tab groups are requirement
 | **Layout** | Page Setup, Breaks, Columns, Paragraph, Line/Page Control, Arrange | Margins, orientation, paper size, custom paper, columns, page/section/column breaks, line numbers, hyphenation, paragraph indents/spacing, keep-with-next, keep-lines-together, widow/orphan control, text direction, object position and wrapping |
 | **References** | Table of Contents, Footnotes, Citations & Bibliography, Captions, Index, Authorities | Automatic/manual TOC, update fields, footnotes/endnotes, source manager, citation styles, bibliography, captions, table of figures, cross-references, index entries and generated index; table of authorities only when its legal-document workflow is implemented |
 | **Mailings** | Create, Recipients, Write & Insert Fields, Preview, Finish | Letters, labels, envelopes and directories; local recipient sources from CSV, supported workbook ranges, Lists and Database; sort/filter, deduplicate, field mapping, conditional rules, address blocks, greetings, preview one/all records, generate individual documents or print batch |
-| **Review** | Proofing, Language, Accessibility, Comments, Tracking, Compare, Protect | Spelling, grammar where a local engine/language pack is available, thesaurus, word count, language, accessibility checker, comments/replies/resolve, Track Changes, previous/next, accept/reject, compare local documents, restrict editing only where locally secure and supported |
+| **Review** | Proofing, Language, Accessibility, Comments, Tracking, Compare & Combine, Inspect, Protect | Spelling, grammar where a local engine/language pack is available, thesaurus, word count, language, accessibility checker, comments/replies/resolve, Track Changes, previous/next, accept/reject, compare local documents, restrict editing only where locally secure and supported |
 | **View** | Views, Page Movement, Show, Navigation, Window, Zoom, Read | Print Layout, Read Mode, Web Layout, Draft, Outline, Focus, distraction-free/immersive reading, vertical/side-by-side page movement, Navigation pane, ruler, gridlines, formatting marks, zoom, 100%, page width, one/two pages, new window and switch window |
 | **Developer** | Controls, Mapping, Templates, Automation | Content controls, fillable fields, document properties, template controls and supported XML/field inspection; do not run VBA/macros or embedded scripts. Any future Brightdesk automation must be a separately designed, sandboxed, explicit and undoable capability |
 | **Help** | Search, Learn, Support, About | Local command/help search, keyboard shortcut reference, task-based guides, file compatibility help, update and recovery guidance, accessibility and dictation guidance, About and diagnostic export only when user explicitly selects it |
@@ -214,6 +217,12 @@ Panes must be resizable where useful, keyboard closable, labelled, and must not 
 - Focus returns to the correct editor selection after closing.
 - Long forms use tabs/sections with accessible headings and labels.
 - Destructive commands require clear confirmation and preserve Undo where possible.
+
+## 4.5 Document Inspector and local version history
+
+**Document Inspector** is a Review/File tool that scans a safe working copy before a document is shared or exported. It should report, where the format exposes them, comments, tracked revisions, author/document properties, hidden text, headers/footers, watermarks, invisible or off-page objects, custom XML, external relationships, embedded files and unsupported fields. Clearly distinguish items Pages can identify, items it cannot reliably inspect and items it cannot safely remove. Keep the original untouched. Require review of findings and an explicit per-category removal action on a new copy; re-inspect after removal. Never promise that the inspector finds every concealed item or removes all private information.
+
+**Local Version History** is a Brightdesk local-first equivalent for useful recovery/version workflows, not a cloud sync or collaboration service. Allow user-created checkpoints and bounded automatic local snapshots, show dates and document names, compare snapshots, open a snapshot read-only, and restore only as a new copy by default. Provide storage limits, retention settings, clear/delete controls and privacy disclosure. Keep version checkpoints separate from crash-recovery snapshots; do not overwrite an original file during restore.
 
 ## 5. Status bar and document state
 
