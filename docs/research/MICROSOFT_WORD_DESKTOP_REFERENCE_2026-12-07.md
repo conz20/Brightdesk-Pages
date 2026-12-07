@@ -292,3 +292,34 @@ Sources:
 - [Microsoft Word keyboard shortcuts](https://support.microsoft.com/en-au/accessibility/word/keyboard-shortcuts-in-word)
 
 These additions are requirements and exclusions only. Each positive capability still needs an implementation issue, exact-head tests, real Electron visual review and Windows/macOS/Linux acceptance before it can be called complete.
+
+
+## 9. Additional desktop workflows checked against the current Microsoft feature inventory
+
+The current Microsoft feature comparison also lists media insertion, GIF/emoji, document reuse, advanced reference tools and form/security features. These are not all ordinary text formatting commands, so they need explicit product decisions rather than being lost in a generic “Insert” or “Developer” label.
+
+### Local media and visual content
+- **Audio and video:** allow inserting a user-selected local media file as a bounded document object where the target file format and playback surface are supported. Show a poster/placeholder, file name, duration/type where available, alt description and playback controls. Never fetch media from a URL or stream from a remote source. If the file format cannot be safely embedded or previewed, insert a clearly labelled attachment/link only with the user's approval.
+- **Animated GIFs and emoji:** support local GIF insertion and Unicode emoji. Preserve animation only in supported output/view paths; provide a static poster in print/PDF and a reduced-motion alternative. No online GIF/emoji gallery.
+- **3D models and richer diagram objects:** keep as a P2/P3 capability. Support only bounded, documented formats and a safe renderer; no arbitrary external asset fetch. Provide original Brightdesk diagram/shape tools first.
+- **Draw and ink:** include pen/highlighter/eraser, colour/width, touch/stylus input and undo. Handwriting-to-text or ink-to-shape conversion is a separate optional local recognition capability and must not be implied by drawing support.
+
+### Reuse and source research
+- **Reuse Files:** provide a local file picker to insert selected content from another supported local Pages/DOCX file, preserving only the structures that have verified import support. Preview the insertion and retain a source note where useful. No cloud file picker.
+- **Researcher-like workflow:** provide a local source manager and citation workflow. A user may enter or import bibliographic details from a local file; do not reproduce Microsoft's online Researcher service or silently browse/upload document content. Any future network research feature requires a separate explicit user request and security/privacy design, not a Pages runtime dependency.
+- **Table of Authorities:** add as a specialist long-document feature only after citation marking, categories, jurisdiction-specific formatting and generated-index updates have a validated model. It must be clearly labelled unavailable until that complete workflow exists.
+
+### Forms, controls and document security
+- **Content controls and fillable forms:** include plain-text, rich-text, date, checkbox, dropdown and repeating-section controls where the underlying DOCX format and accessibility model are verified. Support local form fill/save and a Brightdesk Forms connection through a versioned local contract. Do not execute scripts or macros.
+- **Document protection:** password encryption and restricted editing remain gated by a separate threat model and interoperability/security review. Do not show active protection controls until the implementation has safe encryption, format compatibility, password recovery guidance and failure tests.
+- **Comments:** consider local comment reactions and image attachments as P2 additions, with size limits, accessible alternatives and DOCX compatibility checks. These are not prerequisites for the first stable review workflow.
+
+### Export and accessible distribution
+- Provide accessible HTML and other approved local export formats only where the semantic structure and reading order are preserved. Investigate DAISY/accessible publication export as a separate P3 feasibility item; do not promise DAISY output until a supported format library, licence, navigation model and assistive-technology tests are approved.
+
+Microsoft references:
+- [Word desktop and web feature comparison](https://support.microsoft.com/en-au/word/word-features-comparison-word-for-the-web-vs-desktop)
+- [Differences between Word in a browser and desktop Word](https://support.microsoft.com/en-us/word/differences-between-using-a-document-in-the-browser-and-in-word)
+- [Word Help and Learning](https://support.microsoft.com/en-au/word/)
+
+The feature comparison is periodically updated and may describe capabilities across multiple Word editions. Brightdesk should record the exact target workflow, not assume every Microsoft 365-only capability is present in every desktop edition.
