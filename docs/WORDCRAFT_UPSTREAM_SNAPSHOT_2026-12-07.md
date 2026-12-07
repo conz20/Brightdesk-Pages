@@ -68,7 +68,7 @@ Status below was checked against the live pull requests, their branch refs and e
 
 | Work | Verified state | Remaining action |
 |---|---|---|
-| [#184 — familiar workspace specification](https://github.com/conz20/Brightdesk-Pages/pull/184) | Open, ready for review; docs-only. The current branch contains the final 7 December upstream and PR-stack refresh | Review the specification and refreshed upstream/status documents; it does not implement runtime features |
+| [#184 — familiar workspace specification](https://github.com/conz20/Brightdesk-Pages/pull/184) | Open, ready for review; docs-only; 11 files, 2,467 additions / 23 deletions at head `5145197b2fd2d256a165055b79289f9d88e92680` | Exact-head Pages checks passed, README freshness passed, archive validation passed; installer/release jobs skipped because this PR contains documentation only. Review and merge only through the normal PR process; no runtime features are implemented by this PR |
 | [#185–#190 — ribbon, backstage, Home formatting, command search, status bar and searchable Styles](https://github.com/conz20/Brightdesk-Pages/pulls) | Open, ready for review; recorded exact-head Pages, README and archive checks passed; #190 passed 580 tests, 0 failed, 2 skipped | All remain unmerged; real Electron, keyboard/screen-reader and native-platform acceptance remains open |
 | [#191–#196 — earlier custom-style and Format Painter branches](https://github.com/conz20/Brightdesk-Pages/pulls) | Closed unmerged. Their branches followed the old #191 route and are no longer canonical; #192 had four test failures | Do not reopen or merge these stale branches. Useful work was rebuilt on #201–#207 |
 | [#201 — replacement custom paragraph-style model](https://github.com/conz20/Brightdesk-Pages/pull/201) | Open draft based on #190; exact-head Pages, README and archive checks passed | Remains a separate model foundation in the draft stack; DOCX style mapping/round-trip is still open |
@@ -80,6 +80,7 @@ Status below was checked against the live pull requests, their branch refs and e
 | [#207 — create paragraph style from selection](https://github.com/conz20/Brightdesk-Pages/pull/207) | Open draft on #206; exact-head checks passed: 614 tests, 0 failed, 2 skipped, plus README/archive | Captures approved paragraph properties into a reviewable form; does not automatically create the style |
 | [#210 — local custom character Styles](https://github.com/conz20/Brightdesk-Pages/pull/210) | Open draft on #207; exact head 53b17b60d5bff9fea14e2bbe0bc46f8cf2e0776c passed 623 tests, 0 failed, 2 skipped, plus README freshness and archive checks. Four commits ahead, zero behind #207 | Basic selected-text character styles are under review; DOCX mapping, Undo/Redo, native UI/accessibility and Windows/macOS/Linux acceptance remain open |
 | [#208 — duplicate custom Styles draft](https://github.com/conz20/Brightdesk-Pages/pull/208) | Closed unmerged as a duplicate; it is not part of the canonical feature stack | No action; do not revive |
+| [#209 — Word-style Start and native Print Backstage](https://github.com/conz20/Brightdesk-Pages/pull/209) | Open draft; directly stacked on #207; exact head `bd3ccb3c18052d175cdb3b3cb7bc043c409da34e`; GitHub compare confirms 30 commits ahead and zero behind #207; after retarget, its diff is 13 files (1,259 additions / 48 deletions) | Exact-head Pages tests passed: 638 passed, 0 failed, 2 skipped; README and archive validation passed; installer/release jobs skipped. Still requires real Electron visual/keyboard/screen-reader and native Windows/macOS/Linux printer acceptance |
 | [#198 — Electron 45.6.1 alignment](https://github.com/conz20/Brightdesk-Pages/pull/198) | Open, ready for review; exact-head tests passed (528 passed, 0 failed, 2 skipped), README/archive/dependency-lock checks passed | Review through the normal PR process; no native installer or release is claimed |
 | [#199 — sherpa offline-dictation research](https://github.com/conz20/Brightdesk-Pages/pull/199) | Open, ready for review; exact-head Pages, README and archive checks passed | Documentation only; no engine or model has been integrated |
 
@@ -93,7 +94,7 @@ PR #201 is based on the validated #190 Styles-pane head. PR #202 adds the editab
 
 PRs #191–#196 are closed unmerged. Their older branches are no longer active dependencies. PR #192's alternate editor had four test failures. PR #208 was a duplicate draft and is also closed unmerged.
 
-PR #198 and PR #199 are separate main-based review items, not part of the stacked editor branch. PR #184 is the documentation/research branch. No PR in this feature stack is merged into main.
+PR #198 and PR #199 are separate main-based review items, not part of the stacked editor branch. PR #209 is now a direct continuation of #207 and contains the new Start/Recent and native Print work. PR #184 is the documentation/research branch. No PR in this feature stack is merged into main.
 
 
 
@@ -215,3 +216,29 @@ An open issue is a report, not independent proof that every current release repr
 ### Continuation decision
 
 Continue using Microsoft Word desktop as the primary user-experience benchmark and WordCraft as a secondary technical/reference project. Do not import WordCraft's alpha readiness assumptions or copy its source, distinctive visual design, branding or assets. Recheck the latest upstream main/release before any future feature-specific comparison. The Brightdesk Pages work remains independently specified and implemented in `conz20/Brightdesk-Pages`.
+
+
+## 11. Latest Pages exact-head and stack recheck — 7 December 2026, 20:30 Australia/Sydney
+
+### PR #184 final documentation head
+
+The current #184 head is `5145197b2fd2d256a165055b79289f9d88e92680` (11 files; 2,467 additions and 23 deletions). Its exact-head GitHub check runs completed successfully:
+
+- Pages test/check job: success.
+- README freshness: success.
+- Brightdesk archive workflow validation: success.
+- Archive mirror: skipped (this is not an Archives source change).
+- Installer build and release: skipped (docs-only; no product release was requested or performed).
+- Separate `.github/workflows/brightdesk-private-maintenance.yml` push workflow: failure. This is not the Pages PR product-check job. The failure cause has not been established, so do not describe it as repaired or as a product test failure.
+
+### PR #209 stack correction
+
+The Start/Recent and native Print Backstage PR was initially left based on `main` even though its commit history already contained the #207 Styles stack. That created a misleading duplicate full-stack comparison. A compare between the exact #207 head `e5e9a9a0ff2c2402f847c3e043436657ffa89f84e` and #209 head `bd3ccb3c18052d175cdb3b3cb7bc043c409da34e` confirmed **30 commits ahead, zero behind**. PR #209 has now been retargeted to #207; GitHub reports the new base as the exact #207 branch and the resulting incremental diff as 13 files, 1,259 additions and 48 deletions. It is open and remains draft.
+
+The exact #209 head reports **638 passed, 0 failed, 2 skipped**; README freshness and archive validation passed; installer and release jobs were skipped. This does not prove native printing on three operating systems. Required follow-up remains real Electron interaction/visual acceptance, keyboard and screen-reader acceptance, actual Windows/macOS/Linux printer tests, output fidelity and cancellation/error handling in packaged builds.
+
+### Microsoft-first additions on this documentation branch
+
+The #184 specification now includes detailed UX and acceptance requirements for custom ribbon tabs/groups, custom keyboard shortcuts and conflict handling, a local Reusable Content/Quick Parts gallery, AutoCorrect/AutoFormat-as-you-type, and offline-only Translate Selection/Document. The Pages blueprint, feature catalogue, Microsoft reference and customer Help plan were all updated together. These requirements are still specified / missing-unverified: no implementation or runtime feature is being claimed by this documentation work.
+
+A dedicated [local Office Suite integration contract](PAGES_SUITE_INTEGRATION_CONTRACTS.md) is now part of #184, specifying all nine Pages-to-product integration workflows, local snapshot/embed/link rules, Mailings sources, trust boundaries, data validation, privacy and accessibility. It explicitly records that the shared transport and adapters do not yet exist; the current Common-Libs API reviewed in this assessment is local JSON storage only.
