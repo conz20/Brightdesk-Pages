@@ -11,10 +11,6 @@ const PAPER_MEDIA = Object.freeze({
   na_ledger_11x17in: 'Tabloid'
 });
 
-function unknownListCapability(key) {
-  return { status: 'unknown', [key]: [] };
-}
-
 function readTokens(value) {
   if (Array.isArray(value)) {
     if (value.length > 256) return null;
@@ -45,11 +41,11 @@ function enumCapability(options, sourceKey, outputKey, mapping, order) {
 }
 
 function parseCopiesRange(value) {
-  if (typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= 999) {
+  if (typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= 99) {
     return { min: 1, max: value };
   }
   if (Array.isArray(value) && value.length === 2 &&
-      value.every(item => Number.isInteger(Number(item)) && Number(item) >= 1 && Number(item) <= 999)) {
+      value.every(item => Number.isInteger(Number(item)) && Number(item) >= 1 && Number(item) <= 99)) {
     const min = Number(value[0]);
     const max = Number(value[1]);
     return max >= min ? { min, max } : null;
