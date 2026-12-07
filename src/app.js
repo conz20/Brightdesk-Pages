@@ -3555,7 +3555,7 @@ function setPagesPrintSelectCapability(selectId, capability, property, label, to
   for (const option of select.options) {
     option.disabled = !available.has(String(option.value));
   }
-  select.disabled = !supported;
+  select.disabled = !supported || values.length < 2;
   if (supported && !available.has(String(select.value))) {
     const first = Array.from(select.options).find(option => !option.disabled);
     if (first) select.value = first.value;
