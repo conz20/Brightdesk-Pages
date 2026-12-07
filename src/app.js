@@ -2172,7 +2172,10 @@ $('lists-rename').addEventListener('click',renameCurrentList);
 $('lists-delete').addEventListener('click',deleteCurrentList);
 $('lists-column-type').addEventListener('change',()=>{$('lists-column-options-wrap').hidden=$('lists-column-type').value!=='choice';});
 $('export-button').addEventListener('click',exportCurrent);$('open-button').addEventListener('click',openFile);$('save-project').addEventListener('click',saveProject);
-window.brightdesk.onOpenFileRequest?.(filePath => { void openFilePath(filePath); });
+let pagesExternalOpenQueue = Promise.resolve();
+window.brightdesk.onOpenFileRequest?.(filePath => {
+  pagesExternalOpenQueue = pagesExternalOpenQueue.then(() => openFilePath(filePath));
+});
 async function refreshAppImageIntegration() {
   const button = $('appimage-integration-button');
   const message = $('appimage-integration-status');
