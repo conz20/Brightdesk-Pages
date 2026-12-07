@@ -152,3 +152,19 @@ test('recent history does not follow a file path replaced by a symbolic link', a
     assert.equal(await service.resolvePath(saved.id), null);
   });
 });
+
+
+test('simultaneous Recent updates are serialised without losing files', async () => {
+  let tick = 0;
+  await withRecentService(async (service, directory) => {
+    const files = await Promise.all(
+      Array.from({ length: 8 }, (_, index) => createDocument(directory, `Concurrent ${index}.txt`))
+    );
+    await Promise.all(files.map(filePath => service.addRecent(filePath)));
+    const listed = await service.listRecent();
+
+    assert.equal(listed.length, 8);
+    assert.equal(listed[0].displayName, 'Concurrent 7.txt');
+    assert.equal(listed[7].displayName, 'Concurrent 0.txt');
+  }, { now: () => new Date(Date.UTC(2026, 11, 1, 0, 0, tick++)) });
+});
