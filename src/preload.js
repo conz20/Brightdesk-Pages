@@ -9,6 +9,9 @@ contextBridge.exposeInMainWorld('brightdesk', {
   platform: process.platform,
   version: process.env.npm_package_version || '0.1.0',
   getVersion: () => ipcRenderer.invoke('app:version'),
+  getAppImageIntegrationStatus: () => ipcRenderer.invoke('appimage:integration-status'),
+  integrateAppImageDesktop: () => ipcRenderer.invoke('appimage:integrate'),
+  removeAppImageDesktopIntegration: () => ipcRenderer.invoke('appimage:remove'),
   openFile: () => ipcRenderer.invoke('file:open'),
   openFilePath: (filePath) => ipcRenderer.invoke('file:open-path', filePath),
   onOpenFileRequest: (callback) => {
