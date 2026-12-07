@@ -1,6 +1,6 @@
 # Brightdesk Pages — Familiar Desktop Workspace Specification
 
-**Status:** Design specification for issue [#183](https://github.com/conz20/Brightdesk-Pages/issues/183), 5 December 2026.  
+**Status:** Initial shell specification for issue [#183](https://github.com/conz20/Brightdesk-Pages/issues/183), expanded 7 December 2026. The complete target is defined in [PAGES_PRODUCT_EXPERIENCE_BLUEPRINT.md](PAGES_PRODUCT_EXPERIENCE_BLUEPRINT.md) and [PAGES_FEATURE_COMPLETENESS_CATALOG.md](PAGES_FEATURE_COMPLETENESS_CATALOG.md).  
 **Product target:** Brightdesk Pages for Windows, macOS and Linux.  
 **Primary workflow benchmark:** Microsoft Word desktop.  
 **Supporting interaction/implementation reference:** WordCraft and its supplied Craft Wiki guides.  
@@ -56,7 +56,7 @@ File actions must explain overwrite behaviour and preserve the original imported
 
 ### 2.3 Ribbon information architecture
 
-The initial visible tabs should be limited to workflows Pages can genuinely support:
+The first shell milestone should limit visible tabs to workflows Pages can genuinely support. This is not the final product tab set; the full target tab/group architecture, including Draw, Mailings, Developer and contextual object tabs, is defined in the complete [product experience blueprint](PAGES_PRODUCT_EXPERIENCE_BLUEPRINT.md):
 
 | Tab | Main purpose | First useful groups |
 |---|---|---|
@@ -173,3 +173,23 @@ The source-level feature matrix remains authoritative for implemented/partial/mi
 - Craft Wiki is the help and documentation quality benchmark.
 - Use the supplied references already recorded in the research plan; do not repeat research simply to recreate the same list.
 - Build original Brightdesk implementation and artwork. Do not copy WordCraft code/assets or Microsoft's proprietary code, icons, screenshots or branding.
+
+
+## 9. Full product scope extension — 7 December 2026
+
+This document originally described the first familiar desktop shell milestone. It is now paired with a complete product experience specification so the shell does not become the ceiling of the Pages product.
+
+Use the companion [PAGES_PRODUCT_EXPERIENCE_BLUEPRINT.md](PAGES_PRODUCT_EXPERIENCE_BLUEPRINT.md) as the master design reference for:
+- the full File backstage/start page, QAT, ribbon and command registry;
+- all target tabs and groups: Home, Insert, Draw, Design, Layout, References, Mailings, Review, View, Developer and Help;
+- contextual tabs for tables, pictures, shapes, charts, headers/footers and equations;
+- navigation, Styles, Clipboard, Selection, Comments/Review, Accessibility, Dictation and Transcription panes;
+- page views, print preview, status bar and zoom;
+- local Brightdesk Suite content/data integration;
+- accessibility, language, high-DPI and Windows/macOS/Linux requirements.
+
+The full target feature register is [PAGES_FEATURE_COMPLETENESS_CATALOG.md](PAGES_FEATURE_COMPLETENESS_CATALOG.md). Printing has its own acceptance specification in [PAGES_PRINT_AND_OUTPUT_SPEC.md](PAGES_PRINT_AND_OUTPUT_SPEC.md). Microsoft feature research and source decisions are recorded in [MICROSOFT_WORD_DESKTOP_REFERENCE_2026-12-07.md](research/MICROSOFT_WORD_DESKTOP_REFERENCE_2026-12-07.md).
+
+The shell milestone remains a delivery sequence. It does not delete or defer requirements from the complete catalogue. Mailings, Draw, Developer, Accessibility Checker, reading modes, Track Changes, document comparison, advanced References, complete section pagination and local dictation must remain in the tracked target even if they ship in later tested slices.
+
+**Status clarification:** the Pages main branch remains separate from these open implementation branches. The current QAT/ribbon, File/backstage, Home formatting, command-search, status-bar and Styles slices are not part of main until their respective PRs are integrated and their latest exact-head checks pass. Design-document updates do not implement the described UI.
