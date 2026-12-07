@@ -2172,6 +2172,7 @@ $('lists-rename').addEventListener('click',renameCurrentList);
 $('lists-delete').addEventListener('click',deleteCurrentList);
 $('lists-column-type').addEventListener('change',()=>{$('lists-column-options-wrap').hidden=$('lists-column-type').value!=='choice';});
 $('export-button').addEventListener('click',exportCurrent);$('open-button').addEventListener('click',openFile);$('save-project').addEventListener('click',saveProject);
+window.brightdesk.onOpenFileRequest?.(filePath => { void openFilePath(filePath); });
 function setUpdateMessage(message, loading = false) {
   const msg = $('update-message');
   msg.hidden = false;
