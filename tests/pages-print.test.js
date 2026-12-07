@@ -110,3 +110,19 @@ test('rejects separate page ranges for macOS direct printing instead of silently
     pageRange: '1-3, 5, 8-10'
   }, 10, ['Office_Printer'], 'darwin'), /macOS.*one page range|one page range.*macOS/i);
 });
+
+test('sorts page selections into physical document order regardless of entry order', () => {
+  assert.deepEqual(print.parsePageRange('5, 1-3, 8', 10), [
+    { from: 0, to: 2 },
+    { from: 4, to: 4 },
+    { from: 7, to: 7 }
+  ]);
+});
+
+test('coalesces unordered but adjacent selections before macOS direct printing', () => {
+  const options = print.normalisePrintOptions({
+    deviceName: 'Office_Printer',
+    pageRange: '5, 1-3, 4'
+  }, 10, ['Office_Printer'], 'darwin');
+  assert.deepEqual(options.pageRanges, [{ from: 0, to: 4 }]);
+});
