@@ -4,7 +4,7 @@
 **Repository:** `conz20/Brightdesk-Pages` only.  
 **Primary product reference:** Microsoft Word desktop.  
 **Supporting implementation reference:** WordCraft and its public documentation.  
-**Status:** Source-based product and engineering assessment, refreshed 4 December 2026; not a feature-completion claim. Main now contains the DOCX copy-on-write text transaction, strict source-paragraph mapper and editor-integrated safe text-only export (PRs #178, #179 and #181). PR #181 exact-head CI passed 530 tests (528 passed, 0 failed, 2 skipped); README freshness and archive checks passed. The overall application still requires substantial Word UI/UX, feature, document-model, visual and native-platform work.
+**Status:** Source-based product and engineering assessment, refreshed 7 December 2026; not a feature-completion claim. Main now contains the DOCX copy-on-write text transaction, strict source-paragraph mapper and editor-integrated safe text-only export (PRs #178, #179 and #181). PR #181 exact-head CI passed 530 tests (528 passed, 0 failed, 2 skipped); README freshness and archive checks passed. The overall application still requires substantial Word UI/UX, feature, document-model, visual and native-platform work.
 
 ## Feature-by-feature parity matrix
 
@@ -174,3 +174,45 @@ The detailed shell specification is [PAGES_WORD_STYLE_WORKSPACE_SPEC.md](PAGES_W
 | Visual/platform proof | Source tests exist; no current cross-platform visual acceptance demonstrated | Actual Electron screenshots and native Windows/macOS/Linux acceptance tied to exact commits |
 
 Do not expose Mailings, Draw, Developer, Zotero or contextual object tabs merely to match a reference product. Add them only when Pages has a real, tested workflow. The product must feel familiar while retaining original Brightdesk branding and implementation.
+
+## Complete Word desktop scope — 7 December 2026
+
+The earlier feature-by-feature matrix remains the implementation-status record. Its target scope is now cross-checked against Microsoft's current desktop-versus-web feature comparison and expanded into three companion requirements documents:
+
+- [Complete product experience and interface blueprint](PAGES_PRODUCT_EXPERIENCE_BLUEPRINT.md)
+- [Feature completeness catalogue and acceptance register](PAGES_FEATURE_COMPLETENESS_CATALOG.md)
+- [Printing, print preview and output specification](PAGES_PRINT_AND_OUTPUT_SPEC.md)
+- [Dated Microsoft Word desktop research and Brightdesk decisions](research/MICROSOFT_WORD_DESKTOP_REFERENCE_2026-12-07.md)
+
+The complete target includes the following feature groups even where the inspected main branch does not yet implement them:
+
+| Added/expanded requirement | Target behaviour | Current Pages evidence |
+|---|---|---|
+| Full File backstage and local start page | New blank/from-template, Open, recent local files, Save/Save As, Export, Print, Info, Options, recovery and Help | File actions exist partially; dedicated backstage is open PR #186, not on main |
+| Local templates and reusable building blocks | Original Brightdesk templates, user templates, cover pages, Quick Parts-like reusable content and document-property fields | Missing / unverified |
+| Customisable Quick Access Toolbar and ribbon | Stable command IDs, local tab/group/QAT customisation, reset, access keys, keyboard traversal, responsive overflow | Quick Access/ribbon slice is open PR #185, not on main; broader customisation is missing |
+| Draw and ink | Pen, pencil, highlighter, eraser, lasso and editable ink objects; hardware-specific pressure only when verified | Missing / unverified |
+| Contextual object tabs | Table Design/Layout, Picture Format, Shape/Chart Format, Header/Footer and Equation tools tied to actual selection | Missing / unverified |
+| Mailings | Local recipients, fields, sort/filter, preview, letters, labels, envelopes, directory merge and batch generation | Missing / unverified; no Outlook sending |
+| Accessibility checker | In-document findings for heading structure, alt text, table headers, link text, reading order and document language | Missing / unverified; application UI accessibility is a separate acceptance gate |
+| Reading modes | Print Layout, Read, Web, Draft, Outline, Focus and adjustable immersive reading | Partial; main has a starting editor/navigation/ruler/zoom foundation, not all views |
+| Comments and Track Changes | Separate comment/reply and revision models, reviewing pane, display modes, previous/next, accept/reject and print-markup options | Missing / unverified |
+| Compare documents | Local two-document compare with inserted/deleted content and stable navigation | Missing / unverified |
+| References expansion | Footnotes/endnotes, citation/source manager, bibliography, captions, cross-references, table of figures and index | Only a linked TOC foundation is on main; remaining workflows missing |
+| Advanced layout | Section breaks (next/continuous/odd/even), section-local orientation/margins/columns, headers/footers, page numbering and true pagination | Partial; basic page flow/page breaks do not establish full section fidelity |
+| Full print workspace | Live print preview, physical page-range mapping, copies/collation, duplex, pages-per-sheet, print-markup, native driver settings, cancel/errors | Current print path is partial; native platform acceptance is unverified |
+| Offline dictation | Local ASR, explicit microphone permission, preview, pause/resume/stop, undoable final insertion and en-AU evaluation | Research only; PR #199 documents sherpa candidate, no runtime engine/model |
+| Local file transcription | Distinct local audio-file workflow, size/type limits, progress/cancel and transcript export | Missing / unverified |
+| Local reading voice | Selection/document Read Aloud with pause/resume/stop and language-aware local voices | Initial OS-voice slice on main; platform coverage requires acceptance |
+| Brightdesk Suite object/data links | Local Sheets charts/tables, Lists/Database merge data, Decks/Notes/Workspace references and explicit update/relink/break-link | Missing / unverified; integration contracts must be versioned and must not create remote dependencies |
+| Safe Developer tools | Content controls, fillable fields, document properties and supported XML inspection; no macro/ActiveX/script execution | Missing / unverified; VBA/macro execution is excluded pending a separate secure design |
+| Document accessibility and protection | Content controls, local accessibility checks and any editing restrictions only after security design | Missing / unverified |
+| Local proofing expansion | Personal dictionary, mixed-language ranges, thesaurus and grammar only where local engines/data are licensed and tested | Partial spell/dictionary foundation; broader proofing missing |
+
+### Updated source and release boundary
+
+The Pages main branch at the start of this assessment remained c437f59f517570edf0c9552e65ee5f54dfaf903a. These new design and feature catalogues are documentation additions on the existing PR #184 branch; they do not implement the features listed above or move them onto main.
+
+The target catalogue is intentionally broader than the current shell milestone. Do not expose unfinished tabs or buttons merely to make the interface resemble Word. Implement the underlying command, data model, undo behaviour, file persistence, accessibility, tests and platform workflow before enabling each command.
+
+Microsoft's feature comparison is a desktop-versus-web comparison, not a guarantee that every feature behaves identically on Windows and macOS. Record the actual OS and Word build when using Microsoft behaviour as a test reference.
