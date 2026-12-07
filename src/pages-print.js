@@ -74,7 +74,7 @@ function coalesceAdjacentPageRanges(pageRanges) {
 function requireReportedCapability(capability, value, label, isDefault) {
   if (!capability || capability.status === 'unknown') {
     if (isDefault) return false;
-    throw new Error(`The selected printer has not reported support for ${label}. Use the System Print Dialog.`);
+    throw new Error(`The selected printer has not reported that ${label} are supported. Use the System Print Dialog.`);
   }
   const inReportedRange = Number.isInteger(value) &&
     Number.isInteger(capability.min) &&
@@ -84,7 +84,7 @@ function requireReportedCapability(capability, value, label, isDefault) {
   const explicitlyListed = capability.values?.includes(value) || capability.modes?.includes(value);
   if (capability.status !== 'supported' || (!inReportedRange && !explicitlyListed)) {
     if (isDefault && capability.status === 'unsupported') return false;
-    throw new Error(`The selected printer has not reported support for ${label}. Use the System Print Dialog.`);
+    throw new Error(`The selected printer has not reported that ${label} are supported. Use the System Print Dialog.`);
   }
   return true;
 }
