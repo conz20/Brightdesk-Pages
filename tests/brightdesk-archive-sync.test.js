@@ -112,8 +112,9 @@ test('each current-run archive ref is checked by exact name and SHA, not total c
 });
 
 test('required archive validation status is present for every pull request', () => {
-  assert.match(workflow, /pull_request:\s*\n\s*branches: \[main\]/);
   const pullRequestEvent = workflow.split('  pull_request:')[1]?.split('  schedule:')[0] ?? '';
+  assert.ok(pullRequestEvent.length > 0, 'archive workflow declares pull_request');
+  assert.doesNotMatch(pullRequestEvent, /^\s*branches:/m, 'archive validation must run for PRs targeting stacked branches');
   assert.doesNotMatch(pullRequestEvent, /paths:/);
   assert.match(workflow, /name: Validate archive sync workflow and script/);
   assert.match(workflow, /if: github\.event_name == 'pull_request'/);
