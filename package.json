@@ -99,7 +99,10 @@
         "zip"
       ],
       "category": "public.app-category.productivity",
-      "artifactName": "Brightdesk-${version}-${arch}.${ext}"
+      "artifactName": "Brightdesk-${version}-${arch}.${ext}",
+      "extendInfo": {
+        "NSMicrophoneUsageDescription": "Brightdesk Pages accesses the microphone only when you explicitly start dictation."
+      }
     },
     "dmg": {
       "sign": false
