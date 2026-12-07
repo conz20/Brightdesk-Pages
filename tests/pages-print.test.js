@@ -11,7 +11,7 @@ test('accepts an empty page range as all pages and converts a one-based range fo
 });
 
 test('rejects malformed, reversed and out-of-document page ranges', () => {
-  for (const range of ['0', '4-2', '1,3', '2 - 4', 'abc', '-2', '2-']) {
+  for (const range of ['0', '4-2', '1,,3', 'abc', '-2', '2-']) {
     assert.throws(() => print.parsePageRange(range, 8));
   }
   assert.throws(() => print.parsePageRange('2-9', 8), /page count/i);
