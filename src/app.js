@@ -1027,7 +1027,8 @@ function capturePagesCustomStyleProperties(block) {
   const marginBottomPx = Number.parseFloat(computed.marginBottom);
   const lineHeightPx = Number.parseFloat(computed.lineHeight);
   const lineSpacing = Number.isFinite(lineHeightPx) && Number.isFinite(pixelSize) && pixelSize > 0
-    ? Math.max(1, Math.min(3, Math.round((lineHeightPx / pixelSize) * 100) / 100))
+    ? [1, 1.15, 1.5, 2, 2.5, 3].sort((left, right) =>
+      Math.abs(left - (lineHeightPx / pixelSize)) - Math.abs(right - (lineHeightPx / pixelSize)))[0]
     : undefined;
   return pagesCustomStyles.cleanProperties({
     ...(fontFamily ? { fontFamily } : {}),
