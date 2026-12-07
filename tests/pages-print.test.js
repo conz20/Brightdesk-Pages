@@ -135,7 +135,7 @@ test('omits printer settings when the selected printer reports those capabilitie
     duplex: { status: 'unknown', modes: [] },
     pagesPerSheet: { status: 'unknown', values: [] },
     collate: { status: 'unknown', values: [] },
-    paperSizes: { status: 'unknown', values: [] }
+    paperSizes: { status: 'supported', values: ['A4'] }
   };
   const options = print.normalisePrintOptions({
     deviceName: 'Office_Printer',
@@ -152,7 +152,7 @@ test('omits printer settings when the selected printer reports those capabilitie
   assert.equal('duplexMode' in options, false);
   assert.equal('pagesPerSheet' in options, false);
   assert.equal('collate' in options, false);
-  assert.equal('pageSize' in options, false);
+  assert.equal(options.pageSize, 'A4');
 });
 
 test('allows only the printer modes and ranges explicitly reported as supported', () => {
@@ -226,4 +226,20 @@ test('requires the system print dialog for non-default options when capability i
   assert.throws(() => print.normalisePrintOptions({
     deviceName: 'Office_Printer', duplexMode: 'longEdge'
   }, 8, ['Office_Printer'], 'linux', unknown), /use the system print dialog/i);
+});
+
+
+test('requires the system print dialog when printer paper-size support is unknown', () => {
+  const unknownPaper = {
+    copies: { status: 'supported', min: 1, max: 10 },
+    color: { status: 'supported', modes: ['colour'] },
+    duplex: { status: 'supported', modes: ['simplex'] },
+    pagesPerSheet: { status: 'supported', values: [1] },
+    collate: { status: 'supported', values: [true] },
+    paperSizes: { status: 'unknown', values: [] }
+  };
+  assert.throws(() => print.normalisePrintOptions({
+    deviceName: 'Office_Printer',
+    pageSize: 'A4'
+  }, 8, ['Office_Printer'], 'linux', unknownPaper), /paper size.*reported|system print dialog/i);
 });
