@@ -126,3 +126,104 @@ test('coalesces unordered but adjacent selections before macOS direct printing',
   }, 10, ['Office_Printer'], 'darwin');
   assert.deepEqual(options.pageRanges, [{ from: 0, to: 4 }]);
 });
+
+
+test('omits printer settings when the selected printer reports those capabilities as unknown', () => {
+  const unknown = {
+    copies: { status: 'unknown', min: null, max: null },
+    color: { status: 'unknown', modes: [] },
+    duplex: { status: 'unknown', modes: [] },
+    pagesPerSheet: { status: 'unknown', values: [] },
+    collate: { status: 'unknown', values: [] },
+    paperSizes: { status: 'unknown', values: [] }
+  };
+  const options = print.normalisePrintOptions({
+    deviceName: 'Office_Printer',
+    copies: 1,
+    color: true,
+    duplexMode: 'simplex',
+    pagesPerSheet: 1,
+    collate: true,
+    pageSize: 'A4'
+  }, 8, ['Office_Printer'], 'linux', unknown);
+
+  assert.equal('copies' in options, false);
+  assert.equal('color' in options, false);
+  assert.equal('duplexMode' in options, false);
+  assert.equal('pagesPerSheet' in options, false);
+  assert.equal('collate' in options, false);
+  assert.equal('pageSize' in options, false);
+});
+
+test('allows only the printer modes and ranges explicitly reported as supported', () => {
+  const capabilities = {
+    copies: { status: 'supported', min: 1, max: 10 },
+    color: { status: 'supported', modes: ['grayscale'] },
+    duplex: { status: 'supported', modes: ['simplex', 'longEdge'] },
+    pagesPerSheet: { status: 'supported', values: [1, 2, 4] },
+    collate: { status: 'supported', values: [true] },
+    paperSizes: { status: 'supported', values: ['A4', 'Letter'] }
+  };
+  const options = print.normalisePrintOptions({
+    deviceName: 'Office_Printer',
+    copies: 2,
+    color: false,
+    duplexMode: 'longEdge',
+    pagesPerSheet: 2,
+    collate: true,
+    pageSize: 'A4'
+  }, 8, ['Office_Printer'], 'linux', capabilities);
+
+  assert.equal(options.copies, 2);
+  assert.equal(options.color, false);
+  assert.equal(options.duplexMode, 'longEdge');
+  assert.equal(options.pagesPerSheet, 2);
+  assert.equal(options.collate, true);
+  assert.equal(options.pageSize, 'A4');
+});
+
+test('rejects direct print settings that the selected printer explicitly does not support', () => {
+  const capabilities = {
+    copies: { status: 'supported', min: 1, max: 2 },
+    color: { status: 'supported', modes: ['grayscale'] },
+    duplex: { status: 'supported', modes: ['simplex'] },
+    pagesPerSheet: { status: 'supported', values: [1] },
+    collate: { status: 'supported', values: [false] },
+    paperSizes: { status: 'supported', values: ['A4'] }
+  };
+  assert.throws(() => print.normalisePrintOptions({
+    deviceName: 'Office_Printer', copies: 5
+  }, 8, ['Office_Printer'], 'linux', capabilities), /copies.*supported/i);
+  assert.throws(() => print.normalisePrintOptions({
+    deviceName: 'Office_Printer', color: true
+  }, 8, ['Office_Printer'], 'linux', capabilities), /colour.*supported|color.*supported/i);
+  assert.throws(() => print.normalisePrintOptions({
+    deviceName: 'Office_Printer', duplexMode: 'shortEdge'
+  }, 8, ['Office_Printer'], 'linux', capabilities), /duplex.*supported/i);
+  assert.throws(() => print.normalisePrintOptions({
+    deviceName: 'Office_Printer', pagesPerSheet: 4
+  }, 8, ['Office_Printer'], 'linux', capabilities), /pages per sheet.*supported/i);
+  assert.throws(() => print.normalisePrintOptions({
+    deviceName: 'Office_Printer', collate: true
+  }, 8, ['Office_Printer'], 'linux', capabilities), /collation.*supported/i);
+  assert.throws(() => print.normalisePrintOptions({
+    deviceName: 'Office_Printer', pageSize: 'Letter'
+  }, 8, ['Office_Printer'], 'linux', capabilities), /paper size.*supported/i);
+});
+
+test('requires the system print dialog for non-default options when capability is unknown', () => {
+  const unknown = {
+    copies: { status: 'unknown', min: null, max: null },
+    color: { status: 'unknown', modes: [] },
+    duplex: { status: 'unknown', modes: [] },
+    pagesPerSheet: { status: 'unknown', values: [] },
+    collate: { status: 'unknown', values: [] },
+    paperSizes: { status: 'unknown', values: [] }
+  };
+  assert.throws(() => print.normalisePrintOptions({
+    deviceName: 'Office_Printer', copies: 2
+  }, 8, ['Office_Printer'], 'linux', unknown), /use the system print dialog/i);
+  assert.throws(() => print.normalisePrintOptions({
+    deviceName: 'Office_Printer', duplexMode: 'longEdge'
+  }, 8, ['Office_Printer'], 'linux', unknown), /use the system print dialog/i);
+});
