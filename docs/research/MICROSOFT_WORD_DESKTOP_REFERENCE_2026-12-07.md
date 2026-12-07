@@ -171,6 +171,29 @@ Sources:
 - [Structure of a WordprocessingML document](https://learn.microsoft.com/en-us/office/open-xml/word/structure-of-a-wordprocessingml-document)
 - [Microsoft Open XML documentation](https://learn.microsoft.com/en-us/office/open-xml/word/overview)
 
+### Document Inspector, Compare/Combine and local history
+
+Microsoft documents a **Document Inspector** workflow that finds hidden data and personal information before a document is shared. Its Word inspectors include comments, tracked-change revisions, document properties/personal information, headers/footers/watermarks, hidden text, custom XML and invisible objects. Microsoft warns that some information cannot be removed reliably and recommends inspecting a copy because removal may not be undoable.
+
+Brightdesk requirements:
+- Inspect a protected working copy, never the only original file.
+- Report each category separately and distinguish detected, potentially present but not fully inspectable, removable, and report-only content.
+- Cover comments, revisions, document properties/author details, hidden text, headers/footers, watermarks, invisible/off-page objects, custom XML, external relationships and embedded files where the format provides evidence.
+- Require the user to review findings and explicitly approve removals by category. Re-inspect the result and report any remaining/unsupported items.
+- Do not claim that a clean report proves there is no hidden information. Do not delete content automatically or make the action depend on Undo.
+
+Microsoft's Compare and Combine workflow can compare two versions or merge two local revisions into a new document with revision marks; the source documents remain unchanged. Brightdesk should provide both operations as separate actions:
+- **Compare:** create a separate comparison document with insertions/deletions and navigation.
+- **Combine:** create a new document based on the chosen original, bringing in changes as tracked revisions for review.
+- Keep both input documents unchanged and require an explicit destination for the result.
+
+Microsoft documents recovery of unsaved and AutoRecovered content. Its SharePoint/OneDrive version history is a cloud service and is not a Brightdesk dependency. Brightdesk may add a local-only **Version History** as an original product feature: user-created checkpoints plus bounded local snapshots, preview/compare, and restore-as-new-copy. Keep it distinct from crash recovery, expose retention/storage limits and clear/delete controls, and never overwrite an original on restore.
+
+Sources:
+- [Microsoft Document Inspector: remove hidden data and personal information](https://support.microsoft.com/en-us/office/collab-files/remove-hidden-data-and-personal-information-by-inspecting-documents-presentations-or-workbooks)
+- [Microsoft Compare and merge two versions of a document](https://support.microsoft.com/en-us/word/compare-and-merge-two-versions-of-a-document)
+- [Microsoft Recover an earlier version of a Word file](https://support.microsoft.com/en-us/word/recover-an-earlier-version-of-a-word-file)
+
 ## 4. Current WordCraft position — 7 December 2026
 
 WordCraft's latest stable release checked is [v0.20.2](https://github.com/storytold/wordcraft/releases/tag/v0.20.2), published on 7 December 2026. Its upstream README still calls the project alpha. Its target-app parity report and public readiness estimates have not been remeasured against the 7 December release, and the report still identifies real-world DOCX/page comparison as an outstanding evidence gap.
