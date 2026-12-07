@@ -30,6 +30,9 @@ This plan defines the ordinary-user Help experience. It is not a claim that all 
 - Understand saved, unsaved and recovery states.
 - Set the interface and proofing language.
 - Find commands and keyboard shortcuts.
+- Customise the ribbon, create/reorder tabs and groups, and restore the default layout.
+- Assign, remove and reset keyboard shortcuts; understand conflicts and platform differences.
+- Export or import a local Pages ribbon/shortcut settings file.
 
 ### Everyday writing
 - Type, select, move and delete text.
