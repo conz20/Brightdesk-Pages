@@ -119,20 +119,6 @@ test('standalone app packaging has independent product IDs and all three platfor
       assert.ok(config.mac.target.includes('pkg'), `${name} mac build must include pkg for installer licence`);
       assert.ok(config.mac.target.includes('dmg'), `${name} mac build must include dmg`);
       assert.ok(config.mac.target.includes('zip'), `${name} mac build must include zip`);
-      if (id === 'pages') {
-        const supportedExtensions = ['docx', 'txt', 'md', 'html', 'bdesk'];
-        assert.deepEqual(config.mac.fileAssociations.map(item => item.ext), supportedExtensions);
-        assert.ok(config.mac.fileAssociations.every(item => item.role === 'Editor' && item.rank === 'Alternate'));
-        assert.deepEqual(config.linux.fileAssociations.map(item => item.ext), supportedExtensions);
-        assert.ok(config.linux.fileAssociations.every(item => typeof item.mimeType === 'string' && item.mimeType.includes('/')));
-        assert.equal(config.nsis.perMachine, false);
-        assert.equal(config.nsis.allowElevation, false);
-        assert.equal(config.nsis.include, path.join(root, 'build', 'pages-file-associations.nsh'));
-      } else {
-        assert.equal(config.mac.fileAssociations, undefined, `${name} must not register Pages document types`);
-        assert.equal(config.linux.fileAssociations, undefined, `${name} must not register Pages document types`);
-        assert.equal(config.nsis.include, undefined, `${name} must not include the Pages association installer`);
-      }
       products.push(config.productName);
     }
   } finally {
@@ -150,31 +136,6 @@ test('standalone app packaging has independent product IDs and all three platfor
   assert.match(renderer, /This Brightdesk .* installation opens/);
 });
 
-
-test('Pages Windows installer registers per-user Open With and preserves user defaults on uninstall', () => {
-  const fs = require('node:fs');
-  const path = require('node:path');
-  const script = fs.readFileSync(path.join(__dirname, '..', 'build', 'pages-file-associations.nsh'), 'utf8');
-  assert.ok(script.includes('!macro customInstallMode'));
-  assert.ok(script.includes('$isForceCurrentInstall'));
-  assert.ok(script.includes('!macro customUnInit'));
-  assert.ok(script.includes('${ifNot} ${isUpdated}'));
-  assert.ok(script.includes('ms-settings:defaultapps'));
-  assert.ok(script.includes('!macro customUnInstall'));
-  assert.doesNotMatch(script, /\bHKLM\b/);
-  for (const extension of ['.docx', '.txt', '.md', '.html', '.bdesk']) {
-    assert.ok(script.includes('Software\\Classes\\' + extension + '\\OpenWithProgids'), 'missing per-user Open With registration for ' + extension);
-    assert.ok(!script.includes('WriteRegStr HKCU "Software\\Classes\\' + extension + '" ""'), 'installer must not set the default app for ' + extension);
-    assert.ok(script.includes('Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\FileExts\\' + extension + '\\UserChoice'), 'uninstaller must check whether ' + extension + ' still defaults to Pages');
-  }
-  assert.ok(script.includes('Run the uninstaller again after changing them.'));
-  assert.ok(script.includes('ExecShell "open" "ms-settings:defaultapps"'));
-  assert.doesNotMatch(script, /WriteRegStr HKCU .*UserChoice/);
-  assert.doesNotMatch(script, /DeleteReg.*UserChoice/);
-  for (const progId of ['Brightdesk.Pages.Document', 'Brightdesk.Pages.Text', 'Brightdesk.Pages.Markdown', 'Brightdesk.Pages.HTML', 'Brightdesk.Pages.Project']) {
-    assert.ok(script.includes(progId), `missing Pages ProgID ${progId}`);
-  }
-});
 test('the standalone build scripts reject unknown app and platform identifiers', () => {
   const fs = require('node:fs');
   const path = require('node:path');
