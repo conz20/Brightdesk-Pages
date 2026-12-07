@@ -1,6 +1,7 @@
 'use strict';
 
 const path = require('node:path');
+const { fileURLToPath } = require('node:url');
 
 const PAGES_OPEN_FILE_EXTENSIONS = Object.freeze([
   '.docx',
@@ -24,9 +25,20 @@ function normalisePagesOpenPath(candidate, workingDirectory = process.cwd()) {
     return null;
   }
 
+  let localPath = candidate;
+  if (/^file:/i.test(localPath)) {
+    try {
+      localPath = fileURLToPath(localPath);
+    } catch {
+      return null;
+    }
+  } else if (/^[a-z][a-z0-9+.-]*:\/\//i.test(localPath)) {
+    return null;
+  }
+
   let resolved;
   try {
-    resolved = path.resolve(workingDirectory, candidate);
+    resolved = path.resolve(workingDirectory, localPath);
   } catch {
     return null;
   }
