@@ -209,7 +209,7 @@ test('rejects direct print settings that the selected printer explicitly does no
   }, 8, ['Office_Printer'], 'linux', capabilities), /support for collation/i);
   assert.throws(() => print.normalisePrintOptions({
     deviceName: 'Office_Printer', pageSize: 'Letter'
-  }, 8, ['Office_Printer'], 'linux', capabilities), /paper size.*supported/i);
+  }, 8, ['Office_Printer'], 'linux', capabilities), /not reported support for Letter paper/i);
 });
 
 test('requires the system print dialog for non-default options when capability is unknown', () => {
