@@ -269,12 +269,16 @@ function initUpdater() {
 
 ipcMain.handle('file:open', async event => {
   if (!senderIsMain(event)) throw new Error('Invalid sender.');
+  const fileExtensions = selectedProductId === 'pages'
+    ? ['docx', 'txt', 'md', 'html', 'bdesk']
+    : ['docx', 'xlsx', 'xlsm', 'csv', 'tsv', 'pptx', 'txt', 'md', 'html', 'bdesk'];
   const result = await dialog.showOpenDialog(mainWindow, {
     properties: ['openFile'],
-    filters: [{ name: 'Office files', extensions: ['docx','xlsx','xlsm','csv','tsv','pptx','txt','md','html','bdesk'] }, { name: 'All files', extensions: ['*'] }]
+    filters: [{ name: selectedProductId === 'pages' ? 'Pages documents' : 'Office files', extensions: fileExtensions }, { name: 'All files', extensions: ['*'] }]
   });
   if (result.canceled || !result.filePaths[0]) return null;
   return openOfficeFile(result.filePaths[0], {
+    productId: selectedProductId,
     retainDocxPackage: bytes => {
       if (!docxPackageStore) throw new Error('Local DOCX package storage is not ready.');
       return docxPackageStore.store(bytes);
