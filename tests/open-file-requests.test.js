@@ -19,7 +19,7 @@ test('Pages external-open paths must be absolute filesystem paths with supported
   assert.equal(normalizeExternalOpenPath('/Users/conz/Documents/letter.docx', 'pages', 'darwin'), '/Users/conz/Documents/letter.docx');
   assert.equal(normalizeExternalOpenPath('/home/conz/Documents/letter.TXT', 'pages', 'linux'), '/home/conz/Documents/letter.TXT');
   assert.equal(normalizeExternalOpenPath(windowsPath, 'pages', 'win32'), windowsPath);
-  assert.equal(normalizeExternalOpenPath(uncPath, 'pages', 'win32'), uncPath);
+  assert.equal(normalizeExternalOpenPath(uncPath, 'pages', 'win32'), null);
 
   const invalidPaths = [
     null, '', '  ', 'letter.docx', '--open=letter.docx',
