@@ -160,3 +160,8 @@ The [offline speech engine evaluation](docs/PAGES_OFFLINE_SPEECH_ENGINE_EVALUATI
 ## Current desktop runtime
 
 Brightdesk Pages uses Electron **45.6.0** (stable) with electron-builder **26.18.1**. The development runtime is Node.js **26.14.0 LTS**. Electron bundles Node.js **24.23.0** internally; that embedded runtime is separate from the development runtime. Customers do not need Node.js installed to use the desktop application.
+
+
+## Custom paragraph Styles — implementation status
+
+A safe local custom paragraph-style data model is now under review. It supports validated custom style names, bounded formatting properties, inheritance checks, and create/update/delete operations in its tested model layer. The model is not yet connected to the Pages Styles pane or DOCX style round-trip. The existing searchable Styles pane currently applies the built-in paragraph styles only. Do not describe custom-style editing as available to customers until the UI, document persistence/recovery, undo behaviour, accessibility and DOCX interoperability have passed their own acceptance checks.
