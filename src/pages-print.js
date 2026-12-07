@@ -133,7 +133,7 @@ function normalisePrintOptions(input, pageCount, availablePrinterNames, platform
   }
 
   const selectedColourMode = input.color === false ? 'grayscale' : 'colour';
-  if (requireReportedCapability(printerCapabilities.copies, copies, 'the requested copy count', copies === 1)) {
+  if (requireReportedCapability(printerCapabilities.copies, copies, 'copies', copies === 1)) {
     const { min = 1, max = 99 } = printerCapabilities.copies;
     if (copies < min || copies > max) {
       throw new RangeError(`This printer reports a copies range of ${min} to ${max}.`);
