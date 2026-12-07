@@ -158,7 +158,7 @@ test('omits printer settings when the selected printer reports those capabilitie
 test('allows only the printer modes and ranges explicitly reported as supported', () => {
   const capabilities = {
     copies: { status: 'supported', min: 1, max: 10 },
-    color: { status: 'supported', modes: ['grayscale'] },
+    color: { status: 'supported', modes: ['colour', 'grayscale'] },
     duplex: { status: 'supported', modes: ['simplex', 'longEdge'] },
     pagesPerSheet: { status: 'supported', values: [1, 2, 4] },
     collate: { status: 'supported', values: [true] },
@@ -194,9 +194,10 @@ test('rejects direct print settings that the selected printer explicitly does no
   assert.throws(() => print.normalisePrintOptions({
     deviceName: 'Office_Printer', copies: 5
   }, 8, ['Office_Printer'], 'linux', capabilities), /support for copies/i);
+  const grayscaleOnly = { ...capabilities, color: { status: 'supported', modes: ['grayscale'] } };
   assert.throws(() => print.normalisePrintOptions({
     deviceName: 'Office_Printer', color: true
-  }, 8, ['Office_Printer'], 'linux', capabilities), /support for the requested colour mode/i);
+  }, 8, ['Office_Printer'], 'linux', grayscaleOnly), /support for the requested colour mode/i);
   assert.throws(() => print.normalisePrintOptions({
     deviceName: 'Office_Printer', duplexMode: 'shortEdge'
   }, 8, ['Office_Printer'], 'linux', capabilities), /support for the requested two-sided mode/i);
