@@ -13,6 +13,8 @@ const {
   parseWindowsPrinterCapabilitiesResponse,
   parseMacOSPrinterCapabilitiesResponse
 } = require('../src/native-printer-capability-provider');
+const { EventEmitter } = require('node:events');
+const { queryNativePrinterCapabilities } = require('../src/native-printer-capability-provider');
 
 test('Windows PrintCapabilities values are mapped from explicit driver evidence only', () => {
   const options = normaliseWindowsPrintCapabilities({
@@ -232,4 +234,82 @@ test('malformed native helper output fails closed to an empty capability map', (
   assert.equal(parseWindowsPrinterCapabilitiesResponse('not json', ['Office Printer']).size, 0);
   assert.equal(parseMacOSPrinterCapabilitiesResponse('{"printers":[]}', ['Office Printer']).size, 0);
   assert.equal(parseWindowsPrinterCapabilitiesResponse(JSON.stringify({ schema: 2, printers: [] }), ['Office Printer']).size, 0);
+});
+
+
+function fakeNativeSpawn(output, exitCode = 0, calls = []) {
+  return (executable, args, spawnOptions) => {
+    calls.push({ executable, args, spawnOptions });
+    const child = new EventEmitter();
+    child.stdout = new EventEmitter();
+    child.kill = () => { child.wasKilled = true; };
+    queueMicrotask(() => {
+      if (output !== null) child.stdout.emit('data', Buffer.from(output));
+      child.emit('close', exitCode);
+    });
+    return child;
+  };
+}
+
+test('Windows provider invokes PowerShell with a bounded encoded printer list and no shell', async () => {
+  const calls = [];
+  const output = JSON.stringify({ schema: 1, printers: [{
+    name: 'Office Printer', capabilities: { colour: ['Color'], duplex: ['TwoSidedLongEdge'], mediaSizes: ['ISOA4'], maxCopyCount: 5 }
+  }] });
+  const result = await queryNativePrinterCapabilities(['Office Printer'], 'win32', {
+    sourceRoot: '/repo', powershellPath: 'powershell.exe', spawnImpl: fakeNativeSpawn(output, 0, calls), timeoutMs: 1000
+  });
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].executable, 'powershell.exe');
+  assert.equal(calls[0].spawnOptions.shell, false);
+  assert.equal(calls[0].spawnOptions.windowsHide, true);
+  assert.ok(calls[0].args.includes('-NoProfile'));
+  assert.ok(calls[0].args.includes('-ExecutionPolicy'));
+  assert.ok(calls[0].args.includes('RemoteSigned'));
+  const encodedAt = calls[0].args.indexOf('-PrinterNamesBase64') + 1;
+  assert.equal(Buffer.from(calls[0].args[encodedAt], 'base64').toString('utf8'), '["Office Printer"]');
+  assert.equal(result.get('Office Printer').source, 'windows-print-ticket');
+});
+
+test('macOS provider invokes the packaged helper without a shell and maps only supported IPP evidence', async () => {
+  const calls = [];
+  const output = JSON.stringify({ printers: [{
+    name: 'Studio Queue', capabilities: {
+      'color-supported': true,
+      'sides-supported': ['two-sided-long-edge'],
+      'media-supported': ['iso_a4_210x297mm'],
+      'copies-supported': '1-4',
+      'orientation-requested-supported': [3, 4]
+    }
+  }] });
+  const result = await queryNativePrinterCapabilities(['Studio Queue'], 'darwin', {
+    isPackaged: true,
+    resourcesPath: '/Applications/Pages.app/Contents/Resources',
+    spawnImpl: fakeNativeSpawn(output, 0, calls),
+    timeoutMs: 1000
+  });
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].executable, '/Applications/Pages.app/Contents/Resources/native/macos/brightdesk-printer-capabilities');
+  assert.deepEqual(calls[0].args, ['Studio Queue']);
+  assert.equal(calls[0].spawnOptions.shell, false);
+  assert.equal(result.get('Studio Queue').source, 'macos-cups');
+});
+
+test('native capability provider returns unknown on timeout or helper failure', async () => {
+  let killed = false;
+  const slowSpawn = () => {
+    const child = new EventEmitter();
+    child.stdout = new EventEmitter();
+    child.kill = () => { killed = true; };
+    return child;
+  };
+  const timedOut = await queryNativePrinterCapabilities(['Office Printer'], 'win32', {
+    sourceRoot: '/repo', powershellPath: 'powershell.exe', spawnImpl: slowSpawn, timeoutMs: 5
+  });
+  assert.equal(killed, true);
+  assert.equal(timedOut.size, 0);
+  const failed = await queryNativePrinterCapabilities(['Office Printer'], 'win32', {
+    sourceRoot: '/repo', powershellPath: 'powershell.exe', spawnImpl: fakeNativeSpawn('', 2), timeoutMs: 1000
+  });
+  assert.equal(failed.size, 0);
 });
