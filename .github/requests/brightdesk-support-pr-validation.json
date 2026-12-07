@@ -1,14 +1,14 @@
 {
   "schema": 1,
   "round": "brightdesk-current-support-prs-exact-head-refresh-2026-12-07",
-  "purpose": "Validate the current exact heads of twelve approved Brightdesk supporting repositories after an owner-approved merge of this controller to Pages main. The 7 December 2026 request contains fourteen platform jobs across twelve selected PRs. Every record pins the live PR head and base SHA. The private-source matrix remains owner-controlled and cannot run from this draft PR branch. The request does not mutate source PRs, change permissions, expose private source logs, or perform Project #4 writes.",
+  "purpose": "Validate the current exact heads of twelve approved Brightdesk supporting repositories after an owner-approved merge of this controller to Pages main. The 7 December 2026 request contains fourteen platform jobs across twelve selected PRs. Every record pins the live PR head and base SHA; each head/base pair was checked against GitHub compare evidence and is zero commits behind its base. The private-source matrix remains owner-controlled and cannot run from this draft PR branch. The request does not mutate source PRs, change permissions, expose private source logs, or perform Project #4 writes.",
   "projects": [
     {
       "project": "Brightdesk-AI",
       "pr": 39,
       "head_sha": "0c7c7a3c4736bd51cee984735c1505be0e94a081",
       "base_sha": "62b6d55ccaf41610afd48ae6fa7b2e85ee220c32",
-      "platform": "mac"
+      "platform": "linux"
     },
     {
       "project": "Brightdesk-Fonts",
@@ -20,14 +20,14 @@
     {
       "project": "Brightdesk-Localization",
       "pr": 14,
-      "head_sha": "886c5562760b71e191b000514add7896720db69b",
+      "head_sha": "5736d8885f06af50c2a30e50748a8c96b200ba42",
       "base_sha": "f0d13de7b9e4a4ae18f0be7f54174550140189fc",
       "platform": "linux"
     },
     {
       "project": "Brightdesk-Engine",
       "pr": 17,
-      "head_sha": "8384062c1a092a211f892c92b6c6d517c010a566",
+      "head_sha": "b3707fe5c3990f3e91d89e25df44eadd01591e72",
       "base_sha": "afeb2c473298d8bc85e9758200648c6410610b39",
       "platform": "mac"
     },
@@ -48,14 +48,14 @@
     {
       "project": "Brightdesk-Developer-Tools",
       "pr": 19,
-      "head_sha": "f988455c0b1348e1fd9667a38ed6ac4b2411f9a1",
+      "head_sha": "672e78e56534b62cfdfd482262ceb2fda2059d14",
       "base_sha": "f0c4d00e6b77d85ac3297c6fdb479a053fd3adde",
       "platform": "linux"
     },
     {
       "project": "Brightdesk-Release-Tools",
       "pr": 10,
-      "head_sha": "ebb6d45ee51c07861df0b078855881fbdca7f459",
+      "head_sha": "39e64f9f9c104b7a788240adb01f7d315f137c12",
       "base_sha": "9b88423b3ec00f0c17aa6877c72142ae258c5d77",
       "platform": "linux"
     },
@@ -69,28 +69,28 @@
     {
       "project": "Brightdesk-Type-Preview",
       "pr": 11,
-      "head_sha": "dd6ce577e2a0d1db87134d3717d60ea7d194d55c",
+      "head_sha": "e008e865ef33099105290ba72d9cecb16fe8727e",
       "base_sha": "8c66edd49d1d464d4f038aed9e0c990858a79ccd",
       "platform": "mac"
     },
     {
       "project": "Brightdesk-Printing",
       "pr": 6,
-      "head_sha": "d501fc6b9a49788f6fc4f091b90a2fd6bca9a61e",
+      "head_sha": "e6a89ec22f908c405c22898a7a89854289a94f6c",
       "base_sha": "028dd21adbc85b8f441a03158363426107058923",
       "platform": "mac"
     },
     {
       "project": "Brightdesk-Printing",
       "pr": 6,
-      "head_sha": "d501fc6b9a49788f6fc4f091b90a2fd6bca9a61e",
+      "head_sha": "e6a89ec22f908c405c22898a7a89854289a94f6c",
       "base_sha": "028dd21adbc85b8f441a03158363426107058923",
       "platform": "win"
     },
     {
       "project": "Brightdesk-Voice",
       "pr": 34,
-      "head_sha": "82e5c51951a963e5e69f27ef6b27ca1266ba9312",
+      "head_sha": "89bdb60599e033c10de40875acbbed9a945bb5e1",
       "base_sha": "dda58965faeb41e6340aa9fbdd345b181a86620a",
       "platform": "mac"
     },
@@ -99,7 +99,7 @@
       "pr": 39,
       "head_sha": "0c7c7a3c4736bd51cee984735c1505be0e94a081",
       "base_sha": "62b6d55ccaf41610afd48ae6fa7b2e85ee220c32",
-      "platform": "linux"
+      "platform": "mac"
     }
   ]
 }
