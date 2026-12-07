@@ -1995,7 +1995,11 @@ async function exportPdf(){try{const settings=pageLayout.normalizePageLayout(act
 function importProject(data){
   if (launchAppId && data?.kind && data.kind !== launchAppId) throw new Error(`This Brightdesk ${appLabel(launchAppId)} installation opens ${appLabel(launchAppId)} files only.`);
   if(data?.docs && typeof data.docs === 'object'){
-    state.docs={...clone(defaults),...data.docs};
+    if (launchAppId === 'pages' && (!data.docs.pages || typeof data.docs.pages !== 'object' || Array.isArray(data.docs.pages))) {
+      throw new Error('This Brightdesk project does not contain a Pages document.');
+    }
+    const projectDocs = launchAppId === 'pages' ? { pages: data.docs.pages } : data.docs;
+    state.docs={...clone(defaults),...projectDocs};
     for (const id of Object.keys(configs)) if (!state.docs[id] || typeof state.docs[id] !== 'object') state.docs[id] = clone(defaults[id]);
     state.docs.pages.importWarnings = normalisePagesImportWarnings(state.docs.pages.importWarnings);
     const preferred = configs[state.app] ? state.app : 'pages';
