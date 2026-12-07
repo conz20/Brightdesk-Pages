@@ -1941,6 +1941,7 @@ function paginatePagesDocument() {
       node,
       height: 0,
       pageBreakBefore: pendingBreaks.length > 0,
+      keepWithNext: ['H1', 'H2', 'H3'].includes(node.tagName),
       leadingBreaks: pendingBreaks,
       trailingBreaks: []
     });
