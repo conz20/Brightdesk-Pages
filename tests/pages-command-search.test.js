@@ -84,3 +84,10 @@ test('Pages command search input exposes combobox/listbox relationships to assis
   assert.ok(html.includes('aria-autocomplete="list"'));
   assert.ok(html.includes('aria-haspopup="listbox"'));
 });
+
+test('Pages command result clicks use one execution path and cannot run a command twice', () => {
+  const app = read('app.js');
+  assert.ok(app.includes("button.addEventListener('click', () => executePagesCommand(command.id))"));
+  assert.ok(!app.includes("$('pages-command-results').addEventListener('click'"));
+  assert.ok(!app.includes('executePagesCommand(button.dataset.pagesCommandResult)'));
+});
