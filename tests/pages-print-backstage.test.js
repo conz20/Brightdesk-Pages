@@ -78,3 +78,26 @@ test('Print page preview is local, legible and excluded from printed output', ()
     '.pages-document-page'
   ]) assert.ok(css.includes(fragment), `Missing Print workspace styling: ${fragment}`);
 });
+
+
+test('Print Backstage reports selected-printer capability uncertainty and disables unverified controls', () => {
+  const root = path.resolve(__dirname, '..');
+  const app = fs.readFileSync(path.join(root, 'src', 'app.js'), 'utf8');
+  const html = fs.readFileSync(path.join(root, 'src', 'index.html'), 'utf8');
+  assert.match(html, /id="pages-print-capability-note"[^>]*role="status"/);
+  assert.match(app, /function applyPagesPrinterCapabilities/);
+  assert.match(app, /printer\.capabilities/);
+  assert.match(app, /pages-print-copies/);
+  assert.match(app, /pages-print-colour/);
+  assert.match(app, /pages-print-duplex/);
+  assert.match(app, /pages-print-pages-per-sheet/);
+  assert.match(app, /pages-print-collate/);
+  assert.match(app, /not reported|not verified|use More printer options/i);
+});
+
+test('Print Backstage refreshes the capability controls when the selected printer changes', () => {
+  const root = path.resolve(__dirname, '..');
+  const app = fs.readFileSync(path.join(root, 'src', 'app.js'), 'utf8');
+  assert.match(app, /pages-print-printer['"]\)\.addEventListener\(['"]change['"]/);
+  assert.match(app, /applyPagesPrinterCapabilities\(/);
+});
