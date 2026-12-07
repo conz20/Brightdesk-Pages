@@ -1,0 +1,237 @@
+# Microsoft Word desktop and WordCraft reference research
+
+**Research date:** 7 December 2026  
+**Product under design:** Brightdesk Pages  
+**Purpose:** Reconcile Microsoft Word desktop capabilities, the current WordCraft alpha project and Brightdesk's local-first product rules into one auditable Pages feature scope.
+
+This is research for an original product. It does not authorise copying Microsoft or WordCraft source code, artwork, product icons, screenshots, fonts, distinctive interface assets or protected wording.
+
+## 1. Product decisions
+
+- Microsoft Word desktop is the primary user-workflow and feature-breadth benchmark.
+- WordCraft is a supporting reference for document-engine architecture, commands, document structure, OOXML/package preservation, layout, editing and examples of a broad ribbon-based editor.
+- Craft Wiki remains a help and user-documentation quality reference.
+- Brightdesk Pages remains a standalone Electron desktop product for Windows, macOS and Linux, with its own branding, UI, code and assets.
+- The target feature scope is expanded and recorded in [PAGES_FEATURE_COMPLETENESS_CATALOG.md](../PAGES_FEATURE_COMPLETENESS_CATALOG.md). The interface structure is defined in [PAGES_PRODUCT_EXPERIENCE_BLUEPRINT.md](../PAGES_PRODUCT_EXPERIENCE_BLUEPRINT.md).
+- All additions remain local-first. Microsoft-connected services and WordCraft's optional agent/server services are not copied into Pages.
+
+## 2. Current Microsoft Word desktop feature surface
+
+Microsoft's official desktop-versus-web feature comparison is useful because it distinguishes many capabilities that are available in desktop Word but absent or reduced in Word for the web. It lists, among others:
+
+### Document design and layout
+- Styles and templates.
+- Advanced alignment, paragraph spacing, page colour, theme and watermark.
+- Columns, ruler, gridlines and section breaks.
+- Headers/footers, page numbers and page breaks.
+- Pictures, screenshots, shapes, text boxes, WordArt-like effects, charts, SmartArt/models and embedded objects.
+- Special characters, symbols and equations.
+- Draw/ink functions and media insertion.
+- Page and section-specific formatting.
+
+### References and long documents
+- Table of contents.
+- Footnotes and endnotes.
+- Citations and bibliography.
+- Captions, cross-references and index-related workflows.
+
+### Review and authoring
+- Spelling and language tools, dictionary and thesaurus.
+- Word count and Editor/proofing tools.
+- Track Changes, comments, compare and merge revisions.
+- Accessibility Checker and document accessibility features.
+- Dictation and transcription.
+- Read/immersive reading and dark mode.
+
+### Mailings and developer-level capabilities
+- Mail merge for letters, labels, envelopes and directories.
+- Envelopes and labels.
+- Content controls, macros and other developer features.
+- Document restrictions and form-oriented workflows.
+
+### Desktop-specific behaviours and output
+- Offline viewing and authoring.
+- Export to PDF.
+- Print and print preview.
+- Embedded objects and desktop-only table capabilities.
+- Multiple document views and window controls.
+
+**Brightdesk conclusion:** Pages should include this breadth in its target catalogue. Features must be added as working, tested workflows in a dependency-aware sequence; they must not be represented as implemented merely because they appear in a ribbon specification.
+
+Primary source: [Microsoft Word features comparison: Word for the web vs desktop](https://support.microsoft.com/en-us/word/word-features-comparison-word-for-the-web-vs-desktop).
+
+## 3. Specific Microsoft behaviour translated into Brightdesk requirements
+
+### Ribbon and keyboard operation
+
+Microsoft documents ribbon customisation, including adding/removing/reordering tabs and commands, hiding the ribbon and resetting customisation. Its keyboard reference documents access keys, tab movement, command traversal, tooltips, menu access, shortcut use and ribbon collapse.
+
+Brightdesk requirements:
+- A single stable local command registry.
+- QAT, ribbon, command search, shortcuts and context menus share the same command IDs and execution logic.
+- Keyboard access keys, visible focus, proper tab/group navigation and command tooltips.
+- Local customisation of tabs/groups and QAT, with a reset-to-defaults action.
+- Customisation never exposes unimplemented or unsafe commands.
+
+Sources:
+- [Customise the ribbon in Word](https://support.microsoft.com/en-us/word/customize-the-ribbon-in-word)
+- [Keyboard shortcuts in Word](https://support.microsoft.com/en-us/accessibility/word/keyboard-shortcuts-in-word)
+- [Customise keyboard shortcuts in Word](https://support.microsoft.com/en-us/word/customize-keyboard-shortcuts)
+
+### Mail merge
+
+Microsoft describes mail merge as a main document plus a data source and merge fields. Supported workflows include personalised letters, email, envelopes, labels and directories/catalogues, with record selection and field preview.
+
+Brightdesk requirements:
+- Use local CSV, supported XLSX ranges and local Brightdesk Lists/Database sources.
+- Provide field mapping, sorting/filtering, preview and generation to separate editable documents or print output.
+- Support envelope/label layouts and a small sample print before batch printing.
+- Do not integrate Outlook or send mail. Pages only generates local documents and print jobs.
+
+Sources:
+- [Use mail merge for bulk email, letters, labels and envelopes](https://support.microsoft.com/en-us/word/use-mail-merge-for-bulk-email-letters-labels-and-envelopes)
+- [Mail merge with envelopes](https://support.microsoft.com/en-us/word/mail-merge-with-envelopes)
+
+### Review and tracked changes
+
+Microsoft documents Track Changes, inline or balloon revisions, display modes, previous/next change, reviewing pane, accept/reject selected/all changes, comments as a distinct system, and the distinction between hiding markup and accepting/rejecting it.
+
+Brightdesk requirements:
+- Treat comments and tracked revisions as separate document models.
+- Support visible review modes and an accessible Reviewing pane.
+- Print markup options must not mutate or delete saved revisions.
+- Local document comparison must preserve both input documents.
+
+Sources:
+- [Track Changes in Word](https://support.microsoft.com/en-us/word/training/track-changes-in-word)
+- [Track changes and comments](https://support.microsoft.com/en-us/word/track-changes-and-view-add-or-edit-comments)
+
+### Section layout and page numbering
+
+Microsoft uses section breaks to apply different columns, page orientation, headers/footers, page borders and numbering within one document. Page-number formats may restart or continue by section and may use different numbering schemes for front matter and body pages.
+
+Brightdesk requirements:
+- First-class section model, including next-page, continuous, odd-page and even-page breaks.
+- Section-local page setup and header/footer linking.
+- Page-number format and restart/continue state.
+- True paginated layout and print-preview tests; manual page breaks alone do not meet the requirement.
+
+Sources:
+- [Insert a section break](https://support.microsoft.com/en-us/word/insert-a-section-break)
+- [Use section breaks to change layout or formatting](https://support.microsoft.com/en-us/word/use-section-breaks-to-change-the-layout-or-formatting-in-one-section-of-your-word-document)
+- [Customise page numbers and their formats in different sections](https://support.microsoft.com/en-us/word/customize-page-numbers-and-their-formats-in-different-word-document-sections)
+- [Line and page breaks](https://support.microsoft.com/en-us/word/line-and-page-breaks)
+
+### Print and output
+
+Microsoft's print workflow combines preview and settings. It exposes page navigation, zoom, copy count and settings such as selected pages, orientation and other printer options. Track Changes guidance also explains that print markup is a separate setting; hiding revisions on paper does not remove the revisions from the document.
+
+Brightdesk requirements:
+- Dedicated File > Print view, with live pages and settings.
+- Validated page-range parsing and printer capability detection.
+- Print markup/comments on/off separately from the editor display.
+- OS-native printer handoff, useful failure messages and cancellation before a job is irrevocably sent.
+- One layout engine for canvas, preview, print and PDF.
+
+Sources:
+- [Print a document in Word for Windows](https://support.microsoft.com/en-us/word/print-a-document-in-word)
+- [Printing and print preview](https://support.microsoft.com/en-us/office/printing-and-print-preview)
+- [Track Changes in Word — print markup](https://support.microsoft.com/en-us/word/training/track-changes-in-word)
+
+### Dictation and transcription
+
+Microsoft's current Dictate help says dictation uses a microphone and a reliable internet connection and requires the user to be signed into Microsoft 365. Its privacy notes say speech utterances are sent to Microsoft to provide text results. This is not an acceptable implementation for Brightdesk's offline, account-free requirements.
+
+Brightdesk requirements:
+- Local streaming recognition only after a model has been explicitly installed and verified.
+- Separate live dictation and local audio-file transcription.
+- No remote speech service, network fallback, audio upload or automatic microphone activation.
+- Show the active microphone and listening state, allow pause/resume/stop, preview partial speech and insert final speech as one undoable operation.
+- Australian English is not supported until measured against an authorised en-AU corpus and packaged-app tests on all target OSes.
+- Model licence/provenance is checked independently of engine licence.
+
+Sources:
+- [Dictate your documents in Microsoft Word](https://support.microsoft.com/en-au/word/dictate-your-documents-in-word-for-the-web)
+- [Brightdesk offline speech engine evaluation](../PAGES_OFFLINE_SPEECH_ENGINE_EVALUATION.md)
+- [Brightdesk sherpa stack review PR #199](https://github.com/conz20/Brightdesk-Pages/pull/199)
+
+### DOCX and Open XML
+
+Word's Open XML documentation describes the document as a package with a main document part and related parts such as comments, document settings, endnotes, headers, footers, styles, numbering, relationships and media. Text itself is structured into blocks, paragraphs, runs and text elements.
+
+Brightdesk requirements:
+- Keep package parts, content types, relationships and unknown parts in the model.
+- Do not reduce “DOCX opened” to “text extracted”.
+- Extend editable source mappings in controlled slices.
+- Preserve unsupported package parts where safe; warn before converting/loss.
+- Build a legally usable fixture corpus and test open → inspect → edit → save → reopen with structural, relationship and rendered-output comparisons.
+- Keep ZIP/XML limits, resource limits and malicious-package checks separate from format fidelity.
+
+Sources:
+- [Structure of a WordprocessingML document](https://learn.microsoft.com/en-us/office/open-xml/word/structure-of-a-wordprocessingml-document)
+- [Microsoft Open XML documentation](https://learn.microsoft.com/en-us/office/open-xml/word/overview)
+
+## 4. Current WordCraft position — 7 December 2026
+
+WordCraft's latest stable release checked is [v0.20.2](https://github.com/storytold/wordcraft/releases/tag/v0.20.2), published on 7 December 2026. Its upstream README still calls the project alpha. Its target-app parity report and public readiness estimates have not been remeasured against the 7 December release, and the report still identifies real-world DOCX/page comparison as an outstanding evidence gap.
+
+WordCraft's value to Pages is therefore:
+- command registry and shared command execution;
+- separation of model, layout, editor and format adapters;
+- extensive DOCX part/relationship handling and test philosophy;
+- ribbon organisation and contextual workflow ideas;
+- editing, navigation, review and layout feature breadth.
+
+Do not treat WordCraft command catalogue coverage as Word parity or release readiness. Do not import its engine as a plug-in; its Rust/egui architecture is different from Pages' Electron architecture. Do not reuse WordCraft/ArtCraft source, assets or branding.
+
+Current upstream references:
+- [WordCraft README and UI tour](https://github.com/storytold/wordcraft)
+- [WordCraft v0.20.2 release](https://github.com/storytold/wordcraft/releases/tag/v0.20.2)
+- [WordCraft roadmap](https://github.com/storytold/wordcraft/blob/main/ROADMAP.md)
+- [WordCraft target-app parity report](https://github.com/storytold/wordcraft/blob/main/docs/target-app-parity.md)
+- [WordCraft gap register](https://github.com/storytold/wordcraft/blob/main/docs/gaps.md)
+- [WordCraft architecture](https://github.com/storytold/wordcraft/blob/main/docs/architecture.md)
+- [WordCraft craft-ui migration tracker #8993](https://github.com/storytold/wordcraft/issues/8993)
+- [WordCraft post-v0.20 bug tracker #8994](https://github.com/storytold/wordcraft/issues/8994)
+
+## 5. Brightdesk implementation status checked
+
+Pages main was still at commit c437f59f517570edf0c9552e65ee5f54dfaf903a when this research started. The major interface and dictation items described below are still on open pull requests or in research documentation, not on main.
+
+- PR #184: familiar workspace specification and refreshed upstream handover; documentation branch.
+- PR #185: Quick Access and accessible ribbon slice; open, not merged.
+- PR #186: File backstage; open draft, branch needs reconciliation with the current #185 foundation.
+- PR #187: Home font/paragraph controls; open draft, branch needs reconciliation.
+- PRs #188–#191: command search, status bar, searchable Styles pane and custom-style model; dependent stack, not on main.
+- PR #192: alternate custom Styles implementation; recorded full test run has four failures and must not be treated as validated.
+- PRs #193–#196: editable Styles manager, keep-with-next pagination and Format Painter; stacked open work, not on main.
+- PR #198: Electron 45.6.1 toolchain alignment; exact-head CI passed on its recorded commit, but it remains an open review and is not merged.
+- PR #199: sherpa stack research; documentation only, no engine/model/runtime implementation.
+
+An old successful exact-head workflow validates only that exact commit. Any rebase or additional commit needs new CI. Source tests do not prove native printer, microphone, screen-reader or installer behaviour.
+
+## 6. Brightdesk-specific decisions from this research
+
+| Microsoft/WordCraft concept | Brightdesk decision |
+|---|---|
+| Ribbon, Quick Access Toolbar, command search and keyboard access | Include with one original Brightdesk command registry |
+| Draw/ink and contextual tabs | Include when the corresponding object model and device input are implemented |
+| Mail merge, envelopes, labels and directories | Include using local CSV/XLSX/Lists/Database; no Outlook sending |
+| Comments, revisions, compare and reviewing pane | Include as local document workflows; no co-authoring service |
+| Accessibility checker, screen-reader support, reading mode | Include; test application UI and document accessibility separately |
+| Spelling, grammar, thesaurus and language | Include local resources only; no cloud Editor |
+| Dictation | Include as offline POC then production only after en-AU and native packaging acceptance |
+| Audio transcription | Separate optional local feature; never conflate with dictation |
+| Print/print preview/markup | Include with native print services and independent markup visibility |
+| DOCX fidelity and embedded objects | Include incrementally with package preservation and explicit unsupported-feature handling |
+| VBA, macros, ActiveX, arbitrary embedded code | Do not execute; future Brightdesk automation requires a separate secure design |
+| Copilot and hosted AI | Excluded |
+| Online templates, cloud storage, share links, co-authoring, accounts | Excluded |
+| PDF editing/conversion | Excluded; PDF output remains supported |
+| Zotero | Optional local integration only; not a runtime dependency |
+
+## 7. Source list and review cadence
+
+Sources are public Microsoft Support/Open XML documentation and WordCraft public repository materials listed above. Recheck official documentation and platform availability before implementation; Microsoft editions and platform features can differ. Record the accessed date, target OS and exact behaviour. Use current public sources as requirements evidence, not as a substitute for runtime acceptance.
+
+A future research refresh should add only genuinely new capabilities or changed behaviour. It should not overwrite the evidence status of features already in the Pages implementation register.
