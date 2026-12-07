@@ -80,11 +80,26 @@ test('Print page preview is local, legible and excluded from printed output', ()
 });
 
 
-test('printer picker exposes only the allow-listed capability summary to the renderer', () => {
+test('printer picker exposes only the allow-listed capability summary from the correct platform provider', () => {
   const main = read('main.js');
-  assert.ok(main.includes('capabilities: derivePrinterCapabilitySummary(printer.options, process.platform)'));
-  assert.ok(main.includes('getDirectPrintCapabilityBlockers(payload, capabilities)'));
+  assert.ok(main.includes("require('./native-printer-capability-provider')"));
+  assert.ok(main.includes('queryNativePrinterCapabilities('));
+  assert.ok(main.includes('getPrinterCapabilitySummary(printer, nativeCapabilities)'));
+  assert.ok(main.includes('derivePrinterCapabilitySummary(printer?.options, process.platform)'));
+  assert.ok(main.includes("evidence?.source || null"));
   assert.ok(!main.includes('options: printer.options'));
+  assert.ok(!main.includes('description: String(printer.description'));
+});
+
+test('native printer helper resources are packaged only for their matching Pages platform build', () => {
+  const builder = read('electron-builder.app.config.js');
+  const build = read('build-app.js');
+  assert.ok(builder.includes("appId === 'pages' && buildPlatform === 'win'"));
+  assert.ok(builder.includes("appId === 'pages' && buildPlatform === 'mac'"));
+  assert.ok(builder.includes("to: path.join('native', 'windows', 'printer-capabilities.ps1')"));
+  assert.ok(builder.includes("to: path.join('native', 'macos', 'brightdesk-printer-capabilities')"));
+  assert.ok(builder.includes("'!src/native/**'"));
+  assert.ok(build.includes("scripts/build-macos-printer-capabilities.js"));
 });
 
 test('Print Backstage explains unknown capabilities and leaves printer-specific choices to the system dialog', () => {
