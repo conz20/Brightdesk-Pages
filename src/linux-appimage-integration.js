@@ -68,12 +68,15 @@ async function validateAppImagePath(candidate) {
 
 function quoteDesktopExecArgument(value) {
   const slash = String.fromCharCode(92);
+  const quote = String.fromCharCode(34);
   const backtick = String.fromCharCode(96);
-  const escaped = String(value)
-    .split(slash).join(slash + slash)
-    .split('"').join(slash + '"')
-    .split('
-  return '"' + escaped + '"';
+  let escaped = String(value);
+  escaped = escaped.split(slash).join(slash + slash);
+  escaped = escaped.split(quote).join(slash + quote);
+  escaped = escaped.split('$').join(slash + '$');
+  escaped = escaped.split(backtick).join(slash + backtick);
+  escaped = escaped.split('%').join('%%');
+  return quote + escaped + quote;
 }
 
 function createDesktopEntry(appImagePath) {
