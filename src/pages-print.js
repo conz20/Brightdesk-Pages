@@ -11,9 +11,9 @@ const PAPER_MEDIA_KEYWORDS = Object.freeze({
   iso_a4_210x297mm: 'A4',
   iso_a5_148x210mm: 'A5',
   iso_a6_105x148mm: 'A6',
-  na_letter_8.5x11in: 'Letter',
-  na_legal_8.5x14in: 'Legal',
-  na_tabloid_11x17in: 'Tabloid'
+  'na_letter_8.5x11in': 'Letter',
+  'na_legal_8.5x14in': 'Legal',
+  'na_tabloid_11x17in': 'Tabloid'
 });
 
 function capability(status, extra = {}) {
