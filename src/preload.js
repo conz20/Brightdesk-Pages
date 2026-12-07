@@ -10,6 +10,13 @@ contextBridge.exposeInMainWorld('brightdesk', {
   version: process.env.npm_package_version || '0.1.0',
   getVersion: () => ipcRenderer.invoke('app:version'),
   openFile: () => ipcRenderer.invoke('file:open'),
+  openFilePath: (filePath) => ipcRenderer.invoke('file:open-path', filePath),
+  onOpenFileRequest: (callback) => {
+    if (typeof callback !== 'function') return () => {};
+    const listener = (_event, filePath) => callback(filePath);
+    ipcRenderer.on('file:open-request', listener);
+    return () => ipcRenderer.removeListener('file:open-request', listener);
+  },
   readDocxSourceModel: (sourceId) => ipcRenderer.invoke('docx:read-source-model', sourceId),
   bindDocxSourceParagraphs: (sourceId, projection) => ipcRenderer.invoke('docx:bind-source-paragraphs', { sourceId, projection }),
   exportFile: (payload) => ipcRenderer.invoke('file:export', payload),
