@@ -23,7 +23,7 @@ function parsePageRange(value, pageCount) {
 
   const entries = range.split(',');
   if (entries.length > MAX_PAGE_RANGE_ITEMS) {
-    throw new RangeError(`A page range can contain at most ${MAX_PAGE_RANGE_ITEMS} entries.`);
+    throw new RangeError(`Too many page range entries; at most ${MAX_PAGE_RANGE_ITEMS} are allowed.`);
   }
 
   const pageRanges = entries.map((entry, index) => {
