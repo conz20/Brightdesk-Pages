@@ -17,6 +17,17 @@ test('Print backstage exposes printer, copy, range and finishing controls', () =
   ]) assert.match(html, new RegExp('id="' + id + '"'));
 });
 
+
+test('Page range control explains bounded comma-separated ranges', () => {
+  const html = read('index.html');
+  const input = html.match(/<input id="pages-print-range"[^>]*>/)?.[0] || '';
+  const help = html.match(/<p class="pages-print-field-help">[^<]*<\\/p>/)?.[0] || '';
+  assert.match(input, /maxlength="10000"/);
+  assert.match(input, /placeholder="All pages or 1-3, 5, 8-10"/);
+  assert.match(help, /comma-separated page numbers and ranges/i);
+  assert.match(help, /overlapping ranges are not allowed/i);
+});
+
 test('Print action opens the backstage panel and renders a local page overview', () => {
   const app = read('app.js');
   for (const fragment of [
