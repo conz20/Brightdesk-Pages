@@ -69,3 +69,20 @@ test('creates a custom style from the selected paragraph using only approved com
   assert.match(app, /pagesCustomStyles\.resolveCustomStyle/);
   assert.match(app, /setPagesCustomStyleStatus/);
 });
+
+test('reads the optional paragraph background only when its explicit toggle is enabled', () => {
+  assert.match(app, /backgroundEnabled = \$\('pages-custom-style-background-enabled'\)\.checked/);
+  assert.match(app, /if \(backgroundEnabled\) properties\.backgroundColor = backgroundColor/);
+  assert.match(app, /style\.properties\.backgroundColor/);
+});
+
+test('does not create a custom style until the user reviews and submits the populated form', () => {
+  const start = app.indexOf('function createPagesCustomStyleFromSelection');
+  const end = app.indexOf('\nfunction editPagesCustomStyle', start);
+  const handler = app.slice(start, end);
+  assert.match(handler, /pages-custom-style-form'\)\.reset/);
+  assert.match(handler, /pages-custom-style-name'\)\.focus/);
+  assert.doesNotMatch(handler, /pagesCustomStyles\.createCustomStyle/);
+  assert.match(app, /pages-custom-style-create-from-selection'\)\?\.addEventListener\('click', createPagesCustomStyleFromSelection\)/);
+  assert.match(app, /function savePagesCustomStyle/);
+});
