@@ -85,3 +85,36 @@ test('standalone Pages import cannot switch the product window to another app', 
   const app = fs.readFileSync(path.join(root, 'src', 'app.js'), 'utf8');
   assert.match(app, /if \(launchAppId && data\?\.kind && data\.kind !== launchAppId\) throw new Error\(/);
 });
+
+
+test('Pages main process registers single-instance and OS document-open events before readiness', () => {
+  const root = path.resolve(__dirname, '..');
+  const main = fs.readFileSync(path.join(root, 'src', 'main.js'), 'utf8');
+  const readyIndex = main.indexOf('app.whenReady()');
+  assert.ok(main.includes('app.requestSingleInstanceLock()'));
+  assert.ok(main.includes("app.on('open-file'"));
+  assert.ok(main.includes("app.on('second-instance'"));
+  assert.ok(readyIndex > 0);
+  assert.ok(main.indexOf("app.on('open-file'") < readyIndex);
+  assert.ok(main.indexOf("app.on('second-instance'") < readyIndex);
+});
+
+test('standalone Pages external open requests cross only the narrow preload API', () => {
+  const root = path.resolve(__dirname, '..');
+  const main = fs.readFileSync(path.join(root, 'src', 'main.js'), 'utf8');
+  const preload = fs.readFileSync(path.join(root, 'src', 'preload.js'), 'utf8');
+  assert.match(main, /ipcMain\\.handle\\('file:open-path'/);
+  assert.match(main, /openOfficeFile\\(validatedPath, \\{[\\s\\S]{0,180}productId: selectedProductId/);
+  assert.match(preload, /openFilePath:\\s*\\(filePath\\)\\s*=>\\s*ipcRenderer\\.invoke\\('file:open-path', filePath\\)/);
+  assert.match(preload, /onExternalFileOpen:/);
+  assert.match(preload, /ipcRenderer\\.on\\('file:open-request'/);
+});
+
+test('OS-opened Pages documents are preserved in a separate local recovery snapshot before replacement', () => {
+  const root = path.resolve(__dirname, '..');
+  const app = fs.readFileSync(path.join(root, 'src', 'app.js'), 'utf8');
+  assert.match(app, /async function preservePagesDocumentBeforeExternalOpen/);
+  assert.match(app, /saveRecovery\\(recoveryPayload\\)/);
+  assert.match(app, /pages-open-/);
+  assert.match(app, /async function openExternalPagesFile/);
+});
