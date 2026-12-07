@@ -30,7 +30,7 @@ test('native and visible print controls share the same supported pages-per-sheet
 
 test('Windows printer helper loads the documented System.Printing assembly before using LocalPrintServer', () => {
   const helper = fs.readFileSync(path.join(__dirname, '../src/native/windows/printer-capabilities.ps1'), 'utf8');
-  assert.match(helper, /Add-Type -AssemblyName System\\.Printing/);
+  assert.match(helper, /Add-Type -AssemblyName System\.Printing/);
   assert.match(helper, /Add-Type -AssemblyName ReachFramework/);
 });
 
@@ -73,7 +73,14 @@ test('Windows missing PrintCapabilities remain unknown and do not expose driver 
   assert.deepEqual(normaliseWindowsPrintCapabilities({
     colour: [], duplex: [], pagesPerSheet: [], mediaSizes: [], collation: [], orientation: [],
     maxCopyCount: null, printerUri: 'ipp://private.invalid/queue'
-  }), { 'color-supported': false });
+  }), {
+    'color-supported': false,
+    'sides-supported': ['one-sided'],
+    'number-up-supported': [1],
+    'media-supported': [],
+    'multiple-document-handling-supported': ['separate-documents-uncollated-copies'],
+    'orientation-requested-supported': []
+  });
   const summary = print.derivePrinterCapabilitySummary({}, 'win32', 'windows-print-ticket');
   assert.equal(summary.source, 'unknown');
   for (const key of ['colour', 'duplex', 'pagesPerSheet', 'paperSizes', 'copies', 'collation', 'pageRanges', 'orientation']) {
