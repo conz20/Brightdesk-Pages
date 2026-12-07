@@ -10,8 +10,8 @@ try {
     Add-Type -AssemblyName ReachFramework
     $jsonBytes = [Convert]::FromBase64String($PrinterNamesBase64)
     $jsonText = [System.Text.Encoding]::UTF8.GetString($jsonBytes)
-    $printerNames = ConvertFrom-Json -InputObject $jsonText
-    if ($null -eq $printerNames -or $printerNames -isnot [System.Array] -or $printerNames.Count -gt 64) {
+    $printerNames = @(ConvertFrom-Json -InputObject $jsonText)
+    if ($printerNames.Count -gt 64) {
         throw 'Invalid printer request list.'
     }
 
