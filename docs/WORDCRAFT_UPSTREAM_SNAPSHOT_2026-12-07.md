@@ -256,3 +256,12 @@ The expanded Microsoft desktop requirements have now been split into four focuse
 These are not additional PRs or completed functions. The master feature catalogue remains the status authority, and each capability stays missing/unverified until its implementation and exact-head/native acceptance evidence exists.
 
 The latest #184 documentation updates also link these issues from the blueprint, feature catalogue and integration specification. #184 remains an open documentation/research PR; do not count its branch content as part of Pages main. The latest exact-head Actions results must be checked on the current PR head before review; README/archive checks and product CI are distinct from the separate private-maintenance workflow failure recorded above.
+
+
+## 13. Print Backstage implementation clarification — 7 December 2026
+
+The current Print PR [#209](https://github.com/conz20/Brightdesk-Pages/pull/209) is the initial Start/Recent and native Print Backstage slice. It now accepts bounded comma-separated page lists/ranges, checks overlaps/out-of-range values, coalesces adjacent entries, and guards the macOS direct-print limitation (one effective range only) with a system-dialog workaround for separate ranges.
+
+Exact head `ba6a3dd70e16325b0e58f209878c42a6ef3237ce` passed **645 tests, 0 failures, 2 skips**, plus README freshness and archive workflow validation. Installer build and release publishing were skipped. PR #209 is open draft, based on #207; GitHub compare confirms 47 commits ahead, zero behind, with a 13-file incremental diff. It remains unmerged/unreleased.
+
+Do not treat this initial slice as complete Word print parity. The print panel currently uses the document's page size/orientation and does not yet provide print-only overrides, margins/scaling, selection/current/odd-even/reverse output, full preview navigation/zoom that reflows for settings, comment/revision print markup, or verified per-printer capability states. Follow-up [issue #215](https://github.com/conz20/Brightdesk-Pages/issues/215) tracks those requirements. Electron's `PrinterInfo.options` contains variable platform-specific data; raw printer URIs and vendor metadata must not be forwarded to the renderer.
