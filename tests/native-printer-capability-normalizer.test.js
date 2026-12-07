@@ -18,6 +18,16 @@ const path = require('node:path');
 const { EventEmitter } = require('node:events');
 const { queryNativePrinterCapabilities } = require('../src/native-printer-capability-provider');
 
+test('native and visible print controls share the same supported pages-per-sheet values', () => {
+  const normalizer = fs.readFileSync(path.join(__dirname, '../src/native-printer-capability-normalizer.js'), 'utf8');
+  const printSource = fs.readFileSync(path.join(__dirname, '../src/pages-print.js'), 'utf8');
+  const nativeValues = normalizer.match(/const ALLOWED_N_UP = new Set\\(\\[([^\\]]+)\\]\\)/)?.[1];
+  const printValues = printSource.match(/const SHEET_COUNTS = new Set\\(\\[([^\\]]+)\\]\\)/)?.[1];
+  assert.ok(nativeValues && printValues);
+  const parse = value => value.split(',').map(item => Number(item.trim()));
+  assert.deepEqual(parse(nativeValues), parse(printValues));
+});
+
 test('Windows printer helper loads the documented System.Printing assembly before using LocalPrintServer', () => {
   const helper = fs.readFileSync(path.join(__dirname, '../src/native/windows/printer-capabilities.ps1'), 'utf8');
   assert.match(helper, /Add-Type -AssemblyName System\\.Printing/);
