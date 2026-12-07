@@ -41,7 +41,7 @@ test('normalises standard IPP capability values into a safe allowlisted summary'
     duplex: { status: 'supported', modes: ['simplex', 'longEdge', 'shortEdge'] },
     pagesPerSheet: { status: 'supported', values: [1, 2, 4, 6, 9, 16] },
     collate: { status: 'supported', values: [true, false] },
-    paperSizes: { status: 'supported', values: ['A4', 'A3', 'Letter'] }
+    paperSizes: { status: 'supported', values: ['A3', 'A4', 'Letter'] }
   });
 });
 
