@@ -260,3 +260,12 @@ Keep the product free, offline-first and account-free. Do not add collaboration,
 - [DOCX preservation engineering issue #163](https://github.com/conz20/Brightdesk-Pages/issues/163)
 - [DOCX package preservation architecture PR #169](https://github.com/conz20/Brightdesk-Pages/pull/169)
 - [Unsafe DOCX package path guard PR #171](https://github.com/conz20/Brightdesk-Pages/pull/171)
+
+
+## Current assessment handover — 7 December 2026
+
+Use [the current WordCraft upstream assessment and continuation order](../WORDCRAFT_UPSTREAM_SNAPSHOT_2026-12-07.md) for release, main-branch, alpha-readiness and open-issue evidence. This reference analysis is the background comparison; it is not the live status record. Microsoft Word desktop remains the primary user-experience benchmark, while WordCraft remains a secondary technical and workflow reference.
+
+The updated Microsoft desktop feature inventory and Brightdesk decisions are in [MICROSOFT_WORD_DESKTOP_REFERENCE_2026-12-07.md](MICROSOFT_WORD_DESKTOP_REFERENCE_2026-12-07.md), the [Pages product experience blueprint](../PAGES_PRODUCT_EXPERIENCE_BLUEPRINT.md), the [feature completeness catalogue](../PAGES_FEATURE_COMPLETENESS_CATALOG.md), and the [local Office Suite integration contract](../PAGES_SUITE_INTEGRATION_CONTRACTS.md). The latter distinguishes proposed logical contract design from transport/provider implementation; do not assume a cross-product IPC/API exists until a reviewed shared-foundation contract is merged and tested.
+
+The four current follow-up work items are [#211 ribbon and keyboard shortcut customisation](https://github.com/conz20/Brightdesk-Pages/issues/211), [#212 reusable content and AutoCorrect](https://github.com/conz20/Brightdesk-Pages/issues/212), [#213 offline translation evaluation](https://github.com/conz20/Brightdesk-Pages/issues/213) and [#214 local integration contract](https://github.com/conz20/Brightdesk-Pages/issues/214). Each remains planned/research-only until implemented and accepted. The current main branch remains the product baseline; draft/open PR work is not main-branch functionality.
