@@ -441,3 +441,31 @@ test('Pages text and Markdown imports preserve line breaks and escape markup', a
     await fs.rm(directory, { recursive: true, force: true });
   }
 });
+
+
+test('standalone Pages opens only the Pages document from a Brightdesk project file', async () => {
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'brightdesk-pages-project-open-'));
+  const filePath = path.join(directory, 'suite-project.bdesk');
+  const pages = { title: 'My letter', html: '<p>Hello</p>' };
+  const project = { title: 'Work project', docs: { pages, sheets: { title: 'Budget', cells: [['Item']] } } };
+  try {
+    await fs.writeFile(filePath, JSON.stringify(project), 'utf8');
+    const opened = await openOfficeFile(filePath, { productId: 'pages' });
+    assert.deepEqual(opened, { title: 'Work project', docs: { pages } });
+    const generic = await openOfficeFile(filePath);
+    assert.deepEqual(generic, project);
+  } finally {
+    await fs.rm(directory, { recursive: true, force: true });
+  }
+});
+
+test('standalone Pages rejects a Brightdesk project that contains no Pages document', async () => {
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'brightdesk-pages-project-reject-'));
+  const filePath = path.join(directory, 'sheets-only.bdesk');
+  try {
+    await fs.writeFile(filePath, JSON.stringify({ title: 'Workbook only', docs: { sheets: { title: 'Budget', cells: [] } } }), 'utf8');
+    await assert.rejects(openOfficeFile(filePath, { productId: 'pages' }), /does not contain a Pages document/);
+  } finally {
+    await fs.rm(directory, { recursive: true, force: true });
+  }
+});
