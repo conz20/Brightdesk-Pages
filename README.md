@@ -82,6 +82,19 @@ Choose the installer for your computer:
 
 Installers are published here after the release checks have passed and a release has been approved.
 
+## Opening documents from your computer
+
+Pages accepts DOCX, TXT, Markdown, HTML and Brightdesk project files that contain a Pages document. Opening a file from the operating system routes it to the separate Pages application. If Pages is already running, it is brought to the front. Pages asks before replacing an existing working document.
+
+The desktop packages declare Pages as an alternate document handler; they do not silently make Pages the default application:
+
+- **Windows:** the Pages NSIS installer registers an Open With option for the current Windows user only. It does not set a file-type default or write machine-wide registry keys. When Pages is still selected as a default, the uninstaller opens Windows Default Apps settings and stops until another default is selected.
+- **macOS:** the application declares the supported document types as an alternate editor. The user chooses whether Pages is the default in Finder.
+- **Linux DEB:** the package declares supported MIME associations for the desktop environment.
+- **Linux AppImage:** the image carries the association metadata, but AppImages do not integrate with the desktop automatically. Use an AppImage integration tool or the desktop environment's supported manual integration flow before expecting file-manager Open With choices.
+
+The OS launch handler and package metadata are covered by automated tests. Native installer, upgrade, uninstall and file-manager acceptance on Windows, macOS and Linux are still required; these behaviours are not yet described as platform-verified.
+
 ## Run from source
 
 Use Node.js **26.14.0**. The exact-head support validation workflow uses the same version as its fallback when a checked-out source manifest does not declare an engine.
