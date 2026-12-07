@@ -296,3 +296,11 @@ Active integration: [PR #181](https://github.com/conz20/Brightdesk-Pages/pull/18
 - Visual implementation remains incomplete. Capture genuine Pages runtime states for Home, Insert, Design, Layout, References, Review, View/Dark and File/start, then compare hierarchy, spacing, grouping, page canvas, navigation and Quick Access behaviour against the supplied references. Do not copy WordCraft screenshots or assets.
 
 The reference set includes all nine supplied Craft Wiki WordCraft guides, [WordCraft upstream](https://github.com/storytold/wordcraft), [ArtCraft WordCraft product page](https://getartcraft.com/apps/wordcraft), and the Microsoft Word desktop/support sources listed above.
+
+
+## Format Painter
+
+- PR #204 adds one-shot paragraph formatting capture and application with bounded paragraph tags, Brightdesk classes, custom-style IDs and safe CSS.
+- PR #205 extends the painter to selected text for approved font family, point size, text colour, highlight, bold, italic and underline properties.
+- The selected-text source snapshot currently uses the computed formatting at the selection's anchor text node. Mixed-format source ranges are not retained as multiple runs.
+- Keep both PRs draft and stacked on the current custom Styles/pagination chain until exact-head tests, Electron selection/focus/undo review and accessibility acceptance are complete.

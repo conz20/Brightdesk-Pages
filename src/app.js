@@ -1185,6 +1185,43 @@ function addPagesStylesGallery(toolbar) {
   toolbar.append(group);
 }
 
+function pagesFormatPainterColorToHex(value) {
+  if (typeof value !== 'string') return '';
+  if (SAFE_PAGES_TEXT_COLORS.test(value)) return value.toLowerCase();
+  const match = value.match(/^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)(?:\s*,\s*([\d.]+))?\s*\)$/i);
+  if (!match || (match[4] !== undefined && Number(match[4]) <= 0)) return '';
+  return '#' + match.slice(1, 4).map(part => Math.max(0, Math.min(255, Number(part))).toString(16).padStart(2, '0')).join('');
+}
+
+function capturePagesFormatPainterInlineStyle() {
+  const selection = window.getSelection();
+  if (!selection?.rangeCount || selection.isCollapsed
+    || !editor.contains(selection.anchorNode) || !editor.contains(selection.focusNode)) return {};
+  let node = selection.anchorNode;
+  if (node?.nodeType === Node.TEXT_NODE) node = node.parentElement;
+  if (!node || !editor.contains(node)) return {};
+  const computed = getComputedStyle(node);
+  const family = Object.keys(SAFE_PAGES_FONT_FAMILIES)
+    .find(name => computed.fontFamily.toLowerCase().includes(name.toLowerCase()));
+  const pixelSize = Number.parseFloat(computed.fontSize);
+  const pointSize = Number.isFinite(pixelSize) ? pixelSize * 0.75 : NaN;
+  const fontSize = Array.from(SAFE_PAGES_FONT_SIZES)
+    .map(value => Number(value.slice(0, -2)))
+    .sort((a, b) => Math.abs(a - pointSize) - Math.abs(b - pointSize))[0];
+  const color = pagesFormatPainterColorToHex(computed.color);
+  const backgroundColor = pagesFormatPainterColorToHex(computed.backgroundColor);
+  const weight = computed.fontWeight === 'bold' ? 700 : Number.parseInt(computed.fontWeight, 10);
+  return {
+    ...(family ? { fontFamily: family } : {}),
+    ...(Number.isFinite(pointSize) && fontSize ? { fontSize: `${fontSize}pt` } : {}),
+    ...(color ? { color } : {}),
+    ...(backgroundColor ? { backgroundColor } : {}),
+    bold: Number.isFinite(weight) && weight >= 600,
+    italic: computed.fontStyle === 'italic',
+    underline: computed.textDecorationLine.includes('underline')
+  };
+}
+
 function capturePagesFormatPainter() {
   if (!restorePagesEditorSelection() && !rememberPagesEditorSelection()) {
     setStatus('Place the cursor in a paragraph first.');
@@ -1200,7 +1237,8 @@ function capturePagesFormatPainter() {
     tag: block.tagName,
     className: [...block.classList].find(name => ['pages-doc-title', 'pages-doc-no-spacing', 'pages-doc-subtitle'].includes(name)) || '',
     customStyleId: block.dataset.pagesCustomStyle || '',
-    blockStyle: block.getAttribute('style') || ''
+    blockStyle: block.getAttribute('style') || '',
+    inlineStyle: capturePagesFormatPainterInlineStyle()
   });
   pagesFormatPainterActive = true;
   $('pages-format-painter')?.setAttribute('aria-pressed', 'true');
@@ -1233,10 +1271,37 @@ function applyPagesFormatPainter() {
   }
   if (snapshot.blockStyle) target.setAttribute('style', snapshot.blockStyle);
   else target.removeAttribute('style');
+  const selection = window.getSelection();
+  const targetHasTextSelection = Boolean(selection?.rangeCount && !selection.isCollapsed
+    && editor.contains(selection.anchorNode) && editor.contains(selection.focusNode));
+  const inline = snapshot.inlineStyle || {};
+  if (targetHasTextSelection) rememberPagesEditorSelection();
   finishPagesFormattingChange();
+  if (targetHasTextSelection && Object.keys(inline).length) {
+    if (inline.fontFamily) applyPagesInlineFormat('font-family', SAFE_PAGES_FONT_FAMILIES[inline.fontFamily]);
+    if (inline.fontSize) applyPagesInlineFormat('font-size', inline.fontSize);
+    if (inline.color) applyPagesInlineFormat('color', inline.color);
+    if (inline.backgroundColor) applyPagesInlineFormat('background-color', inline.backgroundColor);
+    for (const [key, command] of [['bold', 'bold'], ['italic', 'italic'], ['underline', 'underline']]) {
+      if (typeof inline[key] !== 'boolean' || !restorePagesEditorSelection()) continue;
+      const activeSelection = window.getSelection();
+      let activeNode = activeSelection?.anchorNode;
+      if (activeNode?.nodeType === Node.TEXT_NODE) activeNode = activeNode.parentElement;
+      if (!activeNode) continue;
+      const computed = getComputedStyle(activeNode);
+      const current = key === 'bold'
+        ? (computed.fontWeight === 'bold' || Number.parseInt(computed.fontWeight, 10) >= 600)
+        : key === 'italic' ? computed.fontStyle === 'italic' : computed.textDecorationLine.includes('underline');
+      if (current !== inline[key]) {
+        document.execCommand(command, false, null);
+        rememberPagesEditorSelection();
+      }
+    }
+  }
   renderPagesStylesManager();
   stopPagesFormatPainter();
-  setStatus('Paragraph formatting copied.');
+  setStatus(targetHasTextSelection && Object.keys(inline).length
+    ? 'Paragraph and text formatting copied.' : 'Paragraph formatting copied.');
   return true;
 }
 
