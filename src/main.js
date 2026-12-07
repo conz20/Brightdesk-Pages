@@ -456,7 +456,6 @@ ipcMain.handle('printers:list', async event => {
   return printers.map(printer => ({
     name: String(printer.name || '').slice(0, 256),
     displayName: String(printer.displayName || printer.name || 'Printer').slice(0, 256),
-    description: String(printer.description || '').slice(0, 512),
     isDefault: printer.isDefault === true,
     status: Number.isFinite(printer.status) ? printer.status : null,
     capabilities: derivePrinterCapabilitySummary(printer.options, process.platform)
@@ -468,13 +467,13 @@ ipcMain.handle('file:print', async (event, payload) => {
     throw new RangeError('The document page count is invalid.');
   }
   const printers = await mainWindow.webContents.getPrintersAsync();
+  const options = normalisePrintOptions(payload, payload.pageCount, printers.map(printer => printer.name));
   const selectedPrinter = printers.find(printer => printer.name === payload.deviceName);
   const capabilities = derivePrinterCapabilitySummary(selectedPrinter?.options, process.platform);
   const blockers = getDirectPrintCapabilityBlockers(payload, capabilities);
   if (blockers.length) {
     throw new Error(`Direct printing cannot confirm support for ${blockers.join(', ')} on this printer. Use More printer options to continue in the operating system's print dialog.`);
   }
-  const options = normalisePrintOptions(payload, payload.pageCount, printers.map(printer => printer.name));
   return new Promise(resolve => {
     try {
       mainWindow.webContents.print(options, (success, failureReason) => {
