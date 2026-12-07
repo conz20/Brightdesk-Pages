@@ -265,3 +265,12 @@ The current Print PR [#209](https://github.com/conz20/Brightdesk-Pages/pull/209)
 Exact head `ba6a3dd70e16325b0e58f209878c42a6ef3237ce` passed **645 tests, 0 failures, 2 skips**, plus README freshness and archive workflow validation. Installer build and release publishing were skipped. PR #209 is open draft, based on #207; GitHub compare confirms 47 commits ahead, zero behind, with a 13-file incremental diff. It remains unmerged/unreleased.
 
 Do not treat this initial slice as complete Word print parity. The print panel currently uses the document's page size/orientation and does not yet provide print-only overrides, margins/scaling, selection/current/odd-even/reverse output, full preview navigation/zoom that reflows for settings, comment/revision print markup, or verified per-printer capability states. Follow-up [issue #215](https://github.com/conz20/Brightdesk-Pages/issues/215) tracks those requirements. Electron's `PrinterInfo.options` contains variable platform-specific data; raw printer URIs and vendor metadata must not be forwarded to the renderer.
+
+
+## 14. Print capability follow-up — 7 December 2026
+
+The initial Print Backstage feature in [PR #209](https://github.com/conz20/Brightdesk-Pages/pull/209) has an exact-head passing source suite (647 tests; 645 passed, 0 failed, 2 skipped) at `3ef6c98842468d195be615a3950bc52da2da8495`. README freshness and archive validation passed at that head. The branch is an open draft, stacked on #207, with a 13-file incremental diff and no merge/release.
+
+The Print Backstage currently provides printer selection, copies, validated multi-range input, colour/grayscale, duplex, pages per sheet, background, collation, page overview and OS-dialog handoff. It inherits page size/orientation from document layout. This must not be described as complete print parity: printer capability discovery, print-only page size/orientation, margin/scale, page selection variants, settings-aware preview navigation/zoom and independent print markup remain open in [issue #215](https://github.com/conz20/Brightdesk-Pages/issues/215).
+
+The Pages-side print specification now distinguishes this initial implementation from the full Word target and records the Electron macOS one-range limitation. The OS print dialog remains the current route for separate macOS page ranges; the Pages range field is not claimed to be forwarded into that dialog.
