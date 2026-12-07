@@ -168,4 +168,4 @@ Brightdesk Pages uses Electron **45.6.0** (stable) with electron-builder **26.18
 
 The current feature branches contain an editable local custom paragraph Styles manager (PR #202), Heading 1–3 keep-with-next pagination (PR #203), paragraph Format Painter (PR #204), and selected-text Format Painter extension (PR #205). These pull requests are stacked for review and are not part of the released product or `main` yet. The custom Styles manager supports up to 20 locally stored paragraph styles with bounded formatting properties and inheritance. DOCX style mapping/round-trip, character styles and advanced linked styles remain incomplete.
 
-The selected-text Format Painter extension reads the computed formatting from the starting text node of the source selection. It does not preserve mixed-format runs. Real Electron selection behaviour, accessibility, and undo grouping still require separate acceptance.
+The selected-text Format Painter extension reads the computed formatting from the selection's anchor text node. It does not preserve mixed-format runs. Real Electron selection behaviour, accessibility, and undo grouping still require separate acceptance.
