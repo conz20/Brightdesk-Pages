@@ -32,7 +32,7 @@ function parsePageRange(value, pageCount) {
       throw new TypeError(`Page range entry ${index + 1} is empty.`);
     }
 
-    const match = segment.match(/^([1-9]\\d*)\\s*(?:-\\s*([1-9]\\d*))?$/);
+    const match = segment.match(/^([1-9]\d*)\s*(?:-\s*([1-9]\d*))?$/);
     if (!match) {
       throw new TypeError('Enter page numbers or ranges separated by commas, such as 1-3, 5, 8-10.');
     }
