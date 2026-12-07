@@ -3,7 +3,7 @@
 **Assessment date:** 7 December 2026  
 **Primary benchmark:** Microsoft Word desktop  
 **Supporting reference:** WordCraft v0.20.2 (upstream still labels itself alpha)  
-**Authority:** This is the exhaustive user-facing scope register for Brightdesk Pages. The UI blueprint defines how it is surfaced; the parity matrix records engineering gaps; individual issues and pull requests carry implementation work.
+**Authority:** This is the exhaustive user-facing scope register for Brightdesk Pages. The UI blueprint defines how it is surfaced; the [customer Help and onboarding plan](PAGES_USER_HELP_CONTENT_PLAN.md) defines released-user guidance; the parity matrix records engineering gaps; individual issues and pull requests carry implementation work.
 
 ## How to read this register
 
