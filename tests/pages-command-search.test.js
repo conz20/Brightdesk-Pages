@@ -74,14 +74,14 @@ test('Pages command search supports multi-word matching and bounds the result li
 test('Pages command execution restores editor focus and the saved selection before formatting', () => {
   const app = read('app.js');
   const commandStart = app.indexOf('function executePagesCommand(commandId)');
-  const commandEnd = app.indexOf('\\nfunction ', commandStart + 10);
+  const commandEnd = app.indexOf('\nfunction ', commandStart + 10);
   const command = app.slice(commandStart, commandEnd);
-  assert.ok(command.includes("editor.focus();\\n      if (!restorePagesEditorSelection())"));
-  assert.ok(command.includes("case 'heading-1':\\n      editor.focus();\\n      restorePagesEditorSelection();\\n      applyPagesParagraphStyle('heading1')"));
+  assert.ok(command.includes("editor.focus();\n      if (!restorePagesEditorSelection())"));
+  assert.ok(command.includes("case 'heading-1':\n      editor.focus();\n      restorePagesEditorSelection();\n      applyPagesParagraphStyle('heading1')"));
   const styleStart = app.indexOf('function applyPagesParagraphStyle(styleKey)');
-  const styleEnd = app.indexOf('\\nfunction addPagesStylesGallery', styleStart);
+  const styleEnd = app.indexOf('\nfunction addPagesStylesGallery', styleStart);
   const style = app.slice(styleStart, styleEnd);
-  assert.ok(style.includes('editor.focus();\\n  if (!restorePagesEditorSelection()) rememberPagesEditorSelection();'));
+  assert.ok(style.includes('editor.focus();\n  if (!restorePagesEditorSelection()) rememberPagesEditorSelection();'));
   assert.ok(style.includes('if (!restorePagesEditorSelection()) {'));
   assert.ok(style.indexOf('restorePagesEditorSelection();') < style.indexOf("document.execCommand('formatBlock'"));
   assert.ok(app.includes("button.addEventListener('pointerdown', rememberPagesEditorSelection)"));
