@@ -64,7 +64,7 @@ No row becomes “complete” based only on its appearance in a mock-up or a pas
 | Ribbon tabs and groups | P0 | Partial on main | All supported tabs and groups follow the product experience blueprint |
 | Ribbon collapse/expand | P0 | Open PR #185 onward; not on main | Ctrl+F1, button state, remembered preference and no hidden-only command access |
 | Keyboard ribbon navigation | P0 | Open PR #185; not on main | Tab, Shift+Tab, arrow keys, Home/End, access-key hints, Enter/Space, Escape and screen-reader states |
-| Ribbon customisation | P2 | Missing / unverified | File > Options editor with available-command search and current ribbon tree; create/rename/reorder/remove custom tabs and groups; add/remove supported command IDs; hide/show supported default tabs while keeping File available; live preview, Apply/Cancel, local versioned persistence, validated export/import, reset-to-defaults; no scripts, macros, add-ins or inert commands |
+| Ribbon customisation | P2 | Missing / unverified — tracked in [#211](https://github.com/conz20/Brightdesk-Pages/issues/211) | File > Options editor with available-command search and current ribbon tree; create/rename/reorder/remove custom tabs and groups; add/remove supported command IDs; hide/show supported default tabs while keeping File available; live preview, Apply/Cancel, local versioned persistence, validated export/import, reset-to-defaults; no scripts, macros, add-ins or inert commands |
 | Local command search | P1 | Open PR #188; not on main | Search command labels/synonyms/help locally, filter disabled actions, execute same command handlers |
 | Contextual tabs | P1 | Missing / unverified | Table/image/shape/chart/header/equation selection displays only relevant working commands |
 | Navigation pane | P0 | On main / partial | Headings, pages, Find, Replace, bookmarks and focus-preserving navigation |
@@ -76,7 +76,7 @@ No row becomes “complete” based only on its appearance in a mock-up or a pas
 | Status bar | P0 | Open PR #189; not on main | Accurate page count, word count, language, zoom and view mode; no stale figures |
 | Multiple task panes | P1 | Missing / unverified | Independently open/close/resize and preserve focus and document state |
 | Keyboard shortcuts | P0 | Partial / needs catalogue | Standard common shortcuts, platform-specific mapping, conflict audit and user-visible reference |
-| Custom keyboard shortcuts | P2 | Missing / unverified | Search/browse the command registry; show current assignments; press/assign/remove keys; detect and explain command, OS and platform conflicts; protect essential defaults; support Windows/macOS/Linux mappings and international layouts/IMEs; reset one/all; validated local export/import; keyboard and screen-reader acceptance |
+| Custom keyboard shortcuts | P2 | Missing / unverified — tracked in [#211](https://github.com/conz20/Brightdesk-Pages/issues/211) | Search/browse the command registry; show current assignments; press/assign/remove keys; detect and explain command, OS and platform conflicts; protect essential defaults; support Windows/macOS/Linux mappings and international layouts/IMEs; reset one/all; validated local export/import; keyboard and screen-reader acceptance |
 | Tooltips and command help | P0 | Partial | Label, concise purpose, shortcut, disabled reason and accessible announcement |
 | Undo/Redo command registry | P0 | On main / partial | All editor mutations form safe transactions; undo restores selection and document state |
 | Command diagnostics | P2 | Missing / unverified | Optional local diagnostics only, no telemetry or source/document content upload |
@@ -100,7 +100,7 @@ No row becomes “complete” based only on its appearance in a mock-up or a pas
 | Paragraph spacing/line spacing | P0 | Partial / branch | Before/after, exact/multiple/at-least, presets and style linkage |
 | Borders/shading | P1 | Partial / unverified | Paragraph/cell borders, shading and supported DOCX mapping |
 | Formatting marks | P1 | Missing / unverified | Show/hide spaces, tabs, paragraph marks, breaks and section markers |
-| AutoCorrect and AutoFormat as You Type | P2 | Missing / unverified | Separate local toggles for text replacements, smart quotes, fractions/ordinals, automatic bullets/numbering and tested formatting rules; add/edit/remove personal replacements; show the rule responsible; immediate Undo; no unexpected renumbering; fully undo-safe local transactions and restore defaults |
+| AutoCorrect and AutoFormat as You Type | P2 | Missing / unverified — tracked in [#212](https://github.com/conz20/Brightdesk-Pages/issues/212) | Separate local toggles for text replacements, smart quotes, fractions/ordinals, automatic bullets/numbering and tested formatting rules; add/edit/remove personal replacements; show the rule responsible; immediate Undo; no unexpected renumbering; fully undo-safe local transactions and restore defaults |
 | Smart lists | P1 | Partial / unverified | Automatic list entry, Tab demotion, continuation/restart and no unexpected renumbering |
 | Format Painter | P1 | Open PRs #204/#205; not on main | Paragraph and selected-text formatting modes with bounded font/size/colour/highlight/bold/italic/underline capture; repeat operation, keyboard/undo and native acceptance remain open |
 | Find/Replace | P0 | On main | Case, whole-word, selection/document, next/previous, Replace and Replace All with correct Unicode mapping |
@@ -110,7 +110,7 @@ No row becomes “complete” based only on its appearance in a mock-up or a pas
 | Thesaurus | P2 | Missing / unverified | Local word lookup where licensed language data exists |
 | Editor/grammar suggestions | P2 | Missing / unverified | Local-only engine/resource, language-specific evidence and explicit enable/disable |
 | Hyphenation | P2 | Missing / partial | Local language dictionaries, user override and print-layout accuracy |
-| Offline translation — selection and full document | P3 | Missing / unverified | Review > Language; approved local translation packs only; explicit source/target language; selection preview with insert-copy or confirmed replace; full-document translation creates a separate copy by default; preserve structure/formatting where supported; list untranslated/unsupported content; independent licence, quality and locale acceptance; no hosted service, network fallback or document upload |
+| Offline translation — selection and full document | P3 | Missing / unverified — research tracked in [#213](https://github.com/conz20/Brightdesk-Pages/issues/213) | Review > Language; approved local translation packs only; explicit source/target language; selection preview with insert-copy or confirmed replace; full-document translation creates a separate copy by default; preserve structure/formatting where supported; list untranslated/unsupported content; independent licence, quality and locale acceptance; no hosted service, network fallback or document upload |
 
 ## 4. Styles, themes and reusable content
 
@@ -334,7 +334,7 @@ The Microsoft desktop-versus-web comparison pass has been reconciled against thi
 | Capability | Priority | Current evidence | Required acceptance |
 |---|---:|---|---|
 | Non-printing gridlines and alignment guides | P2 | Missing / unverified | Toggle page/object guides independently of printed borders; no document-content mutation |
-| Cover pages and reusable content | P1 | Partial / missing | Original Brightdesk cover layouts; local gallery/manager with search, categories, preview, save selected text/graphics, preserve paragraph formatting, insert, edit/rename/replace/delete, document-property fields, local template storage and explicit export/import; no online template gallery |
+| Cover pages and reusable content | P1 | Partial / missing — tracked in [#212](https://github.com/conz20/Brightdesk-Pages/issues/212) | Original Brightdesk cover layouts; local gallery/manager with search, categories, preview, save selected text/graphics, preserve paragraph formatting, insert, edit/rename/replace/delete, document-property fields, local template storage and explicit export/import; no online template gallery |
 | Explicit screen clipping / screenshot import | P2 | Missing / unverified | User-triggered OS capture or image import with preview; no silent desktop capture |
 | Signature-line object | P2 | Missing / unverified | Printable signature placeholder with accessible label; do not imply certificate-backed digital signing |
 | Safe embedded objects | P2 | Partial / unverified | Allow-list bounded formats and sizes; never execute embedded code; preserve/report unsupported objects safely |
