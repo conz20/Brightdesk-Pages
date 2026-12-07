@@ -65,7 +65,6 @@ function focusExistingPagesWindow() {
   if (selectedProductId === 'pages' && app.isReady() && BrowserWindow.getAllWindows().length === 0) {
     if (termsAccepted) {
       createWindow();
-      initUpdater();
     } else {
       createAgreementWindow();
     }
