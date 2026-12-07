@@ -2018,34 +2018,66 @@ function importProject(data){
   state.app=kind; state.ribbonTab='home';
 }
 function escapeHtml(value){return String(value).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));}
-async function openFile(){
-  try{
-    const data=await window.brightdesk.openFile();
-    if(!data)return;
-    const freshDocxImport = data?.kind === 'pages' && typeof data.docxSourceId === 'string';
-    stopPagesReadAloud(false);
-    importProject(data);
-    render();
-    if(freshDocxImport && state.app==='pages' && state.docs.pages.docxSourceId && !state.docs.pages.docxSourceFingerprint){
-      try { await bindPagesDocxSourceParagraphs(state.docs.pages); }
-      catch (error) {
-        state.docs.pages.importWarnings = normalisePagesImportWarnings([...normalisePagesImportWarnings(state.docs.pages.importWarnings), 'Pages could not establish a safe Word text-edit mapping. The original remains available while unchanged; edited DOCX export will require the loss-warning confirmation.']);
-        console.warn('The DOCX source paragraph map could not be established.', error);
-      }
-      state.docs.pages.html=serializePagesDocument();
-      let fingerprint=null;
-      try { fingerprint=await fingerprintPagesDocxState(state.docs.pages); } catch {}
-      if(fingerprint) state.docs.pages.docxSourceFingerprint=fingerprint;
-      else {
-        delete state.docs.pages.docxSourceId;
-        delete state.docs.pages.docxSourceLayoutFingerprint;
-        state.docs.pages.importWarnings.push('This runtime could not verify the original DOCX package against the current document. DOCX export will use conversion.');
-      }
+function confirmReplacingPagesDocument() {
+  if (
+    launchAppId !== 'pages' ||
+    state.app !== 'pages' ||
+    !pageHasRecoverableState(state.docs.pages)
+  ) return true;
+
+  return window.confirm(
+    'A document is already open in Pages. Opening another file will replace the current working document in this window. Cancel and use Save project first to keep a separate copy. Continue?'
+  );
+}
+
+async function importOpenedFile(data) {
+  if (!data || !confirmReplacingPagesDocument()) return false;
+  const freshDocxImport = data?.kind === 'pages' && typeof data.docxSourceId === 'string';
+  stopPagesReadAloud(false);
+  importProject(data);
+  render();
+  if (freshDocxImport && state.app === 'pages' && state.docs.pages.docxSourceId && !state.docs.pages.docxSourceFingerprint) {
+    try {
+      await bindPagesDocxSourceParagraphs(state.docs.pages);
+    } catch (error) {
+      state.docs.pages.importWarnings = normalisePagesImportWarnings([
+        ...normalisePagesImportWarnings(state.docs.pages.importWarnings),
+        'Pages could not establish a safe Word text-edit mapping. The original remains available while unchanged; edited DOCX export will require the loss-warning confirmation.'
+      ]);
+      console.warn('The DOCX source paragraph map could not be established.', error);
     }
-    persist();
-    renderPagesImportWarning();
-    setStatus('File opened');
-  }catch(error){alert(`Could not open file: ${error.message}`);}
+    state.docs.pages.html = serializePagesDocument();
+    let fingerprint = null;
+    try { fingerprint = await fingerprintPagesDocxState(state.docs.pages); } catch {}
+    if (fingerprint) state.docs.pages.docxSourceFingerprint = fingerprint;
+    else {
+      delete state.docs.pages.docxSourceId;
+      delete state.docs.pages.docxSourceLayoutFingerprint;
+      state.docs.pages.importWarnings.push('This runtime could not verify the original DOCX package against the current document. DOCX export will use conversion.');
+    }
+  }
+  persist();
+  renderPagesImportWarning();
+  setStatus('File opened');
+  return true;
+}
+
+async function openFile() {
+  try {
+    const data = await window.brightdesk.openFile();
+    await importOpenedFile(data);
+  } catch (error) {
+    alert(`Could not open file: ${error.message}`);
+  }
+}
+
+async function openFilePath(filePath) {
+  try {
+    const data = await window.brightdesk.openFilePath(filePath);
+    await importOpenedFile(data);
+  } catch (error) {
+    alert(`Could not open file: ${error.message}`);
+  }
 }
 async function saveProject(){try{const result=await window.brightdesk.saveProject({title:$('doc-title').value,docs:state.docs});if(!result?.canceled){if(state.app==='pages')await clearPageRecoverySnapshot();setStatus('Project saved');}}catch(error){alert(`Could not save project: ${error.message}`);}}
 function setApp(app){if((launchAppId && app !== launchAppId) || !(configs[app] || genericConfigs[app]) || !installedApp(app))return;if(state.app==='pages'&&app!=='pages')stopPagesReadAloud(false);state.app=app;state.view='workspace';state.ribbonTab='home';render();persist();}
