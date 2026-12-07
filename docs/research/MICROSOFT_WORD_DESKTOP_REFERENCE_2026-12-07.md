@@ -70,13 +70,21 @@ Brightdesk requirements:
 - A single stable local command registry.
 - QAT, ribbon, command search, shortcuts and context menus share the same command IDs and execution logic.
 - Keyboard access keys, visible focus, proper tab/group navigation and command tooltips.
-- Local customisation of tabs/groups and QAT, with a reset-to-defaults action.
-- Customisation never exposes unimplemented or unsafe commands.
+- A two-pane Customize Ribbon editor: search available commands, preview the current tab/group tree, create/rename/reorder/remove custom tabs and groups, add/remove supported commands, hide/show eligible default tabs, keep File reachable, and reset the layout.
+- A Customize Keyboard Shortcuts editor: browse commands, show current assignments, capture new combinations, assign/remove, identify conflicts before replacing them, protect essential editing shortcuts, and reset one/all.
+- Keep customisation local and versioned. Explicit settings-file export/import is allowed after validating the file and previewing changes; no account sync or cloud profile.
+- Use platform-specific defaults and conflict maps for Windows, macOS and Linux; test international keyboard layouts and IMEs.
+- Customisation never exposes unimplemented or unsafe commands, scripts, macros, add-ins or shell actions.
+
+Microsoft's custom-shortcut instructions are specifically documented for Word on Windows; the same support page warns that Mac/web steps and options differ. Brightdesk should provide one consistent cross-platform design with the correct native key mapping, not assume Microsoft's Windows dialog or shortcut set works unchanged on every OS.
 
 Sources:
 - [Customise the ribbon in Word](https://support.microsoft.com/en-us/word/customize-the-ribbon-in-word)
 - [Keyboard shortcuts in Word](https://support.microsoft.com/en-us/accessibility/word/keyboard-shortcuts-in-word)
 - [Customise keyboard shortcuts in Word](https://support.microsoft.com/en-us/word/customize-keyboard-shortcuts)
+- [Customize the ribbon in Word](https://support.microsoft.com/en-us/word/customize-the-ribbon-in-word)
+- [Customize keyboard shortcuts in Word](https://support.microsoft.com/en-us/word/customize-keyboard-shortcuts)
+- [Quick Access Toolbar keyboard customisation](https://support.microsoft.com/en-au/accessibility/office-accessibility/use-a-keyboard-to-customize-the-quick-access-toolbar)
 
 ### Mail merge
 
