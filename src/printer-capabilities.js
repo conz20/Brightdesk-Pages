@@ -51,7 +51,7 @@ function parseCopiesRange(value) {
     return max >= min ? { min, max } : null;
   }
   if (typeof value === 'string' && value.length <= 64) {
-    const match = value.trim().match(/^([1-9]\d{0,2})(?:\s*-\s*([1-9]\d{0,2}))?$/);
+    const match = value.trim().match(/^([1-9]\d{0,1})(?:\s*-\s*([1-9]\d{0,1}))?$/);
     if (!match) return null;
     const min = Number(match[1]);
     const max = Number(match[2] || match[1]);
