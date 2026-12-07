@@ -2,9 +2,204 @@
 
 const PAPER_SIZES = new Set(['A0', 'A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'Legal', 'Letter', 'Tabloid']);
 const DUPLEX_MODES = new Set(['simplex', 'longEdge', 'shortEdge']);
-const SHEET_COUNTS = new Set([1, 2, 4, 6, 9, 16]);
+const SHEET_COUNTS = new Set([1, 2, 4, 6, 8, 9, 16]);
 const MAX_PAGE_RANGE_ITEMS = 1000;
 const MAX_PAGE_RANGE_LENGTH = 10000;
+
+const PAPER_MEDIA_KEYWORDS = Object.freeze({
+  iso_a3_297x420mm: 'A3',
+  iso_a4_210x297mm: 'A4',
+  iso_a5_148x210mm: 'A5',
+  iso_a6_105x148mm: 'A6',
+  'na_letter_8.5x11in': 'Letter',
+  'na_legal_8.5x14in': 'Legal',
+  'na_tabloid_11x17in': 'Tabloid'
+});
+
+function capability(status, extra = {}) {
+  return { status, ...extra };
+}
+
+function readIppTokens(options, key) {
+  const value = options?.[key];
+  if (Array.isArray(value)) {
+    const tokens = value.filter(item => typeof item === 'string' || typeof item === 'number')
+      .map(item => String(item).trim()).filter(Boolean);
+    return tokens.length ? tokens : null;
+  }
+  if (typeof value === 'string') {
+    const tokens = value.split(/[\s,]+/).map(item => item.trim()).filter(Boolean);
+    return tokens.length ? tokens : null;
+  }
+  if (typeof value === 'number' && Number.isFinite(value)) return [String(value)];
+  return null;
+}
+
+function readIppBoolean(options, key) {
+  const value = options?.[key];
+  if (value === true || value === 'true') return true;
+  if (value === false || value === 'false') return false;
+  return null;
+}
+
+function readIppIntegerSet(options, key, allowedValues) {
+  const tokens = readIppTokens(options, key);
+  if (!tokens) return null;
+  const values = new Set();
+  for (const token of tokens) {
+    if (/^[1-9]\d*$/.test(token)) {
+      const value = Number(token);
+      if (Number.isSafeInteger(value)) values.add(value);
+      continue;
+    }
+    const range = token.match(/^([1-9]\d*)-([1-9]\d*)$/);
+    if (!range) continue;
+    const lower = Number(range[1]);
+    const upper = Number(range[2]);
+    if (!Number.isSafeInteger(lower) || !Number.isSafeInteger(upper) || upper < lower || upper - lower > 1000) continue;
+    for (let value = lower; value <= upper; value += 1) values.add(value);
+  }
+  const valuesAllowed = [...values].filter(value => allowedValues.has(value)).sort((a, b) => a - b);
+  return valuesAllowed.length ? valuesAllowed : null;
+}
+
+function readIppCopiesRange(options) {
+  const tokens = readIppTokens(options, 'copies-supported');
+  if (!tokens || tokens.length !== 1) return null;
+  const token = tokens[0];
+  const match = token.match(/^([1-9]\d*)(?:-([1-9]\d*))?$/);
+  if (!match) return null;
+  const minimum = Number(match[1]);
+  const maximum = Number(match[2] || match[1]);
+  if (!Number.isSafeInteger(minimum) || !Number.isSafeInteger(maximum) || maximum < minimum || maximum > 100000) return null;
+  return { minimum, maximum };
+}
+
+function derivePrinterCapabilitySummary(options, platform = process.platform, evidenceSource = null) {
+  const unknown = () => capability('unknown');
+  const summary = {
+    source: 'unknown',
+    colour: unknown(),
+    duplex: unknown(),
+    pagesPerSheet: unknown(),
+    paperSizes: unknown(),
+    copies: unknown(),
+    collation: unknown(),
+    pageRanges: unknown(),
+    orientation: unknown()
+  };
+  const source = platform === 'linux'
+    ? 'linux-ipp'
+    : platform === 'win32' && evidenceSource === 'windows-print-ticket'
+      ? 'windows-print-ticket'
+      : platform === 'darwin' && evidenceSource === 'macos-cups'
+        ? 'macos-cups'
+        : null;
+  if (!source || !options || typeof options !== 'object' || Array.isArray(options)) return summary;
+
+  const colourSupported = readIppBoolean(options, 'color-supported');
+  if (colourSupported !== null) summary.colour = capability(colourSupported ? 'supported' : 'unsupported');
+
+  const supportedSides = readIppTokens(options, 'sides-supported');
+  if (supportedSides) {
+    const knownModes = new Set(['one-sided', 'two-sided-long-edge', 'two-sided-short-edge']);
+    const recognised = supportedSides.filter(value => knownModes.has(value));
+    if (recognised.length) {
+      const modes = [];
+      if (recognised.includes('one-sided')) modes.push('simplex');
+      if (recognised.includes('two-sided-long-edge')) modes.push('longEdge');
+      if (recognised.includes('two-sided-short-edge')) modes.push('shortEdge');
+      summary.duplex = capability(modes.some(value => value !== 'simplex') ? 'supported' : 'unsupported', { modes });
+    }
+  }
+
+  const sheetValues = readIppIntegerSet(options, 'number-up-supported', SHEET_COUNTS);
+  if (sheetValues) {
+    summary.pagesPerSheet = capability(sheetValues.some(value => value > 1) ? 'supported' : 'unsupported', { values: sheetValues });
+  }
+
+  if (Array.isArray(options['media-supported']) && options['media-supported'].length === 0) {
+    summary.paperSizes = capability('unsupported', { values: [] });
+  } else {
+    const mediaValues = readIppTokens(options, 'media-supported');
+    if (mediaValues) {
+      const paperSizes = [...new Set(mediaValues.map(value => PAPER_MEDIA_KEYWORDS[value]).filter(Boolean))];
+      if (paperSizes.length) summary.paperSizes = capability('supported', { values: paperSizes });
+    }
+  }
+
+  const copies = readIppCopiesRange(options);
+  if (copies) {
+    summary.copies = capability(copies.maximum > 1 ? 'supported' : 'unsupported', copies);
+  }
+
+  const collationValues = readIppTokens(options, 'multiple-document-handling-supported');
+  if (collationValues) {
+    const recognised = collationValues.filter(value =>
+      value === 'separate-documents-collated-copies' ||
+      value === 'separate-documents-uncollated-copies'
+    );
+    if (recognised.length) {
+      summary.collation = capability(recognised.includes('separate-documents-collated-copies') ? 'supported' : 'unsupported');
+    }
+  }
+
+  const pageRangesSupported = readIppBoolean(options, 'page-ranges-supported');
+  if (pageRangesSupported !== null) summary.pageRanges = capability(pageRangesSupported ? 'supported' : 'unsupported');
+
+  if (Array.isArray(options['orientation-requested-supported']) && options['orientation-requested-supported'].length === 0) {
+    summary.orientation = capability('unsupported', { values: [] });
+  } else {
+    const orientationTokens = readIppTokens(options, 'orientation-requested-supported');
+    if (orientationTokens) {
+      const orientations = new Set();
+      for (const value of orientationTokens) {
+        if (value === '3' || value === 'portrait') orientations.add('portrait');
+        if (value === '4' || value === '5' || value === 'landscape') orientations.add('landscape');
+        if (value === '6') orientations.add('portrait');
+      }
+      if (orientations.size) summary.orientation = capability('supported', { values: [...orientations] });
+    }
+  }
+
+  const discovered = Object.values(summary).some(value =>
+    value && typeof value === 'object' && value.status !== 'unknown'
+  );
+  if (discovered) summary.source = source;
+  return summary;
+}
+
+function getDirectPrintCapabilityBlockers(input, capabilities) {
+  const blockers = [];
+  const caps = capabilities && typeof capabilities === 'object' ? capabilities : {};
+  if (input?.color === true && caps.colour?.status !== 'supported') blockers.push('colour');
+  if (input?.duplexMode && input.duplexMode !== 'simplex' &&
+      !(caps.duplex?.status === 'supported' && caps.duplex.modes?.includes(input.duplexMode))) blockers.push('duplex');
+  const pagesPerSheet = Number(input?.pagesPerSheet ?? 1);
+  if (pagesPerSheet > 1 &&
+      !(caps.pagesPerSheet?.status === 'supported' && caps.pagesPerSheet.values?.includes(pagesPerSheet))) {
+    blockers.push('pages per sheet');
+  }
+  const copies = Number(input?.copies ?? 1);
+  if (copies > 1 &&
+      !(caps.copies?.status === 'supported' && copies >= caps.copies.minimum && copies <= caps.copies.maximum)) {
+    blockers.push('copies');
+  }
+  if (input?.collate === true && caps.collation?.status !== 'supported') blockers.push('collation');
+  if (typeof input?.pageRange === 'string' && input.pageRange.trim() && caps.pageRanges?.status !== 'supported') {
+    blockers.push('page ranges');
+  }
+  if (typeof input?.pageSize === 'string' &&
+      !(caps.paperSizes?.status === 'supported' && caps.paperSizes.values?.includes(input.pageSize))) {
+    blockers.push('paper size');
+  }
+  const orientation = input?.landscape === true ? 'landscape' : 'portrait';
+  if (!(caps.orientation?.status === 'supported' && caps.orientation.values?.includes(orientation))) {
+    blockers.push('orientation');
+  }
+  return blockers;
+}
+
 
 function parsePageRange(value, pageCount) {
   if (value === undefined || value === null || value === '') return [];
@@ -115,5 +310,7 @@ module.exports = {
   DUPLEX_MODES,
   SHEET_COUNTS,
   MAX_PAGE_RANGE_ITEMS,
-  MAX_PAGE_RANGE_LENGTH
+  MAX_PAGE_RANGE_LENGTH,
+  derivePrinterCapabilitySummary,
+  getDirectPrintCapabilityBlockers
 };

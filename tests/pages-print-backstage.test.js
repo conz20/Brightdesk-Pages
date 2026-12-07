@@ -6,6 +6,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const read = name => fs.readFileSync(path.join(__dirname, '../src', name), 'utf8');
+const readRoot = name => fs.readFileSync(path.join(__dirname, '..', name), 'utf8');
 
 test('Print backstage exposes printer, copy, range and finishing controls', () => {
   const html = read('index.html');
@@ -77,4 +78,39 @@ test('Print page preview is local, legible and excluded from printed output', ()
     '.pages-file-backstage',
     '.pages-document-page'
   ]) assert.ok(css.includes(fragment), `Missing Print workspace styling: ${fragment}`);
+});
+
+
+test('printer picker exposes only the allow-listed capability summary from the correct platform provider', () => {
+  const main = read('main.js');
+  assert.ok(main.includes("require('./native-printer-capability-provider')"));
+  assert.ok(main.includes('queryNativePrinterCapabilities('));
+  assert.ok(main.includes('getPrinterCapabilitySummary(printer, nativeCapabilities)'));
+  assert.ok(main.includes('derivePrinterCapabilitySummary(printer?.options, process.platform)'));
+  assert.ok(main.includes("evidence?.source || null"));
+  assert.ok(main.includes("if (process.platform === 'linux') return new Map();"));
+  assert.ok(!main.includes('options: printer.options'));
+  assert.ok(!main.includes('description: String(printer.description'));
+});
+
+test('native printer helper resources are packaged only for their matching Pages platform build', () => {
+  const builder = readRoot('electron-builder.app.config.js');
+  const build = readRoot('scripts/build-app.js');
+  assert.ok(builder.includes("appId === 'pages' && buildPlatform === 'win'"));
+  assert.ok(builder.includes("appId === 'pages' && buildPlatform === 'mac'"));
+  assert.ok(builder.includes("to: path.join('native', 'windows', 'printer-capabilities.ps1')"));
+  assert.ok(builder.includes("to: path.join('native', 'macos', 'brightdesk-printer-capabilities')"));
+  assert.ok(builder.includes("'!src/native/**'"));
+  assert.ok(build.includes("scripts/build-macos-printer-capabilities.js"));
+  assert.ok(build.includes("platform === 'mac' && process.platform !== 'darwin'"));
+});
+
+test('Print Backstage explains unknown capabilities and leaves printer-specific choices to the system dialog', () => {
+  const html = read('index.html');
+  const app = read('app.js');
+  const main = read('main.js');
+  assert.ok(html.includes('id="pages-print-capability-note"'));
+  assert.ok(app.includes('function applyPagesPrintCapabilityControls'));
+  assert.ok(app.toLowerCase().includes('cannot be confirmed'));
+  assert.ok(main.includes("if (typeof payload?.color === 'boolean') options.color = payload.color"));
 });
