@@ -982,6 +982,22 @@ html.pages-dark-mode .pages-format-painter[aria-pressed="true"]{background:#3836
 .pages-custom-style-background-control input[type=color]{flex:1;min-width:0;height:30px;padding:2px}
 #pages-custom-style-create-from-selection{min-height:30px;padding:6px 8px;font-size:10px}
 
+.pages-custom-character-styles-section{display:flex;flex-direction:column;gap:7px;padding-top:8px;border-top:1px solid #e7e9f0}
+.pages-custom-character-style-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:4px;align-items:center}
+.pages-custom-character-style-row .pages-style-manager-item{min-width:0;min-height:32px;padding:6px 8px}
+.pages-custom-character-style-row .secondary{min-height:30px;padding:4px 7px;font-size:10px}
+.pages-custom-character-style-form{display:flex;flex-direction:column;gap:5px;padding:8px;border:1px solid #e1e4ed;border-radius:6px;background:#fff}
+.pages-custom-character-style-form label{font-size:10px;font-weight:650;color:#62697e}
+.pages-custom-character-style-form input,.pages-custom-character-style-form select{width:100%;min-height:30px;padding:5px 7px;border:1px solid #dfe2eb;border-radius:4px;background:#fff;color:#30354a;font:inherit;font-size:11px}
+.pages-custom-character-style-properties{display:grid;grid-template-columns:1fr 1fr;gap:5px 7px;align-items:center}
+.pages-custom-character-style-actions{display:flex;gap:6px}
+.pages-custom-character-style-actions button{flex:1;min-height:30px;padding:5px;font-size:10px}
+#pages-character-style-status{margin:0;min-height:1em;color:#666d7f;font-size:10px;line-height:1.4}
+html.pages-dark-mode .pages-custom-character-style-form{background:#242833;border-color:#414857}
+html.pages-dark-mode .pages-custom-character-style-form label{color:#c0c6d3}
+html.pages-dark-mode .pages-custom-character-style-form input,html.pages-dark-mode .pages-custom-character-style-form select{background:#1b1f28;border-color:#454c5b;color:#e3e6ed}
+@media(max-width:540px){.pages-custom-character-style-properties{grid-template-columns:1fr}.pages-custom-character-style-row{grid-template-columns:minmax(0,1fr) auto auto}}
+
 
 /* Print Backstage styles are defined with the full workspace below. */
 
