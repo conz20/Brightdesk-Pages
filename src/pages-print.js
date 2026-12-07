@@ -85,7 +85,8 @@ function derivePrinterCapabilitySummary(options, platform = process.platform) {
     paperSizes: unknown(),
     copies: unknown(),
     collation: unknown(),
-    pageRanges: unknown()
+    pageRanges: unknown(),
+    orientation: unknown()
   };
   if (platform !== 'linux' || !options || typeof options !== 'object' || Array.isArray(options)) return summary;
 
@@ -135,6 +136,17 @@ function derivePrinterCapabilitySummary(options, platform = process.platform) {
   const pageRangesSupported = readIppBoolean(options, 'page-ranges-supported');
   if (pageRangesSupported !== null) summary.pageRanges = capability(pageRangesSupported ? 'supported' : 'unsupported');
 
+  const orientationTokens = readIppTokens(options, 'orientation-requested-supported');
+  if (orientationTokens) {
+    const orientations = new Set();
+    for (const value of orientationTokens) {
+      if (value === '3' || value === 'portrait') orientations.add('portrait');
+      if (value === '4' || value === '5' || value === 'landscape') orientations.add('landscape');
+      if (value === '6') orientations.add('portrait');
+    }
+    if (orientations.size) summary.orientation = capability('supported', { values: [...orientations] });
+  }
+
   const discovered = Object.values(summary).some(value =>
     value && typeof value === 'object' && value.status !== 'unknown'
   );
@@ -161,6 +173,14 @@ function getDirectPrintCapabilityBlockers(input, capabilities) {
   if (input?.collate === true && caps.collation?.status !== 'supported') blockers.push('collation');
   if (typeof input?.pageRange === 'string' && input.pageRange.trim() && caps.pageRanges?.status !== 'supported') {
     blockers.push('page ranges');
+  }
+  if (typeof input?.pageSize === 'string' &&
+      !(caps.paperSizes?.status === 'supported' && caps.paperSizes.values?.includes(input.pageSize))) {
+    blockers.push('paper size');
+  }
+  const orientation = input?.landscape === true ? 'landscape' : 'portrait';
+  if (!(caps.orientation?.status === 'supported' && caps.orientation.values?.includes(orientation))) {
+    blockers.push('orientation');
   }
   return blockers;
 }
