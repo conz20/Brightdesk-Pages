@@ -55,6 +55,7 @@ These are configured build targets, not confirmation that a package has passed i
 - Open File to access New, Open, Save, Save project as, Export, Export PDF and Print, plus local document information. Use Alt+F for File, Ctrl/Command+N for New and Ctrl/Command+P for Print.
 - Use New document to start a blank document; Pages asks to save non-empty work as a separate Brightdesk project first.
 - Use the Pages Quick Access Toolbar to save the current document locally or run Undo and Redo without changing ribbon tabs.
+- Search supported Pages commands locally with Alt+Q; use the arrow keys to choose a result, Enter to run it and Escape to close search.
 - Collapse or expand the ribbon with its control or Ctrl+F1; the display preference is stored locally on this device.
 - Align paragraphs left, centre, right or justified, change indentation, and use bullets, numbering and quotation formatting.
 - Apply a local system font family, point size, text colour and highlight colour to selected text from the Home ribbon.
