@@ -400,3 +400,72 @@ The sequence is a dependency order, not a reduction of the target feature set:
 7. **Cross-platform and interoperability acceptance:** real DOCX corpus, native UI/accessibility, print, microphone, installer and uninstall verification.
 
 Do not mark later capabilities as complete because earlier stages have shipped. Keep every requirement in the feature catalogue and parity matrix until it has its own evidence.
+
+
+## 13. Additional Microsoft desktop workflows — interface and interaction details
+
+This section turns the latest feature-catalogue additions into concrete Brightdesk screen behaviour. It is a design target, not evidence that the controls are already implemented.
+
+### 13.1 Insert tab: media and reusable content
+
+Add task groups only when their command handlers and document objects exist:
+
+- **Media:** Picture, Audio, Video, Animated GIF and Screenshot/Screen Clipping. Each opens a native local file picker or explicit OS capture flow. Before insertion, show a preview, file type and size, and the supported behaviour. Never fetch a URL or open a network gallery.
+- **Symbols:** Symbol, Special Character, Emoji and Equation. Unicode emoji are inserted as text with platform font fallback; symbol fonts must not be silently substituted.
+- **Reuse:** Text from File / Reuse Content opens a local file picker, then a preview of supported headings, paragraphs, tables and images. The user chooses where to insert. Unsupported structures are excluded from the preview and reported before insertion.
+- **Objects:** Shapes, diagrams, charts and supported 3D models. A selected object opens its contextual tab and a keyboard-operable Selection pane.
+
+Audio/video objects show a stable placeholder or poster in Print Layout, accessible title/description, playback state and an explicit local file reference. Print and PDF never start media playback. Animated GIFs respect reduced-motion settings and use a predictable static poster in print output.
+
+### 13.2 Draw tab and ink workspace
+
+The Draw tab contains Select, Pen, Highlighter, Eraser, Lasso Select, colour, thickness and supported touch/stylus settings. A user can switch between ink and text editing without losing the document caret. Ink strokes are selectable and removable with undo/redo. Any ink-to-text or ink-to-shape conversion is a separate offline recognition command with a preview-and-accept step; it is not silently applied.
+
+### 13.3 References: legal and research workflows
+
+- **Source Manager:** a local pane listing the document's citation sources, source type, required fields and validation warnings. Users add or edit sources manually or import a supported local bibliography file.
+- **Citations/Bibliography:** insert at the caret, choose a locally available style, and preview the generated citation and bibliography before updating fields.
+- **Table of Authorities:** when implemented, provide Mark Citation, category selection, Next/Previous marked authority, and Insert/Update Table of Authorities. It remains hidden or clearly unavailable until the legal citation model, category formats and update logic are complete.
+- **Research:** use local source notes and citations only. No Microsoft Researcher, online research panel, hosted content discovery or background browsing.
+
+### 13.4 Mailings: local recipient workflow
+
+The Mailings tab uses a guided local workflow: choose document type → select a local CSV/XLSX/Lists/Database source → map fields → sort/filter and validate records → preview individual recipients → generate a new editable merged document or print. The original template and source remain unchanged. A sample output and small test print are encouraged before batch output. No email sending or Outlook integration.
+
+### 13.5 Review: comment and document-inspection workflows
+
+- Comments remain anchored to selected content. A comment thread shows author label, date where available, replies, resolved state and accessible actions. Reactions or image attachments are optional advanced additions; image attachments require alt text and size/type validation.
+- Document Inspector opens on a protected copy and lists each inspection category with one of four states: found, not found in inspected scope, cannot inspect, or removal available. Removal requires an explicit per-category confirmation and a new output copy. The original is not overwritten.
+- Compare and Combine always create a new output document. The source files remain unchanged and the destination is explicit.
+- Print markup is configured in File > Print independently of whether revisions/comments are visible in the editor.
+
+### 13.6 Developer and form controls
+
+A Developer tab may appear only when its safe features are implemented. It can contain Content Controls, Form Design, Properties, Restrict Editing (only after security approval) and XML/field inspection where supported. There is no VBA editor, macro runner, ActiveX activation or arbitrary script execution. Content controls must have labels, keyboard interaction, validation messages and a clear fill/edit mode.
+
+### 13.7 Immersive reading and accessibility
+
+The View tab exposes Focus, Read Mode/Immersive Reading, page/side-to-side view where supported, navigation, ruler, gridlines, zoom and multiple-window controls. Reading settings (text size, column width, line spacing and page colour) are a temporary view layer, not edits to document formatting. On exit, restore the prior caret, selection, scroll position and view.
+
+The Accessibility pane separates:
+- **Application accessibility:** ribbon/tab semantics, focus order, keyboard navigation, screen reader announcements, contrast, text scaling, reduced motion and supported Braille display workflows.
+- **Document accessibility:** heading structure, alt text, table headers, meaningful link text, language, reading order and contrast.
+A clean accessibility report must identify what was actually inspected and must not imply that all content is accessible automatically.
+
+### 13.8 Local file history and recovery
+
+Start/File exposes two distinct concepts:
+- **Recovery:** automatically maintained local recovery copies after interruption; restore or discard with clear status.
+- **Version History:** user-created checkpoints and bounded local snapshots; preview/compare and restore as a new copy. Show storage use, retention limits and clear/delete actions. Never silently replace the active document or imply cloud history.
+
+### 13.9 Print, export and media
+
+The print workspace follows the separate print specification. It uses the same page layout engine as the editor and PDF output. Printer-specific options are capability-detected. Print preview supports physical page navigation, not just a static screenshot. For audio/video/GIF/3D content, show the actual print representation and warn if the object cannot be represented faithfully. Print-markup controls are independent of on-screen review display.
+
+### 13.10 Responsive and contextual command rules
+
+- Contextual tabs appear only when the caret/selection is inside a supported object (Table, Picture, Shape, Chart, Header/Footer, Equation or Media).
+- Contextual tabs disappear when selection leaves that object, without changing the selection or document.
+- On narrow desktop windows, ribbon groups may scroll or overflow into a labelled More Commands menu. Commands must not vanish without an alternate keyboard route.
+- Every command shares a stable command ID across ribbon, QAT, command search, shortcuts and context menus.
+- Commands with no implemented handler are omitted or disabled with a plain-language reason. No placeholder command is presented as functional.
