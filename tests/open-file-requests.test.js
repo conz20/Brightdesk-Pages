@@ -8,28 +8,23 @@ const {
   createOpenFileRequestQueue
 } = require('../src/open-file-requests');
 
+const slash = String.fromCharCode(92);
+const windowsPath = ['C:', 'Users', 'Conz', 'Documents', 'letter.docx'].join(slash);
+const windowsReportPath = ['C:', 'Users', 'Conz', 'Documents', 'report.docx'].join(slash);
+const windowsBookPath = ['C:', 'Users', 'Conz', 'Documents', 'book.xlsx'].join(slash);
+const windowsExePath = ['C:', 'Program Files', 'Brightdesk', 'Brightdesk-Pages.exe'].join(slash);
+const uncPath = slash + slash + ['server', 'share', 'letter.docx'].join(slash);
+
 test('Pages external-open paths must be absolute filesystem paths with supported extensions', () => {
   assert.equal(normalizeExternalOpenPath('/Users/conz/Documents/letter.docx', 'pages', 'darwin'), '/Users/conz/Documents/letter.docx');
   assert.equal(normalizeExternalOpenPath('/home/conz/Documents/letter.TXT', 'pages', 'linux'), '/home/conz/Documents/letter.TXT');
-  assert.equal(
-    normalizeExternalOpenPath(String.raw\`C:\Users\Conz\Documents\letter.docx\`, 'pages', 'win32'),
-    String.raw\`C:\Users\Conz\Documents\letter.docx\`
-  );
-  assert.equal(
-    normalizeExternalOpenPath(String.raw\`\\server\share\letter.docx\`, 'pages', 'win32'),
-    String.raw\`\\server\share\letter.docx\`
-  );
+  assert.equal(normalizeExternalOpenPath(windowsPath, 'pages', 'win32'), windowsPath);
+  assert.equal(normalizeExternalOpenPath(uncPath, 'pages', 'win32'), uncPath);
 
   const invalidPaths = [
-    null,
-    '',
-    '  ',
-    'letter.docx',
-    '--open=letter.docx',
-    'https://example.test/letter.docx',
-    'file:///Users/conz/letter.docx',
-    '/Users/conz/letter.pdf',
-    '/Users/conz/table.xlsx',
+    null, '', '  ', 'letter.docx', '--open=letter.docx',
+    'https://example.test/letter.docx', 'file:///Users/conz/letter.docx',
+    '/Users/conz/letter.pdf', '/Users/conz/table.xlsx',
     '/Users/conz/letter.docx' + String.fromCharCode(0) + 'bad'
   ];
   for (const value of invalidPaths) {
@@ -56,13 +51,13 @@ test('external-open argument extraction ignores switches, app paths, unsupported
 
 test('Windows command-line file paths are parsed with Windows path rules', () => {
   const values = extractExternalOpenPaths([
-    String.raw\`C:\Program Files\Brightdesk\Brightdesk-Pages.exe\`,
+    windowsExePath,
     '--brightdesk-app=pages',
-    String.raw\`C:\Users\Conz\Documents\report.docx\`,
-    String.raw\`C:\Users\Conz\Documents\book.xlsx\`
+    windowsReportPath,
+    windowsBookPath
   ], { productId: 'pages', platform: 'win32' });
 
-  assert.deepEqual(values, [String.raw\`C:\Users\Conz\Documents\report.docx\`]);
+  assert.deepEqual(values, [windowsReportPath]);
 });
 
 test('external-open request queue preserves order, removes duplicates and enforces its size limit', () => {
