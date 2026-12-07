@@ -133,7 +133,7 @@ int main(int argc, char **argv) {
     int index;
     int first = 1;
     if (argc == 2 && strcmp(argv[1], "--self-test") == 0) {
-        fputs("{\"printers\":[]}\\n", stdout);
+        fputs("{\"printers\":[]}\n", stdout);
         return 0;
     }
     if (argc < 2 || argc > 65) return 2;
