@@ -36,7 +36,9 @@ No row becomes “complete” based only on its appearance in a mock-up or a pas
 | Save and Save As | P0 | On main / partial | Atomic write, correct extension, overwrite warning, destination selection and failure recovery |
 | Brightdesk project save/open | P0 | On main / partial | Versioned project container, validated members, migration and missing-linked-file handling |
 | Autosave / recovery | P0 | On main: active document recovery only | Debounced local recovery, multi-document snapshots, crash/relaunch, restore/discard, disk-full and corrupt-recovery tests |
+| Local Version History | P1 | Missing / unverified | User-created checkpoints and bounded local snapshots, compare, preview, restore-as-new-copy, retention limits and clear/delete controls; separate from crash recovery; no cloud or sync |
 | Document properties | P1 | Missing / partial | Title, subject, author attribution, keywords and file metadata; no sign-in or account profile |
+| Document Inspector | P1 | Missing / unverified | Inspect a protected copy for comments, tracked revisions, author/properties, hidden text, headers/footers, watermarks, invisible objects, custom XML, external links and embedded content; review findings before selective removal; never claim exhaustive scanning |
 | Local recent/pinned locations | P1 | Missing / unverified | Clearly local, user-clearable, no network paths inserted automatically |
 | File compatibility report | P0 | Partial | Identify editable, preserved opaque, converted, unsupported and risky content before changes |
 | Export to DOCX | P0 | On main, narrow copy-on-write plus conversion fallback | Supported edits reopen in Word and Pages; unsupported edits show cancel-first loss warning |
@@ -51,7 +53,7 @@ No row becomes “complete” based only on its appearance in a mock-up or a pas
 | Print to PDF | P0 | Partial | Offline PDF output using the print/export pipeline; not an input conversion feature |
 | Document close and multiple windows | P1 | Partial / needs runtime acceptance | Unsaved-changes guard, switch windows, close/reopen, separate selections and recovery per document |
 | Read-only mode | P1 | Missing / unverified | Clearly identify read-only source; no accidental edit |
-| Document compare copy workflow | P2 | Missing | Compare two local documents and keep both originals unchanged |
+| Document compare and combine | P2 | Missing | Compare two local documents in a new comparison document, or combine revisions into a new document with tracked changes; keep both original files unchanged |
 
 ## 2. Desktop shell, navigation and command system
 
@@ -219,8 +221,9 @@ No row becomes “complete” based only on its appearance in a mock-up or a pas
 - Display options: all markup, simple markup, no markup and original.
 - Previous/next change, accept/reject selected, accept/reject all shown/all, stop tracking.
 - Reviewing pane summarises remaining comments/revisions and supports navigation.
-- Compare two local files and display insertions/deletions; do not replace either original.
-- Merge document revisions only after a safe local workflow is specified.
+- Compare two local files and display insertions/deletions in a new comparison document; keep both originals unchanged.
+- Combine two revisions into a new document with tracked changes; retain both source documents unchanged.
+- Document Inspector scans a protected copy for hidden/personal data and reports which items can be inspected, safely removed or only reported. The user must review findings and explicitly approve removal per category.
 - Optional document restrictions only after a dedicated threat model; no account-based permissions.
 
 ### Proofing
