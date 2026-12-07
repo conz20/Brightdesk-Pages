@@ -200,3 +200,21 @@ When the corresponding features are released, add short task-based guides for:
 - Understand why macros, ActiveX, cloud sharing, online research and remote speech services are not available in Brightdesk Pages.
 
 All articles must use screenshots captured from a released Brightdesk Pages build and must match the exact control names and platform behaviour. Do not publish Help for planned controls or use Microsoft/WordCraft screenshots as product instructions.
+
+
+## 9. Multilingual dictation help topics
+
+Customer Help must explain language selection in plain language and must not claim that a language is supported until its language pack has passed Brightdesk testing.
+
+- Choose a dictation language and regional variety, including English (Australia).
+- Understand the difference between dictation language, document proofing language and the Pages display language.
+- Install, inspect, update and remove a local language pack; understand its download size, disk use and licence.
+- Use local language detection where available, and correct the detected language before continuing.
+- Switch languages safely without losing dictated text or the insertion point.
+- Understand which languages and accents a particular pack recognises and what its limitations are.
+- Use mixed-language dictation only when the selected pack supports it.
+- Type and edit recognised text in non-Latin and right-to-left scripts.
+- Troubleshoot a missing language pack, microphone permission, unsupported model or poor recognition result.
+- Confirm that dictation continues to work with the network disconnected after the language pack is installed.
+
+Help must include a per-release language support table showing the tested locale, model version and operating systems. Do not reuse a generic upstream language count as a Brightdesk support claim.
