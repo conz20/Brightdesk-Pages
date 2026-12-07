@@ -82,17 +82,17 @@ test('Print page preview is local, legible and excluded from printed output', ()
 
 test('printer picker exposes only the allow-listed capability summary to the renderer', () => {
   const main = read('main.js');
-  assert.match(main, /capabilities:\\s*derivePrinterCapabilitySummary\\(printer\\.options, process\\.platform\\)/);
-  assert.match(main, /getDirectPrintCapabilityBlockers\\(payload, capabilities\\)/);
-  assert.doesNotMatch(main, /options:\\s*printer\\.options/);
+  assert.ok(main.includes('capabilities: derivePrinterCapabilitySummary(printer.options, process.platform)'));
+  assert.ok(main.includes('getDirectPrintCapabilityBlockers(payload, capabilities)'));
+  assert.ok(!main.includes('options: printer.options'));
 });
 
 test('Print Backstage explains unknown capabilities and leaves printer-specific choices to the system dialog', () => {
   const html = read('index.html');
   const app = read('app.js');
   const main = read('main.js');
-  assert.match(html, /id="pages-print-capability-note"/);
-  assert.match(app, /function applyPagesPrintCapabilityControls/);
-  assert.match(app, /capabilities cannot be confirmed/i);
-  assert.match(main, /if \\(typeof payload\\?\\.color === 'boolean'\\) options\\.color = payload\\.color/);
+  assert.ok(html.includes('id="pages-print-capability-note"'));
+  assert.ok(app.includes('function applyPagesPrintCapabilityControls'));
+  assert.ok(app.toLowerCase().includes('cannot be confirmed'));
+  assert.ok(main.includes("if (typeof payload?.color === 'boolean') options.color = payload.color"));
 });
