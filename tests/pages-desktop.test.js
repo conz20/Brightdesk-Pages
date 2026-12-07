@@ -44,3 +44,15 @@ test('Brightdesk Pages macOS installer resolves to the expected release file', (
   assert.equal(download.filename, 'Brightdesk-Pages-0.1.0-universal.dmg');
   assert.match(download.url, /Brightdesk-Pages-0\.1\.0-universal\.dmg$/);
 });
+
+
+test('Pages main process imports the canonical product catalogue before validating its app identity', () => {
+  const root = path.resolve(__dirname, '..');
+  const main = fs.readFileSync(path.join(root, 'src', 'main.js'), 'utf8');
+  const productCatalogueImport = main.match(/^const \{ PRODUCT_SLUGS \} = require\(['"]\.\/desktop-downloads['"]\);$/m);
+  assert.ok(productCatalogueImport, 'main.js must import PRODUCT_SLUGS from the canonical desktop-downloads module');
+  assert.ok(
+    main.indexOf(productCatalogueImport[0]) < main.indexOf('const supportedProducts = new Set(Object.keys(PRODUCT_SLUGS));'),
+    'the canonical product catalogue must be available before app identity validation'
+  );
+});
