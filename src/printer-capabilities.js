@@ -3,8 +3,8 @@
 const PAGES_PER_SHEET_CHOICES = Object.freeze([1, 2, 4, 6, 9, 16]);
 const PAPER_MEDIA = Object.freeze({
   iso_a4_210x297mm: 'A4',
-  na_letter_8.5x11in: 'Letter',
-  na_legal_8.5x14in: 'Legal',
+  'na_letter_8.5x11in': 'Letter',
+  'na_legal_8.5x14in': 'Legal',
   iso_a3_297x420mm: 'A3',
   iso_a5_148x210mm: 'A5',
   iso_a6_105x148mm: 'A6',
