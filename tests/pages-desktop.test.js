@@ -78,3 +78,10 @@ test('Pages main process imports the canonical product catalogue before validati
     'the canonical product catalogue must be available before app identity validation'
   );
 });
+
+
+test('standalone Pages import cannot switch the product window to another app', () => {
+  const root = path.resolve(__dirname, '..');
+  const app = fs.readFileSync(path.join(root, 'src', 'app.js'), 'utf8');
+  assert.match(app, /if \(launchAppId && data\?\.kind && data\.kind !== launchAppId\) throw new Error\(/);
+});
