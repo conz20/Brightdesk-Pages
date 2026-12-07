@@ -185,7 +185,7 @@ The capability providers are deliberately platform-specific:
 - **macOS:** use the CUPS destination/IPP capability APIs and return only allow-listed supported attributes.
 - **All platforms:** do not infer support from printer names, descriptions, URIs or vendor strings. Keep absent, malformed or unavailable values unknown; block unsupported non-default direct-print options and offer the OS print dialog. Never expose raw printer/device metadata to the renderer.
 
-**Important integration gap:** PR #220/#226 and PR #227/#229 are separate, diverged feature stacks. They modify overlapping print/editor files and have not yet been combined into one final branch. A dedicated integration branch must reconcile the Print Backstage/custom-character-Styles changes with the Linux/Windows/macOS capability providers, resolve shared source/test changes, and rerun the full Pages suite. No main merge has been made.
+**Integration status:** [PR #230](https://github.com/conz20/Brightdesk-Pages/pull/230) has now merged the native provider branch into the Print Backstage/custom-character-Styles feature branch in PR #220. Combined feature head: `8af12de3cd93f12a10ad63c99e2a0f50e0515011`. [Validation-only PR #231](https://github.com/conz20/Brightdesk-Pages/pull/231) is running the full suite and platform helper checks against that exact combined tree. Windows helper validation has passed; the full test suite and macOS helper check are still pending. The combined feature branch remains separate from `main`.
 
 The following target requirements remain incomplete and are tracked in [issue #215](https://github.com/conz20/Brightdesk-Pages/issues/215):
 
