@@ -17,7 +17,11 @@ function normalizeExternalOpenPath(value, productId = 'pages', platform = proces
   const pathApi = pathApiForPlatform(platform);
   if (platform === 'win32') {
     // Pages accepts local drive paths only. Reject UNC shares and device paths.
-    if (!/^[a-z]:[\\\\/]/i.test(value)) return null;
+    const separator = String.fromCharCode(92);
+    const hasLocalDrive = value.length > 2 &&
+      /^[a-z]:$/i.test(value.slice(0, 2)) &&
+      (value.charAt(2) === separator || value.charAt(2) === '/');
+    if (!hasLocalDrive) return null;
   }
   if (!pathApi.isAbsolute(value)) return null;
   const normalized = pathApi.normalize(value);
