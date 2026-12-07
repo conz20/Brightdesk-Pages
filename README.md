@@ -64,7 +64,7 @@ These are configured build targets, not confirmation that a package has passed i
 - Write and format documents with headings, lists, tables and the existing document editor.
 - Browse a document outline of Heading 1–3 paragraphs, search headings and jump to a selected section.
 - Find text locally and use Find next, Replace and Replace all, with match-case and whole-word options.
-- Use the Home style gallery for Normal, No Spacing, Heading 1, Title, Heading 2 and Subtitle paragraph styles.
+- Use the Home style gallery and searchable Styles pane to apply Normal, No Spacing, Title, Subtitle and Heading 1–3 paragraph styles, and see the style at the current caret. This pane covers built-in styles; custom-style editing remains separate work.
 - Export Heading 1–3 paragraphs to DOCX using the corresponding Word heading styles.
 - Use the View ruler to measure the selected page width and margins in centimetres.
 - Choose a Brightdesk, Editorial or Modern document design preset, set Draft or Confidential watermarks, and adjust page colour and border.
