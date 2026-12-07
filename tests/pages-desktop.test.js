@@ -103,11 +103,12 @@ test('standalone Pages external open requests cross only the narrow preload API'
   const root = path.resolve(__dirname, '..');
   const main = fs.readFileSync(path.join(root, 'src', 'main.js'), 'utf8');
   const preload = fs.readFileSync(path.join(root, 'src', 'preload.js'), 'utf8');
-  assert.match(main, /ipcMain\\.handle\\('file:open-path'/);
-  assert.match(main, /openOfficeFile\\(validatedPath, \\{[\\s\\S]{0,180}productId: selectedProductId/);
-  assert.match(preload, /openFilePath:\\s*\\(filePath\\)\\s*=>\\s*ipcRenderer\\.invoke\\('file:open-path', filePath\\)/);
-  assert.match(preload, /onExternalFileOpen:/);
-  assert.match(preload, /ipcRenderer\\.on\\('file:open-request'/);
+  assert.ok(main.includes("ipcMain.handle('file:open-path'"));
+  assert.ok(main.includes('openOfficeFile(validatedPath, {'));
+  assert.ok(main.includes('productId: selectedProductId'));
+  assert.ok(preload.includes("openFilePath: (filePath) => ipcRenderer.invoke('file:open-path', filePath)"));
+  assert.ok(preload.includes('onExternalFileOpen:'));
+  assert.ok(preload.includes("ipcRenderer.on('file:open-request'"));
 });
 
 test('OS-opened Pages documents are preserved in a separate local recovery snapshot before replacement', () => {
