@@ -414,6 +414,8 @@ test('plain text opens as a Pages document in the standalone Pages application',
     const imported = await openOfficeFile(filePath, { productId: 'pages' });
     assert.equal(imported.kind, 'pages');
     assert.equal(imported.text, 'A plain text letter');
+    const genericImport = await openOfficeFile(filePath);
+    assert.equal(genericImport.kind, 'notes');
   } finally {
     await fs.rm(directory, { recursive: true, force: true });
   }
