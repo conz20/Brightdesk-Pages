@@ -3,7 +3,7 @@
 const MAX_MEDIA_VALUES = 64;
 const MAX_OPTION_TEXT_LENGTH = 120;
 const MAX_CAPABILITY_INTEGER = 100000;
-const ALLOWED_N_UP = new Set([1, 2, 4, 6, 9, 16]);
+const ALLOWED_N_UP = new Set([1, 2, 4, 6, 8, 9, 16]);
 const ALLOWED_ORIENTATIONS = new Set([3, 4, 5, 6]);
 const ALLOWED_MEDIA = new Set([
   'iso_a3_297x420mm',
