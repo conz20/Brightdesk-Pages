@@ -179,3 +179,24 @@ Every release review checks:
 ## 7. Completion rule
 
 The Pages Help experience is complete when customers can find accurate offline instructions for every released workflow, understand limitations before risking their documents, and troubleshoot common file, print, language, recovery and microphone problems without needing a cloud account or remote support service.
+
+
+## 8. Additional Help topics from the expanded desktop feature inventory
+
+When the corresponding features are released, add short task-based guides for:
+
+- Insert a local audio or video file and understand how it appears in print/PDF.
+- Insert an animated GIF, emoji or supported 3D object; understand reduced-motion and print behaviour.
+- Use pen, highlighter, eraser and stylus tools; convert ink only when an approved offline conversion feature is available.
+- Reuse selected content from another local document without replacing the source file.
+- Add, edit and update local citation sources; create a bibliography and (when supported) a Table of Authorities.
+- Create a mail merge from a local CSV, XLSX, Lists or Database source; preview recipients and create a new merged document.
+- Add and fill accessible content controls; understand the difference between a fillable document and a Brightdesk Forms workflow.
+- Inspect a protected document copy for hidden information and approve or cancel each removal.
+- Compare two documents or combine revisions into a new document while keeping both originals unchanged.
+- Create a local version checkpoint, compare it and restore it as a new copy; understand how this differs from crash recovery.
+- Use Immersive Reading and return to the previous editing position.
+- Use the Accessibility pane to check the application interface and the document separately.
+- Understand why macros, ActiveX, cloud sharing, online research and remote speech services are not available in Brightdesk Pages.
+
+All articles must use screenshots captured from a released Brightdesk Pages build and must match the exact control names and platform behaviour. Do not publish Help for planned controls or use Microsoft/WordCraft screenshots as product instructions.
