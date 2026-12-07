@@ -18,7 +18,15 @@ function cleanPrinterNames(values) {
   const seen = new Set();
   for (const value of values) {
     if (typeof value !== 'string' || value.length < 1 || value.length > MAX_PRINTER_NAME_LENGTH) continue;
-    if (/[\\u0000-\\u001f\\u007f]/.test(value) || seen.has(value)) continue;
+    let hasControlCharacter = false;
+    for (let index = 0; index < value.length; index += 1) {
+      const code = value.charCodeAt(index);
+      if (code < 0x20 || code === 0x7f) {
+        hasControlCharacter = true;
+        break;
+      }
+    }
+    if (hasControlCharacter || seen.has(value)) continue;
     seen.add(value);
     names.push(value);
     if (names.length >= MAX_PRINTERS) break;
