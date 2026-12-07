@@ -70,10 +70,12 @@ function normaliseWindowsPrintCapabilities(value) {
     if (modes.has('TwoSidedLongEdge')) sides.push('two-sided-long-edge');
     if (modes.has('TwoSidedShortEdge')) sides.push('two-sided-short-edge');
     if (sides.length) options['sides-supported'] = sides;
+    else if (value.duplex.length === 0) options['sides-supported'] = ['one-sided'];
   }
 
   const pagesPerSheet = boundedIntegerArray(value.pagesPerSheet, ALLOWED_N_UP);
   if (pagesPerSheet) options['number-up-supported'] = pagesPerSheet;
+  else if (Array.isArray(value.pagesPerSheet) && value.pagesPerSheet.length === 0) options['number-up-supported'] = [1];
 
   if (Array.isArray(value.mediaSizes) && value.mediaSizes.length <= MAX_MEDIA_VALUES) {
     const media = [...new Set(value.mediaSizes
@@ -81,6 +83,7 @@ function normaliseWindowsPrintCapabilities(value) {
       .map(item => WINDOWS_MEDIA_KEYWORDS[item])
       .filter(Boolean))];
     if (media.length) options['media-supported'] = media;
+    else if (value.mediaSizes.length === 0) options['media-supported'] = [];
   }
 
   if (Number.isSafeInteger(value.maxCopyCount) && value.maxCopyCount >= 1 && value.maxCopyCount <= MAX_CAPABILITY_INTEGER) {
@@ -93,6 +96,7 @@ function normaliseWindowsPrintCapabilities(value) {
     if (modes.has('Collated')) supported.push('separate-documents-collated-copies');
     if (modes.has('Uncollated')) supported.push('separate-documents-uncollated-copies');
     if (supported.length) options['multiple-document-handling-supported'] = supported;
+    else if (value.collation.length === 0) options['multiple-document-handling-supported'] = ['separate-documents-uncollated-copies'];
   }
 
   if (Array.isArray(value.orientation) && value.orientation.length <= MAX_MEDIA_VALUES) {
@@ -103,6 +107,7 @@ function normaliseWindowsPrintCapabilities(value) {
     if (modes.has('ReverseLandscape')) supported.push(5);
     if (modes.has('ReversePortrait')) supported.push(6);
     if (supported.length) options['orientation-requested-supported'] = supported;
+    else if (value.orientation.length === 0) options['orientation-requested-supported'] = [];
   }
 
   return Object.keys(options).length ? options : null;
