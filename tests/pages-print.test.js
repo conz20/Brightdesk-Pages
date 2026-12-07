@@ -145,7 +145,7 @@ test('printer capability discovery reads only explicit Linux IPP attributes and 
   assert.equal(capabilities.source, 'linux-ipp');
   assert.deepEqual(capabilities.colour, { status: 'supported' });
   assert.deepEqual(capabilities.duplex, { status: 'supported', modes: ['simplex', 'longEdge', 'shortEdge'] });
-  assert.deepEqual(capabilities.pagesPerSheet, { status: 'supported', values: [1, 2, 4] });
+  assert.deepEqual(capabilities.pagesPerSheet, { status: 'supported', values: [1, 2, 4, 8] });
   assert.deepEqual(capabilities.paperSizes, { status: 'supported', values: ['A4', 'Letter', 'Tabloid'] });
   assert.deepEqual(capabilities.copies, { status: 'supported', minimum: 1, maximum: 99 });
   assert.deepEqual(capabilities.collation, { status: 'supported' });
