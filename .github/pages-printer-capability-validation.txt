@@ -1,0 +1,1 @@
+Temporary validation marker for the printer capability test-first commit. Not product documentation.
