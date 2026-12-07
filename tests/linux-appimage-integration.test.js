@@ -15,7 +15,7 @@ const {
 
 async function createFixture() {
   const homeDir = await fs.mkdtemp(path.join(os.tmpdir(), 'brightdesk-appimage-integration-'));
-  const appImagePath = path.join(homeDir, 'Brightdesk Pages.AppImage');
+  const appImagePath = path.join(homeDir, 'Brightdesk Pages 50% test.AppImage');
   await fs.writeFile(appImagePath, '#!/bin/sh\nexit 0\n', 'utf8');
   await fs.chmod(appImagePath, 0o755);
   return { homeDir, appImagePath };
@@ -36,7 +36,7 @@ test('Pages integrates an AppImage for the current user without setting file def
     assert.equal(result.integrated, true);
     assert.match(desktop, /X-Brightdesk-Managed=org\.brightdesk\.pages/);
     assert.match(desktop, /Name=Brightdesk Pages/);
-    assert.ok(desktop.includes('Exec="' + fixture.appImagePath + '" %F'));
+    assert.ok(desktop.includes('Exec="' + fixture.appImagePath.replace(/%/g, '%%') + '" %F'));
     assert.match(desktop, /MimeType=.*application\/vnd\.openxmlformats-officedocument\.wordprocessingml\.document/);
     assert.match(desktop, /text\/plain/);
     assert.match(desktop, /text\/markdown/);
