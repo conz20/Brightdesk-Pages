@@ -17,6 +17,27 @@ test('rejects malformed, reversed and out-of-document page ranges', () => {
   assert.throws(() => print.parsePageRange('2-9', 8), /page count/i);
 });
 
+
+test('accepts comma-separated page numbers and ranges with optional surrounding whitespace', () => {
+  assert.deepEqual(print.parsePageRange('1-3, 5, 8-10', 10), [
+    { from: 0, to: 2 },
+    { from: 4, to: 4 },
+    { from: 7, to: 9 }
+  ]);
+  assert.deepEqual(print.parsePageRange(' 1 - 3, 5, 8 - 10 ', 10), [
+    { from: 0, to: 2 },
+    { from: 4, to: 4 },
+    { from: 7, to: 9 }
+  ]);
+});
+
+test('rejects empty, duplicate, overlapping and excessively long page-range lists', () => {
+  for (const range of ['1,,3', '1,', ',1', '1,1', '1-3,3-5', '1-4,2', '1-3, 11']) {
+    assert.throws(() => print.parsePageRange(range, 10));
+  }
+  assert.throws(() => print.parsePageRange('1,'.repeat(1001) + '1', 10000), /too many|long/i);
+});
+
 test('normalises validated native printer options', () => {
   assert.deepEqual(print.normalisePrintOptions({
     deviceName: 'Office_Printer',
