@@ -60,6 +60,7 @@ No row becomes “complete” based only on its appearance in a mock-up or a pas
 | Capability | Priority | Current evidence | Required acceptance |
 |---|---:|---|---|
 | Native title/window area | P0 | On main / partial | Document name, unsaved state, native OS controls and window resizing/maximising |
+| Standalone launch and Suite entry | P0 | Pages has a dedicated product identity/package; Suite-to-Pages launch is not verified in this Pages repository | Launch Pages directly without Suite; selecting Pages in Suite starts or focuses the separate Pages application/window; never embed the Pages UI; handle already-running, unavailable and launch-failure states; test Windows/macOS/Linux; no Suite runtime dependency |
 | Quick Access Toolbar | P0 | Open PR #185; not on main | Default Save/Undo/Redo, customizable local commands, reset and accessible keyboard operation |
 | Ribbon tabs and groups | P0 | Partial on main | All supported tabs and groups follow the product experience blueprint |
 | Ribbon collapse/expand | P0 | Open PR #185 onward; not on main | Ctrl+F1, button state, remembered preference and no hidden-only command access |
