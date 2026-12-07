@@ -360,3 +360,38 @@ The Pages product direction remains Microsoft Word desktop first. The new Micros
 Focused follow-ups under [umbrella issue #200](https://github.com/conz20/Brightdesk-Pages/issues/200): [#211 ribbon/keyboard customisation](https://github.com/conz20/Brightdesk-Pages/issues/211), [#212 reusable content/AutoCorrect](https://github.com/conz20/Brightdesk-Pages/issues/212), [#213 offline translation research](https://github.com/conz20/Brightdesk-Pages/issues/213) and [#214 shared local integration contract](https://github.com/conz20/Brightdesk-Pages/issues/214).
 
 The current code branches must be read separately from the main baseline. PR #184 is the full Word-first documentation/research branch; #185–#190 are the shell and ribbon work; #201–#207 and #210 are the canonical custom Styles/pagination stack; #209 is now an incremental Start/Recent and Print Backstage continuation of #207. All remain unmerged at the time of this refresh. Recheck the exact head and native acceptance gates before any future merge.
+
+
+## Current continuation status — 8 December 2026
+
+**Direction confirmed:** Microsoft Word desktop is the primary customer-facing reference. WordCraft remains a supporting technical and feature reference; do not put a WordCraft editor beside Word or let its interaction patterns override the Word-first experience. Brightdesk Pages must be its own original, local-first desktop application.
+
+### Current combined Word-style feature branch
+
+The active combined feature branch is [PR #220](https://github.com/conz20/Brightdesk-Pages/pull/220), head `8af12de3cd93f12a10ad63c99e2a0f50e0515011`. It is based on the custom paragraph Styles stack and carries the earlier Quick Access, File Backstage, Home ribbon, local command search, status bar, Styles pane and custom-style work. [Integration PR #230](https://github.com/conz20/Brightdesk-Pages/pull/230) merged the printer-capability provider branch into this feature branch.
+
+The combined branch now includes:
+- Word-first shell, Quick Access and grouped ribbon work.
+- File/Start/Recent and Print Backstage.
+- Local command search, status bar and Styles pane.
+- Custom paragraph and character Styles.
+- Capability-aware direct-print gating.
+- Linux IPP, Windows System.Printing and macOS CUPS capability providers.
+
+Exact combined-head CI passed **686 tests, 684 passed, 0 failed, 2 skipped**. Windows System.Printing validation and the macOS CUPS helper build/self-test passed; README freshness and archive validation passed. The feature branch remains draft and is **not merged into main**. Physical printer, packaged installer, visual and accessibility acceptance remain separate gates. PR #229 was closed as superseded after its code was integrated through #230; PR #231 was validation-only and has been closed after its checks passed.
+
+### Current microphone and dictation foundation
+
+The older microphone policy branch was behind and diverged from current main. Its permission work and the missing `PRODUCT_SLUGS` startup import were carried onto current main in [PR #233](https://github.com/conz20/Brightdesk-Pages/pull/233), exact head `70b80f8e69e069900d97adda4a3453cbee6cf625`.
+
+PR #233 passed **539 tests, 537 passed, 0 failed, 2 skipped**, dependency lockfile verification, README freshness and archive validation. It provides default-deny audio permission, explicit user-gesture arming for 10 seconds, main-frame/local-file/audio-only checks, disarming and a macOS microphone purpose string. It does **not** capture audio, run a recogniser or provide working dictation.
+
+The offline engine research remains separate: sherpa-onnx is the primary local streaming ASR proof-of-concept candidate; sherpa-ncnn is a comparator, not a second default engine. en-AU is the first quality baseline. No model weights, recogniser runtime or language packs are shipped yet.
+
+### Remaining integration and product acceptance
+
+- The Suite launch contract specifies that clicking Pages opens/focuses its own top-level application window/process. The Suite-side launcher and end-to-end handoff are not yet verified.
+- The nine other Brightdesk product integration journeys are specified in [PAGES_SUITE_INTEGRATION_CONTRACTS.md](PAGES_SUITE_INTEGRATION_CONTRACTS.md), but the shared local transport and product adapters are not implemented. The Common-Libs capability broker decision remains open under [issue #214](https://github.com/conz20/Brightdesk-Pages/issues/214).
+- The full Word feature catalogue is a target register, not a statement that every command is implemented. Remaining work includes complete DOCX/OOXML fidelity, true section-aware pagination, footnotes/endnotes, citations, mail merge, tracked changes, comments, compare, full template workflows, AutoCorrect/AutoFormat, offline translation, real dictation and full print-setting/preview parity.
+- Native physical printer tests, real microphone device tests, installer install/upgrade/uninstall checks, and live Electron visual/accessibility reviews remain separate acceptance gates.
+- No main merge, installer release or customer-facing availability claim is made by these open draft feature branches.
