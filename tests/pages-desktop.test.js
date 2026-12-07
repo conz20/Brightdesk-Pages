@@ -141,3 +141,14 @@ test('Pages processes multiple operating-system file-open requests sequentially'
   assert.match(app, /pagesExternalOpenQueue = pagesExternalOpenQueue\.then\(\(\) => openFilePath\(filePath\)\)/);
   assert.doesNotMatch(app, /onOpenFileRequest\?\.\(filePath => \{\s*void openFilePath\(filePath\)/);
 });
+
+
+test('standalone Pages receives only its Pages document from Brightdesk project files', () => {
+  const root = path.resolve(__dirname, '..');
+  const main = fs.readFileSync(path.join(root, 'src', 'main.js'), 'utf8');
+  const app = fs.readFileSync(path.join(root, 'src', 'app.js'), 'utf8');
+  assert.ok(main.includes("const { restrictProjectToStandalonePages } = require('./project-open-policy')"));
+  assert.ok(main.includes('return restrictProjectToStandalonePages(imported, selectedProductId)'));
+  assert.ok(main.includes('return restrictProjectToStandalonePages(project, selectedProductId)'));
+  assert.ok(app.includes("const projectDocs = launchAppId === 'pages' ? { pages: data.docs.pages } : data.docs"));
+});
