@@ -133,3 +133,29 @@ These are documentation and planning additions on the #184 documentation branch.
 The final product target intentionally includes features beyond the current shell milestone: Draw/ink, Mailings, document accessibility checking, reading modes, comments and tracked revisions, local compare, advanced References, section-aware pagination, native printing/preview, offline dictation, separate audio transcription, safe Developer/content-control workflows and local Brightdesk Suite integrations. See the feature catalogue for exact boundaries and acceptance rules.
 
 The user experience remains local-first. Cloud storage/co-authoring, hosted AI/Copilot, email sending, Office Add-ins, accounts, telemetry, advertisements, PDF-to-editable conversion and execution of VBA/ActiveX/arbitrary embedded scripts remain outside Brightdesk scope.
+
+
+## 9. Live PR and validation refresh — 7 December 2026
+
+The following state was checked against GitHub after the expanded requirements work:
+
+| Work | Current state | Validation / next action |
+|---|---|---|
+| #184 documentation branch | Open, ready for review; latest head before this update was 0501fdcff1cd48c88fd0f7176c9884b272566a92 | README freshness and archive checks succeeded for the immediately preceding head; Pages installer/test workflow for the latest head was still running at the last check. Recheck exact latest head before claiming final validation. |
+| #185 Quick Access/ribbon | Open, ready for review | Pages, README and archive checks succeeded on recorded head. |
+| #186 File backstage | Open, ready for review | Pages, README and archive checks succeeded on recorded head. Its current head is a descendant of #185's latest recorded head; the earlier stale-base concern was no longer present in the direct compare. |
+| #187 Home formatting | Open, ready for review | Pages, README and archive checks succeeded on recorded head; descendant of #186. |
+| #188 command search | Open, ready for review | Pages, README and archive checks succeeded on recorded head; descendant of #187. |
+| #189 status bar | Open, ready for review | Pages, README and archive checks succeeded on recorded head; descendant of #188. |
+| #190 searchable Styles pane | Open, ready for review (changed from draft after fixing stale test expectations) | Latest exact head 4dec4d6ff9c1c11fe469d10c27ba40b37c91f29d: 582 tests, 580 passed, 0 failed, 2 skipped; README freshness and archive checks succeeded. Installer builds and publishing are skipped in the PR validation workflow by design. |
+| #191 custom Styles model | Open draft; currently reports mergeable=false | Diverged from #190: compare of #190 head against #191 head showed 4 commits ahead and 52 behind. Do not stack #193 on this stale model base without rebuilding/reconciling. |
+| #192 alternate Styles editor | Open draft | Recorded run had four test failures; keep it out of the canonical path until fixed and compared with #191/#193. |
+| #193–#196 Styles manager, keep-with-next and Format Painter | Open drafts | Their recorded exact-head Pages/README/archive checks passed, but they are based on the old #191 line. Those results do not validate a rebased or combined stack. |
+| #198 Electron 45.6.1 alignment | Open, ready for review | Recorded exact-head Pages, README, archive and dependency-lock checks succeeded. Not merged. |
+| #199 sherpa offline dictation research | Open, ready for review | Recorded exact-head Pages, README and archive checks succeeded. Documentation only; no engine/model implementation. |
+
+The #190 repair changed only the two outdated test expectations: one now verifies the current focus/selection restoration sequence, and the other verifies the current PAGES_BUILT_IN_STYLES array definition. The first repair commit still failed because its test string used a literal backslash-n; that was corrected in the next commit. The final exact-head run then passed with 580/582 tests and two skips.
+
+**Stack decision:** #185 → #186 → #187 → #188 → #189 → #190 is currently a coherent dependency line by direct commit comparison. The custom Styles model in #191 is the remaining broken link; it diverged from the current #190 head. Do not force-update or merge any branch. Rebuild the #191 model as a new branch from the validated #190 head, then port the dependent #193–#196 work in order with fresh exact-head tests. Retain #192 as a separate alternate until its four failures and overlap are resolved.
+
+Repeated failures of .github/workflows/brightdesk-private-maintenance.yml were observed on push events from these feature/document branches. Those are separate from the product PR validation workflows and their cause has not been established here. Do not claim the private maintenance workflow passed; inspect its exact logs and permissions separately before changing it.
