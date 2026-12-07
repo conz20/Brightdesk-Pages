@@ -14,6 +14,10 @@ try {
     if ($printerNames.Count -gt 64) {
         throw 'Invalid printer request list.'
     }
+    if ($printerNames.Count -eq 0) {
+        [pscustomobject]@{ schema = 1; printers = @() } | ConvertTo-Json -Depth 6 -Compress
+        exit 0
+    }
 
     $server = New-Object System.Printing.LocalPrintServer
     $results = @(
