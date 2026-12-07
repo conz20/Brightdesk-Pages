@@ -87,16 +87,19 @@ test('standalone Pages import cannot switch the product window to another app', 
 });
 
 
-test('Pages main process registers single-instance and OS document-open events before readiness', () => {
+test('Pages main process registers one-instance OS document-open handlers before readiness', () => {
   const root = path.resolve(__dirname, '..');
   const main = fs.readFileSync(path.join(root, 'src', 'main.js'), 'utf8');
   const readyIndex = main.indexOf('app.whenReady()');
+  const lockIndex = main.indexOf('const hasPagesSingleInstanceLock =');
   assert.ok(main.includes('app.requestSingleInstanceLock()'));
   assert.ok(main.includes("app.on('open-file'"));
   assert.ok(main.includes("app.on('second-instance'"));
-  assert.ok(readyIndex > 0);
+  assert.ok(lockIndex > 0 && lockIndex < readyIndex);
   assert.ok(main.indexOf("app.on('open-file'") < readyIndex);
   assert.ok(main.indexOf("app.on('second-instance'") < readyIndex);
+  assert.ok(main.includes("if (selectedProductId === 'pages' && !hasPagesSingleInstanceLock) return;"));
+  assert.ok(main.includes("if (selectedProductId === 'pages' && hasPagesSingleInstanceLock)"));
 });
 
 test('standalone Pages external open requests cross only the narrow preload API', () => {
@@ -111,11 +114,18 @@ test('standalone Pages external open requests cross only the narrow preload API'
   assert.ok(preload.includes("ipcRenderer.on('file:open-request'"));
 });
 
-test('OS-opened Pages documents are preserved in a separate local recovery snapshot before replacement', () => {
+test('OS-opened Pages documents are preserved as separate local recovery history without blocking the new document', () => {
   const root = path.resolve(__dirname, '..');
   const app = fs.readFileSync(path.join(root, 'src', 'app.js'), 'utf8');
-  assert.match(app, /async function preservePagesDocumentBeforeExternalOpen/);
-  assert.match(app, /saveRecovery\\(recoveryPayload\\)/);
-  assert.match(app, /pages-open-/);
-  assert.match(app, /async function openExternalPagesFile/);
+  assert.ok(app.includes('async function preservePagesDocumentBeforeExternalOpen'));
+  assert.ok(app.includes('saveRecovery(recoveryPayload)'));
+  assert.ok(app.includes('pages-open-'));
+  assert.ok(app.includes('doc.html = serializePagesDocument()'));
+  assert.ok(app.includes('async function openExternalPagesFile'));
+  const preserve = app.slice(
+    app.indexOf('async function preservePagesDocumentBeforeExternalOpen'),
+    app.indexOf('function persist()', app.indexOf('async function preservePagesDocumentBeforeExternalOpen'))
+  );
+  assert.ok(!preserve.includes('recoveryCandidate ='));
+  assert.ok(!preserve.includes('pageRecoveryDirty = false'));
 });
