@@ -44,7 +44,7 @@
 | PDF | Export, print preview, selectable text, links and bookmarks | Partial; PDF/print path exists | Verify real output, page size, text selection, links, bookmarks, images, fonts, headers/footers and pagination |
 | Printing | OS print dialog, printer choice, page ranges, duplex and preview | Partial / native validation needed | Use visible OS print flow; validate Windows/macOS/Linux, margins, scaling, paper and failure messages |
 | Proofreading | Spelling, grammar, thesaurus, word count, language and suggestions | Partial; local Hunspell/dictionary groundwork | Local spellcheck, mixed-language ranges, suggestions, personal dictionary, thesaurus decision and language-resource status |
-| Dictation | Live speech-to-text inserted at cursor, pause/resume and voice commands | Not implemented; offline engine evaluation documented 4 December 2026. sherpa-onnx is the leading POC candidate, not an approved production dependency | Prove Electron native/WASM packaging, en-AU WER/latency, model licence, explicit microphone permissions, local processing, pause/resume/stop, punctuation and undoable caret insertion on Windows/macOS/Linux |
+| Dictation | Live multilingual speech-to-text inserted at the saved cursor/selection, with language choice, optional local detection and pause/resume | Not implemented; offline engine research only. sherpa-onnx is the leading multilingual POC candidate; sherpa-ncnn is the fallback/comparator | Prove each locale/model separately: en-AU baseline, additional language pilots, explicit language selection, code-switch limits, Unicode/RTL insertion, model licences, microphone permissions, local-only operation, latency/accuracy and exact packaged-app acceptance on Windows/macOS/Linux |
 | Transcription | Convert an existing recording into text | Not implemented; whisper.cpp is a comparison candidate only | Separate optional local audio-file workflow; supported format/size limits, progress, transcript editing, optional speaker labels only if verified, and no upload |
 | Read Aloud | Speak selected text/document using available voices | Present on main; initial local system-voice slice | Test local-only voice enumeration, language matching, pause/resume/stop, selection start and accessibility controls on each OS |
 | Accessibility | Screen readers, keyboard navigation, focus order, contrast, alt text, accessible tables and checker | Research needed / not established | WCAG-informed app accessibility plus document accessibility checker; test NVDA, VoiceOver and Orca as applicable |
@@ -90,17 +90,32 @@ Dictation and transcription are separate product capabilities:
 
 For Brightdesk, investigate offline speech engines and redistributable language models before selecting a dependency. The user must see microphone state and permission status, select an available input device and language, pause/resume/stop, and correct inserted text. Voice punctuation and formatting commands must be explicit, discoverable and reversible. Never send audio or document text to an external service. Do not claim offline support until models are packaged or explicitly installed through an approved Brightdesk-controlled resource flow and verified without network access.
 
-### Offline engine evaluation — 4 December 2026
+Multilingual acceptance also requires:
+- A language/model catalogue with locale, dialect, script direction, exact model revision, engine compatibility, licence, file size, validation status and known limitations.
+- Separate dictation language, document proofing language and application display language.
+- Explicit locale selection; language auto-detection only where a selected local model supports and passes tests.
+- Multiple installed language packs, safe switching and no automatic model downloads or silent language fallback.
+- Unicode, combining-mark, CJK and right-to-left insertion tests, including caret and selection behaviour.
+- Per-language WER/CER or other appropriate metrics, not one aggregate score that hides weak languages.
+- Code-switching enabled only for a tested model/language combination.
+
+See [the multilingual sherpa review](research/SHERPA_OFFLINE_DICTATION_REVIEW_2026-12-07.md) for the repository-role and model-evaluation decision.
+
+### Offline engine evaluation — 7 December 2026
 
 The detailed comparison and proof-of-concept gates are in [Pages offline speech engine evaluation](PAGES_OFFLINE_SPEECH_ENGINE_EVALUATION.md). Current position:
 
-- Evaluate sherpa-onnx 2.0.3 first for streaming dictation, comparing its native Node addon with the single-threaded WebAssembly binding. Do not add it to production dependencies until Electron 45.6.0 runtime and packaged native-library loading are proven on all three operating systems.
-- The candidate English streaming Zipformer is generic LibriSpeech English, not an Australian-English model. Its selected int8 model files total approximately 73 MB, but no en-AU accuracy or latency result has been measured.
-- Model-card metadata is tagged Apache-2.0, but the upstream weight-licensing discussion and CC-BY-4.0 LibriSpeech provenance require exact-revision review and explicit attribution before redistribution. The engine licence does not automatically settle every model's licence.
-- Use a legally usable Common Voice en-AU subset for local evaluation only; obey its no-speaker-identification and no-rehosting terms. Keep evaluation audio/transcripts out of Git, CI artifacts, logs and releases.
-- Compare whisper.cpp 1.9.6 for later offline file transcription. Vosk is not the current en-AU first choice because the published English model catalogue reviewed lists US and Indian English, not Australian English.
+- Evaluate sherpa-onnx first for the streaming dictation proof of concept. Its model catalogue includes multilingual Whisper ASR models and spoken-language identification; Whisper model documentation distinguishes English-only `.en` variants from multilingual variants. Compare the actual Node/native and WebAssembly paths in the Electron 45.6.0 application before choosing a packaging approach.
+- Keep sherpa-ncnn as a fallback/comparator. Its upstream README documents local recognition, Windows/macOS/Linux support and a Chinese/English mixed-language demonstration; this is not proof of broad language coverage for every available model.
+- The candidate English streaming Zipformer is generic LibriSpeech English, not an Australian-English model. No en-AU accuracy or latency result has been measured.
+- k2 and icefall are research/training infrastructure, not default runtime dependencies. Their recipes and dataset coverage can help identify candidate models but do not prove packaged inference quality.
+- ZipVoice and OmniVoice are text-to-speech projects, not speech recognisers. OmniVoice's 600+ language claim is TTS coverage and must not be presented as dictation coverage.
+- Model-card metadata, repository licences, model-weight licences and training-data provenance are separate checks. Review the exact model revision, weights, tokenizer, vocabulary and companion models before redistribution.
+- Use a legally usable Common Voice en-AU subset for local evaluation only; obey its terms and keep evaluation audio/transcripts out of Git, CI artifacts, logs and releases.
+- Add language support one verified locale/model at a time. `en-AU` is the mandatory first baseline; additional pilots may include Chinese, Japanese, Spanish, French, German, Arabic and Hindi when the selected model declares support and local tests pass. This list is a test shortlist, not an existing support promise.
+- Compare whisper.cpp for the separate offline audio-file transcription workflow. Do not merge file transcription, live dictation and Read Aloud into one engine or one feature claim.
 
-The next step is a POC, not a release dependency. Australian English support must remain unclaimed until measured WER/CER and latency pass on Windows, macOS and Linux.
+The next step is a multilingual POC, not a release dependency. Do not claim any new language is supported until its model passes accuracy, latency, resource, licence, offline and Windows/macOS/Linux packaged-app tests.
 
 ## Visual and interaction reference checklist
 
