@@ -3222,7 +3222,10 @@ async function renderPagesRecentDocuments() {
   }
 }
 async function showPagesStartBackstage() {
-  if (!state.fileBackstageOpen) openPagesBackstage();
+  if (!state.fileBackstageOpen) {
+    openPagesBackstage();
+    return;
+  }
   $('pages-file-content').hidden = false;
   $('pages-print-panel').hidden = true;
   document.querySelectorAll('[data-pages-file-action]').forEach(button => {
