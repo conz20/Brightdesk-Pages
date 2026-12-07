@@ -162,10 +162,11 @@ function getDocxExportWarnings(input, usedIds) {
   if (!Array.isArray(usedIds) || !usedIds.length) return [];
   const definitions = normaliseCustomStyles(input);
   const byId = new Map(definitions.map(style => [style.id, style]));
-  const ids = [...new Set(usedIds.filter(id => typeof id === 'string' && ID_PATTERN.test(id)))].slice(0, STYLE_LIMIT);
+  const validIds = [...new Set(usedIds.filter(id => typeof id === 'string' && ID_PATTERN.test(id)))];
+  const ids = validIds.slice(0, STYLE_LIMIT);
   if (!ids.length) return [];
   const names = ids.map(id => byId.get(id)?.name || id);
-  const suffix = names.length < usedIds.length ? ', and other styles' : '';
+  const suffix = ids.length < validIds.length ? ', and other styles' : '';
   const detail = (names.join(', ') + suffix).slice(0, 360);
   return [
     `Custom paragraph styles are not yet mapped to Word styles. Formatting for these styles may be simplified during DOCX conversion: ${detail}.`
