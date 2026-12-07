@@ -63,7 +63,7 @@ test('Pages retains structured Word source models only in its private main-proce
 test('standalone Pages file picker offers only Pages document formats and project files', () => {
   const root = path.resolve(__dirname, '..');
   const main = fs.readFileSync(path.join(root, 'src', 'main.js'), 'utf8');
-  assert.match(main, /selectedProductId === 'pages' \? \['docx', 'txt', 'md', 'html', 'bdesk'\]/);
+  assert.match(main, /selectedProductId === 'pages'\s*\?\s*\['docx', 'txt', 'md', 'html', 'bdesk'\]/);
   assert.match(main, /productId:\s*selectedProductId/);
 });
 
