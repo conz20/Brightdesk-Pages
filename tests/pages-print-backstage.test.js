@@ -6,6 +6,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const read = name => fs.readFileSync(path.join(__dirname, '../src', name), 'utf8');
+const readRoot = name => fs.readFileSync(path.join(__dirname, '..', name), 'utf8');
 
 test('Print backstage exposes printer, copy, range and finishing controls', () => {
   const html = read('index.html');
@@ -93,7 +94,7 @@ test('printer picker exposes only the allow-listed capability summary from the c
 });
 
 test('native printer helper resources are packaged only for their matching Pages platform build', () => {
-  const builder = read('electron-builder.app.config.js');
+  const builder = readRoot('electron-builder.app.config.js');
   const build = read('build-app.js');
   assert.ok(builder.includes("appId === 'pages' && buildPlatform === 'win'"));
   assert.ok(builder.includes("appId === 'pages' && buildPlatform === 'mac'"));
