@@ -68,7 +68,7 @@
             <button type="button" data-pages-file-action="pdf">Export PDF</button>
             <button type="button" data-pages-file-action="print">Print</button>
           </nav>
-          <section class="pages-file-content" aria-labelledby="pages-file-content-title">
+          <section id="pages-file-content" class="pages-file-content" aria-labelledby="pages-file-content-title">
             <h3 id="pages-file-content-title">Document information</h3>
             <p>Your Pages document is stored locally on this device. It is not uploaded or synced to a cloud service.</p>
             <dl class="pages-file-details">
@@ -78,6 +78,45 @@
               <div><dt>Storage</dt><dd>On this device</dd></div>
             </dl>
             <p class="pages-file-note">Save stores the current document locally. Save project as creates a separate Brightdesk project file. Export creates a document in the format and location you choose.</p>
+          </section>
+          <section id="pages-print-panel" class="pages-print-panel" aria-labelledby="pages-print-title" hidden>
+            <div class="pages-print-heading">
+              <div>
+                <h3 id="pages-print-title">Print</h3>
+                <p>Choose a printer and settings. The page overview is based on your current document layout.</p>
+              </div>
+              <span id="pages-print-layout-summary" class="pages-print-layout-summary">A4 · Portrait</span>
+            </div>
+            <div class="pages-print-workspace">
+              <div class="pages-print-settings">
+                <label for="pages-print-printer">Printer</label>
+                <select id="pages-print-printer" required><option value="">Finding printers…</option></select>
+                <label for="pages-print-copies">Copies</label>
+                <input id="pages-print-copies" type="number" min="1" max="99" step="1" value="1">
+                <label for="pages-print-range">Pages</label>
+                <input id="pages-print-range" type="text" inputmode="numeric" maxlength="15" placeholder="All pages or 2-4">
+                <p class="pages-print-field-help">Leave blank for all pages. Enter one page or a single range, such as 2-4.</p>
+                <label for="pages-print-colour">Colour</label>
+                <select id="pages-print-colour"><option value="colour">Colour</option><option value="grayscale">Grayscale</option></select>
+                <label for="pages-print-duplex">Two-sided printing</label>
+                <select id="pages-print-duplex"><option value="simplex">Single-sided</option><option value="longEdge">Flip on long edge</option><option value="shortEdge">Flip on short edge</option></select>
+                <label for="pages-print-pages-per-sheet">Pages per sheet</label>
+                <select id="pages-print-pages-per-sheet"><option value="1">1 page</option><option value="2">2 pages</option><option value="4">4 pages</option><option value="6">6 pages</option><option value="9">9 pages</option><option value="16">16 pages</option></select>
+                <label class="pages-print-checkbox" for="pages-print-background"><input id="pages-print-background" type="checkbox" checked> Print background colours</label>
+                <label class="pages-print-checkbox" for="pages-print-collate"><input id="pages-print-collate" type="checkbox" checked> Collate copies</label>
+                <div class="pages-print-actions">
+                  <button id="pages-print-submit" type="button">Print</button>
+                  <button id="pages-print-system-dialog" class="secondary" type="button">More printer options</button>
+                </div>
+                <p id="pages-print-status" role="status" aria-live="polite">Choose an installed printer.</p>
+                <p class="pages-print-field-help">More printer options opens the operating system's print dialog for driver-specific settings.</p>
+              </div>
+              <div class="pages-print-preview-area">
+                <div class="pages-print-preview-heading"><strong>Page overview</strong><span id="pages-print-page-count">1 page</span></div>
+                <div id="pages-print-preview" class="pages-print-preview" aria-label="Print page overview"></div>
+                <p class="pages-print-field-help">This overview reflects the current Pages layout. Printer drivers and finishing settings may change the final output.</p>
+              </div>
+            </div>
           </section>
         </div>
       </section>
