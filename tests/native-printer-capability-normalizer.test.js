@@ -13,8 +13,16 @@ const {
   parseWindowsPrinterCapabilitiesResponse,
   parseMacOSPrinterCapabilitiesResponse
 } = require('../src/native-printer-capability-provider');
+const fs = require('node:fs');
+const path = require('node:path');
 const { EventEmitter } = require('node:events');
 const { queryNativePrinterCapabilities } = require('../src/native-printer-capability-provider');
+
+test('Windows printer helper loads the documented System.Printing assembly before using LocalPrintServer', () => {
+  const helper = fs.readFileSync(path.join(__dirname, '../src/native/windows/printer-capabilities.ps1'), 'utf8');
+  assert.match(helper, /Add-Type -AssemblyName System\\.Printing/);
+  assert.match(helper, /Add-Type -AssemblyName ReachFramework/);
+});
 
 test('Windows PrintCapabilities values are mapped from explicit driver evidence only', () => {
   const options = normaliseWindowsPrintCapabilities({
