@@ -453,7 +453,17 @@ async function openOfficeFile(filePath, options = {}) {
     let project;
     try { project = JSON.parse(jsonText); }
     catch { throw new Error('This Brightdesk project file is not valid JSON.'); }
-    return validateProject(project);
+    const validated = validateProject(project);
+    if (options.productId === 'pages') {
+      if (!validated.docs || !validated.docs.pages) {
+        throw new Error('This Brightdesk project does not contain a Pages document.');
+      }
+      return {
+        title: validated.title || validated.docs.pages.title || path.basename(filePath, ext),
+        docs: { pages: validated.docs.pages }
+      };
+    }
+    return validated;
   }
   throw new Error(`Brightdesk cannot open ${ext || 'this file type'} yet. Supported: DOCX, XLSX, CSV, PPTX, TXT, MD, HTML and BDESK.`);
 }
