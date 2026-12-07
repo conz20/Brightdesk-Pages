@@ -56,7 +56,6 @@ Print must never begin merely because the user opens the preview.
 | Selection | Print only selected content only when the platform/export pipeline supports a faithful selection layout; otherwise disable with a reason |
 | Custom page range | Accept validated lists and ranges (for example 1-3, 5, 8-10); reject malformed, reversed or out-of-range values before spooling |
 
-**Platform-specific range safety:** Electron's `webContents.print()` API documents that macOS honours only one `pageRanges` entry. Brightdesk must not send multiple disjoint ranges to the macOS direct-print path and silently lose all but one. Adjacent entries may be coalesced into one continuous range. If separate ranges remain, stop the direct job with a clear explanation and offer the operating-system print dialog; the user must enter the range selection in that dialog because the Pages range field is not automatically carried over. Windows and Linux may use the validated list when the installed Electron/OS combination passes acceptance. Recheck the Electron API and actual packaged Electron version before changing this workaround.
 | Sections | Where section-based page numbering is implemented, allow printed page ranges to be mapped to physical pages unambiguously |
 | Odd/even pages | Filter the final physical page sequence, not the displayed page number label |
 | Reverse order | Reverse the selected physical page sequence if the OS supports it |
@@ -69,6 +68,8 @@ Print must never begin merely because the user opens the preview.
 | Print markup | Print visible Track Changes/comments markup or clean document; this is separate from on-screen display mode |
 | Backgrounds | Document page backgrounds, watermark and shading must follow explicit print settings and user preview |
 | Printer properties | Open OS-native property UI; return without losing Pages print settings |
+
+**Platform-specific range safety:** Electron's `webContents.print()` API documents that macOS honours only one `pageRanges` entry. Brightdesk must not send multiple disjoint ranges to the macOS direct-print path and silently lose all but one. Adjacent entries may be coalesced into one continuous range. If separate ranges remain, stop the direct job with a clear explanation and offer the operating-system print dialog; the user must enter the range selection in that dialog because the Pages range field is not automatically carried over. Windows and Linux may use the validated list when the installed Electron/OS combination passes acceptance. Recheck the Electron API and actual packaged Electron version before changing this workaround.
 
 Unsupported printer options must be hidden or disabled with a plain explanation, never shown as working but ignored.
 
