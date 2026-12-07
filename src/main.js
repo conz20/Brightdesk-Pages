@@ -1,6 +1,7 @@
 const { app, BrowserWindow, Menu, ipcMain, dialog } = require('electron');
 const packageConfig = require('../package.json');
 const { PRODUCT_SLUGS } = require('./desktop-downloads');
+const { normalisePagesOpenPath, extractPagesOpenPaths } = require('./document-open');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const fs = require('node:fs/promises');
@@ -32,17 +33,96 @@ if (selectedProductId && !supportedProducts.has(selectedProductId)) {
   throw new Error(`Unsupported Brightdesk product: ${selectedProductId}`);
 }
 
+let pendingPagesOpenPaths = selectedProductId === 'pages'
+  ? extractPagesOpenPaths(process.argv.slice(1))
+  : [];
+const pendingPagesOpenPathSet = new Set(pendingPagesOpenPaths);
+let mainWindowReady = false;
+
+function queuePagesOpenPath(candidate, workingDirectory = process.cwd()) {
+  if (selectedProductId !== 'pages') return;
+  const filePath = normalisePagesOpenPath(candidate, workingDirectory);
+  if (!filePath || pendingPagesOpenPathSet.has(filePath)) return;
+  if (pendingPagesOpenPaths.length >= 16) return;
+  pendingPagesOpenPaths.push(filePath);
+  pendingPagesOpenPathSet.add(filePath);
+  flushPendingPagesOpenPaths();
+}
+
+function flushPendingPagesOpenPaths() {
+  if (
+    selectedProductId !== 'pages' ||
+    !mainWindowReady ||
+    !mainWindow ||
+    mainWindow.isDestroyed() ||
+    mainWindow.webContents.isDestroyed()
+  ) return;
+
+  const queued = pendingPagesOpenPaths;
+  pendingPagesOpenPaths = [];
+  for (const filePath of queued) {
+    pendingPagesOpenPathSet.delete(filePath);
+    mainWindow.webContents.send('file:open-request', filePath);
+  }
+}
+
+function focusMainWindow() {
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    if (mainWindow.isMinimized()) mainWindow.restore();
+    if (!mainWindow.isVisible()) mainWindow.show();
+    mainWindow.focus();
+    return;
+  }
+  if (agreementWindow && !agreementWindow.isDestroyed()) {
+    if (agreementWindow.isMinimized()) agreementWindow.restore();
+    agreementWindow.focus();
+    return;
+  }
+  if (termsAccepted) createWindow();
+  else createAgreementWindow();
+}
+
+if (selectedProductId === 'pages') {
+  // macOS can deliver this event before app readiness, so register it at module load.
+  app.on('open-file', (event, filePath) => {
+    event.preventDefault();
+    queuePagesOpenPath(filePath);
+    focusMainWindow();
+  });
+
+  const hasSingleInstanceLock = app.requestSingleInstanceLock();
+  if (!hasSingleInstanceLock) {
+    app.quit();
+  } else {
+    app.on('second-instance', (_event, commandLine, workingDirectory) => {
+      for (const filePath of extractPagesOpenPaths(commandLine, workingDirectory)) {
+        queuePagesOpenPath(filePath, workingDirectory);
+      }
+      focusMainWindow();
+    });
+  }
+}
+
 function sendUpdateState(state) { if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('updates:state', state); }
 function createWindow() {
+  mainWindowReady = false;
   mainWindow = new BrowserWindow({
     width: 1440, height: 920, minWidth: 980, minHeight: 680,
     title: selectedProductId ? `Brightdesk ${productNames[selectedProductId]}` : 'Brightdesk', backgroundColor: '#f5f6fa',
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true, additionalArguments: selectedProductId ? [`--brightdesk-app=${selectedProductId}`] : [] }
   });
+  mainWindow.webContents.once('did-finish-load', () => {
+    mainWindowReady = true;
+    flushPendingPagesOpenPaths();
+  });
   mainWindow.loadFile(path.join(__dirname, 'index.html'));
   mainWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   mainWindow.webContents.on('will-navigate', event => event.preventDefault());
   mainWindow.on('focus', () => { if (autoUpdater) checkForUpdates({ quiet: true }); });
+  mainWindow.on('closed', () => {
+    mainWindowReady = false;
+    mainWindow = null;
+  });
 }
 function senderIsMain(event) { return mainWindow && event.sender === mainWindow.webContents; }
 
