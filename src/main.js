@@ -11,6 +11,7 @@ const { RecoveryService } = require('./recovery-service');
 const { DocxPackageStore } = require('./docx-package-store');
 const { getDocxExportWarning } = require('./docx-export-policy');
 const { createDocxSourceParagraphBindings, buildDocxTextEditsFromProjection } = require('./docx-edit-map');
+const { normalizeExternalOpenPath, extractExternalOpenPaths, createOpenFileRequestQueue } = require('./open-file-requests');
 let mainWindow;
 let agreementWindow;
 let termsAccepted = false;
@@ -32,6 +33,59 @@ if (selectedProductId && !supportedProducts.has(selectedProductId)) {
   throw new Error(`Unsupported Brightdesk product: ${selectedProductId}`);
 }
 
+const externalOpenQueue = selectedProductId === 'pages' ? createOpenFileRequestQueue() : null;
+
+function deliverPendingExternalOpenRequests() {
+  if (!externalOpenQueue || !mainWindow || mainWindow.isDestroyed()) return;
+  if (mainWindow.webContents.isLoading()) return;
+  for (const filePath of externalOpenQueue.drain()) {
+    mainWindow.webContents.send('file:open-request', filePath);
+  }
+}
+
+function queueExternalOpenPath(filePath) {
+  if (!externalOpenQueue) return false;
+  const validatedPath = normalizeExternalOpenPath(filePath, selectedProductId, process.platform);
+  if (!validatedPath) return false;
+  const accepted = externalOpenQueue.enqueue(validatedPath);
+  if (accepted) deliverPendingExternalOpenRequests();
+  return accepted;
+}
+
+function queueExternalOpenArguments(args) {
+  for (const filePath of extractExternalOpenPaths(args, {
+    productId: selectedProductId,
+    platform: process.platform
+  })) {
+    queueExternalOpenPath(filePath);
+  }
+}
+
+function focusExistingPagesWindow() {
+  const target = mainWindow && !mainWindow.isDestroyed() ? mainWindow : agreementWindow;
+  if (!target || target.isDestroyed()) return;
+  if (target.isMinimized()) target.restore();
+  target.show();
+  target.focus();
+}
+
+if (selectedProductId === 'pages') {
+  const hasSingleInstanceLock = app.requestSingleInstanceLock();
+  if (!hasSingleInstanceLock) {
+    app.quit();
+  } else {
+    app.on('open-file', (event, filePath) => {
+      event.preventDefault();
+      queueExternalOpenPath(filePath);
+    });
+    app.on('second-instance', (_event, commandLine) => {
+      queueExternalOpenArguments(commandLine);
+      focusExistingPagesWindow();
+    });
+    queueExternalOpenArguments(process.argv);
+  }
+}
+
 function sendUpdateState(state) { if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('updates:state', state); }
 function createWindow() {
   mainWindow = new BrowserWindow({
@@ -40,6 +94,8 @@ function createWindow() {
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true, additionalArguments: selectedProductId ? [`--brightdesk-app=${selectedProductId}`] : [] }
   });
   mainWindow.loadFile(path.join(__dirname, 'index.html'));
+  mainWindow.webContents.once('did-finish-load', deliverPendingExternalOpenRequests);
+  mainWindow.on('closed', () => { mainWindow = null; });
   mainWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   mainWindow.webContents.on('will-navigate', event => event.preventDefault());
   mainWindow.on('focus', () => { if (autoUpdater) checkForUpdates({ quiet: true }); });
@@ -289,6 +345,29 @@ ipcMain.handle('file:open', async event => {
       return docxPackageStore.storeModel(sourceId, model);
     }
   });
+});
+ipcMain.handle('file:open-path', async (event, filePath) => {
+  if (!senderIsMain(event)) throw new Error('Invalid sender.');
+  if (selectedProductId !== 'pages') {
+    throw new Error('External file opening is available only in the standalone Brightdesk Pages application.');
+  }
+  const validatedPath = normalizeExternalOpenPath(filePath, selectedProductId, process.platform);
+  if (!validatedPath) throw new Error('This file path or format is not supported by Brightdesk Pages.');
+  const imported = await openOfficeFile(validatedPath, {
+    productId: selectedProductId,
+    retainDocxPackage: bytes => {
+      if (!docxPackageStore) throw new Error('Local DOCX package storage is not ready.');
+      return docxPackageStore.store(bytes);
+    },
+    retainDocxModel: (sourceId, model) => {
+      if (!docxPackageStore) throw new Error('Local DOCX package storage is not ready.');
+      return docxPackageStore.storeModel(sourceId, model);
+    }
+  });
+  if (path.extname(validatedPath).toLowerCase() === '.bdesk' && !imported?.docs?.pages) {
+    throw new Error('This Brightdesk project does not contain a Pages document.');
+  }
+  return imported;
 });
 ipcMain.handle('docx:read-source-model', async (event, sourceId) => {
   if (!senderIsMain(event)) throw new Error('Invalid sender.');
