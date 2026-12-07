@@ -25,7 +25,9 @@ test('Pages external-open paths must be absolute filesystem paths with supported
     null, '', '  ', 'letter.docx', '--open=letter.docx',
     'https://example.test/letter.docx', 'file:///Users/conz/letter.docx',
     '/Users/conz/letter.pdf', '/Users/conz/table.xlsx',
-    '/Users/conz/letter.docx' + String.fromCharCode(0) + 'bad'
+    '/Users/conz/letter.docx' + String.fromCharCode(0) + 'bad',
+    slash + slash + '?/' + 'C:/letter.docx',
+    slash + slash + './PhysicalDrive0'
   ];
   for (const value of invalidPaths) {
     assert.equal(normalizeExternalOpenPath(value, 'pages', 'darwin'), null, String(value));
