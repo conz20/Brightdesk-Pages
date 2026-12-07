@@ -7,13 +7,17 @@
 
 ## Decision
 
-Keep **sherpa-onnx** as the primary engine candidate for the Pages offline-dictation proof of concept. Keep **sherpa-ncnn** as a fallback/comparison candidate only. Do not add both engines to Pages.
+Keep **sherpa-onnx** as the primary engine candidate for the first Pages offline-dictation proof of concept, including multilingual evaluation. Its upstream model catalogue includes multilingual Whisper ASR models and spoken-language identification; that is a stronger starting point for broad language coverage than selecting a single English-only recogniser. Keep **sherpa-ncnn** as a fallback/comparison candidate, especially for its small native runtime and documented local Windows/macOS/Linux support. Do not add both engines to Pages by default.
+
+**Multilingual dictation is a product requirement.** Pages must be designed to add languages through separately versioned, locally installed model packs rather than hard-coding English into the editor or bundling one model for every user. Australian English (`en-AU`) is the first required quality baseline, not the only intended language.
 
 The other supplied repositories have narrower roles:
 
-- **k2:** supporting speech research/training infrastructure. It is not a default runtime dependency for a sherpa-onnx based Pages dictation feature.
-- **ZipVoice:** text-to-speech (TTS), not speech recognition. It is not needed for dictation and must not be pulled into the dictation dependency chain.
-- **sherpa-ncnn:** an alternative local streaming speech-recognition/VAD engine. Evaluate only if sherpa-onnx native packaging, startup, resource use or model compatibility fails the Pages proof-of-concept gates.
+- **k2:** FSA/FST algorithms and supporting speech research/training infrastructure. It is not a default runtime dependency for a sherpa-onnx based Pages dictation feature.
+- **icefall:** speech-recognition training recipes built around k2 and Lhotse. Its repository lists datasets and recipes spanning English, Mandarin Chinese, Japanese, Arabic and multilingual collections such as CommonVoice and VoxPopuli. This is useful for understanding and evaluating language/model options; a dataset recipe is not proof that a packaged, production-ready model exists for Pages.
+- **ZipVoice:** Chinese/English text-to-speech (TTS), not speech recognition. It cannot recognise microphone speech and is not needed for dictation.
+- **OmniVoice:** a separate multilingual TTS/voice-cloning research project advertising 600+ output languages. That is speech generation, not speech recognition. Do not use its “600+ languages” claim as a dictation-coverage claim, and do not add it to the dictation dependency chain.
+- **sherpa-ncnn:** an alternative local streaming speech-recognition/VAD engine. Its upstream README demonstrates Chinese/English mixed recognition and lists Windows, macOS and Linux support. Evaluate it only if sherpa-onnx packaging, resource use or model compatibility fails the Pages proof-of-concept gates, or a specific tested language/model combination favours it.
 
 The user-facing goal is live speech-to-text inserted into the active document. Audio-file transcription is a separate feature and acceptance path. Read Aloud is also separate: it uses local operating-system voices today and does not imply that Pages needs a bundled TTS engine.
 
@@ -21,12 +25,32 @@ The user-facing goal is live speech-to-text inserted into the active document. A
 
 | Repository | Upstream licence observed | Actual role | Pages decision |
 |---|---|---|---|
-| [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) | Apache-2.0 repository licence | Local streaming and non-streaming ASR; also offers TTS, VAD and other speech functions | **Primary POC candidate** |
+| [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) | Apache-2.0 repository licence | Local streaming and non-streaming ASR; includes multilingual Whisper model options and spoken-language identification | **Primary multilingual POC candidate** |
+| [sherpa-ncnn](https://github.com/k2-fsa/sherpa-ncnn) | Apache-2.0 repository licence | Local streaming ASR and VAD using ncnn; README documents Windows, macOS and Linux and a Chinese/English mixed-language demo | **Fallback/comparator; assess language/model coverage before selection** |
 | [k2](https://github.com/k2-fsa/k2) | Apache-2.0 repository licence | FSA/FST algorithms and PyTorch-compatible speech research/training infrastructure | **Do not bundle by default**; add only if a proven selected model/runtime path requires it |
-| [ZipVoice](https://github.com/k2-fsa/ZipVoice) | Apache-2.0 repository licence | Zero-shot text-to-speech generation, including dialogue generation | **Exclude from dictation**; revisit only for a separate TTS decision |
-| [sherpa-ncnn](https://github.com/k2-fsa/sherpa-ncnn) | Apache-2.0 repository licence | Local streaming ASR and VAD using ncnn; can be statically linked | **Fallback/comparator only** |
+| [icefall](https://github.com/k2-fsa/icefall) | Apache-2.0 repository licence | ASR recipes built on k2 and Lhotse for multiple datasets and languages | **Research/evaluation reference; not a customer runtime dependency** |
+| [ZipVoice](https://github.com/k2-fsa/ZipVoice) | Apache-2.0 repository licence | Zero-shot TTS; the released example model is bilingual Chinese/English | **Exclude from dictation**; separate TTS research only |
+| [OmniVoice](https://github.com/k2-fsa/OmniVoice) | Apache-2.0 repository licence | Multilingual TTS/voice cloning; upstream advertises 600+ spoken output languages | **Exclude from dictation**; do not treat TTS language count as ASR coverage |
 
 Repository licence is not the same as model-weight, training-data, tokenizer, vocabulary, or third-party runtime licensing. Each selected model and each redistributed binary must receive its own provenance and licence review before distribution.
+
+## Multilingual language and model design
+
+The language list must be driven by verified **ASR model capability**, not by the number of languages advertised by a TTS project or by the number of datasets in a training repository. The sherpa-onnx documentation lists multilingual Whisper models and spoken-language identification. Its model documentation distinguishes English-only `.en` variants from multilingual model variants. This makes multilingual Whisper a concrete candidate to evaluate, not an automatic promise that every language, dialect or locale will meet Brightdesk quality standards.
+
+The Pages design must provide:
+
+1. A **Dictation language** selector with a clear language and regional variant (for example, English — Australia), plus an optional **Detect language** mode only when the selected local model supports it.
+2. A locally stored **language/model catalogue** showing the exact supported languages and variants for each model, model version, download size, required disk space, engine compatibility and licence status. Do not show a language as supported until its selected model passes the relevant tests.
+3. A separate explicit **Install language pack** action. Never download models automatically when a document opens, when the microphone starts, or merely because a language is selected. Explain download size and licence before installation.
+4. Support for multiple installed language packs, switching between them without reinstalling Pages, and a per-document language preference. Keep dictation language separate from spelling/proofing language and the operating-system display language.
+5. Clear handling of unsupported or uncertain speech: show the recognised language and confidence only when the engine provides meaningful values, ask before switching language when appropriate, and never silently substitute English for a language that is not available.
+6. Unicode-safe insertion for Latin, Cyrillic, Greek, Arabic, Indic and CJK scripts; preserve combining marks, punctuation and right-to-left text direction. Test mixed right-to-left/left-to-right paragraphs and caret positioning.
+7. An optional mixed-language/code-switching mode only for models proven to support it. The sherpa-ncnn upstream demo shows Chinese/English mixed recognition, but that single demo does not prove general multilingual coverage.
+
+A sensible first evaluation pool is `en-AU` plus selected multilingual pilot locales such as Simplified Chinese, Japanese, Spanish, French, German, Arabic and Hindi, subject to the exact model's published support and local quality results. This is a **test shortlist**, not a claim that those languages are already supported or production-ready. Add further languages by evidence and user demand, without making the editor architecture depend on a fixed list.
+
+The language-pack catalogue must also support model-specific dialect/locale labels, vocabulary or phrase hints where supported, punctuation behaviour, numerals/date formatting expectations, script direction, text segmentation rules and known limitations. For languages without whitespace word boundaries, evaluate character error rate and suitable language-specific segmentation metrics rather than relying on word error rate alone.
 
 ## Windows, macOS and Linux target fit
 
@@ -58,7 +82,11 @@ The k2 repository is not automatically needed simply because it belongs to the s
 
 ### ZipVoice
 
-ZipVoice generates speech from text. It is not an ASR engine and does not turn microphone audio into document text. Its README describes a Python/PyTorch workflow and model downloads from Hugging Face. That is not part of the offline dictation path. Do not add ZipVoice, Python, PyTorch, voice-cloning models or downloaded TTS weights to the Pages dictation package.
+ZipVoice generates speech from text. The released example model is bilingual Chinese/English. It is not an ASR engine and does not turn microphone audio into document text. Its repository describes a Python/PyTorch workflow and model downloads; that is not part of the offline dictation path. Do not add ZipVoice, Python, PyTorch, voice-cloning models or downloaded TTS weights to the Pages dictation package.
+
+### OmniVoice
+
+OmniVoice is a multilingual TTS and voice-cloning project whose README advertises 600+ output languages. This is relevant only to a separate future speech-generation evaluation. It does **not** establish microphone speech-recognition coverage. Do not use its language count to claim dictation support, and do not add its Python/PyTorch stack, voice-cloning workflow or model weights to the Pages dictation package.
 
 ### sherpa-ncnn
 
@@ -74,6 +102,9 @@ Keep as a backup candidate, not a second default engine. Its README advertises o
 - Stop microphone capture and release audio/recogniser resources on Stop, window close, permission revocation, device loss or application shutdown.
 - Do not save raw dictation audio by default.
 - Keep dictation separate from audio-file transcription and from voice commands.
+- Keep the selected input language visible while listening; allow Pause/Resume/Stop without losing the selected model or saved caret.
+- Support explicit locale selection first. Language auto-detection and mid-sentence language switching are optional capabilities gated by model-specific tests; do not infer them from the presence of a multilingual model alone.
+- Handle code-switching only when the installed model specifically supports the language combination. Otherwise show the limitation and let the user choose a single language.
 - Voice commands, if ever added, must use an explicit allow-list and must never execute shell, scripts or arbitrary operating-system actions.
 - Make controls keyboard-accessible and screen-reader announced; never communicate listening state by colour or sound alone.
 - Respect the selected document language and proofing language. Australian English remains unverified until measured.
@@ -93,14 +124,17 @@ The previously documented English streaming Zipformer candidate is a research ca
 
 ## Required proof-of-concept gates
 
-- Measure Australian-English WER/CER using the authorised fixed test subset and synthetic challenge phrases.
-- Measure first-partial latency, finalisation latency, real-time factor, CPU, memory, startup and model-load time.
-- Test quiet speech, natural speech, punctuation, names, numbers, Australian place names and common document vocabulary.
+- Measure `en-AU` WER/CER using the authorised fixed test subset and synthetic challenge phrases; this is the mandatory first locale baseline.
+- For each additional pilot language, define a separately authorised and licensed fixed evaluation set, locale/dialect metadata, a language-appropriate error metric and a minimum quality threshold before calling it supported.
+- Evaluate at least one non-Latin script and right-to-left language before declaring multilingual UI/insertion complete; test code-switching only for a specific supported model combination.
+- Measure first-partial latency, finalisation latency, real-time factor, CPU, memory, startup and model-load time per model, language and target platform.
+- Test quiet speech, natural speech, punctuation, names, numbers, local place names, numerals, dates, and common document vocabulary in every language under evaluation.
 - Test microphone allow/deny/revoke, unavailable input, device switching, pause/resume/stop and window/application shutdown.
 - Block outbound network access during recognition after model installation and verify dictation still works.
 - Verify saved-caret insertion, selection replacement, one-step Undo, no duplicate partial insertion and no loss of existing text.
 - Test Windows x64, macOS x64, macOS arm64 and Linux x64 using the actual Electron runtime and packaged application.
 - Test the configured NSIS, universal DMG/PKG/ZIP and AppImage/DEB packaging paths when the POC is ready. A unit test or upstream platform table is not native packaging acceptance.
+- Verify each installed language pack's integrity, model hash, engine compatibility, uninstall/removal and update behaviour without leaving orphaned files or removing a model still used by another document.
 - Keep all test audio local and temporary; retain only aggregate metrics and build/model metadata.
 
 Do not declare Australian English supported or dictation production-ready until the acceptance thresholds are set from measured results and all three desktop platforms pass.
@@ -113,9 +147,18 @@ Do not declare Australian English supported or dictation production-ready until 
 - [k2 repository](https://github.com/k2-fsa/k2)
 - [k2 Apache-2.0 licence](https://github.com/k2-fsa/k2/blob/master/LICENSE)
 - [ZipVoice repository and inference requirements](https://github.com/k2-fsa/ZipVoice)
+- [ZipVoice repository and Chinese/English TTS model](https://github.com/k2-fsa/ZipVoice)
 - [ZipVoice Apache-2.0 licence](https://github.com/k2-fsa/ZipVoice/blob/main/LICENSE)
+- [OmniVoice repository and 600+ language TTS claim](https://github.com/k2-fsa/OmniVoice)
+- [OmniVoice Apache-2.0 licence](https://github.com/k2-fsa/OmniVoice/blob/master/LICENSE)
 - [sherpa-ncnn repository and platform support](https://github.com/k2-fsa/sherpa-ncnn)
 - [sherpa-ncnn Apache-2.0 licence](https://github.com/k2-fsa/sherpa-ncnn/blob/master/LICENSE)
+- [sherpa-onnx multilingual pre-trained model catalogue](https://k2-fsa.github.io/sherpa/onnx/pretrained_models/)
+- [sherpa-onnx Whisper model export and English-only versus multilingual model note](https://k2-fsa.github.io/sherpa/onnx/pretrained_models/whisper/export-onnx.html)
+- [sherpa-onnx spoken-language identification models](https://k2-fsa.github.io/sherpa/onnx/spoken-language-identification/pretrained_models.html)
+- [icefall ASR recipes and dataset list](https://github.com/k2-fsa/icefall)
+- [icefall Apache-2.0 licence](https://github.com/k2-fsa/icefall/blob/master/LICENSE)
+- [k2 FSA/FST and PyTorch integration](https://github.com/k2-fsa/k2)
 - [Existing Pages offline speech evaluation](./PAGES_OFFLINE_SPEECH_ENGINE_EVALUATION.md)
 - [Issue #166 — offline Australian-English dictation](https://github.com/conz20/Brightdesk-Pages/issues/166)
 
