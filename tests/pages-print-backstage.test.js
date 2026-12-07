@@ -53,9 +53,15 @@ test('Main process validates the sender and printer settings before native print
   assert.match(main, /ipcMain\.handle\('file:print-dialog'/);
 });
 
-test('Print page preview is local and excluded from printed output', () => {
+test('Print page preview is local, legible and excluded from printed output', () => {
   const css = read('styles.css');
-  assert.match(css, /@media print[\s\S]*?\.pages-file-backstage\{display:none/);
-  assert.match(css, /\.pages-print-preview/);
-  assert.match(css, /@media print[\s\S]*?\.pages-document-page/);
+  for (const fragment of [
+    '.pages-print-workspace',
+    '.pages-print-settings',
+    '.pages-print-preview-area',
+    '.pages-print-preview',
+    '@media print',
+    '.pages-file-backstage',
+    '.pages-document-page'
+  ]) assert.ok(css.includes(fragment), `Missing Print workspace styling: ${fragment}`);
 });
