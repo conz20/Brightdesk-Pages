@@ -166,3 +166,19 @@ The Pages repository currently pins Electron 45.6.0. The Electron API reference 
 Implementation rule: parse and validate the full user entry; coalesce immediately adjacent ranges; on macOS, never submit more than one resulting range to a direct job. If more than one disjoint range remains, return to the Print workspace with an explanatory error and let the user open the OS print dialog and re-enter the selection there. The system-dialog route must explicitly tell the user that the Pages text field is not forwarded. Retest this behaviour against the exact packaged Electron version on both macOS architectures before changing it.
 
 References: [Electron `webContents.print()` API](https://www.electronjs.org/docs/latest/api/web-contents/); [Microsoft Word for Mac — Print a document](https://support.microsoft.com/en-au/word/print-a-document-in-word-for-mac).
+
+
+## 11. Current implementation boundary — 7 December 2026
+
+The initial native Print Backstage and Start/Recent implementation is in open draft [PR #209](https://github.com/conz20/Brightdesk-Pages/pull/209). Its accepted feature slice currently covers installed printer selection, copies, validated page range lists, colour/grayscale, simplex/duplex, pages-per-sheet, background printing, collation, a local page overview and a separate OS print-dialog option. Paper size and orientation are inherited from the current document's page-layout settings in this slice; the user does not yet have print-only overrides. The current page overview is not yet a fully settings-aware native print preview.
+
+The following target requirements remain incomplete and are tracked in [issue #215](https://github.com/conz20/Brightdesk-Pages/issues/215):
+
+- Platform-aware printer capability discovery with a safe distinction between supported, unsupported and unknown options. Electron's PrinterInfo object exposes variable platform-specific options; Pages currently returns only bounded display/status metadata and deliberately does not expose raw device URIs or vendor commands to the renderer.
+- Paper-size/orientation overrides, margins and scaling that leave document page settings unchanged and cause the preview to reflow accurately.
+- Current-page, selection, odd/even physical page and reverse-order controls where the native/layout pipeline can support them faithfully.
+- Previous/next/page-number navigation, zoom/fit controls and stale/failed page-preview states.
+- Print comments/revisions markup independently from editor visibility.
+- OS/package/driver acceptance and a true preview-to-PDF-to-printer output comparison.
+
+Do not describe PR #209 as full Word print parity. A control in the panel is only accepted when its selected-printer capability is known or the unsupported/unknown case is handled explicitly. Keep the OS print dialog as the safe escape route for printer-specific settings; don't claim that Pages' own settings are carried into it unless verified.
