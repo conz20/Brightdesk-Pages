@@ -32,7 +32,7 @@ test('accepts comma-separated page numbers and ranges with optional surrounding 
 });
 
 test('rejects empty, duplicate, overlapping and excessively long page-range lists', () => {
-  for (const range of ['1,,3', '1,', ',1', '1,1', '1-3,3-5', '1-4,2', '1-3, 11']) {
+  for (const range of ['1,,3', '1,', ',1', '1,1', '1-3,3-5', '1-4,2', '1-3, 11', '1-3,,5']) {
     assert.throws(() => print.parsePageRange(range, 10));
   }
   assert.throws(() => print.parsePageRange('1,'.repeat(1001) + '1', 10000), /too many|long/i);
@@ -86,4 +86,11 @@ test('passes multiple validated page ranges to the native printer options', () =
     { from: 4, to: 4 },
     { from: 7, to: 9 }
   ]);
+});
+
+
+test('rejects non-text and overlong page-range input instead of treating it as all pages', () => {
+  assert.throws(() => print.parsePageRange(3, 8), /text|string/i);
+  assert.throws(() => print.parsePageRange(['1-3'], 8), /text|string/i);
+  assert.throws(() => print.parsePageRange('1'.repeat(10001), 100000), /too long|length/i);
 });
