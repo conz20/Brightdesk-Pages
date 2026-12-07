@@ -68,7 +68,7 @@ Status below was checked against the live pull requests, their branch refs and e
 
 | Work | Verified state | Remaining action |
 |---|---|---|
-| [#184 — familiar workspace specification](https://github.com/conz20/Brightdesk-Pages/pull/184) | Open, ready for review; docs-only. Current checked head 34037a2fd73da4b4dc559bd40ee7d6a373c18ce0; Pages, README and archive checks passed | Review the specification and refreshed upstream/status documents; it does not implement runtime features |
+| [#184 — familiar workspace specification](https://github.com/conz20/Brightdesk-Pages/pull/184) | Open, ready for review; docs-only. The current branch contains the final 7 December upstream and PR-stack refresh | Review the specification and refreshed upstream/status documents; it does not implement runtime features |
 | [#185–#190 — ribbon, backstage, Home formatting, command search, status bar and searchable Styles](https://github.com/conz20/Brightdesk-Pages/pulls) | Open, ready for review; recorded exact-head Pages, README and archive checks passed; #190 passed 580 tests, 0 failed, 2 skipped | All remain unmerged; real Electron, keyboard/screen-reader and native-platform acceptance remains open |
 | [#191–#196 — earlier custom-style and Format Painter branches](https://github.com/conz20/Brightdesk-Pages/pulls) | Closed unmerged. Their branches followed the old #191 route and are no longer canonical; #192 had four test failures | Do not reopen or merge these stale branches. Useful work was rebuilt on #201–#207 |
 | [#201 — replacement custom paragraph-style model](https://github.com/conz20/Brightdesk-Pages/pull/201) | Open draft based on #190; exact-head Pages, README and archive checks passed | Remains a separate model foundation in the draft stack; DOCX style mapping/round-trip is still open |
@@ -163,7 +163,7 @@ The following state was checked against GitHub after the expanded requirements w
 
 | Work | Current state | Validation / next action |
 |---|---|---|
-| #184 documentation branch | Open, ready for review; current checked head 34037a2fd73da4b4dc559bd40ee7d6a373c18ce0 | Pages, README and archive checks passed before this documentation refresh; revalidate the updated docs head |
+| #184 documentation branch | Open, ready for review; documentation-only branch with the final 7 December handover refresh | Recheck README freshness and archive validation on this final documentation head |
 | #185–#190 workspace stack | Open, ready for review | Recorded exact-head checks passed; native visual, keyboard/screen-reader and OS acceptance remain open |
 | #191–#196 stale Styles branches | Closed unmerged | Their work was superseded by the #201–#210 route; do not revive |
 | #201 custom paragraph-style model | Open draft on #190 | Exact-head Pages/README/archive checks passed |
