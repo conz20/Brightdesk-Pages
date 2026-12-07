@@ -308,3 +308,41 @@ The target is a recognisable desktop word-processing workflow: File/backstage, Q
 The current main source already has a basic Home/Insert/Design/Layout/References/Review/View tab strip, grouped toolbar, document title/local-save bar, navigation/Find & Replace pane, centimetre ruler and zoom controls. File/backstage, Quick Access Toolbar, persistent status bar, local command search and complete ribbon keyboard/collapse behaviour are not yet evidenced as implemented. The new specification separates target design from current implementation; it does not claim these gaps are already closed.
 
 Existing PRs #42/#43 (older design-contract alignment) and #62 (real Electron screenshot capture) require current-head and runner-policy review before reuse. Do not merge stale branches blindly or make a private self-hosted Mac runner a required dependency.
+
+## Complete Word desktop scope and integration blueprint — 7 December 2026
+
+The research and requirements handover has been expanded. Use these as the joined-up source of truth rather than maintaining separate, incomplete lists of UI, feature, print and dictation requirements:
+
+- [Complete Pages product experience and interface blueprint](PAGES_PRODUCT_EXPERIENCE_BLUEPRINT.md) — all ribbon tabs/groups, QAT, backstage, task panes, contextual tabs, document canvas, status bar, local workflows, suite integrations and accessibility.
+- [Pages feature completeness catalogue](PAGES_FEATURE_COMPLETENESS_CATALOG.md) — the complete target feature register with priorities, current evidence and acceptance expectations.
+- [Pages print and output specification](PAGES_PRINT_AND_OUTPUT_SPEC.md) — native printer workflow, preview, settings, markup, PDF, platform behaviour and acceptance.
+- [Microsoft Word desktop research, 7 December 2026](research/MICROSOFT_WORD_DESKTOP_REFERENCE_2026-12-07.md) — official Microsoft feature comparison and support references translated into Brightdesk decisions.
+- [Word-style workspace shell specification](PAGES_WORD_STYLE_WORKSPACE_SPEC.md) — first implementation slice for the familiar desktop shell.
+- [WordCraft upstream snapshot and continuation](WORDCRAFT_UPSTREAM_SNAPSHOT_2026-12-07.md) — latest release, open work and current Pages branch handover.
+
+### Scope additions confirmed by the Microsoft desktop comparison
+
+The target Pages feature set is not limited to the current Home/Insert/Design/Layout/References/Review/View tab strip. It includes:
+- Full File backstage, start page, local templates, recent local files, document information and recovery.
+- Customisable Quick Access Toolbar and ribbon, stable command IDs, access keys, keyboard navigation, command search and contextual object tabs.
+- Draw/ink and object editing, with device-specific pressure support only where verified.
+- Mailings for local-source mail merge, letters, envelopes, labels and directories.
+- Accessibility Checker for document content, separate from application UI accessibility.
+- Print Layout, Read, Web, Draft, Outline, Focus and immersive reading modes.
+- Full Reviews: comments/replies, Track Changes, reviewing pane, accept/reject, compare documents and print-markup choices.
+- References: footnotes/endnotes, citations, bibliography, captions, cross-references, table of figures and index.
+- Section-aware layout, page numbering, headers/footers and true paragraph/table pagination.
+- Dictation and audio transcription as separate local workflows; Read Aloud remains separate again.
+- Complete printing/preview, printer properties, page ranges, duplex, pages per sheet, copies/collation, markup and error/cancel handling.
+- Safe content controls and reusable building blocks; never execute VBA, ActiveX or arbitrary embedded scripts.
+- Local integrations with Sheets, Decks, Notes, Database, Forms, Lists, Planner, To Do and Workspace through versioned local contracts.
+
+### Product boundaries
+
+Microsoft's Dictate documentation describes a signed-in Microsoft 365 workflow that requires a reliable internet connection and sends speech utterances to Microsoft for text results. Brightdesk must not copy that service model. The Pages requirement is an offline local recogniser, explicit microphone permission, local model installation, transcript preview and undoable insertion. Australian English remains unverified until an authorised en-AU test subset produces measured results and the packaged app passes on Windows, macOS and Linux.
+
+Cloud storage, co-authoring, share links, Outlook sending, Microsoft Office Add-ins, Copilot/hosted AI, telemetry, accounts, subscriptions, PDF-to-editable conversion and macro/ActiveX execution remain excluded. PDF output is supported. These exclusions are deliberate; they do not reduce the local desktop feature scope.
+
+### Evidence and implementation rule
+
+The new catalogue includes a capability even when it is missing from main. Do not display unfinished commands as active. For every feature, record specification, main-branch implementation, exact-head automated tests, real Electron visual review, native platform acceptance and format interoperability as separate states. A test result applies only to the tested commit. All new/rebased commits require fresh checks.
