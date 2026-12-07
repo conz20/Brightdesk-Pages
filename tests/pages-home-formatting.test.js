@@ -100,3 +100,10 @@ test('Pages Home format commands refresh and save the document after applying ch
   assert.ok(app.includes('schedulePagesPagination()'));
   assert.ok(app.includes('restorePagesEditorSelection()'));
 });
+
+test('Pages restores text selection after the editor regains focus before running commands', () => {
+  const app = read('app.js');
+  assert.ok(app.includes("editor.focus();\n  if (!restorePagesEditorSelection())"));
+  assert.ok(app.includes("editor.focus();\n        restorePagesEditorSelection();"));
+  assert.ok(app.includes("editor.focus(); restorePagesEditorSelection(); document.execCommand('insertUnorderedList')"));
+});
