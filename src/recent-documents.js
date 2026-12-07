@@ -55,6 +55,13 @@ class RecentDocumentsService {
     this.maxEntries = Number.isInteger(options.maxEntries) ? Math.max(1, Math.min(MAX_RECENT_DOCUMENTS, options.maxEntries)) : MAX_RECENT_DOCUMENTS;
     this.maxPinned = Number.isInteger(options.maxPinned) ? Math.max(0, Math.min(MAX_PINNED_DOCUMENTS, options.maxPinned)) : MAX_PINNED_DOCUMENTS;
     this.now = typeof options.now === 'function' ? options.now : () => new Date();
+    this.mutationQueue = Promise.resolve();
+  }
+
+  runMutation(operation) {
+    const next = this.mutationQueue.then(operation, operation);
+    this.mutationQueue = next.catch(() => {});
+    return next;
   }
 
   async ensureDirectory() {
@@ -128,21 +135,23 @@ class RecentDocumentsService {
     return bounded;
   }
 
-  async addRecent(filePath) {
-    const canonicalPath = await fs.realpath(normalisePath(filePath));
-    const info = await fs.stat(canonicalPath);
-    if (!info.isFile()) throw new Error('Recent documents must point to a regular file.');
-    const id = recentId(canonicalPath);
-    const records = await this.readStore();
-    const existing = records.find(record => record.id === id);
-    const record = {
-      id,
-      filePath: canonicalPath,
-      openedAt: this.now().toISOString(),
-      pinned: existing?.pinned === true
-    };
-    await this.writeStore([record, ...records.filter(item => item.id !== id)]);
-    return { id, displayName: path.basename(canonicalPath) };
+  addRecent(filePath) {
+    return this.runMutation(async () => {
+      const canonicalPath = await fs.realpath(normalisePath(filePath));
+      const info = await fs.stat(canonicalPath);
+      if (!info.isFile()) throw new Error('Recent documents must point to a regular file.');
+      const id = recentId(canonicalPath);
+      const records = await this.readStore();
+      const existing = records.find(record => record.id === id);
+      const record = {
+        id,
+        filePath: canonicalPath,
+        openedAt: this.now().toISOString(),
+        pinned: existing?.pinned === true
+      };
+      await this.writeStore([record, ...records.filter(item => item.id !== id)]);
+      return { id, displayName: path.basename(canonicalPath) };
+    });
   }
 
   async isCanonicalRegularFile(filePath) {
@@ -182,32 +191,38 @@ class RecentDocumentsService {
     return record.filePath;
   }
 
-  async setPinned(id, pinned) {
-    const validId = assertRecentId(id);
-    if (typeof pinned !== 'boolean') throw new Error('Recent document pin state must be true or false.');
-    const records = await this.readStore();
-    const index = records.findIndex(item => item.id === validId);
-    if (index < 0) return false;
-    if (pinned && !records[index].pinned && records.filter(item => item.pinned).length >= this.maxPinned) {
-      throw new Error(`You can pin up to ${this.maxPinned} recent documents.`);
-    }
-    records[index] = { ...records[index], pinned };
-    await this.writeStore(records);
-    return true;
+  setPinned(id, pinned) {
+    return this.runMutation(async () => {
+      const validId = assertRecentId(id);
+      if (typeof pinned !== 'boolean') throw new Error('Recent document pin state must be true or false.');
+      const records = await this.readStore();
+      const index = records.findIndex(item => item.id === validId);
+      if (index < 0) return false;
+      if (pinned && !records[index].pinned && records.filter(item => item.pinned).length >= this.maxPinned) {
+        throw new Error(`You can pin up to ${this.maxPinned} recent documents.`);
+      }
+      records[index] = { ...records[index], pinned };
+      await this.writeStore(records);
+      return true;
+    });
   }
 
-  async removeRecent(id) {
-    const validId = assertRecentId(id);
-    const records = await this.readStore();
-    const remaining = records.filter(item => item.id !== validId);
-    if (remaining.length === records.length) return false;
-    await this.writeStore(remaining);
-    return true;
+  removeRecent(id) {
+    return this.runMutation(async () => {
+      const validId = assertRecentId(id);
+      const records = await this.readStore();
+      const remaining = records.filter(item => item.id !== validId);
+      if (remaining.length === records.length) return false;
+      await this.writeStore(remaining);
+      return true;
+    });
   }
 
-  async clearRecent() {
-    await this.writeStore([]);
-    return true;
+  clearRecent() {
+    return this.runMutation(async () => {
+      await this.writeStore([]);
+      return true;
+    });
   }
 }
 
