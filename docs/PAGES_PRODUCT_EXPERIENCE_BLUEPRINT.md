@@ -64,6 +64,8 @@ File is a backstage workspace, not a normal ribbon formatting tab. It must be ac
 
 **Open**
 - Native OS file picker.
+- OS document opening: when the user chooses Brightdesk Pages through the operating system's Open With/default-app controls, launch or focus the separate Pages application and open the selected supported file. The installer must not silently take over a user's default file types; association registration, change and removal must follow each OS's supported consent and install-scope rules.
+- Handle both first launch with a document path and a document opened while Pages is already running. Validate the path and supported format, preserve unsaved work, and never overwrite a file merely because the OS launched Pages for it.
 - Supported-format filter and an all-files option.
 - Clear import warnings before converting or opening unsupported content.
 - A safe path for read-only preview where editability is not supported.
