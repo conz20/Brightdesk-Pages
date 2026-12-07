@@ -101,7 +101,7 @@ test('Pages preload exposes only a narrow file-open path request and event subsc
   const root = path.resolve(__dirname, '..');
   const preload = fs.readFileSync(path.join(root, 'src', 'preload.js'), 'utf8');
   assert.match(preload, /openFilePath:\s*\(filePath\)\s*=>\s*ipcRenderer\.invoke\('file:open-path', filePath\)/);
-  assert.match(preload, /onOpenFileRequest:\\s*\\(callback\\)\\s*=>/);
+  assert.match(preload, /onOpenFileRequest:\s*\(callback\)\s*=>/);
   assert.doesNotMatch(preload, /send\(['"]file:open-path/);
 });
 
