@@ -2251,7 +2251,6 @@ $('appimage-integration-button')?.addEventListener('click', async () => {
     message.textContent = error.message || 'Pages desktop integration could not be changed.';
   } finally {
     await refreshAppImageIntegration();
-    button.disabled = false;
   }
 });
 
