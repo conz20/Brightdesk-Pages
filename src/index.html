@@ -156,6 +156,38 @@
                   <p id="pages-custom-style-status" role="status" aria-live="polite"></p>
                 </form>
               </div>
+
+              <div class="pages-custom-character-styles-section">
+                <p class="pages-styles-manager-intro">My custom character styles</p>
+                <div id="pages-character-styles-list" class="pages-styles-manager-list" aria-label="Custom character styles"></div>
+                <form id="pages-character-style-form" class="pages-custom-character-style-form">
+                  <label for="pages-character-style-name">Style name</label>
+                  <input id="pages-character-style-name" type="text" maxlength="40" required autocomplete="off">
+                  <label for="pages-character-style-base">Based on</label>
+                  <select id="pages-character-style-base"><option value="defaultCharacter">Default Character</option></select>
+                  <div class="pages-custom-character-style-properties">
+                    <label for="pages-character-style-font">Font</label>
+                    <select id="pages-character-style-font"><option value="">Use base</option><option>Aptos</option><option>Arial</option><option>Calibri</option><option>Georgia</option><option>Times New Roman</option><option>Verdana</option><option>Courier New</option></select>
+                    <label for="pages-character-style-size">Size</label>
+                    <select id="pages-character-style-size"><option value="">Use base</option><option>8</option><option>9</option><option>10</option><option>11</option><option>12</option><option>14</option><option>16</option><option>18</option><option>20</option><option>24</option><option>28</option><option>36</option><option>48</option><option>72</option></select>
+                    <label for="pages-character-style-color">Text colour</label>
+                    <input id="pages-character-style-color" type="text" maxlength="7" pattern="#[0-9A-Fa-f]{6}" placeholder="Use base or #RRGGBB">
+                    <label for="pages-character-style-highlight">Highlight colour</label>
+                    <input id="pages-character-style-highlight" type="text" maxlength="7" pattern="#[0-9A-Fa-f]{6}" placeholder="Use base or #RRGGBB">
+                    <label for="pages-character-style-bold">Bold</label>
+                    <select id="pages-character-style-bold"><option value="">Use base</option><option value="true">Bold</option><option value="false">Not bold</option></select>
+                    <label for="pages-character-style-italic">Italic</label>
+                    <select id="pages-character-style-italic"><option value="">Use base</option><option value="true">Italic</option><option value="false">Not italic</option></select>
+                    <label for="pages-character-style-underline">Underline</label>
+                    <select id="pages-character-style-underline"><option value="">Use base</option><option value="true">Underline</option><option value="false">No underline</option></select>
+                  </div>
+                  <div class="pages-custom-character-style-actions">
+                    <button id="pages-character-style-save" type="submit">Create style</button>
+                    <button id="pages-character-style-cancel" class="secondary" type="button" hidden>Cancel edit</button>
+                  </div>
+                  <p id="pages-character-style-status" role="status" aria-live="polite"></p>
+                </form>
+              </div>
             </div>
           </details>
           <div class="pages-find-entry">
@@ -274,6 +306,7 @@
   <script src="page-pagination.js"></script>
   <script src="pages-style-sets.js"></script>
   <script src="pages-custom-styles.js"></script>
+  <script src="pages-character-styles.js"></script>
   <script src="pages-format-painter.js"></script>
   <script src="pages-references.js"></script>
   <script src="pages-read-aloud.js"></script>

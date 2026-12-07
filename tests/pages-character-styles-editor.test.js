@@ -7,6 +7,7 @@ const path = require('node:path');
 
 const html = fs.readFileSync(path.join(__dirname, '../src/index.html'), 'utf8');
 const app = fs.readFileSync(path.join(__dirname, '../src/app.js'), 'utf8');
+const characterModel = fs.readFileSync(path.join(__dirname, '../src/pages-character-styles.js'), 'utf8');
 
 test('loads the character-style model before the Pages application', () => {
   assert.ok(html.indexOf('src="pages-character-styles.js"') >= 0);
@@ -30,5 +31,5 @@ test('keeps character-style markup and definitions local and sanitised', () => {
   assert.match(app, /customCharacterStyles: pagesCustomCharacterStyles\.normaliseCustomCharacterStyles\(doc\.customCharacterStyles\)/);
   assert.match(app, /state\.docs\.pages\.customCharacterStyles = pagesCustomCharacterStyles\.normaliseCustomCharacterStyles/);
   assert.match(app, /customCharacterStyles:pagesCustomCharacterStyles\.normaliseCustomCharacterStyles\(record\.customCharacterStyles\)/);
-  assert.match(app, /character styles are not yet mapped to Word styles/i);
+  assert.match(characterModel, /character styles are not yet mapped to Word styles/i);
 });
