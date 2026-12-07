@@ -320,21 +320,27 @@ test('Windows explicitly empty capability collections are unsupported while abse
     colour: [],
     duplex: [],
     pagesPerSheet: [],
+    mediaSizes: [],
     collation: [],
+    orientation: [],
     maxCopyCount: null
   });
   assert.deepEqual(options, {
     'color-supported': false,
     'sides-supported': ['one-sided'],
     'number-up-supported': [1],
-    'multiple-document-handling-supported': ['separate-documents-uncollated-copies']
+    'media-supported': [],
+    'multiple-document-handling-supported': ['separate-documents-uncollated-copies'],
+    'orientation-requested-supported': []
   });
   const summary = print.derivePrinterCapabilitySummary(options, 'win32', 'windows-print-ticket');
   assert.equal(summary.source, 'windows-print-ticket');
   assert.equal(summary.colour.status, 'unsupported');
   assert.equal(summary.duplex.status, 'unsupported');
   assert.equal(summary.pagesPerSheet.status, 'unsupported');
+  assert.equal(summary.paperSizes.status, 'unsupported');
   assert.equal(summary.collation.status, 'unsupported');
+  assert.equal(summary.orientation.status, 'unsupported');
   assert.equal(summary.copies.status, 'unknown');
 });
 
