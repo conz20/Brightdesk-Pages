@@ -81,3 +81,28 @@ test('caps the number of custom paragraph styles and rejects the next item', () 
   assert.equal(definitions.length, styles.STYLE_LIMIT);
   assert.throws(() => styles.createCustomStyle(definitions, { name: 'One too many' }), /limit/i);
 });
+
+test('warns when a custom paragraph style is used in a document exported to DOCX', () => {
+  const definitions = [
+    { id: 'custom-callout', name: 'Callout', basedOn: 'normal', properties: { fontSize: 16 } },
+    { id: 'custom-note', name: 'Note', basedOn: 'normal', properties: { color: '#123456' } }
+  ];
+  assert.deepEqual(styles.getDocxExportWarnings(definitions, []), []);
+  assert.deepEqual(styles.getDocxExportWarnings(definitions, ['custom-callout']), [
+    'Custom paragraph styles are not yet mapped to Word styles. Formatting for these styles may be simplified during DOCX conversion: Callout.'
+  ]);
+});
+
+test('warns about used custom style markers even when their definitions are missing', () => {
+  assert.match(
+    styles.getDocxExportWarnings([], ['custom-missing'])[0],
+    /Custom paragraph styles.*custom-missing/
+  );
+});
+
+test('deduplicates style IDs in DOCX conversion warnings', () => {
+  const definitions = [{ id: 'custom-callout', name: 'Callout', basedOn: 'normal', properties: {} }];
+  const warnings = styles.getDocxExportWarnings(definitions, ['custom-callout', 'custom-callout']);
+  assert.equal(warnings.length, 1);
+  assert.match(warnings[0], /Callout/);
+});
