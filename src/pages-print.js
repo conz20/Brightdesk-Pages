@@ -158,7 +158,7 @@ function normalisePrintOptions(input, pageCount, availablePrinterNames, platform
   ) {
     options.pageSize = pageSize;
   } else {
-    throw new Error(`This printer has not reported support for ${pageSize} paper. Use the System Print Dialog.`);
+    throw new Error(`This printer has not reported that the requested paper size (${pageSize}) is supported. Use the System Print Dialog.`);
   }
 
   return options;
