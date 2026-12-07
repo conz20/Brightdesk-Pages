@@ -1168,6 +1168,7 @@ function applyPagesFormatPainter() {
   if (!block) return false;
   if (block.tagName !== snapshot.tag) {
     editor.focus();
+    if (!restorePagesEditorSelection()) return false;
     document.execCommand('formatBlock', false, snapshot.tag);
   }
   const target = getPagesActiveParagraphBlock() || block;
