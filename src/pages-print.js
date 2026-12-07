@@ -75,7 +75,7 @@ function readIppCopiesRange(options) {
   return { minimum, maximum };
 }
 
-function derivePrinterCapabilitySummary(options, platform = process.platform) {
+function derivePrinterCapabilitySummary(options, platform = process.platform, evidenceSource = null) {
   const unknown = () => capability('unknown');
   const summary = {
     source: 'unknown',
@@ -88,7 +88,14 @@ function derivePrinterCapabilitySummary(options, platform = process.platform) {
     pageRanges: unknown(),
     orientation: unknown()
   };
-  if (platform !== 'linux' || !options || typeof options !== 'object' || Array.isArray(options)) return summary;
+  const source = platform === 'linux'
+    ? 'linux-ipp'
+    : platform === 'win32' && evidenceSource === 'windows-print-ticket'
+      ? 'windows-print-ticket'
+      : platform === 'darwin' && evidenceSource === 'macos-cups'
+        ? 'macos-cups'
+        : null;
+  if (!source || !options || typeof options !== 'object' || Array.isArray(options)) return summary;
 
   const colourSupported = readIppBoolean(options, 'color-supported');
   if (colourSupported !== null) summary.colour = capability(colourSupported ? 'supported' : 'unsupported');
@@ -150,7 +157,7 @@ function derivePrinterCapabilitySummary(options, platform = process.platform) {
   const discovered = Object.values(summary).some(value =>
     value && typeof value === 'object' && value.status !== 'unknown'
   );
-  if (discovered) summary.source = 'linux-ipp';
+  if (discovered) summary.source = source;
   return summary;
 }
 
