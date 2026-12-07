@@ -57,7 +57,7 @@ test('Windows Pages installer uses per-user Open With and does not take file def
   assert.ok(installer.includes('!macro customUnInstall'));
   assert.ok(installer.includes('${ifNot} ${isUpdated}'));
   assert.ok(installer.includes('ms-settings:defaultapps'));
-  assert.doesNotMatch(installer, /\\bHKLM\\b/);
+  assert.doesNotMatch(installer, /\bHKLM\b/);
 
   for (const extension of ['.docx', '.txt', '.md', '.html', '.bdesk']) {
     const registration = 'Software\\Classes\\' + extension + '\\OpenWithProgids';
