@@ -134,6 +134,11 @@
                     <select id="pages-custom-style-size"><option value="">Use base</option><option>8</option><option>9</option><option>10</option><option>11</option><option>12</option><option>14</option><option>16</option><option>18</option><option>20</option><option>24</option><option>28</option><option>36</option><option>48</option><option>72</option></select>
                     <label for="pages-custom-style-color">Text colour</label>
                     <input id="pages-custom-style-color" type="color" value="#333333">
+                    <label for="pages-custom-style-background-enabled">Use background colour</label>
+                    <div class="pages-custom-style-background-control">
+                      <input id="pages-custom-style-background-enabled" type="checkbox">
+                      <input id="pages-custom-style-background" type="color" value="#ffffff" aria-label="Paragraph background colour">
+                    </div>
                     <label for="pages-custom-style-align">Alignment</label>
                     <select id="pages-custom-style-align"><option value="">Use base</option><option value="left">Left</option><option value="center">Centre</option><option value="right">Right</option><option value="justify">Justify</option></select>
                     <label for="pages-custom-style-margin-top">Space before (pt)</label>
@@ -143,6 +148,7 @@
                     <label for="pages-custom-style-line-spacing">Line spacing</label>
                     <select id="pages-custom-style-line-spacing"><option value="">Use base</option><option value="1">Single</option><option value="1.15">1.15</option><option value="1.5">1.5</option><option value="2">Double</option><option value="2.5">2.5</option><option value="3">Triple</option></select>
                   </div>
+                  <button id="pages-custom-style-create-from-selection" class="secondary" type="button">New style from selection</button>
                   <div class="pages-custom-style-actions">
                     <button id="pages-custom-style-save" type="submit">Create style</button>
                     <button id="pages-custom-style-cancel" class="secondary" type="button" hidden>Cancel edit</button>
