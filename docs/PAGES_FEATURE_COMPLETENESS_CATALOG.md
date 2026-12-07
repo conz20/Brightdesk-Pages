@@ -73,7 +73,7 @@ No row becomes “complete” based only on its appearance in a mock-up or a pas
 | Navigation pane | P0 | On main / partial | Headings, pages, Find, Replace, bookmarks and focus-preserving navigation |
 | Styles pane | P1 | Open PR #190; not on main | Search, preview, current-style recognition and safe apply without losing editor selection; real Electron and accessibility checks remain open |
 | Custom paragraph Styles manager | P1 | Open PRs #201/#202/#207; not on main | Local create/edit/delete/apply for up to 20 paragraph styles, bounded properties, inheritance, create-from-selection, optional paragraph background and local recovery; DOCX mapping/round-trip remains open |
-| Custom character Styles manager | P1 | Open PR #210; not on main | Create/edit/delete/apply local character styles to selected text; bounded font, size, text colour, highlight, bold/italic/underline; local document/recovery persistence and cancel-first DOCX warning; DOCX style mapping/round-trip remains open |
+| Custom character Styles manager | P1 | Included in open draft PR #220 (which carries the earlier #210 implementation); not on main | Create/edit/delete/apply local character styles to selected text; bounded font, size, text colour, highlight, bold/italic/underline; local document/recovery persistence and cancel-first DOCX warning; DOCX style mapping/round-trip remains open |
 | Selection pane | P2 | Missing / unverified | Order, rename, show/hide, select and group supported objects |
 | Context menus | P1 | Missing / partial | Selection-specific actions and keyboard menu parity |
 | Status bar | P0 | Open PR #189; not on main | Accurate page count, word count, language, zoom and view mode; no stale figures |
@@ -118,7 +118,7 @@ No row becomes “complete” based only on its appearance in a mock-up or a pas
 ## 4. Styles, themes and reusable content
 
 - Normal, No Spacing, Title, Subtitle, Heading 1–9, Quote, Caption, List Paragraph and other standard paragraph styles.
-- Character styles and linked styles. Basic local character-style create/edit/delete/apply for selected text is under review in PR #210 (not on main); linked styles and full DOCX style mapping/round-trip remain outstanding.
+- Character styles and linked styles. Basic local character-style create/edit/delete/apply for selected text is included in draft PR #220 (not on main); linked styles and full DOCX style mapping/round-trip remain outstanding.
 - Create, modify, rename, delete and duplicate custom styles.
 - Based-on inheritance, next-paragraph style, outline level, keep-with-next and style separators where supported.
 - Live style previews and current-style recognition.
@@ -309,6 +309,13 @@ No product integration may introduce cloud sync, online collaboration, customer 
 
 The Pages-specific logical contract, user journeys, product-by-product representations, local-link lifecycle, security model and completion evidence are specified in [PAGES_SUITE_INTEGRATION_CONTRACTS.md](PAGES_SUITE_INTEGRATION_CONTRACTS.md). This document is the design target, not proof of an implemented shared transport or provider.
 
+### Current print implementation and integration boundary — 8 December 2026
+
+- Draft PR #220 combines the initial Start/Recent and Print Backstage work with the local custom character Styles implementation. Its validation bridge recorded 659 tests, 657 passed, 0 failed and 2 skipped.
+- Separate PR #226 adds capability-aware direct-print gating (671 tests, 669 passed); PR #227 adds the Linux IPP capability boundary (656 tests, 654 passed); PR #229 adds Windows/macOS native capability providers. The latest PR #229 exact head `216de71044d630920281e289fb7360f0d33bcfe3` passed 677 tests, 675 passed, 0 failed and 2 skipped; its Windows PowerShell and macOS CUPS helper CI checks passed.
+- These are **not yet one integrated branch**. PR #220/#226 and PR #227/#229 have diverged and modify overlapping print/editor files. A dedicated integration branch must combine them, resolve the shared `src/app.js`, `src/index.html`, `src/main.js`, `src/pages-print.js` and test changes, then rerun the full suite. No main merge has been made.
+- CI helper probes do not prove compatibility with physical printers. Real Windows/macOS/Linux printer-driver tests, packaged installer checks, settings-aware preview and print-only page overrides remain outstanding.
+
 ## 13. Explicit exclusions
 
 - Cloud document storage, cloud sync, co-authoring, share links and server-side version history.
@@ -351,7 +358,7 @@ The Microsoft desktop-versus-web comparison pass has been reconciled against thi
 | Password protection / restricted editing | P3 | Excluded pending security design | No weak home-grown encryption; require threat model, interoperable format design, recovery and security review before enabling |
 | Macros, VBA, ActiveX and executable controls | Excluded | Excluded by safety boundary | Never execute; inert preservation or inspection only where safe |
 | Cloud co-authoring, share links and cloud history | Excluded | Excluded by local-first boundary | Use local compare/combine and local version checkpoints instead |
-| Advanced native print settings | P1 | Partial in open PR #209; remaining work tracked in [#215](https://github.com/conz20/Brightdesk-Pages/issues/215) | Copies, collation, duplex, pages per sheet, page ranges and printer properties only when supported by the selected OS printer |
+| Advanced native print settings | P1 | Partial across separate open stacks: #220 (Print Backstage), #226 (capability gating), #227 (Linux IPP), #229 (Windows/macOS providers); not integrated or merged | Copies, collation, duplex, pages per sheet, page ranges and printer properties only when supported by the selected OS printer |
 | Independent print-markup setting | P1 | Missing / unverified | Print comments/revisions independently of editor visibility; printing without markup must not mutate saved revisions |
 | Multiple document windows and view state | P1 | Partial / platform validation needed | Independent document identity, selection, save state and recovery per window; accurate page/status values |
 
