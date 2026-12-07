@@ -244,7 +244,22 @@ async function preservePagesDocumentBeforeExternalOpen() {
   if (recoveryCandidate && !recoveryDismissed) {
     throw new Error('Please restore or discard the existing recovery copy before opening another document.');
   }
-  const doc = state.docs.pages || defaults.pages;
+  const sourceDoc = state.docs.pages || defaults.pages;
+  const doc = {
+    ...sourceDoc,
+    title: $('doc-title').value || sourceDoc.title || defaults.pages.title,
+    html: serializePagesDocument(),
+    importWarnings: normalisePagesImportWarnings(sourceDoc.importWarnings)
+  };
+  if (doc.html !== String(sourceDoc.html || '') && doc.docxSourceId) {
+    delete doc.docxSourceId;
+    delete doc.docxSourceFingerprint;
+    delete doc.docxSourceLayoutFingerprint;
+    doc.importWarnings = normalisePagesImportWarnings([
+      ...doc.importWarnings,
+      'The previous document changed after its last safe DOCX mapping. Its recovered copy preserves the current visible content; the original package mapping was not reused.'
+    ]);
+  }
   if (!pageHasRecoverableState(doc)) return null;
   if (typeof window.brightdesk.listRecoveries !== 'function' ||
       typeof window.brightdesk.saveRecovery !== 'function' ||
@@ -263,17 +278,8 @@ async function preservePagesDocumentBeforeExternalOpen() {
   const id = `pages-open-${Date.now().toString(36)}-${randomSuffix}`;
   const recoveryPayload = createPageRecoveryPayload(doc, id);
   const saved = await window.brightdesk.saveRecovery(recoveryPayload);
-  recoveryCandidate = {
-    id: saved.id,
-    productId: 'pages',
-    title: saved.title,
-    savedAt: saved.savedAt
-  };
-  recoveryDismissed = false;
-  pageRecoveryHasSnapshot = true;
-  renderRecoveryBanner();
   setStatus('Your previous document has been kept in local recovery.');
-  return recoveryCandidate;
+  return saved;
 }
 function persist() {
   try {
