@@ -53,7 +53,7 @@ These are configured build targets, not confirmation that a package has passed i
 ## Current first-use workflows
 
 - Write and format documents with headings, lists, tables and the existing document editor.
-- Open DOCX, plain-text TXT, Markdown and HTML documents in the standalone Pages editor, or open a Brightdesk project file. Spreadsheet and presentation files are opened by their own Brightdesk applications, not switched into the Pages window.
+- Open DOCX, plain-text TXT, Markdown and HTML documents in the standalone Pages editor, or open a Brightdesk project file. TXT paragraph breaks are retained. Markdown is currently shown as text; Markdown headings, lists and formatting are not converted into Word styles yet. Spreadsheet and presentation files are opened by their own Brightdesk applications, not switched into the Pages window.
 - Browse a document outline of Heading 1–3 paragraphs, search headings and jump to a selected section.
 - Find text locally and use Find next, Replace and Replace all, with match-case and whole-word options.
 - Use the Home style gallery for Normal, No Spacing, Heading 1, Title, Heading 2 and Subtitle paragraph styles.
