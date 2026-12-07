@@ -345,7 +345,7 @@ The Microsoft desktop-versus-web comparison pass has been reconciled against thi
 | Password protection / restricted editing | P3 | Excluded pending security design | No weak home-grown encryption; require threat model, interoperable format design, recovery and security review before enabling |
 | Macros, VBA, ActiveX and executable controls | Excluded | Excluded by safety boundary | Never execute; inert preservation or inspection only where safe |
 | Cloud co-authoring, share links and cloud history | Excluded | Excluded by local-first boundary | Use local compare/combine and local version checkpoints instead |
-| Advanced native print settings | P1 | Partial / platform validation needed | Copies, collation, duplex, pages per sheet, page ranges and printer properties only when supported by the selected OS printer |
+| Advanced native print settings | P1 | Partial in open PR #209; remaining work tracked in [#215](https://github.com/conz20/Brightdesk-Pages/issues/215) | Copies, collation, duplex, pages per sheet, page ranges and printer properties only when supported by the selected OS printer |
 | Independent print-markup setting | P1 | Missing / unverified | Print comments/revisions independently of editor visibility; printing without markup must not mutate saved revisions |
 | Multiple document windows and view state | P1 | Partial / platform validation needed | Independent document identity, selection, save state and recovery per window; accurate page/status values |
 
