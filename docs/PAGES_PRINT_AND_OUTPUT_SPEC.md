@@ -1,0 +1,156 @@
+# Brightdesk Pages — printing, print preview and output specification
+
+**Status:** Target product and engineering specification, 7 December 2026  
+**Owner:** Brightdesk Pages  
+**Related:** [Product experience blueprint](PAGES_PRODUCT_EXPERIENCE_BLUEPRINT.md), [Feature completeness catalogue](PAGES_FEATURE_COMPLETENESS_CATALOG.md), [Microsoft Word parity matrix](MICROSOFT_WORD_PARITY_MATRIX.md)
+
+Printing is a core desktop word-processing workflow, not a secondary export button. Pages must provide a trustworthy preview, native printer selection, complete page settings and predictable error/cancellation behaviour. The same pagination engine must drive the document canvas, preview, print and PDF output.
+
+## 1. User journey
+
+1. The user chooses File > Print or the supported keyboard shortcut.
+2. Pages completes or refreshes pagination and shows the print workspace.
+3. The user sees the first page and can navigate all pages without changing the document.
+4. The user selects a printer or the OS print service, copies and print settings.
+5. Pages validates the destination and settings before starting a job.
+6. The user can cancel while the job is waiting or being prepared; once the OS has accepted/sent the job, Pages clearly reports that cancellation may no longer be possible.
+7. On completion or error, the user can return to the document without losing selection or editing state.
+
+Print must never begin merely because the user opens the preview.
+
+## 2. Print workspace layout
+
+### Left settings area
+- Printer selector, default printer indication and printer availability.
+- Printer Properties/Preferences entry where exposed by the host OS.
+- Copies and collate.
+- Page range.
+- One-sided/two-sided (duplex) when the selected printer supports it.
+- Colour or grayscale when the printer exposes the setting.
+- Paper size, paper source/tray where exposed, portrait/landscape.
+- Margins and scale/fit controls where application-managed.
+- Pages per sheet.
+- Print selection/current page/all pages and supported odd/even ranges.
+- Print markup/comments/revisions controls.
+- Optional reverse page order where available.
+- Primary Print action and a clear Cancel/Back action.
+
+### Right preview area
+- Current page as the actual paginated output.
+- Previous/next page buttons and page number field.
+- Page count only while pagination is current.
+- Zoom slider and fit-page/fit-width controls.
+- Optional page thumbnails for long documents.
+- Visible warning if the preview is stale or a page failed to paginate.
+- The preview must never show an optimistic success state for unrendered pages.
+
+## 3. Required print options
+
+| Option | Expected behaviour |
+|---|---|
+| Printer | Enumerate available printers through the platform print service; show offline/unavailable state |
+| Copies | Validate positive integer and pass to native spooler when supported |
+| Collate | Preserve document page order for each copy; expose only when supported |
+| All pages | Print entire document |
+| Current page | Print page under the active caret/selection when pagination is current |
+| Selection | Print only selected content only when the platform/export pipeline supports a faithful selection layout; otherwise disable with a reason |
+| Custom page range | Accept validated lists and ranges (for example 1-3, 5, 8-10); reject malformed, reversed or out-of-range values before spooling |
+| Sections | Where section-based page numbering is implemented, allow printed page ranges to be mapped to physical pages unambiguously |
+| Odd/even pages | Filter the final physical page sequence, not the displayed page number label |
+| Reverse order | Reverse the selected physical page sequence if the OS supports it |
+| Orientation | Use page/section orientation from document layout unless the user explicitly selects a print-only override |
+| Paper size | Match document page size or explicit print selection; warn on unsupported printer paper size |
+| Scaling | No scaling, fit to printable area or percentage only when preview recalculates to match |
+| Duplex | Expose only when the device/driver reports support; allow long-edge/short-edge if available |
+| Pages per sheet | 1, 2, 4, 6, 9, 16 or supported host options; preview arrangement must match output |
+| Colour/grayscale | Use printer capabilities; never imply colour output on a monochrome device |
+| Print markup | Print visible Track Changes/comments markup or clean document; this is separate from on-screen display mode |
+| Backgrounds | Document page backgrounds, watermark and shading must follow explicit print settings and user preview |
+| Printer properties | Open OS-native property UI; return without losing Pages print settings |
+
+Unsupported printer options must be hidden or disabled with a plain explanation, never shown as working but ignored.
+
+## 4. Print markup and review output
+
+Track Changes and comments must have separate on-screen and print visibility:
+- A document can show markup on screen while printing the clean final text.
+- A user can choose to print comments/revisions and their supported balloons/markup.
+- Hiding markup for printing does not accept or reject revisions and does not delete comments.
+- The preview must display the exact selected print markup mode.
+- The print report/summary must identify whether markup was included.
+
+Comments and tracked changes must not disappear from the saved document as a side effect of printing.
+
+## 5. Pagination, fonts and layout fidelity
+
+- The print preview, page canvas, exported PDF and actual print output use the same layout calculations.
+- Font fallback is resolved consistently; missing fonts are reported before final output when they materially affect layout.
+- Section breaks control orientation, margins, columns, headers/footers, page borders and numbering as supported by the document model.
+- Header/footer placement, first/even/odd variants, page numbers and fields are rendered on the correct pages.
+- Footnotes/endnotes, captions, table headings, anchored images and floating shapes must respect their layout anchors.
+- Tables can flow across pages with repeatable header rows and documented row-splitting behaviour.
+- Long paragraphs and table pagination must pass regression/golden tests before being described as Word-like.
+- Print scaling must not silently clip text or reduce it below the selected scale.
+- Background and border settings must be consistent with an explicit “print background” option.
+
+## 6. PDF output
+
+PDF generation is a supported output workflow:
+- Export PDF from File > Export or File > Print > Save as PDF where the host supports it.
+- Preserve page size, orientation, pagination, text selection, links and bookmarks where implemented.
+- Embed/subset fonts where redistribution rights permit; do not embed restricted fonts.
+- Preserve images and vector graphics at expected quality.
+- Provide a clear destination, overwrite warning, progress, completion and failure state.
+- PDF output must match the selected print range and print-markup options when initiated from Print.
+
+Brightdesk Pages does not convert an input PDF to editable Pages/DOCX content. Safe read-only PDF attachment/preview, if later added, is a separate non-editable object workflow and must not be described as conversion.
+
+## 7. OS-native behaviour and reliability
+
+- **Windows:** native printer discovery/properties, spool submission, cancellation where possible, paper/tray/duplex capabilities and driver failure reporting.
+- **macOS:** native print panel, paper/scale/duplex options, print queue handoff and correct universal application behaviour.
+- **Linux:** desktop print service integration, available printer enumeration, paper/duplex settings and clear handling of missing print services.
+- Do not require shell environment variables or manual driver setup from the user.
+- A slow or stalled printer driver must not freeze the editor or block the user from cancelling a waiting job.
+- Print jobs should use isolated work where required so cancellation and shutdown are deterministic.
+- Temp files must be private, bounded and cleaned after job completion/cancellation; logs must not contain document text.
+- When the OS has already accepted a job, do not falsely report it as cancelled.
+- Multiple jobs must not cross-contaminate printer settings or document content.
+
+## 8. Accessibility and interaction
+
+- The Print button, printer selector, copy count, range entry, duplex options, preview navigation and zoom are keyboard operable.
+- Every control has a visible label and accessible name, state and disabled reason.
+- Page change announcements are concise and do not announce every render or zoom movement.
+- Errors identify the failed step and preserve the user's settings.
+- Focus returns to the document or the prior control after leaving Print.
+- High contrast, dark application chrome, display scaling and screen magnification are tested.
+- Preview text remains readable at 200% UI scaling and on 4K displays.
+
+## 9. Test plan and acceptance
+
+### Automated tests
+- Range parser: valid ranges, duplicates, whitespace, reversed/out-of-range ranges and malicious input.
+- Copies, collate, odd/even and reverse order mapping.
+- Print markup selection independent from saved revision state.
+- Section page-number mapping and physical page mapping.
+- Preview and PDF export settings parity.
+- Printer capability mapping and unavailable-printer state.
+- Cancellation before spooling, during waiting and after spooler acceptance.
+- Multiple jobs and concurrent document windows.
+- Temp-file cleanup, disk-full and spooler error paths.
+- No document text or audio is written to public logs.
+
+### Visual tests
+- Single page, multi-page, long paragraph, multi-page table, section orientation change, first/even/odd headers, footnotes, floating picture, watermark, borders, background shading and tracked-change markup.
+- Compare actual app screenshot, print preview and PDF rendered pages.
+- Screenshots must come from the running Electron application and be labelled with commit, OS, display scale and test fixture.
+
+### Native platform acceptance
+- Windows x64: printer discovery, properties, print range, duplex, cancel, output and recovery from driver failure.
+- macOS universal: native print panel, paper handling, duplex, PDF save and queue handoff on x64 and arm64.
+- Linux x64: print service detection, available printers, PDF output, duplex where supported and no manual environment-variable setup.
+- Physical-printer testing is recommended on at least one representative device per OS where hardware is available; virtual output alone does not prove physical margins, duplex or tray handling.
+
+### Completion rule
+Printing is complete only when page layout, preview and output match on each supported OS and native failure/cancellation cases have passed. A working File > Print button or generated PDF alone is not acceptance.
