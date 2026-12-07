@@ -27,8 +27,8 @@ test('Print action opens the backstage panel and renders a local page overview',
   assert.match(app, /window\\.brightdesk\\.listPrinters/);
   assert.match(app, /window\\.brightdesk\\.printDocument/);
   assert.match(app, /window\\.brightdesk\\.openSystemPrintDialog/);
-  assert.match(app, /pages-print-submit'\\)\\.addEventListener\\('click',[\\s\\S]*?submitPagesPrint\\(false\\)/);
-  assert.match(app, /pages-print-system-dialog'\\)\\.addEventListener\\('click',[\\s\\S]*?submitPagesPrint\\(true\\)/);
+  assert.ok(app.includes("$('pages-print-submit').addEventListener('click', () => { void submitPagesPrint(false); });"));
+  assert.ok(app.includes("$('pages-print-system-dialog').addEventListener('click', () => { void submitPagesPrint(true); });"));
   assert.match(app, /preview\\.replaceChildren\\(\\)/);
   assert.doesNotMatch(app.match(/case 'print':[\\s\\S]*?default:/)?.[0] || '', /window\\.print\\(\\)/);
 });
