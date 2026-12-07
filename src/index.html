@@ -59,6 +59,7 @@
         </header>
         <div class="pages-file-layout">
           <nav class="pages-file-navigation" aria-label="File actions">
+            <button type="button" data-pages-file-action="start" aria-current="page">Start</button>
             <button type="button" data-pages-file-action="new">New document</button>
             <button type="button" data-pages-file-action="open">Open</button>
             <button type="button" data-pages-file-action="save">Save</button>
@@ -69,8 +70,18 @@
             <button type="button" data-pages-file-action="print">Print</button>
           </nav>
           <section id="pages-file-content" class="pages-file-content" aria-labelledby="pages-file-content-title">
-            <h3 id="pages-file-content-title">Document information</h3>
-            <p>Your Pages document is stored locally on this device. It is not uploaded or synced to a cloud service.</p>
+            <h3 id="pages-file-content-title">Start</h3>
+            <p>Open a recent document or choose a File action. Your recent list stays on this device.</p>
+            <section class="pages-file-recent" aria-labelledby="pages-recent-title">
+              <header class="pages-file-recent-heading">
+                <h4 id="pages-recent-title">Recent</h4>
+                <button type="button" id="pages-recent-clear" class="text-button">Clear list</button>
+              </header>
+              <div id="pages-recent-documents" class="pages-recent-documents" role="list" aria-label="Recent documents" aria-live="polite">
+                <p class="pages-recent-empty">Documents you open will appear here.</p>
+              </div>
+            </section>
+            <h4 class="pages-file-current-heading">Current document</h4>
             <dl class="pages-file-details">
               <div><dt>Document</dt><dd id="pages-file-title">Untitled document</dd></div>
               <div><dt>Words</dt><dd id="pages-file-word-count">0</dd></div>
