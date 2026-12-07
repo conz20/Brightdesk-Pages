@@ -136,3 +136,19 @@ test('corrupt recent history is not silently overwritten', async () => {
     assert.equal(await fs.readFile(index, 'utf8'), '{not json');
   });
 });
+
+
+test('recent history does not follow a file path replaced by a symbolic link', async () => {
+  if (process.platform === 'win32') return;
+  await withRecentService(async (service, directory) => {
+    const original = await createDocument(directory, 'Original.docx');
+    const unrelated = await createDocument(directory, 'Unrelated.docx', 'Different local file');
+    const saved = await service.addRecent(original);
+    await fs.unlink(original);
+    await fs.symlink(unrelated, original);
+
+    const [listed] = await service.listRecent();
+    assert.equal(listed.available, false);
+    assert.equal(await service.resolvePath(saved.id), null);
+  });
+});
