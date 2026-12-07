@@ -313,3 +313,35 @@ test('native capability provider returns unknown on timeout or helper failure', 
   });
   assert.equal(failed.size, 0);
 });
+
+
+test('Windows explicitly empty capability collections are unsupported while absent values remain unknown', () => {
+  const options = normaliseWindowsPrintCapabilities({
+    colour: [],
+    duplex: [],
+    pagesPerSheet: [],
+    collation: [],
+    maxCopyCount: null
+  });
+  assert.deepEqual(options, {
+    'color-supported': false,
+    'sides-supported': ['one-sided'],
+    'number-up-supported': [1],
+    'multiple-document-handling-supported': ['separate-documents-uncollated-copies']
+  });
+  const summary = print.derivePrinterCapabilitySummary(options, 'win32', 'windows-print-ticket');
+  assert.equal(summary.source, 'windows-print-ticket');
+  assert.equal(summary.colour.status, 'unsupported');
+  assert.equal(summary.duplex.status, 'unsupported');
+  assert.equal(summary.pagesPerSheet.status, 'unsupported');
+  assert.equal(summary.collation.status, 'unsupported');
+  assert.equal(summary.copies.status, 'unknown');
+});
+
+test('Windows PrintCapabilities accepts the documented eight-up integer value', () => {
+  const options = normaliseWindowsPrintCapabilities({ pagesPerSheet: [1, 2, 4, 8, 16] });
+  assert.deepEqual(options['number-up-supported'], [1, 2, 4, 8, 16]);
+  const summary = print.derivePrinterCapabilitySummary(options, 'win32', 'windows-print-ticket');
+  assert.equal(summary.pagesPerSheet.status, 'supported');
+  assert.ok(summary.pagesPerSheet.values.includes(8));
+});
