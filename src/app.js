@@ -2665,7 +2665,7 @@ function pagesReusableCssColour(value) {
 
 function getPagesReusableSelectionBlocks() {
   const selection = window.getSelection();
-  if (!selection?.rangeCount) throw new Error('Select some document content first.');
+  if (!selection || !selection.rangeCount) throw new Error('Select some document content first.');
   const range = selection.getRangeAt(0);
   if (!range || range.collapsed || !editor.contains(range.commonAncestorContainer)) {
     throw new Error('Select some text or a supported local image in the document first.');
