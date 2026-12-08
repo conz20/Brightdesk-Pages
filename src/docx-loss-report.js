@@ -59,10 +59,9 @@ function normaliseFinding(value) {
 
 function normaliseDocxLossReport(value) {
   if (!value || typeof value !== 'object' || Array.isArray(value) ||
-      value.schemaVersion !== 1 || !Array.isArray(value.findings) ||
-      value.findings.length > MAX_DOCX_LOSS_FINDINGS) return null;
+      value.schemaVersion !== 1 || !Array.isArray(value.findings)) return null;
   const findings = [];
-  for (const item of value.findings) {
+  for (const item of value.findings.slice(0, MAX_DOCX_LOSS_FINDINGS)) {
     const finding = normaliseFinding(item);
     if (!finding) return null;
     findings.push(finding);
