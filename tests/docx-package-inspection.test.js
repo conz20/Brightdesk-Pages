@@ -165,7 +165,8 @@ test('inspection reports theme parts only when document formatting references th
     parts: { 'word/theme/theme1.xml': themeXml }
   }));
   assert.ok(warningCodes(report).includes('themes'));
-  const finding = report.lossReport.find(item => item.code === 'themes');
+  assert.ok(Array.isArray(report.lossReport.findings));
+  const finding = report.lossReport.findings.find(item => item.code === 'themes');
   assert.equal(finding.affectedPart, 'word/theme/theme1.xml');
   assert.equal(finding.category, 'themes');
   assert.deepEqual(finding.affectedOperations, ['preview', 'edit', 'export']);
