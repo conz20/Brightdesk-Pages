@@ -201,10 +201,21 @@ function nodeText(xml, node) {
 
 function collectCommentText(xml, comment, namespace) {
   const chunks = [];
-  for (const node of descendants(comment, 't', namespace)) chunks.push(nodeText(xml, node));
-  for (const node of descendants(comment, 'delText', namespace)) chunks.push(nodeText(xml, node));
-  if (chunks.length) return chunks.join('');
-  return '';
+  const visit = node => {
+    for (const child of node.children || []) {
+      if (child.namespaceUri === namespace && (child.localName === 't' || child.localName === 'delText')) {
+        chunks.push(nodeText(xml, child));
+      } else if (child.namespaceUri === namespace && child.localName === 'tab') {
+        chunks.push('\t');
+      } else if (child.namespaceUri === namespace && (child.localName === 'br' || child.localName === 'cr')) {
+        chunks.push('\n');
+      } else {
+        visit(child);
+      }
+    }
+  };
+  visit(comment);
+  return chunks.join('');
 }
 
 function collectParagraphsFromModel(blocks, output = []) {
@@ -234,8 +245,10 @@ function readParagraphMarkers(paragraph, namespace) {
       } else if (inline?.kind === 'run') {
         for (const item of inline.items || []) {
           if (item.kind === 'text' && !item.revision) offset += item.text.length;
-          else if (item.kind === 'tab' || item.kind === 'break' || item.revision ||
-                   item.kind !== 'text') safe = false;
+          else if (item.kind === 'comment-reference') {
+            // A comment reference has no visible character position.
+          } else if (item.kind === 'tab' || item.kind === 'break' || item.revision ||
+                     item.kind !== 'text') safe = false;
         }
       } else if (inline?.kind === 'hyperlink') {
         visit(inline.inlines);
@@ -449,41 +462,99 @@ function commentBodyXml(comment, wordPrefix) {
   return text || '<' + p + '/>';
 }
 
-function makeRunXml(run, text, wordPrefix) {
-  const rName = wordPrefix ? wordPrefix + ':r' : 'r';
-  const tName = wordPrefix ? wordPrefix + ':t' : 't';
-  const properties = run.children.find(child => child.localName === 'rPr' && child.namespaceUri === run.namespaceUri);
-  const propertyXml = properties ? run.xml.slice(properties.start, properties.end) : '';
-  const open = run.xml.slice(run.start, run.startTagEnd);
-  const attributes = open.replace(/^<[^\\s/>]+/, '<' + rName);
-  return attributes + propertyXml + '<' + tName + ' xml:space="preserve">' + escapeXmlText(text) + '</' + tName + '></' + rName + '>';
+function makeRunXml(documentXml, run, text) {
+  const opening = documentXml.slice(run.start, run.startTagEnd);
+  const closing = '</' + run.qName + '>';
+  const textTag = run.prefix ? run.prefix + ':t' : 't';
+  const property = run.children.find(child =>
+    child.localName === 'rPr' && child.namespaceUri === run.namespaceUri
+  );
+  const propertyXml = property ? documentXml.slice(property.start, property.end) : '';
+  return opening + propertyXml + '<' + textTag + ' xml:space="preserve">' +
+    escapeXmlText(text) + '</' + textTag + '>' + closing;
 }
 
-function appendCommentMarkers(documentXml, nodes, bodyParagraphs, comments, wordNamespace) {
+function appendCommentMarkers(documentXml, bodyParagraphs, comments, wordNamespace) {
   const byParagraph = new Map();
   for (const comment of comments) {
     if (!byParagraph.has(comment.paragraphIndex)) byParagraph.set(comment.paragraphIndex, []);
     byParagraph.get(comment.paragraphIndex).push(comment);
   }
+
   const patches = [];
   for (const [paragraphIndex, paragraphComments] of byParagraph.entries()) {
     const paragraph = bodyParagraphs[paragraphIndex];
     if (!paragraph) throw new Error('A Word comment points to a paragraph that does not exist in the DOCX body.');
-    if (paragraph.namespaceUri !== wordNamespace ||
-        !paragraph.children.every(child => child.namespaceUri === wordNamespace && ['pPr', 'r'].includes(child.localName))) {
-      throw new Error('The target Word paragraph contains unsupported structures and cannot receive a comment safely.');
+    if (paragraph.namespaceUri !== wordNamespace) {
+      throw new Error('The target Word paragraph uses an unexpected namespace.');
     }
-    const runs = paragraph.children.filter(child => child.localName === 'r');
-    if (runs.length !== 1) throw new Error('The target Word paragraph must contain exactly one simple text run for safe comment anchoring.');
-    const run = runs[0];
-    if (!run.children.every(child => child.namespaceUri === wordNamespace && ['rPr', 't'].includes(child.localName))) {
-      throw new Error('The target Word run contains unsupported content and cannot receive a comment safely.');
+
+    const spans = [];
+    const rawEvents = [];
+    let currentText = '';
+    let paragraphProperties = '';
+    for (const child of paragraph.children) {
+      if (child.namespaceUri !== wordNamespace) {
+        throw new Error('The target Word paragraph contains an unsupported namespace.');
+      }
+      if (child.localName === 'pPr') {
+        if (paragraphProperties) throw new Error('The target Word paragraph contains duplicate paragraph properties.');
+        paragraphProperties = documentXml.slice(child.start, child.end);
+        continue;
+      }
+      if (child.localName === 'commentRangeStart' || child.localName === 'commentRangeEnd' ||
+          child.localName === 'bookmarkStart' || child.localName === 'bookmarkEnd') {
+        rawEvents.push({
+          position: currentText.length,
+          start: child.start,
+          xml: documentXml.slice(child.start, child.end),
+          order: child.start
+        });
+        continue;
+      }
+      if (child.localName !== 'r') {
+        throw new Error('The target Word paragraph contains unsupported structures and cannot receive a comment safely.');
+      }
+
+      const textNodes = child.children.filter(item => item.localName === 't' && item.namespaceUri === wordNamespace);
+      const commentReferences = child.children.filter(item =>
+        item.localName === 'commentReference' && item.namespaceUri === wordNamespace
+      );
+      const allowedChildren = child.children.every(item =>
+        item.namespaceUri === wordNamespace && ['rPr', 't', 'commentReference'].includes(item.localName)
+      );
+      if (!allowedChildren || (textNodes.length && commentReferences.length) || textNodes.length > 1) {
+        throw new Error('The target Word run contains unsupported inline content and cannot receive a comment safely.');
+      }
+      if (commentReferences.length) {
+        rawEvents.push({
+          position: currentText.length,
+          start: child.start,
+          xml: documentXml.slice(child.start, child.end),
+          order: child.start
+        });
+        continue;
+      }
+      if (!textNodes.length) {
+        const properties = child.children.filter(item => item.localName === 'rPr');
+        if (properties.length) {
+          rawEvents.push({
+            position: currentText.length,
+            start: child.start,
+            xml: documentXml.slice(child.start, child.end),
+            order: child.start
+          });
+          continue;
+        }
+        throw new Error('The target Word run does not contain editable text.');
+      }
+      const textNode = textNodes[0];
+      if (textNode.children.length) throw new Error('The target Word text contains unsupported nested markup.');
+      const text = nodeText(documentXml, textNode);
+      spans.push({ node: child, start: currentText.length, end: currentText.length + text.length });
+      currentText += text;
     }
-    const textNodes = run.children.filter(child => child.localName === 't');
-    if (textNodes.length !== 1 || textNodes[0].children.length) {
-      throw new Error('The target Word run must contain one plain text value for safe comment anchoring.');
-    }
-    const currentText = nodeText(run.xml, textNodes[0]);
+
     for (const comment of paragraphComments) {
       if (currentText.slice(comment.startOffset, comment.endOffset) !== comment.quote) {
         throw new Error('The Word comment quote does not match the current paragraph text.');
@@ -495,43 +566,54 @@ function appendCommentMarkers(documentXml, nodes, bodyParagraphs, comments, word
     for (let index = 1; index < sortedRanges.length; index++) {
       if (sortedRanges[index].startOffset < sortedRanges[index - 1].endOffset &&
           sortedRanges[index].sourceCommentId !== sortedRanges[index - 1].sourceCommentId) {
-        // Overlapping comments are legal, but the stable nested marker ordering
-        // must be unambiguous. Reject overlap rather than writing uncertain XML.
         throw new Error('Overlapping Word comment anchors are not supported in this export.');
       }
     }
 
-    const wordPrefix = prefixOf(paragraph.qName);
-    const tag = name => wordPrefix ? wordPrefix + ':' + name : name;
-    const pProperties = paragraph.children.find(child => child.localName === 'pPr');
-    const pPropertiesXml = pProperties ? paragraph.xml.slice(pProperties.start, pProperties.end) : '';
     const boundaries = new Set([0, currentText.length]);
     for (const comment of paragraphComments) {
       boundaries.add(comment.startOffset);
       boundaries.add(comment.endOffset);
     }
+    for (const item of rawEvents) boundaries.add(item.position);
     const positions = [...boundaries].sort((a, b) => a - b);
-    const output = [pPropertiesXml];
-    let previous = 0;
-    for (const position of positions) {
-      if (position > previous) output.push(makeRunXml(run, currentText.slice(previous, position), wordPrefix));
+    const output = [paragraphProperties];
+    const appendText = (start, end) => {
+      let offset = start;
+      while (offset < end) {
+        const span = spans.find(item => item.start <= offset && offset < item.end);
+        if (!span) throw new Error('The Word comment anchor crosses an unsupported text boundary.');
+        const chunkEnd = Math.min(end, span.end);
+        output.push(makeRunXml(documentXml, span.node, currentText.slice(offset, chunkEnd)));
+        offset = chunkEnd;
+      }
+    };
+    const tag = name => paragraph.prefix ? paragraph.prefix + ':' + name : name;
+    for (let index = 0; index < positions.length; index++) {
+      const position = positions[index];
+      const preserved = rawEvents.filter(item => item.position === position).sort((a, b) => a.order - b.order);
+      for (const item of preserved) output.push(item.xml);
+
       const ending = paragraphComments.filter(item => item.endOffset === position)
         .sort((a, b) => b.startOffset - a.startOffset);
       for (const comment of ending) {
-        output.push('<' + tag('commentRangeEnd') + ' ' + tag('id') + '="' + escapeXmlAttribute(comment.assignedId) + '"/>');
-        output.push('<' + tag('r') + '><' + tag('commentReference') + ' ' + tag('id') + '="' + escapeXmlAttribute(comment.assignedId) + '"/></' + tag('r') + '>');
+        output.push('<' + tag('commentRangeEnd') + ' ' + tag('id') + '="' +
+          escapeXmlAttribute(comment.assignedId) + '"/>');
+        output.push('<' + tag('r') + '><' + tag('commentReference') + ' ' + tag('id') + '="' +
+          escapeXmlAttribute(comment.assignedId) + '"/></' + tag('r') + '>');
       }
       const starting = paragraphComments.filter(item => item.startOffset === position)
         .sort((a, b) => b.endOffset - a.endOffset);
       for (const comment of starting) {
-        output.push('<' + tag('commentRangeStart') + ' ' + tag('id') + '="' + escapeXmlAttribute(comment.assignedId) + '"/>');
+        output.push('<' + tag('commentRangeStart') + ' ' + tag('id') + '="' +
+          escapeXmlAttribute(comment.assignedId) + '"/>');
       }
-      previous = position;
+      if (index < positions.length - 1) appendText(position, positions[index + 1]);
     }
     patches.push({
       start: paragraph.start,
       end: paragraph.end,
-      value: paragraph.xml.slice(paragraph.start, paragraph.startTagEnd) + output.join('') +
+      value: documentXml.slice(paragraph.start, paragraph.startTagEnd) + output.join('') +
         '</' + paragraph.qName + '>'
     });
   }
@@ -539,7 +621,9 @@ function appendCommentMarkers(documentXml, nodes, bodyParagraphs, comments, word
   let result = documentXml;
   patches.sort((a, b) => b.start - a.start);
   for (const patch of patches) result = result.slice(0, patch.start) + patch.value + result.slice(patch.end);
-  if (XMLValidator.validate(result) !== true) throw new Error('The Word comment anchor update produced malformed document XML.');
+  if (XMLValidator.validate(result) !== true) {
+    throw new Error('The Word comment anchor update produced malformed document XML.');
+  }
   return result;
 }
 
@@ -626,19 +710,18 @@ async function applyDocxReviewComments(input, payload) {
     ...item,
     sourceCommentId: item.sourceCommentId
   }));
-  documentNodes.length = 0;
+  const updatedNodes = scanXml(documentXml, 'Word document');
   const updatedParagraphs = appendCommentMarkers(
     documentXml,
-    scanXml(documentXml, 'Word document'),
-    collectBodyParagraphNodes(scanXml(documentXml, 'Word document').find(node => !node.parent), wordNamespace),
+    collectBodyParagraphNodes(updatedNodes.find(node => !node.parent), wordNamespace),
     newMarkerComments,
     wordNamespace
   );
   documentXml = updatedParagraphs;
 
-  const commentsPrefix = commentState.root?.prefix || 'w';
+  const commentsPrefix = commentState.root ? (commentState.root.prefix || 'w') : 'w';
+  const needsCommentsNamespaceDeclaration = Boolean(commentState.root && !commentState.root.prefix);
   const commentTag = commentsPrefix ? commentsPrefix + ':comment' : 'comment';
-  const commentsRootTag = commentState.root?.qName || (commentsPrefix ? commentsPrefix + ':comments' : 'comments');
   let addedCount = 0;
   let updatedCount = 0;
   const commentPatches = [];
@@ -653,7 +736,10 @@ async function applyDocxReviewComments(input, payload) {
       });
       updatedCount++;
     } else {
-      const commentXml = '<' + commentTag + ' ' + commentsPrefix + ':id="' + escapeXmlAttribute(comment.assignedId) +
+      const namespaceDeclaration = needsCommentsNamespaceDeclaration
+        ? ' xmlns:' + commentsPrefix + '="' + wordNamespace + '"'
+        : '';
+      const commentXml = '<' + commentTag + namespaceDeclaration + ' ' + commentsPrefix + ':id="' + escapeXmlAttribute(comment.assignedId) +
         '" ' + commentsPrefix + ':author="' + escapeXmlAttribute(comment.author) +
         '" ' + commentsPrefix + ':date="' + escapeXmlAttribute(comment.createdAt) + '">' + body +
         '</' + commentTag + '>';
