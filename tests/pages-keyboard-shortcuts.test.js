@@ -101,6 +101,21 @@ test('settings import rejects platform-reserved shortcuts and operating-system k
   assert.equal(shortcuts.validateSettings({
     schemaVersion: 1, assignments: { save: ['Meta+Space'] }
   }, 'darwin').ok, false);
+  assert.equal(shortcuts.validateSettings({
+    schemaVersion: 1, assignments: { save: ['Meta+KeyL'] }
+  }, 'win32').ok, false);
+  assert.equal(shortcuts.validateSettings({
+    schemaVersion: 1, assignments: { save: ['Meta+Tab'] }
+  }, 'linux').ok, false);
+  assert.equal(shortcuts.validateSettings({
+    schemaVersion: 1, assignments: { save: ['Alt+Space'] }
+  }, 'win32').ok, false);
+  assert.equal(shortcuts.validateSettings({
+    schemaVersion: 1, assignments: { save: ['Meta+Shift+Digit5'] }
+  }, 'darwin').ok, false);
+  assert.equal(shortcuts.validateSettings({
+    schemaVersion: 1, assignments: { save: ['Meta+Alt+Escape'] }
+  }, 'darwin').ok, false);
 });
 
 test('assigning an occupied shortcut requires explicit conflict replacement', () => {
