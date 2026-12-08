@@ -124,3 +124,32 @@ test('rejects unknown fields rather than forwarding unreviewed or credential dat
   assert.equal(result.ok, false);
   assert.equal(result.code, 'EMAIL_UNSUPPORTED_FIELD');
 });
+
+test('encodes reserved characters in the recipient local part without creating URI parameters', () => {
+  const result = buildDefaultMailto({
+    to: [{ address: 'reader?subject=bad#fragment@example.com' }],
+    subject: 'Safe subject',
+    textBody: 'Hello'
+  });
+  assert.equal(result.ok, true);
+  assert.match(result.url, /^mailto:reader%3Fsubject%3Dbad%23fragment@example\.com\?/);
+  assert.equal((result.url.match(/\?/g) || []).length, 1);
+});
+
+test('rejects malformed dotted local parts and overlong email addresses', () => {
+  for (const address of [
+    '.reader@example.com',
+    'reader.@example.com',
+    'read..er@example.com',
+    'a'.repeat(65) + '@example.com',
+    'reader@' + 'a'.repeat(64) + '.example'
+  ]) {
+    const result = buildDefaultMailto({
+      to: [{ address }],
+      subject: 'Safe subject',
+      textBody: 'Hello'
+    });
+    assert.equal(result.ok, false, address);
+    assert.equal(result.code, 'EMAIL_INVALID_ADDRESS', address);
+  }
+});
