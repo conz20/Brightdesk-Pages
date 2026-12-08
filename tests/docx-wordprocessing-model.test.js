@@ -203,9 +203,9 @@ test('WordprocessingML reader preserves mixed run, tab and hyperlink order withi
   const paragraph = model.body.blocks[0];
 
   assert.deepEqual(paragraph.inlines.map(inline => inline.kind), ['run', 'hyperlink', 'run']);
-  assert.deepEqual(paragraph.runs.map(run => run.text), ['Before \\tafter', 'link', ' tail']);
+  assert.deepEqual(paragraph.runs.map(run => run.text), ['Before \tafter', 'link', ' tail']);
   assert.deepEqual(paragraph.runs[0].items.map(item => item.kind), ['text', 'tab', 'text']);
-  assert.equal(paragraph.plainText, 'Before \\tafterlink tail');
+  assert.equal(paragraph.plainText, 'Before \tafterlink tail');
 });
 
 test('WordprocessingML reader marks revision and field elements instead of silently flattening them', async () => {
