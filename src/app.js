@@ -3680,6 +3680,7 @@ async function showPagesStartBackstage() {
   }
   $('pages-file-content').hidden = false;
   $('pages-print-panel').hidden = true;
+  $('pages-options-panel').hidden = true;
   document.querySelectorAll('[data-pages-file-action]').forEach(button => {
     if (button.dataset.pagesFileAction === 'start') button.setAttribute('aria-current', 'page');
     else button.removeAttribute('aria-current');
@@ -3705,6 +3706,7 @@ function openPagesBackstage() {
   renderPagesFileDetails();
   $('pages-file-content').hidden = false;
   $('pages-print-panel').hidden = true;
+  $('pages-options-panel').hidden = true;
   document.querySelectorAll('[data-pages-file-action]').forEach(button => {
     if (button.dataset.pagesFileAction === 'start') button.setAttribute('aria-current', 'page');
     else button.removeAttribute('aria-current');
@@ -3719,6 +3721,7 @@ function closePagesBackstage() {
   $('pages-file-backstage').hidden = true;
   $('pages-file-content').hidden = false;
   $('pages-print-panel').hidden = true;
+  $('pages-options-panel').hidden = true;
   $('workspace').classList.remove('pages-file-open');
   const target = pagesFileReturnFocus;
   pagesFileReturnFocus = null;
@@ -3912,6 +3915,7 @@ function openPagesPrintBackstage() {
   renderPagesPrintPreview();
   $('pages-file-content').hidden = true;
   $('pages-print-panel').hidden = false;
+  $('pages-options-panel').hidden = true;
   $('pages-file-backstage').hidden = false;
   document.querySelectorAll('[data-pages-file-action]').forEach(button => {
     if (button.dataset.pagesFileAction === 'print') button.setAttribute('aria-current', 'page');
@@ -4013,6 +4017,9 @@ async function executePagesFileAction(action) {
       return await exportPdf();
     case 'print':
       openPagesPrintBackstage();
+      return true;
+    case 'options':
+      openPagesOptionsBackstage();
       return true;
     default:
       return false;
