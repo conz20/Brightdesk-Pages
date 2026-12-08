@@ -242,3 +242,25 @@ test('recovery snapshots reject malformed structured DOCX loss findings', async 
     }), /structured DOCX loss report is invalid/);
   });
 });
+
+test('recovery snapshots retain and validate the strict DOCX export preference', async () => {
+  await withRecoveryService(async service => {
+    const saved = await service.saveSnapshot({
+      id: 'pages-active',
+      productId: 'pages',
+      title: 'Strict Word document',
+      html: '<p>Keep the original DOCX.</p>',
+      strictDocxExport: true
+    });
+    assert.equal(saved.strictDocxExport, true);
+    assert.equal((await service.readSnapshot('pages-active')).strictDocxExport, true);
+    await assert.rejects(service.saveSnapshot({
+      id: 'pages-invalid',
+      productId: 'pages',
+      title: 'Invalid setting',
+      html: '<p>Invalid</p>',
+      strictDocxExport: 'true'
+    }), /strict DOCX export preference/i);
+  });
+});
+
