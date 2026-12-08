@@ -406,7 +406,7 @@ function renderPagesReviewComments() {
       const time = document.createElement('time');
       time.className = 'pages-review-comment-time';
       time.dateTime = message.createdAt;
-      time.textContent = new Date(message.createdAt).toLocaleString();
+      time.textContent = (message.author ? message.author + ' · ' : '') + new Date(message.createdAt).toLocaleString();
       messageItem.append(messageText, time);
       messages.append(messageItem);
     }
@@ -540,6 +540,139 @@ function postPagesReviewComment() {
   setStatus('Comment saved on this device');
   return true;
 }
+function importPagesDocxReviewComments(importedComments) {
+  if (!Array.isArray(importedComments) || !importedComments.length || state.app !== 'pages') return 0;
+  const doc = state.docs.pages;
+  const candidates = [...editor.querySelectorAll('p,h1,h2,h3,li,blockquote,td,th')];
+  const current = normalisePagesReviewComments(doc.reviewComments);
+  const threads = [...current.threads];
+  let importedCount = 0;
+  let skippedCount = 0;
+
+  for (const item of importedComments) {
+    if (!item || typeof item.quote !== 'string' || !item.quote ||
+        !Number.isSafeInteger(item.paragraphIndex) || item.paragraphIndex < 0 ||
+        !Number.isSafeInteger(item.startOffset) || !Number.isSafeInteger(item.endOffset)) {
+      skippedCount++;
+      continue;
+    }
+
+    let selected = null;
+    const matchesContext = (text, offset) => {
+      const prefix = typeof item.prefix === 'string' ? item.prefix : '';
+      const suffix = typeof item.suffix === 'string' ? item.suffix : '';
+      return text.slice(offset, offset + item.quote.length) === item.quote &&
+        text.slice(Math.max(0, offset - prefix.length), offset) === prefix &&
+        text.slice(offset + item.quote.length, offset + item.quote.length + suffix.length) === suffix;
+    };
+
+    const indexed = candidates[item.paragraphIndex];
+    if (indexed) {
+      const indexedText = String(indexed.textContent || '');
+      if (matchesContext(indexedText, item.startOffset)) {
+        selected = { node: indexed, text: indexedText, offset: item.startOffset };
+      }
+    }
+
+    if (!selected) {
+      const possible = [];
+      for (const node of candidates) {
+        const text = String(node.textContent || '');
+        let offset = text.indexOf(item.quote);
+        while (offset !== -1) {
+          const prefix = typeof item.prefix === 'string' ? item.prefix : '';
+          const suffix = typeof item.suffix === 'string' ? item.suffix : '';
+          const prefixMatches = text.slice(Math.max(0, offset - prefix.length), offset) === prefix;
+          const suffixMatches = text.slice(offset + item.quote.length, offset + item.quote.length + suffix.length) === suffix;
+          const score = Number(prefixMatches) + Number(suffixMatches);
+          possible.push({ node, text, offset, score });
+          offset = text.indexOf(item.quote, offset + 1);
+        }
+      }
+      if (possible.length) {
+        const bestScore = Math.max(...possible.map(candidate => candidate.score));
+        const best = possible.filter(candidate => candidate.score === bestScore);
+        if (best.length === 1 && (bestScore > 0 || possible.length === 1)) selected = best[0];
+      }
+    }
+
+    if (!selected) {
+      skippedCount++;
+      continue;
+    }
+
+    const blockId = pagesReviewComments.ensureReviewBlockId(
+      selected.node, editor, createPagesReviewBlockId
+    );
+    if (!blockId) {
+      skippedCount++;
+      continue;
+    }
+    const existingSourceIndex = selected.node.getAttribute('data-bd-docx-source-paragraph');
+    if (existingSourceIndex !== null && existingSourceIndex !== String(item.paragraphIndex)) {
+      skippedCount++;
+      continue;
+    }
+    selected.node.setAttribute('data-bd-docx-source-paragraph', String(item.paragraphIndex));
+    const anchor = pagesReviewComments.createTextAnchor({
+      blockId,
+      text: selected.text,
+      startOffset: selected.offset,
+      endOffset: selected.offset + item.quote.length
+    });
+    if (!anchor || anchor.quote !== item.quote) {
+      skippedCount++;
+      continue;
+    }
+
+    const createdAt = typeof item.createdAt === 'string' && Number.isFinite(Date.parse(item.createdAt))
+      ? new Date(item.createdAt).toISOString()
+      : new Date().toISOString();
+    const author = typeof item.author === 'string' ? item.author.trim().slice(0, 200) : '';
+    const message = {
+      id: createPagesReviewId('message'),
+      text: item.text,
+      createdAt,
+      ...(author ? { author } : {})
+    };
+    const thread = {
+      id: createPagesReviewId('thread'),
+      anchor,
+      resolved: false,
+      createdAt,
+      updatedAt: createdAt,
+      sourceCommentId: String(item.sourceCommentId),
+      messages: [message]
+    };
+    const updated = pagesReviewComments.normaliseReviewComments({
+      schemaVersion: 1,
+      threads: [...threads, thread]
+    });
+    if (!updated) {
+      skippedCount++;
+      continue;
+    }
+    threads.splice(0, threads.length, ...updated.threads);
+    importedCount++;
+  }
+
+  if (importedCount) {
+    const updated = pagesReviewComments.normaliseReviewComments({ schemaVersion: 1, threads });
+    if (updated) {
+      doc.reviewComments = updated;
+      doc.html = serializePagesDocument();
+      renderPagesReviewComments();
+    }
+  }
+  if (skippedCount) {
+    doc.importWarnings = normalisePagesImportWarnings([
+      ...normalisePagesImportWarnings(doc.importWarnings),
+      skippedCount + ' Word comment(s) could not be mapped to a unique text passage in the Pages preview. They remain in the retained original Word package.'
+    ]);
+  }
+  return importedCount;
+}
+
 function renderPagesImportWarning() {
   const panel = $('pages-import-warning');
   const title = $('pages-import-warning-title');
