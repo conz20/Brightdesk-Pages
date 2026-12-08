@@ -48,6 +48,10 @@ function validateSnapshot(value) {
   if (typeof value.savedAt !== 'string' || Number.isNaN(Date.parse(value.savedAt))) {
     throw new Error('Recovery snapshot timestamp is invalid.');
   }
+  const hasStrictDocxExport = value.strictDocxExport !== undefined;
+  if (hasStrictDocxExport && typeof value.strictDocxExport !== 'boolean') {
+    throw new Error('Recovery snapshot strict DOCX export preference is invalid.');
+  }
   const hasDocxLossReport = value.docxLossReport !== undefined && value.docxLossReport !== null;
   const docxLossReport = hasDocxLossReport ? normaliseDocxLossReport(value.docxLossReport) : null;
   if (hasDocxLossReport && !docxLossReport) throw new Error('Recovery snapshot structured DOCX loss report is invalid.');
@@ -69,6 +73,7 @@ function validateSnapshot(value) {
     title: value.title,
     html: value.html,
     importWarnings: normalizeImportWarnings(value.importWarnings),
+    ...(hasStrictDocxExport ? { strictDocxExport: value.strictDocxExport } : {}),
     ...(hasDocxLossReport ? { docxLossReport } : {}),
     ...(hasDocxSourceId ? {
       docxSourceId: value.docxSourceId,
@@ -142,6 +147,7 @@ class RecoveryService {
       html: payload?.html,
       importWarnings: payload?.importWarnings,
       docxLossReport: payload?.docxLossReport,
+      strictDocxExport: payload?.strictDocxExport,
       docxSourceId: payload?.docxSourceId,
       docxSourceFingerprint: payload?.docxSourceFingerprint,
       docxSourceLayoutFingerprint: payload?.docxSourceLayoutFingerprint,
