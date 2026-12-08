@@ -62,3 +62,68 @@ test('an edited imported DOCX requires confirmation even without detected featur
   assert.match(warning.detail, /original package/);
   assert.deepEqual(warning.buttons, ['Cancel export', 'Export anyway']);
 });
+
+test('structured DOCX loss findings also trigger the cancel-first export confirmation', () => {
+  const warning = getDocxExportWarning({
+    kind: 'pages',
+    importWarnings: [],
+    docxLossReport: {
+      schemaVersion: 1,
+      findings: [
+        {
+          code: 'comments',
+          severity: 'warning',
+          message: 'Word comments and their anchors may not be preserved.'
+        },
+        {
+          code: 'external-relationships',
+          severity: 'warning',
+          message: 'Externally linked resources will not be fetched or retained as active links.'
+        }
+      ]
+    }
+  }, '.docx');
+
+  assert.equal(warning.warningCount, 2);
+  assert.match(warning.detail, /Word comments/);
+  assert.match(warning.detail, /Externally linked resources/);
+  assert.match(warning.detail, /Keep the original DOCX/);
+  assert.deepEqual(warning.buttons, ['Cancel export', 'Export anyway']);
+  assert.equal(warning.defaultId, 0);
+  assert.equal(warning.cancelId, 0);
+});
+
+test('structured DOCX findings are bounded, deduplicated and stripped of external URLs', () => {
+  const warning = getDocxExportWarning({
+    kind: 'pages',
+    importWarnings: [],
+    docxLossReport: {
+      schemaVersion: 1,
+      findings: [
+        { code: 'comments', severity: 'warning', message: 'Comments need care. https://example.invalid/private' },
+        { code: 'comments', severity: 'warning', message: 'Comments need care. https://example.invalid/private' },
+        { code: 'xss', severity: 'warning', message: '<script>alert(1)</script>' },
+        { code: 'oversized', severity: 'warning', message: 'x'.repeat(1200) },
+        ...Array.from({ length: 20 }, (_, index) => ({ code: 'feature-' + index, severity: 'warning', message: 'Finding ' + index }))
+      ]
+    }
+  }, '.docx');
+
+  assert.equal(warning.warningCount, 10);
+  assert.equal(warning.detail.includes('https://'), false);
+  assert.equal(warning.detail.includes('<script>'), true);
+  assert.ok(warning.detail.length < 6000);
+});
+
+test('an unchanged original DOCX still skips the loss confirmation when a structured report is present', () => {
+  assert.equal(getDocxExportWarning({
+    kind: 'pages',
+    docxSourceId: 'a'.repeat(64),
+    docxSourceUnchanged: true,
+    docxLossReport: {
+      schemaVersion: 1,
+      findings: [{ code: 'comments', severity: 'warning', message: 'Comments may change.' }]
+    }
+  }, '.docx'), null);
+});
+
