@@ -4633,6 +4633,137 @@ document.querySelectorAll('#pages-quick-access [data-pages-command]').forEach(bu
 document.querySelector('#pages-quick-access [data-pages-command="save"]').addEventListener('click', () => executePagesQuickCommand('save'));
 document.querySelector('#pages-quick-access [data-pages-command="undo"]').addEventListener('click', () => executePagesQuickCommand('undo'));
 document.querySelector('#pages-quick-access [data-pages-command="redo"]').addEventListener('click', () => executePagesQuickCommand('redo'));
+function applyPagesRibbonChanges() {
+  if (!pagesRibbonPendingSettings) return false;
+  const validation = pagesRibbonCustomisation.validateSettings(pagesRibbonPendingSettings);
+  if (!validation.ok) {
+    setPagesRibbonStatus('Ribbon changes were not applied: ' + validation.errors.join(' '));
+    return false;
+  }
+  if (!persistPagesRibbonSettings(validation.settings)) return false;
+  pagesRibbonPendingSettings = clonePagesRibbonSettings(pagesRibbonSettings);
+  const visibleTabs = pagesRibbonCustomisation.getVisibleTabs(pagesRibbonSettings);
+  if (!visibleTabs.includes(state.ribbonTab)) state.ribbonTab = 'home';
+  renderToolbar();
+  renderPagesRibbonEditor();
+  setPagesRibbonStatus('Ribbon changes applied and saved on this device.');
+  return true;
+}
+function cancelPagesRibbonChanges() {
+  if (pagesRibbonDraftIsDirty() && !confirm('Discard your unapplied ribbon changes?')) return false;
+  pagesRibbonPendingSettings = clonePagesRibbonSettings(pagesRibbonSettings);
+  pagesRibbonSelectedTabId = pagesRibbonCustomisation.getVisibleTabs(pagesRibbonPendingSettings).includes(state.ribbonTab)
+    ? state.ribbonTab : 'home';
+  pagesRibbonSelectedGroupId = null;
+  renderPagesRibbonEditor();
+  setPagesRibbonStatus('Unapplied ribbon changes were cancelled.');
+  return true;
+}
+function resetPagesRibbonChanges() {
+  if (!confirm('Reset the ribbon to the original Brightdesk Pages layout? This removes custom tabs and groups.')) return false;
+  pagesRibbonPendingSettings = pagesRibbonCustomisation.getDefaultSettings();
+  pagesRibbonSelectedTabId = 'home';
+  pagesRibbonSelectedGroupId = null;
+  renderPagesRibbonEditor();
+  setPagesRibbonStatus('Brightdesk default ribbon is ready to preview. Choose Apply changes to save it.');
+  return true;
+}
+function addPagesRibbonCustomTab() {
+  const name = prompt('Name for the new ribbon tab', 'My commands');
+  if (name === null) return false;
+  const result = pagesRibbonCustomisation.createCustomTab(pagesRibbonPendingSettings, name);
+  if (!result.ok) {
+    setPagesRibbonStatus(result.reason === 'limit' ? 'You have reached the limit of 10 custom ribbon tabs.' : 'Choose a unique tab name with up to 40 characters.');
+    return false;
+  }
+  pagesRibbonPendingSettings = result.settings;
+  pagesRibbonSelectedTabId = result.tabId;
+  pagesRibbonSelectedGroupId = null;
+  renderPagesRibbonEditor();
+  $('pages-ribbon-tab-name').focus();
+  setPagesRibbonStatus('Custom tab created. Add a group, then choose commands.');
+  return true;
+}
+function renamePagesRibbonCustomTab() {
+  const result = pagesRibbonCustomisation.renameCustomTab(
+    pagesRibbonPendingSettings, pagesRibbonSelectedTabId, $('pages-ribbon-tab-name').value
+  );
+  if (!result.ok) {
+    setPagesRibbonStatus(result.reason === 'duplicate-label' ? 'Another ribbon tab already uses that name.' : 'Choose a tab name with up to 40 characters.');
+    return false;
+  }
+  pagesRibbonPendingSettings = result.settings;
+  renderPagesRibbonEditor();
+  setPagesRibbonStatus('Custom tab renamed.');
+  return true;
+}
+function removePagesRibbonCustomTab() {
+  const tab = pagesRibbonCustomisation.getTab(pagesRibbonPendingSettings, pagesRibbonSelectedTabId);
+  if (!tab || tab.builtIn) return false;
+  if (!confirm('Remove the custom tab "' + tab.label + '" and all its groups?')) return false;
+  const result = pagesRibbonCustomisation.removeCustomTab(pagesRibbonPendingSettings, tab.id);
+  if (!result.ok) return false;
+  pagesRibbonPendingSettings = result.settings;
+  pagesRibbonSelectedTabId = 'home';
+  pagesRibbonSelectedGroupId = null;
+  renderPagesRibbonEditor();
+  setPagesRibbonStatus('Custom tab removed from the preview.');
+  return true;
+}
+function createPagesRibbonCustomGroup() {
+  const tab = pagesRibbonCustomisation.getTab(pagesRibbonPendingSettings, pagesRibbonSelectedTabId);
+  if (!tab || tab.builtIn) return false;
+  const name = prompt('Name for the new ribbon group', 'My group');
+  if (name === null) return false;
+  const result = pagesRibbonCustomisation.createCustomGroup(pagesRibbonPendingSettings, tab.id, name);
+  if (!result.ok) {
+    setPagesRibbonStatus(result.reason === 'limit' ? 'This tab has reached the limit of 12 groups.' : 'Choose a unique group name with up to 40 characters.');
+    return false;
+  }
+  pagesRibbonPendingSettings = result.settings;
+  pagesRibbonSelectedGroupId = result.groupId;
+  renderPagesRibbonEditor();
+  setPagesRibbonStatus('Custom group created. Select commands on the left to add them.');
+  return true;
+}
+function renamePagesRibbonCustomGroup() {
+  const result = pagesRibbonCustomisation.renameCustomGroup(
+    pagesRibbonPendingSettings, pagesRibbonSelectedTabId, pagesRibbonSelectedGroupId, $('pages-ribbon-group-name').value
+  );
+  if (!result.ok) {
+    setPagesRibbonStatus(result.reason === 'duplicate-label' ? 'Another group in this tab already uses that name.' : 'Choose a group name with up to 40 characters.');
+    return false;
+  }
+  pagesRibbonPendingSettings = result.settings;
+  renderPagesRibbonEditor();
+  setPagesRibbonStatus('Custom group renamed.');
+  return true;
+}
+function removePagesRibbonCustomGroup() {
+  const tab = pagesRibbonCustomisation.getTab(pagesRibbonPendingSettings, pagesRibbonSelectedTabId);
+  const group = tab?.groups?.find(item => item.id === pagesRibbonSelectedGroupId);
+  if (!group || !confirm('Remove the group "' + group.label + '" and its ribbon commands?')) return false;
+  const result = pagesRibbonCustomisation.removeCustomGroup(pagesRibbonPendingSettings, tab.id, group.id);
+  if (!result.ok) return false;
+  pagesRibbonPendingSettings = result.settings;
+  pagesRibbonSelectedGroupId = null;
+  renderPagesRibbonEditor();
+  setPagesRibbonStatus('Custom group removed from the preview.');
+  return true;
+}
+function addPagesRibbonCommandToGroup() {
+  const result = pagesRibbonCustomisation.addCommandToGroup(
+    pagesRibbonPendingSettings, pagesRibbonSelectedTabId, pagesRibbonSelectedGroupId, pagesRibbonSelectedCommandId
+  );
+  if (!result.ok) {
+    setPagesRibbonStatus(result.reason === 'duplicate-command' ? 'That command is already in this group.' : 'Choose a custom group and supported command.');
+    return false;
+  }
+  pagesRibbonPendingSettings = result.settings;
+  renderPagesRibbonEditor();
+  setPagesRibbonStatus('Command added to the selected custom group.');
+  return true;
+}
 $('pages-shortcut-search').addEventListener('input', () => renderPagesShortcutCommandList());
 $('pages-shortcut-command').addEventListener('change', event => {
   pagesShortcutSelectedCommand = event.target.value;
