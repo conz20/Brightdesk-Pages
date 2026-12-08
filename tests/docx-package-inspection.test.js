@@ -297,6 +297,8 @@ test('every supported feature warning has a complete structured loss finding', a
   assert.deepEqual(legacyCodes, expectedCodes);
   assert.deepEqual(structuredCodes, expectedCodes);
   assert.equal(report.lossReport.findings.find(item => item.code === 'themes')?.affectedPart, 'word/theme/theme1.xml');
+  assert.equal(report.lossReport.findings.find(item => item.code === 'equations')?.affectedPart, 'word/document.xml');
+  assert.equal(report.lossReport.findings.find(item => item.code === 'themes')?.affectedPart, 'word/theme/theme1.xml');
   for (const finding of report.lossReport.findings) {
     assert.equal(finding.severity, 'warning', finding.code);
     assert.ok(finding.category && finding.category !== 'unsupported-feature', finding.code);
