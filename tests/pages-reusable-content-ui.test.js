@@ -14,6 +14,7 @@ test('Pages exposes an accessible local Reusable Content gallery and manager', (
     'pages-reusable-content-close',
     'pages-reusable-content-search',
     'pages-reusable-content-category',
+    'pages-reusable-content-entry-category',
     'pages-reusable-content-results',
     'pages-reusable-content-preview',
     'pages-reusable-content-name',
