@@ -90,8 +90,8 @@ function affectedPartForFinding(code, names, mainDocumentPart, externalRelations
     case 'activex': return first(/^word\/activeX\//i) || mainDocumentPart;
     case 'digital-signatures': return first(/^_xmlsignatures\//i);
     case 'custom-xml': return first(/^customXml\//i);
-    case 'custom-styles': return stylesPartName || first(/(?:^|\\/)styles\\.xml$/i) || mainDocumentPart;
-    case 'styles-not-inspected': return stylesPartName || first(/(?:^|\\/)styles\\.xml$/i) || null;
+    case 'custom-styles': return stylesPartName || names.find(name => name.toLowerCase().endsWith('/styles.xml')) || mainDocumentPart;
+    case 'styles-not-inspected': return stylesPartName || names.find(name => name.toLowerCase().endsWith('/styles.xml')) || null;
     case 'pictures': return first(/^word\/media\//i) || mainDocumentPart;
     case 'external-relationships': return externalRelationshipParts[0] || null;
     case 'relationships-not-fully-inspected': return incompleteRelationshipPart || null;
@@ -157,7 +157,7 @@ async function inspectDocxPackage(zip, options = {}) {
   const requestedStylesPart = typeof options.stylesPart === 'string' && nameSet.has(options.stylesPart)
     ? options.stylesPart
     : null;
-  const stylesPartName = requestedStylesPart || names.find(name => /(?:^|\\/)styles\\.xml$/i.test(name));
+  const stylesPartName = requestedStylesPart || names.find(name => name.toLowerCase() === 'styles.xml' || name.toLowerCase().endsWith('/styles.xml'));
   if (stylesPartName) {
     const stylesPart = await readXmlPart(zip, stylesPartName, MAX_INSPECTED_STYLES_XML_BYTES);
     if (stylesPart.tooLarge || !stylesPart.exists) {
