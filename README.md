@@ -99,6 +99,12 @@ npm run verify:desktop:mac
 
 Use `win` on Windows or `linux` on Linux instead of `mac`.
 
+## Portfolio backup controller (maintainer operation)
+
+The private [Brightdesk-Archives](https://github.com/conz20/Brightdesk-Archives) repository is the recovery destination for the 28 working Brightdesk repositories; it is excluded from its own source list. The primary mirror controller is maintained here and is designed to run once daily at 08:37 Australia/Sydney on a standard GitHub-hosted Ubuntu runner. It reads the 15 private working repositories with the existing Brightdesk GitHub App using Contents: Read only. A separate SSH deploy key, attached only to Brightdesk-Archives, is used for Archive writes. The Pages workflow does not receive this key during pull-request validation.
+
+The mirror remains owner-gated. Before activation, the owner must add the deploy key's public half to Brightdesk-Archives with write access and save the matching private half as the Pages Actions secret `BRIGHTDESK_ARCHIVE_DEPLOY_KEY`. The existing `BRIGHTDESK_ARCHIVE_BACKUP_ENABLED` variable must also be deliberately enabled. Until the first run verifies all 28 repositories, exact refs and commit SHAs, Git objects, Git LFS payloads where present, Version History and the Archive manifest by read-back, no complete backup or restore is claimed. Passing code tests alone is not backup evidence.
+
 ## Project files
 
 - `src/` — the Brightdesk Pages editor and supporting desktop code.
