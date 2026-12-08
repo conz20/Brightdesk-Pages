@@ -51,9 +51,9 @@ jobs:
           chmod 700 "$ssh_dir"
           key_path="$ssh_dir/deploy-key"
           known_hosts="$ssh_dir/known_hosts"
-          printf '%s\\n' "$ARCHIVE_DEPLOY_KEY" > "$key_path"
+          printf '%s\n' "$ARCHIVE_DEPLOY_KEY" > "$key_path"
           chmod 600 "$key_path"
-          fingerprint="$(ssh-keygen -y -f "$key_path" | ssh-keygen -lf - -E sha256 | awk '{print $2}')"
+          fingerprint="$(ssh-keygen -y -P '' -f "$key_path" | ssh-keygen -lf - -E sha256 | awk '{print $2}')"
           expected_fingerprint="SHA256:6y7Ivm/zXyrL5F/PPNuqSmgMmfAcuidpTErrqhTvoMA"
           if [[ "$fingerprint" != "$expected_fingerprint" ]]; then
             rm -f "$key_path"
