@@ -37,6 +37,83 @@ function addWarning(warnings, code) {
   }
 }
 
+const FINDING_METADATA = Object.freeze({
+  tables: { category: 'tables', operations: ['edit', 'export'] },
+  numbering: { category: 'list-numbering', operations: ['edit', 'export'] },
+  'links-bookmarks': { category: 'hyperlinks-and-bookmarks', operations: ['edit', 'export'] },
+  'page-layout': { category: 'page-layout', operations: ['edit', 'export'] },
+  'embedded-fonts': { category: 'fonts', operations: ['edit', 'export'] },
+  'tracked-changes': { category: 'review-markup', operations: ['edit', 'export'] },
+  comments: { category: 'comments', operations: ['edit', 'export'] },
+  footnotes: { category: 'notes', operations: ['edit', 'export'] },
+  endnotes: { category: 'notes', operations: ['edit', 'export'] },
+  'headers-footers': { category: 'headers-and-footers', operations: ['edit', 'export'] },
+  fields: { category: 'fields', operations: ['edit', 'export'] },
+  pictures: { category: 'images-and-drawings', operations: ['edit', 'export'] },
+  charts: { category: 'charts', operations: ['edit', 'export'] },
+  diagrams: { category: 'diagrams', operations: ['edit', 'export'] },
+  'embedded-objects': { category: 'embedded-objects', operations: ['edit', 'export'] },
+  'external-relationships': { category: 'external-links', operations: ['preview', 'edit', 'export'] },
+  macros: { category: 'macros', operations: ['edit', 'export'] },
+  activex: { category: 'activex-controls', operations: ['edit', 'export'] },
+  'digital-signatures': { category: 'digital-signatures', operations: ['edit', 'export'] },
+  'content-controls': { category: 'content-controls', operations: ['edit', 'export'] },
+  'custom-xml': { category: 'custom-xml', operations: ['edit', 'export'] },
+  'complex-sections': { category: 'sections', operations: ['edit', 'export'] },
+  'document-xml-not-inspected': { category: 'inspection-coverage', operations: ['inspect', 'edit', 'export'] },
+  'relationships-not-fully-inspected': { category: 'relationship-inspection', operations: ['inspect', 'edit', 'export'] }
+});
+
+function sanitisePartName(value) {
+  if (typeof value !== 'string' || !value) return null;
+  return value.replace(/[\u0000-\u001f\u007f]/g, '').slice(0, 256);
+}
+
+function affectedPartForFinding(code, names, mainDocumentPart, externalRelationshipParts, incompleteRelationshipPart) {
+  const first = pattern => names.find(name => pattern.test(name)) || null;
+  switch (code) {
+    case 'comments': return first(/^word\/comments\.xml$/i) || mainDocumentPart;
+    case 'footnotes': return first(/^word\/footnotes\.xml$/i) || mainDocumentPart;
+    case 'endnotes': return first(/^word\/endnotes\.xml$/i) || mainDocumentPart;
+    case 'headers-footers': return first(/^word\/(?:header|footer)\d*\.xml$/i) || mainDocumentPart;
+    case 'numbering': return first(/^word\/numbering\.xml$/i) || mainDocumentPart;
+    case 'embedded-fonts': return first(/^word\/fonts\//i) || mainDocumentPart;
+    case 'charts': return first(/^word\/charts\//i) || mainDocumentPart;
+    case 'diagrams': return first(/^word\/diagrams\//i) || mainDocumentPart;
+    case 'embedded-objects': return first(/^word\/embeddings\//i) || mainDocumentPart;
+    case 'macros': return first(/^word\/vbaProject\.bin$/i) || mainDocumentPart;
+    case 'activex': return first(/^word\/activeX\//i) || mainDocumentPart;
+    case 'digital-signatures': return first(/^_xmlsignatures\//i);
+    case 'custom-xml': return first(/^customXml\//i);
+    case 'pictures': return first(/^word\/media\//i) || mainDocumentPart;
+    case 'external-relationships': return externalRelationshipParts[0] || null;
+    case 'relationships-not-fully-inspected': return incompleteRelationshipPart || null;
+    default: return mainDocumentPart || null;
+  }
+}
+
+function buildStructuredLossReport(warnings, names, mainDocumentPart, externalRelationshipParts, incompleteRelationshipPart) {
+  const findings = warnings.map(item => {
+    const metadata = FINDING_METADATA[item.code] || {
+      category: 'unsupported-feature',
+      operations: ['edit', 'export']
+    };
+    return {
+      code: item.code,
+      severity: 'warning',
+      affectedPart: sanitisePartName(affectedPartForFinding(
+        item.code, names, mainDocumentPart, externalRelationshipParts, incompleteRelationshipPart
+      )),
+      category: metadata.category,
+      preservationStatus: 'not-guaranteed-by-conversion',
+      affectedOperations: [...metadata.operations],
+      message: item.message,
+      safeNextAction: 'Keep the original DOCX unchanged as the authoritative copy until Pages confirms this feature is preserved.'
+    };
+  });
+  return { schemaVersion: 1, findings };
+}
+
 function namesInPackage(zip) {
   if (!zip || !zip.files || typeof zip.files !== 'object') {
     throw new Error('A loaded DOCX package is required for inspection.');
@@ -115,24 +192,30 @@ async function inspectDocxPackage(zip, options = {}) {
 
   let relationshipBytes = 0;
   let relationshipScanIncomplete = false;
+  let incompleteRelationshipPart = null;
+  const externalRelationshipParts = [];
   for (const name of names.filter(item => /(?:^|\/)_rels\/[^/]*\.rels$/i.test(item))) {
     const entry = zip.file(name);
     const size = partSize(entry);
     if (size !== null && (size > MAX_INSPECTED_RELATIONSHIP_XML_BYTES || relationshipBytes + size > MAX_TOTAL_RELATIONSHIP_XML_BYTES)) {
       relationshipScanIncomplete = true;
+      incompleteRelationshipPart ||= name;
       continue;
     }
     const part = await readXmlPart(zip, name, MAX_INSPECTED_RELATIONSHIP_XML_BYTES);
     if (part.tooLarge) {
       relationshipScanIncomplete = true;
+      incompleteRelationshipPart ||= name;
       continue;
     }
     relationshipBytes += Buffer.byteLength(part.content, 'utf8');
     if (/\bTargetMode\s*=\s*["']External["']/i.test(part.content)) {
       addWarning(warnings, 'external-relationships');
+      externalRelationshipParts.push(name);
     }
     if (relationshipBytes > MAX_TOTAL_RELATIONSHIP_XML_BYTES) {
       relationshipScanIncomplete = true;
+      incompleteRelationshipPart ||= name;
       break;
     }
   }
@@ -141,7 +224,10 @@ async function inspectDocxPackage(zip, options = {}) {
   return {
     schemaVersion: 1,
     partCount: names.length,
-    warnings
+    warnings,
+    lossReport: buildStructuredLossReport(
+      warnings, names, mainDocumentPart, externalRelationshipParts, incompleteRelationshipPart
+    )
   };
 }
 
