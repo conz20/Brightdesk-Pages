@@ -25,3 +25,20 @@ test('private maintenance workflow still enforces the portfolio Node.js 26.14.0 
   assert.match(workflow, /\^26\\\.14\\\.0\$/);
   assert.match(workflow, /The product must declare Node\.js 26\.14\.0 exactly/);
 });
+
+test('private foundation checks respect each repository exact Node.js manifest pin', () => {
+  const workflow = fs.readFileSync(
+    path.join(root, '.github', 'workflows', 'brightdesk-private-maintenance.yml'),
+    'utf8'
+  );
+  const foundationJob = workflow
+    .split(/\n  daily-private-foundation-tests:\n/)[1]
+    ?.split(/\n  weekly-private-installer-builds:\n/)[0];
+
+  assert.ok(foundationJob, 'private foundation validation job must exist');
+  assert.ok(
+    foundationJob.includes('[[ ! "$node_version" =~ ^[0-9]+\\.[0-9]+\\.[0-9]+$ ]]'),
+    'foundation validation must accept the exact three-part Node.js version declared by each project'
+  );
+  assert.match(foundationJob, /node-version: \$\{\{ steps\.node-version\.outputs\.value \}\}/);
+});
