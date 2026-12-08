@@ -313,7 +313,10 @@ async function openOfficeFile(filePath, options = {}) {
     );
     const inspection = await inspectDocxPackage(zip, {
       mainDocumentPart: inventory.mainDocumentPart,
-      ...(stylesRelationship?.targetPart ? { stylesPart: stylesRelationship.targetPart } : {})
+      ...(stylesRelationship?.targetPart ? { stylesPart: stylesRelationship.targetPart } : {}),
+      themeParts: inventory.relationships
+        .filter(item => item.targetMode === 'Internal' && item.type.endsWith('/theme') && item.targetPart)
+        .map(item => item.targetPart)
     });
     const importWarnings = inspection.warnings.map(item => item.message).filter(Boolean);
     let html = null;
