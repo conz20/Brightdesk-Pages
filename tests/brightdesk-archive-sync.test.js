@@ -486,6 +486,7 @@ test('public archive workflow logs omit private repository names, refs and check
   assert.match(sync, /repo_label/);
   assert.match(sync, /display_repo/);
   assert.doesNotMatch(syncOutput, /\$repo|\$expected_ref/);
+  assert.doesNotMatch(syncOutput, /\$manifest_commit_sha|\$main_sha|\$expected_sha|Manifest commit:/);
   const diagnosticOutput = diagnostic.split('\n').filter(line => line.includes('echo ')).join('\n');
   assert.doesNotMatch(diagnosticOutput, /\$repository/);
   assert.match(diagnostic, /Private source %02d/);
