@@ -104,7 +104,7 @@
     {
       "project": "Brightdesk-Resource-Delivery",
       "pr": 1,
-      "head_sha": "83fcb16289d3bc7e8e4c45876285d365eeaffc31",
+      "head_sha": "44acb68d1e9a9c2cf2835c809ffbf0f4d481ceca",
       "base_sha": "a01e62e450f72ba02033ba1e52db21f77f845740",
       "platform": "linux"
     }
