@@ -124,9 +124,13 @@
                 <p class="pages-print-field-help">More printer options opens the operating system's print dialog for driver-specific settings.</p>
               </div>
               <div class="pages-print-preview-area">
-                <div class="pages-print-preview-heading"><strong>Page overview</strong><span id="pages-print-page-count">1 page</span></div>
-                <div id="pages-print-preview" class="pages-print-preview" aria-label="Print page overview"></div>
-                <p class="pages-print-field-help">This overview reflects the current Pages layout. Printer drivers and finishing settings may change the final output.</p>
+                <div class="pages-print-preview-heading"><strong>Print preview</strong><span id="pages-print-page-count" aria-live="polite">Page 1 of 1</span></div>
+                <div id="pages-print-preview" class="pages-print-preview" role="region" aria-label="Print preview, page 1 of 1"></div>
+                <div id="pages-print-preview-navigation" class="pages-print-preview-navigation" aria-label="Preview page navigation">
+                  <button id="pages-print-preview-previous" class="secondary" type="button" aria-label="Previous preview page" disabled>Previous</button>
+                  <button id="pages-print-preview-next" class="secondary" type="button" aria-label="Next preview page" disabled>Next</button>
+                </div>
+                <p class="pages-print-field-help">Use Previous and Next to review every page. Printer drivers and finishing settings may change the final output.</p>
               </div>
             </div>
           </section>
@@ -377,6 +381,7 @@
   <script src="i18n.js"></script>
   <script src="vendor/brightdesk-common-libs/json-storage.js"></script>
   <script src="vendor/brightdesk-design-system/placeholder.browser.js"></script>
+  <script src="pages-print-preview.js"></script>
   <script src="pages-ribbon-controls.js"></script>
   <script src="app.js"></script>
 </body>

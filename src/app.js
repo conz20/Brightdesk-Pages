@@ -42,6 +42,7 @@ const state = {
 };
 let pagesFileReturnFocus = null;
 let pagesPrintPrinters = [];
+let pagesPrintPreviewIndex = 0;
 let recoveryCandidate = null;
 let recoveryDismissed = false;
 let pageRecoveryDirty = false;
@@ -55,6 +56,7 @@ let pagesReadAloudRunId = 0;
 const editor = $('editor'), sheetWrap = $('sheet-wrap'), slideWrap = $('slide-wrap'), notesWrap = $('notes-wrap');
 const pageLayout = window.BrightdeskPageLayout;
 const pagePagination = window.BrightdeskPagePagination;
+const pagesPrintPreview = window.BrightdeskPagesPrintPreview;
 const pagesStyleSets = window.BrightdeskPagesStyleSets;
 const pagesCustomStyles = window.BrightdeskPagesCustomStyles;
 const pagesCustomCharacterStyles = window.BrightdeskPagesCharacterStyles;
@@ -77,6 +79,7 @@ if (!pagesReferences) throw new Error('Brightdesk Pages references helpers were 
 if (!pagesReadAloud) throw new Error('Brightdesk Pages Read Aloud helpers were not loaded.');
 if (!pagesTheme) throw new Error('Brightdesk Pages theme helpers were not loaded.');
 if (!pagesRibbonControls) throw new Error('Brightdesk Pages ribbon controls were not loaded.');
+if (!pagesPrintPreview) throw new Error('Brightdesk Pages print preview helpers were not loaded.');
 
 function clone(value) { return commonJsonStorage.cloneJsonValue(value); }
 function pagesDocxFingerprintInput(doc) {
@@ -3518,26 +3521,61 @@ function renderPagesPrintPreview() {
   if (!preview) return 0;
   const sourcePages = [...editor.querySelectorAll('.pages-document-page[data-page-number]')];
   const pages = sourcePages.length ? sourcePages : [editor];
-  preview.replaceChildren();
-  pages.forEach((source, index) => {
-    const card = document.createElement('div');
-    card.className = 'pages-print-preview-page';
-    card.setAttribute('role', 'img');
-    card.setAttribute('aria-label', `Page ${index + 1} preview`);
-    const page = source.cloneNode(true);
-    page.className = 'pages-print-preview-document';
-    page.removeAttribute('data-page-number');
-    page.removeAttribute('role');
-    page.removeAttribute('aria-label');
-    page.style.cssText = 'box-sizing:border-box;width:100%;height:148px;min-height:148px;max-height:148px;margin:0;padding:8px;border:0;box-shadow:none;overflow:hidden;position:relative;font-size:5px;line-height:1.2;pointer-events:none;';
-    page.querySelectorAll('[contenteditable]').forEach(node => node.removeAttribute('contenteditable'));
-    card.append(page);
-    preview.append(card);
-  });
-  $('pages-print-page-count').textContent = `${pages.length} ${pages.length === 1 ? 'page' : 'pages'}`;
+  const navigation = pagesPrintPreview.getPageNavigation(pagesPrintPreviewIndex, pages.length);
+  pagesPrintPreviewIndex = navigation.pageIndex;
+  const source = pages[navigation.pageIndex];
   const settings = pageLayout.normalizePageLayout(activeDoc().pageSettings || {});
+  const fallbackDimensions = pageLayout.getPageDimensions(settings);
+  const sourceBounds = source.getBoundingClientRect();
+  const sourceWidth = Math.max(1, sourceBounds.width || Number.parseFloat(source.style.width) || fallbackDimensions.width);
+  const sourceHeight = Math.max(1, sourceBounds.height || Number.parseFloat(source.style.height) || fallbackDimensions.height);
+  const availableWidth = Math.max(1, preview.clientWidth - 24);
+  const maximumWidth = Math.min(480, availableWidth);
+  const maximumHeight = Math.max(280, Math.min(640, window.innerHeight * 0.65));
+  const scale = Math.min(1, maximumWidth / sourceWidth, maximumHeight / sourceHeight);
+
+  preview.replaceChildren();
+  const card = document.createElement('div');
+  card.className = 'pages-print-preview-page';
+  card.setAttribute('role', 'group');
+  card.setAttribute('aria-label', `Preview of page ${navigation.pageNumber}`);
+  card.style.width = `${Math.round(sourceWidth * scale)}px`;
+  card.style.height = `${Math.round(sourceHeight * scale)}px`;
+  card.style.position = 'relative';
+  card.style.flex = '0 0 auto';
+
+  const page = source.cloneNode(true);
+  page.className = 'pages-print-preview-document';
+  page.removeAttribute('data-page-number');
+  page.removeAttribute('role');
+  page.removeAttribute('aria-label');
+  page.querySelectorAll('[id]').forEach(node => node.removeAttribute('id'));
+  page.querySelectorAll('[contenteditable]').forEach(node => node.removeAttribute('contenteditable'));
+  page.style.transformOrigin = 'top left';
+  page.style.transform = `scale(${scale})`;
+  page.style.position = 'absolute';
+  page.style.top = '0';
+  page.style.left = '0';
+  page.style.margin = '0';
+  page.style.boxShadow = 'none';
+  page.style.overflow = 'hidden';
+  page.style.pointerEvents = 'none';
+  card.append(page);
+  preview.append(card);
+
+  $('pages-print-page-count').textContent = `Page ${navigation.pageNumber} of ${navigation.pageCount}`;
+  preview.setAttribute('aria-label', `Print preview, page ${navigation.pageNumber} of ${navigation.pageCount}`);
+  $('pages-print-preview-previous').disabled = navigation.previousDisabled;
+  $('pages-print-preview-next').disabled = navigation.nextDisabled;
   $('pages-print-layout-summary').textContent = `${settings.size} · ${settings.orientation === 'landscape' ? 'Landscape' : 'Portrait'}`;
   return pages.length;
+}
+function navigatePagesPrintPreview(direction) {
+  const pageCount = editor.querySelectorAll('.pages-document-page[data-page-number]').length || 1;
+  const current = pagesPrintPreview.getPageNavigation(pagesPrintPreviewIndex, pageCount);
+  const step = Number.isFinite(direction) ? Math.trunc(direction) : 0;
+  pagesPrintPreviewIndex = pagesPrintPreview.getPageNavigation(current.pageIndex + step, pageCount).pageIndex;
+  renderPagesPrintPreview();
 }
 function setPagesPrintSelectOptions(select, allowedValues) {
   if (!select || !Array.isArray(allowedValues)) return;
@@ -3697,7 +3735,7 @@ function openPagesPrintBackstage() {
   activeDoc().title = $('doc-title').value;
   persist();
   paginatePagesDocument();
-  renderPagesPrintPreview();
+  pagesPrintPreviewIndex = 0;
   $('pages-file-content').hidden = true;
   $('pages-print-panel').hidden = false;
   $('pages-file-backstage').hidden = false;
@@ -3706,6 +3744,7 @@ function openPagesPrintBackstage() {
     else button.removeAttribute('aria-current');
   });
   $('workspace').classList.add('pages-file-open');
+  renderPagesPrintPreview();
   void refreshPagesPrinters();
   $('pages-print-printer').focus();
 }
@@ -4016,6 +4055,8 @@ document.querySelectorAll('[data-pages-file-action]').forEach(button => {
 });
 $('pages-print-printer').addEventListener('change', applyPagesPrintCapabilityControls);
 $('pages-print-range').addEventListener('input', applyPagesPrintCapabilityControls);
+$('pages-print-preview-previous').addEventListener('click', () => navigatePagesPrintPreview(-1));
+$('pages-print-preview-next').addEventListener('click', () => navigatePagesPrintPreview(1));
 $('pages-print-submit').addEventListener('click', () => { void submitPagesPrint(false); });
 $('pages-print-system-dialog').addEventListener('click', () => { void submitPagesPrint(true); });
 $('pages-recent-clear').addEventListener('click', async () => {

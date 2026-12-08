@@ -1024,12 +1024,17 @@ html.pages-dark-mode .pages-custom-character-style-form input,html.pages-dark-mo
 .pages-print-preview-area{min-width:0;display:flex;flex-direction:column;gap:10px}
 .pages-print-preview-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;color:var(--bd-ink);font-size:11px}
 .pages-print-preview-heading span{color:var(--bd-muted);font-size:10px}
-.pages-print-preview{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:12px;align-content:start;max-height:520px;overflow:auto;padding:12px;background:#f0f1f5;border:1px solid var(--bd-line);border-radius:8px}
-.pages-print-preview>*{min-width:0;max-width:210px;width:100%;min-height:148px;margin:0 auto;padding:0;background:#fff;border:1px solid #e5e7eb;border-radius:2px;box-shadow:0 2px 9px rgba(24,29,48,.14);overflow:hidden}
-.pages-print-preview-document{display:block;overflow:hidden}
+.pages-print-preview{display:flex;justify-content:center;align-items:flex-start;min-height:320px;max-height:min(70vh,720px);overflow:auto;padding:12px;background:#f0f1f5;border:1px solid var(--bd-line);border-radius:8px}
+.pages-print-preview-page{flex:0 0 auto;background:#fff;border:1px solid #e5e7eb;border-radius:2px;box-shadow:0 2px 9px rgba(24,29,48,.14);overflow:hidden}
+.pages-print-preview-document{display:block;transform-origin:top left;overflow:hidden}
+.pages-print-preview-navigation{display:flex;align-items:center;justify-content:center;gap:10px}
+.pages-print-preview-navigation button{min-width:96px;min-height:34px;padding:7px 12px;font:inherit;font-size:11px}
+.pages-print-preview-navigation button:disabled{opacity:.45;cursor:not-allowed}
 html.pages-dark-mode .pages-print-layout-summary,html.pages-dark-mode .pages-print-settings select,html.pages-dark-mode .pages-print-settings input:not([type=checkbox]){background:#292e39;border-color:#4a5161;color:#edf0f6}
 html.pages-dark-mode .pages-print-settings>label:not(.pages-print-checkbox),html.pages-dark-mode .pages-print-checkbox,html.pages-dark-mode .pages-print-preview-heading{color:#edf0f6}
 html.pages-dark-mode .pages-print-preview{background:#20242e;border-color:#3e4654}
+html.pages-dark-mode .pages-print-preview-page{background:#fff;border-color:#596273}
+html.pages-dark-mode .pages-print-preview-navigation button{background:#292e39;border-color:#4a5161;color:#edf0f6}
 html.pages-dark-mode .pages-print-layout-summary,html.pages-dark-mode .pages-print-preview-heading span,html.pages-dark-mode .pages-print-field-help,html.pages-dark-mode .pages-print-status{color:#b2b9c7}
 @media(max-width:900px){.pages-print-workspace{grid-template-columns:minmax(0,1fr);gap:18px}.pages-print-settings{max-width:480px}.pages-print-preview{max-height:360px}}
 @media(max-width:520px){.pages-print-heading{flex-direction:column}.pages-print-actions{flex-direction:column}.pages-print-actions button{width:100%}}
