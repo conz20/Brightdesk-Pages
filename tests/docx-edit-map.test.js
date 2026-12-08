@@ -253,6 +253,7 @@ test('DOCX edit map binds and edits simple paragraphs inside unchanged table cel
     { sourceParagraphIndex: 5, sourceRunIndex: 0, tagName: 'p' }
   ]);
 
+  projection[1].rows[0].cells[0].blocks[0].sourceParagraphIndex = 1;
   projection[1].rows[0].cells[1].blocks[0].text = 'Updated B1';
   projection[1].rows[0].cells[1].blocks[0].sourceParagraphIndex = 2;
   projection[1].rows[1].cells[0].blocks[0].sourceParagraphIndex = 3;
