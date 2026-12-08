@@ -71,6 +71,25 @@ test('imports a Word comment and its single-paragraph text-range anchor', async 
   });
 });
 
+test('imports ordinary Word comments with paragraph styles and annotation references', async () => {
+  const documentXml = '<w:document xmlns:w="' + wordNamespace + '"><w:body><w:p>' +
+    '<w:commentRangeStart w:id="11"/><w:r><w:t>Review this</w:t></w:r>' +
+    '<w:commentRangeEnd w:id="11"/></w:p><w:sectPr/></w:body></w:document>';
+  const commentsXml = '<w:comments xmlns:w="' + wordNamespace + '">' +
+    '<w:comment w:id="11" w:author="Alex"><w:p><w:pPr><w:pStyle w:val="CommentText"/></w:pPr>' +
+    '<w:r><w:rPr><w:rStyle w:val="CommentReference"/></w:rPr><w:annotationRef/></w:r>' +
+    '<w:r><w:rPr><w:rStyle w:val="CommentText"/></w:rPr><w:t>Please review.</w:t></w:r>' +
+    '</w:p></w:comment></w:comments>';
+  const zip = await makeDocx({ documentXml, commentsXml });
+  const { inventory, model } = await inspect(zip);
+  const result = await readDocxReviewComments(zip, inventory, model);
+
+  assert.equal(result.complete, true);
+  assert.equal(result.comments.length, 1);
+  assert.equal(result.comments[0].text, 'Please review.');
+  assert.equal(result.comments[0].author, 'Alex');
+});
+
 test('does not flatten unsupported Word comment markup into plain text', async () => {
   const documentXml = '<w:document xmlns:w="' + wordNamespace + '"><w:body><w:p>' +
     '<w:commentRangeStart w:id="7"/><w:r><w:t>Hello</w:t></w:r>' +
