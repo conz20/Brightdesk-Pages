@@ -171,7 +171,7 @@ async function inspectDocxPackage(zip, options = {}) {
     if (/<(?:[A-Za-z_][\w.-]*:)?(?:drawing|pict)\b/i.test(xml)) {
       addWarning(warnings, 'pictures');
     }
-    if (/<(?:[A-Za-z_][\\w.-]*:)?oMath(?:Para)?\\b/i.test(xml)) addWarning(warnings, 'equations');
+    if (/<(?:[A-Za-z_][\w.-]*:)?oMath(?:Para)?\b/i.test(xml)) addWarning(warnings, 'equations');
     if (/<(?:[A-Za-z_][\w.-]*:)?tbl\b/i.test(xml)) addWarning(warnings, 'tables');
     if (/<(?:[A-Za-z_][\w.-]*:)?(?:hyperlink|bookmarkStart|bookmarkEnd)\b/i.test(xml)) addWarning(warnings, 'links-bookmarks');
     const sectionCount = (xml.match(/<(?:[A-Za-z_][\w.-]*:)?sectPr\b/gi) || []).length;
