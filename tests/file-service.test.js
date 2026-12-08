@@ -663,6 +663,7 @@ test('editing supported DOCX text preserves unrelated comments, styles, notes, h
   const relationshipsNamespace = 'http://schemas.openxmlformats.org/package/2006/relationships';
   const wordNamespace = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
   const officeRelationshipNamespace = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+  const externalLinkTarget = 'https://example.invalid/private?document=source';
   const zip = new JSZip();
 
   zip.file('[Content_Types].xml',
@@ -700,6 +701,7 @@ test('editing supported DOCX text preserves unrelated comments, styles, notes, h
     '<Relationship Id="rIdChart" Type="' + officeRelationshipNamespace + '/chart" Target="charts/chart1.xml"/>' +
     '<Relationship Id="rIdObject" Type="' + officeRelationshipNamespace + '/oleObject" Target="embeddings/object1.bin"/>' +
     '<Relationship Id="rIdCustom" Type="' + officeRelationshipNamespace + '/customXml" Target="../customXml/item1.xml"/>' +
+    '<Relationship Id="rIdExternal" Type="' + officeRelationshipNamespace + '/hyperlink" Target="' + externalLinkTarget + '" TargetMode="External"/>' +
     '</Relationships>');
 
   zip.file('word/document.xml',
@@ -752,6 +754,8 @@ test('editing supported DOCX text preserves unrelated comments, styles, notes, h
     assert.ok(imported.docxLossReport.findings.some(item => item.code === 'pictures'));
     assert.ok(imported.docxLossReport.findings.some(item => item.code === 'charts'));
     assert.ok(imported.docxLossReport.findings.some(item => item.code === 'embedded-objects'));
+    assert.ok(imported.docxLossReport.findings.some(item => item.code === 'external-relationships'));
+    assert.equal(JSON.stringify(imported.docxLossReport).includes(externalLinkTarget), false);
 
     const model = await store.readModel(imported.docxSourceId);
     const bindings = createDocxSourceParagraphBindings(model, [{
