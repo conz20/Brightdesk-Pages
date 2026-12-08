@@ -572,3 +572,86 @@ test('DOCX table-cell edit maps through retained source, writes a copy and reope
   }
 });
 
+test('nested and merged DOCX tables remain inspectable and no-op export preserves the original package', async () => {
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'brightdesk-docx-nested-table-noop-'));
+  const userData = path.join(directory, 'user-data');
+  const sourcePath = path.join(directory, 'source.docx');
+  const outputPath = path.join(directory, 'unchanged.docx');
+  const relationshipsNamespace = 'http://schemas.openxmlformats.org/package/2006/relationships';
+  const wordNamespace = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+  const officeRelationshipNamespace = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+  const zip = new JSZip();
+  zip.file('[Content_Types].xml',
+    '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
+    '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
+    '<Default Extension="xml" ContentType="application/xml"/>' +
+    '<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>' +
+    '</Types>');
+  zip.file('_rels/.rels',
+    '<Relationships xmlns="' + relationshipsNamespace + '">' +
+    '<Relationship Id="rIdOffice" Type="' + officeRelationshipNamespace + '/officeDocument" Target="word/document.xml"/>' +
+    '</Relationships>');
+  zip.file('word/document.xml',
+    '<w:document xmlns:w="' + wordNamespace + '"><w:body>' +
+      '<w:p><w:r><w:t>Before complex table</w:t></w:r></w:p>' +
+      '<w:tbl><w:tblGrid><w:gridCol w:w="4800"/></w:tblGrid>' +
+        '<w:tr><w:tc>' +
+          '<w:tcPr><w:gridSpan w:val="2"/><w:vMerge w:val="restart"/></w:tcPr>' +
+          '<w:p><w:r><w:t>Outer merged cell</w:t></w:r></w:p>' +
+          '<w:tbl><w:tblGrid><w:gridCol w:w="2400"/></w:tblGrid>' +
+            '<w:tr><w:tc><w:p><w:r><w:t>Nested table value</w:t></w:r></w:p></w:tc></w:tr>' +
+          '</w:tbl>' +
+        '</w:tc></w:tr>' +
+      '</w:tbl>' +
+      '<w:p><w:r><w:t>After complex table</w:t></w:r></w:p>' +
+      '<w:sectPr/>' +
+    '</w:body></w:document>');
+
+  try {
+    const original = await zip.generateAsync({ type: 'nodebuffer' });
+    await fs.writeFile(sourcePath, original);
+    const store = new DocxPackageStore(userData);
+    const retain = async bytes => store.store(bytes);
+    const retainModel = async (id, model) => store.storeModel(id, model);
+    const imported = await openOfficeFile(sourcePath, {
+      retainDocxPackage: retain,
+      retainDocxModel: retainModel
+    });
+    assert.equal(imported.kind, 'pages');
+    assert.match(imported.importWarnings.join(' '), /tables/i);
+    assert.match(imported.docxSourceId, /^[a-f0-9]{64}$/);
+
+    const model = await store.readModel(imported.docxSourceId);
+    const outerTable = model.body.blocks.find(block => block.kind === 'table');
+    assert.ok(outerTable);
+    const outerCell = outerTable.rows[0].cells[0];
+    assert.equal(outerCell.properties.gridSpan, 2);
+    assert.equal(outerCell.properties.verticalMerge, 'restart');
+    const nestedTable = outerCell.blocks.find(block => block.kind === 'table');
+    assert.ok(nestedTable);
+    assert.equal(nestedTable.rows[0].cells[0].blocks[0].plainText, 'Nested table value');
+
+    const exported = await exportOfficeFile({
+      kind: 'pages',
+      title: 'Unchanged complex table',
+      html: imported.html,
+      docxSourceId: imported.docxSourceId,
+      docxSourceUnchanged: true
+    }, outputPath, { docxPackageStore: store });
+    assert.deepEqual(exported, { preservedSourcePackage: true });
+    assert.deepEqual(await fs.readFile(outputPath), original);
+
+    const reopened = await openOfficeFile(outputPath, {
+      retainDocxPackage: retain,
+      retainDocxModel: retainModel
+    });
+    assert.equal(reopened.docxSourceId, imported.docxSourceId);
+    const reopenedModel = await store.readModel(reopened.docxSourceId);
+    const reopenedOuterTable = reopenedModel.body.blocks.find(block => block.kind === 'table');
+    assert.equal(reopenedOuterTable.rows[0].cells[0].blocks.find(block => block.kind === 'table')
+      .rows[0].cells[0].blocks[0].plainText, 'Nested table value');
+  } finally {
+    await fs.rm(directory, { recursive: true, force: true });
+  }
+});
+
