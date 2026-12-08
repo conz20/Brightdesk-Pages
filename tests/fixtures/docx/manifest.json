@@ -16,7 +16,7 @@
     ],
     "limitations": [
       "Synthetic fixtures verify bounded parser and package behaviour; they do not prove compatibility with real Microsoft Word documents.",
-      "The two CC0 DOCX fixtures prove only the tested import and unchanged package round-trip path, not arbitrary edit fidelity or visual rendering.",
+      "The lorem-ipsum CC0 fixture proves only the tested import and unchanged package round-trip path; the Google Docs source sample is deliberately rejected because one package part has no declared content type. Neither proves arbitrary edit fidelity or visual rendering.",
       "The catalogue records test coverage, not a claim that every listed feature is editable or preserved after arbitrary edits.",
       "A broader legally reusable Word corpus and rendered-page comparison on Windows, macOS and Linux remain planned."
     ]
@@ -328,9 +328,9 @@
     },
     {
       "id": "real-cc0-google-docs-source",
-      "title": "Open Preservation Foundation CC0 Google Docs source DOCX",
+      "title": "Open Preservation Foundation CC0 Google Docs DOCX with an undeclared package part",
       "coverage": "partial",
-      "expectedHandling": "Verify the source binary provenance, import and retain the package, no-op export byte-for-byte, and reopen. The source is documented as a Google Docs-created DOCX; this does not prove full Word visual compatibility or arbitrary editing support.",
+      "expectedHandling": "Reject the sample safely because [trash]/0000.dat is present without a declared content type; do not silently repair or import this package.",
       "source": {
         "repository": "openpreserve/format-corpus",
         "path": "fully-featured-pdf/PDF-Sample-Document-Fully-Featured-Layout.docx",
@@ -344,7 +344,7 @@
       "tests": [
         {
           "path": "docx-real-fixtures.test.js",
-          "name": "second real CC0 Google Docs DOCX imports and no-op exports byte-for-byte"
+          "name": "second real CC0 Google Docs DOCX is rejected because it contains an undeclared package part"
         }
       ]
     }

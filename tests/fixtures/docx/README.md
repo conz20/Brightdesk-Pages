@@ -27,6 +27,7 @@ Its provenance record is `real/openpreserve-lorem-ipsum.docx.md`.
 - **Upstream Git blob SHA-1:** `a1e0688afcb1a50300946b772ef1a95e11f4a5ba`
 - **Size:** 421,335 bytes
 - **Creator provenance:** The adjacent upstream `fully-featured-pdf/README.md` says the companion PDF was built from a DOCX created in Google Docs. This fixture is that source DOCX; the statement does not imply that its advanced PDF features are present or editable in the DOCX.
+- **Package validation:** Pages intentionally rejects this DOCX because `[trash]/0000.dat` is present but has no declared content type in `[Content_Types].xml`. It remains a negative package-validation fixture, not a successful import or round-trip example.
 
 Its provenance record is `real/openpreserve-fully-featured-layout.docx.md`.
 

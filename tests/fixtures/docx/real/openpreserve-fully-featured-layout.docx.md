@@ -10,3 +10,5 @@
 - **Reproducibility:** The upstream Git blob SHA-1 and file size are checked by the automated test. The binary is committed locally so CI does not download it.
 
 This fixture is used for bounded import, retained-package and unchanged round-trip testing. Its name refers to the companion PDF example; it does not assert that all advanced PDF features are present or editable in the DOCX itself.
+
+**Package validation note:** Pages intentionally rejects this source because `[trash]/0000.dat` is present without a declared content type in `[Content_Types].xml`. The fixture tests that this package is refused rather than silently repaired; it is not a successful import or no-op round-trip fixture.
