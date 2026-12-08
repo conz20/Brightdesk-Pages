@@ -253,6 +253,7 @@ The feature matrix is further reconciled against Microsoft's current desktop fea
 | Table of Authorities | Specialist legal citation marking, categories and generated index | P3 / unverified |
 | Fillable content controls | Accessible text/date/checkbox/dropdown and supported repeating controls; no scripts | Missing / unverified |
 | Comment reactions and image attachments | Optional local thread enhancements with accessibility, size/type and format-preservation gates | P3 / unverified |
+| Link to Comment | A stable reference opens the document at a specific comment thread | Missing / unverified; add a local-only reference, not a cloud share link |
 | Signature lines | Printable placeholder only; no claim of verified digital signing | Missing / unverified |
 | DAISY/accessible publication export | Investigate licensed format support and assistive-technology acceptance | P3 feasibility only |
 | Advanced print options | Native copies, collation, duplex, pages-per-sheet, page ranges and print markup where printer supports them | Partial / native acceptance pending |
