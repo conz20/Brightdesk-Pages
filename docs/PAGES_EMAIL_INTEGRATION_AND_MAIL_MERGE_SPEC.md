@@ -212,3 +212,20 @@ All ten products share the same sender setup, provider adapter, security checks,
 The Microsoft references are used to understand the public authentication and protocol requirements of Outlook email providers. They do not authorise or require Microsoft 365 product integration. For Brightdesk's initial scope, personal Outlook.com SMTP OAuth is preferred over adding Microsoft Graph or Exchange Online dependencies.
 
 **Implementation status:** Design specification only. No provider credentials, OAuth client registrations, runtime network code, email package or sending UI are added by this documentation change.
+
+## Shared UI implementation handover — 8 December 2026
+
+The reusable Brightdesk Email presentation layer is now developed in [Brightdesk-Design-System PR #27](https://github.com/conz20/Brightdesk-Design-System/pull/27):
+
+- Framework-neutral `createEmailComposer()` for sender selection, To/Cc/Bcc, subject/body, attachment metadata, preview and explicit Send confirmation.
+- `createEmailBatchReview()` for message-by-message preview, sender/recipient counts, batch confirmation, per-message outcomes and pause/resume/cancel-unsent actions.
+- Shared local stylesheet and package exports, with a requirement for each product to vendor the exact reviewed source commit into its packaged source tree.
+- Provider capability handling: unsupported Cc/Bcc recipients remain visible and block preview/batch confirmation until removed; attachment metadata is display-only and never contains file paths or bytes.
+
+PR #27 exact-head GitHub Actions run [47971250968](https://github.com/conz20/Brightdesk-Design-System/actions/runs/47971250968) passed on Node.js 26.14.0 with **49 tests passed, 0 failed, 0 skipped**. This is source-level Design-System validation only. The PR remains draft; Electron visual review, keyboard/screen-reader testing and packaged Windows/macOS/Linux acceptance are not yet complete.
+
+The component is presentation only. It does not authenticate, store provider credentials, read attachments, make network requests or deliver email. Pages must not advertise a working Send or Mail Merge action until the exact component source is vendored, the approved Common-Libs contract and Engine runtime are integrated behind a trusted main-process boundary, and real provider sends pass owner-controlled end-to-end acceptance.
+
+Related shared work:
+- [Brightdesk-Common-Libs PR #18](https://github.com/conz20/Brightdesk-Common-Libs/pull/18): canonical provider-neutral contract; draft and exact-head CI remains unverified.
+- [Brightdesk-Engine ADR-001 / PR #19](https://github.com/conz20/Brightdesk-Engine/pull/19): proposed trusted provider-runtime location; pending review, no runtime implemented.
