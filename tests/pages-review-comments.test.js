@@ -346,3 +346,112 @@ test('DOCX export warns and strict mode blocks while local review comments are n
   assert.equal(strict.blocked, true);
   assert.deepEqual(strict.buttons, ['Cancel export']);
 });
+
+
+test('Review comment replies append to an open thread and preserve message order', () => {
+  const base = { schemaVersion: 1, threads: [sampleThread()] };
+  const result = appendReviewReply(base, {
+    threadId: 'pages-thread-first',
+    messageId: 'pages-message-reply-one',
+    text: 'I have checked this paragraph.',
+    createdAt: '2026-12-08T08:06:00.000Z'
+  });
+  assert.equal(result.threads[0].messages.length, 2);
+  assert.equal(result.threads[0].messages[1].text, 'I have checked this paragraph.');
+  assert.equal(result.threads[0].updatedAt, '2026-12-08T08:06:00.000Z');
+});
+
+test('Review comment replies reject resolved, unknown and over-limit threads', () => {
+  const resolved = { schemaVersion: 1, threads: [sampleThread({ resolved: true })] };
+  const input = {
+    threadId: 'pages-thread-first',
+    messageId: 'pages-message-reply-one',
+    text: 'A reply',
+    createdAt: '2026-12-08T08:06:00.000Z'
+  };
+  assert.equal(appendReviewReply(resolved, input), null);
+  assert.equal(appendReviewReply({ schemaVersion: 1, threads: [] }, input), null);
+  const full = { schemaVersion: 1, threads: [sampleThread({
+    messages: Array.from({ length: 50 }, (_, index) => ({
+      id: 'pages-message-existing-' + index,
+      text: 'Existing message',
+      createdAt: index === 0 ? createdAt : updatedAt
+    })),
+    updatedAt
+  })] };
+  assert.equal(appendReviewReply(full, {
+    ...input,
+    createdAt: '2026-12-08T08:06:00.000Z'
+  }), null);
+});
+
+test('Review comment threads can be resolved and reopened without changing messages', () => {
+  const base = { schemaVersion: 1, threads: [sampleThread()] };
+  const resolved = setReviewThreadResolved(base, {
+    threadId: 'pages-thread-first',
+    resolved: true,
+    updatedAt: '2026-12-08T08:06:00.000Z'
+  });
+  assert.equal(resolved.threads[0].resolved, true);
+  assert.deepEqual(resolved.threads[0].messages, base.threads[0].messages);
+  const reopened = setReviewThreadResolved(resolved, {
+    threadId: 'pages-thread-first',
+    resolved: false,
+    updatedAt: '2026-12-08T08:07:00.000Z'
+  });
+  assert.equal(reopened.threads[0].resolved, false);
+  assert.equal(reopened.threads[0].updatedAt, '2026-12-08T08:07:00.000Z');
+});
+
+test('Review comment anchor refresh relocates only a unique contextual match', () => {
+  const originalText = 'A report is ready.';
+  const anchor = createTextAnchor({
+    blockId: 'pages-block-introduction',
+    text: originalText,
+    startOffset: 2,
+    endOffset: 8
+  });
+  const base = { schemaVersion: 1, threads: [sampleThread({ anchor })] };
+  const refreshed = refreshReviewCommentAnchors(base, [{
+    blockId: 'pages-block-introduction',
+    text: 'Note added. A report is ready.'
+  }], '2026-12-08T08:06:00.000Z');
+  assert.equal(refreshed.statuses[0].status, 'relocated');
+  assert.equal(refreshed.comments.threads[0].anchor.startOffset, 14);
+  assert.equal(refreshed.comments.threads[0].anchor.quote, 'report');
+  assert.equal(refreshed.comments.threads[0].updatedAt, '2026-12-08T08:06:00.000Z');
+});
+
+test('Review comment anchor refresh does not guess between duplicate document block IDs', () => {
+  const anchor = createTextAnchor({
+    blockId: 'pages-block-introduction',
+    text: 'A report is ready.',
+    startOffset: 2,
+    endOffset: 8
+  });
+  const base = { schemaVersion: 1, threads: [sampleThread({ anchor })] };
+  const refreshed = refreshReviewCommentAnchors(base, [
+    { blockId: 'pages-block-introduction', text: 'A report is ready.' },
+    { blockId: 'pages-block-introduction', text: 'A report is ready.' }
+  ], '2026-12-08T08:06:00.000Z');
+  assert.equal(refreshed.statuses[0].status, 'ambiguous-block');
+  assert.deepEqual(refreshed.comments.threads[0].anchor, anchor);
+});
+
+test('Review comment anchor refresh reports orphaned and missing blocks without moving the anchor', () => {
+  const anchor = createTextAnchor({
+    blockId: 'pages-block-introduction',
+    text: 'A report is ready.',
+    startOffset: 2,
+    endOffset: 8
+  });
+  const base = { schemaVersion: 1, threads: [sampleThread({ anchor })] };
+  const orphaned = refreshReviewCommentAnchors(base, [{
+    blockId: 'pages-block-introduction',
+    text: 'The paragraph has been replaced.'
+  }], '2026-12-08T08:06:00.000Z');
+  assert.equal(orphaned.statuses[0].status, 'orphaned');
+  assert.deepEqual(orphaned.comments.threads[0].anchor, anchor);
+  const missing = refreshReviewCommentAnchors(base, [], '2026-12-08T08:06:00.000Z');
+  assert.equal(missing.statuses[0].status, 'missing-block');
+});
