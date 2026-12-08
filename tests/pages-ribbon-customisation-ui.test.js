@@ -101,5 +101,5 @@ test('ribbon editor uses a live status announcement and preserves the built-in H
   assert.match(model, /tab\.id === 'home' && tab\.visible/);
   assert.match(model, /The Home tab must remain visible/);
   assert.match(model, /BUILTIN_IDS/);
-  assert.match(model, /File access remains protected|File entry/i);
+  assert.match(read('index.html'), /data-pages-file-action="options"/);
 });
