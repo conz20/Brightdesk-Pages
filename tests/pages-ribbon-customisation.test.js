@@ -21,7 +21,9 @@ test('built-in tabs may be reordered and hidden while Home and File access remai
   let settings = ribbon.getDefaultSettings();
   settings = ribbon.moveTab(settings, 'view', -1);
   assert.equal(ribbon.getVisibleTabs(settings).at(-2), 'view');
-  settings = ribbon.setTabVisibility(settings, 'review', false);
+  const hideReview = ribbon.setTabVisibility(settings, 'review', false);
+  assert.equal(hideReview.ok, true);
+  settings = hideReview.settings;
   assert.equal(ribbon.getVisibleTabs(settings).includes('review'), false);
   assert.equal(ribbon.setTabVisibility(settings, 'home', false).ok, false);
   assert.equal(ribbon.setTabVisibility(settings, 'file', false).ok, false);
