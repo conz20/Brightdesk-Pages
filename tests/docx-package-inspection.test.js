@@ -247,3 +247,38 @@ test('DOCX import returns its structured loss report without removing existing u
     await fs.rm(directory, { recursive: true, force: true });
   }
 });
+
+test('inspection identifies custom paragraph and character styles with a structured loss finding', async () => {
+  const styles = '<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">' +
+    '<w:style w:type="paragraph" w:customStyle="1" w:styleId="ClientHeading"><w:name w:val="Client Heading"/></w:style>' +
+    '<w:style w:type="character" w:customStyle="1" w:styleId="AccentText"><w:name w:val="Accent Text"/></w:style>' +
+    '<w:style w:type="paragraph" w:styleId="Normal"><w:name w:val="Normal"/></w:style>' +
+    '</w:styles>';
+  const report = await inspectDocxPackage(await makePackage({
+    parts: { 'word/styles.xml': styles }
+  }));
+
+  assert.ok(warningCodes(report).includes('custom-styles'));
+  const finding = report.lossReport.findings.find(item => item.code === 'custom-styles');
+  assert.ok(finding);
+  assert.equal(finding.affectedPart, 'word/styles.xml');
+  assert.equal(finding.category, 'styles');
+  assert.deepEqual(finding.affectedOperations, ['edit', 'export']);
+  assert.equal(finding.severity, 'warning');
+  assert.match(finding.message, /custom.*styles/i);
+  assert.match(finding.safeNextAction, /original DOCX/i);
+});
+
+test('inspection does not classify standard built-in styles as custom styles', async () => {
+  const styles = '<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">' +
+    '<w:style w:type="paragraph" w:styleId="Normal"><w:name w:val="Normal"/></w:style>' +
+    '<w:style w:type="paragraph" w:styleId="Heading1"><w:name w:val="heading 1"/></w:style>' +
+    '<w:style w:type="character" w:styleId="DefaultParagraphFont"><w:name w:val="Default Paragraph Font"/></w:style>' +
+    '</w:styles>';
+  const report = await inspectDocxPackage(await makePackage({
+    parts: { 'word/styles.xml': styles }
+  }));
+
+  assert.equal(warningCodes(report).includes('custom-styles'), false);
+});
+
