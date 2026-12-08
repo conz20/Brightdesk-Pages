@@ -308,7 +308,7 @@ test('DOCX edit map matches table cell grid spans and refuses merged cells', () 
   projection.rows[0].cells[0].colSpan = 2;
   projection.rows[0].cells[0].blocks[0].sourceParagraphIndex = 0;
   projection.rows[0].cells[1].blocks[0].sourceParagraphIndex = 1;
-  const mapped = createDocxSourceParagraphBindings(model([table]), projection);
+  const mapped = createDocxSourceParagraphBindings(model([table]), [projection]);
   assert.equal(mapped.supported, true, mapped.reason || 'Expected a simple single-row grid-span table to map');
   projection.rows[0].cells[0].colSpan = 1;
   assert.equal(buildDocxTextEditsFromProjection(model([table]), [projection]).supported, false);
