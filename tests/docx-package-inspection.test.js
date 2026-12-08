@@ -270,6 +270,7 @@ test('every supported feature warning has a complete structured loss finding', a
       'word/media/image1.png': Buffer.from([137, 80, 78, 71]),
       'word/numbering.xml': '<w:numbering xmlns:w="urn:w"><w:num w:numId="1"/></w:numbering>',
       'word/fonts/font1.odttf': Buffer.from([1, 2, 3]),
+      'word/theme/theme1.xml': '<a:theme xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" name="Brightdesk test theme"><a:themeElements/></a:theme>',
       'word/charts/chart1.xml': '<c:chartSpace/>',
       'word/diagrams/data1.xml': '<dgm:dataModel/>',
       'word/embeddings/oleObject1.bin': Buffer.from([4, 5, 6]),
@@ -284,7 +285,7 @@ test('every supported feature warning has a complete structured loss finding', a
   }));
 
   const expectedCodes = [
-    'tables', 'numbering', 'links-bookmarks', 'page-layout', 'embedded-fonts',
+    'tables', 'numbering', 'links-bookmarks', 'page-layout', 'embedded-fonts', 'themes',
     'tracked-changes', 'comments', 'footnotes', 'endnotes', 'headers-footers',
     'fields', 'pictures', 'charts', 'diagrams', 'embedded-objects',
     'external-relationships', 'macros', 'activex', 'digital-signatures',
@@ -295,6 +296,7 @@ test('every supported feature warning has a complete structured loss finding', a
 
   assert.deepEqual(legacyCodes, expectedCodes);
   assert.deepEqual(structuredCodes, expectedCodes);
+  assert.equal(report.lossReport.findings.find(item => item.code === 'themes')?.affectedPart, 'word/theme/theme1.xml');
   for (const finding of report.lossReport.findings) {
     assert.equal(finding.severity, 'warning', finding.code);
     assert.ok(finding.category && finding.category !== 'unsupported-feature', finding.code);
