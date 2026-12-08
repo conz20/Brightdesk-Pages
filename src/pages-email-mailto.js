@@ -27,6 +27,31 @@ function hasC0C1Control(value) {
   return false;
 }
 
+function isValidAddress(address) {
+  if (typeof address !== 'string' || address.length > 254
+    || address.trim() !== address || hasC0C1Control(address)
+    || !EMAIL_PATTERN.test(address)) {
+    return false;
+  }
+  const separator = address.lastIndexOf('@');
+  const local = address.slice(0, separator);
+  const domain = address.slice(separator + 1);
+  if (!local || local.length > 64 || !domain || domain.length > 253
+    || local.startsWith('.') || local.endsWith('.') || local.includes('..')) {
+    return false;
+  }
+  return domain.split('.').every(label =>
+    label.length >= 1 && label.length <= 63
+  );
+}
+
+function encodeMailtoAddress(address) {
+  const separator = address.lastIndexOf('@');
+  const local = address.slice(0, separator);
+  const domain = address.slice(separator + 1);
+  return encodeURIComponent(local) + '@' + domain;
+}
+
 function normaliseRecipientList(value, group) {
   if (value === undefined) return { ok: true, addresses: [] };
   if (!Array.isArray(value)) return failure('EMAIL_INVALID_RECIPIENTS', group + ' recipients must be a list.');
@@ -37,7 +62,7 @@ function normaliseRecipientList(value, group) {
       : isPlainObject(recipient) && typeof recipient.address === 'string'
         ? recipient.address
         : '';
-    if (!address || address.trim() !== address || hasC0C1Control(address) || !EMAIL_PATTERN.test(address)) {
+    if (!isValidAddress(address)) {
       return failure('EMAIL_INVALID_ADDRESS', 'Check the email address in ' + group + '.');
     }
     addresses.push(address);
@@ -128,7 +153,7 @@ function buildDefaultMailto(payload) {
   if (subject) query.push('subject=' + encodeURIComponent(subject));
   if (body) query.push('body=' + encodeURIComponent(body));
 
-  const url = 'mailto:' + groups.to.join(',') + (query.length ? '?' + query.join('&') : '');
+  const url = 'mailto:' + groups.to.map(encodeMailtoAddress).join(',') + (query.length ? '?' + query.join('&') : '');
   if (url.length > MAX_MAILTO_LENGTH) {
     return failure('EMAIL_MAILTO_TOO_LONG', 'This message is too large to hand off safely to the default mail application. Shorten the recipients or message.');
   }
