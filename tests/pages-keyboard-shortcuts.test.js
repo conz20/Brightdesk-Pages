@@ -46,6 +46,7 @@ test('shortcut matching uses physical key codes and respects platform modifiers'
   assert.equal(shortcuts.getShortcutFromEvent({ ...event, ctrlKey: false, metaKey: true }, 'darwin'), 'Meta+KeyS');
   assert.equal(shortcuts.getShortcutFromEvent({ ...event, ctrlKey: false, metaKey: false }, 'win32'), null);
   assert.equal(shortcuts.getShortcutFromEvent({ ...event, altGraphKey: true }, 'win32'), null);
+  assert.equal(shortcuts.getShortcutFromEvent({ ...event, getModifierState: name => name === 'AltGraph' }, 'win32'), null);
   assert.equal(shortcuts.getShortcutFromEvent({ ...event, isComposing: true }, 'win32'), null);
 });
 
