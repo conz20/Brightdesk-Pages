@@ -6,7 +6,7 @@
 
 ## 1. Product decision
 
-Brightdesk will provide email as a shared capability inside the existing ten products: Pages, Sheets, Decks, Notes, Database, Forms, Lists, Planner, To Do and Workspace. It is not an eleventh product, a separate mail client, a Brightdesk account system or a Microsoft 365 integration.
+Brightdesk will provide email as a shared capability inside the existing ten products: Pages, Sheets, Decks, Notes, Database, Forms, Lists, Planner, To Do and Workspace. It is not an eleventh product, a separate mail client, a Brightdesk account system or a Microsoft 365 integration. Document editing remains local-first. Email network access is an explicit user-approved exception: access is allowed only when the user connects an email provider or explicitly sends a message/batch, including provider token refresh required for that operation. No background sending, inbox polling, telemetry, tracking or unrelated network activity is permitted.
 
 A user connects an existing sender account directly with its email provider. This is an email-provider authorisation, not a Brightdesk sign-in. No Brightdesk account, subscription, Microsoft 365 licence, Microsoft 365 tenant, OneDrive, SharePoint, Teams, Office Add-in or hosted Brightdesk mail service is required.
 
@@ -69,31 +69,33 @@ Support standards-based providers through secure SMTP submission when the provid
 
 ## 4. Shared technical architecture
 
-All ten products use one shared provider-neutral contract and one trusted local delivery runtime. The intended repository responsibilities are:
+All ten products must use one versioned email contract, one visually consistent Brightdesk compose experience and one trusted local delivery implementation. The repository boundaries are deliberately separated:
 
-- **Brightdesk-Common-Libs:** versioned provider-neutral schemas, capability models, result states and pure validation helpers. No network clients, OAuth tokens, credentials, Electron APIs or file-system access.
-- **Brightdesk-Common-Actions:** the reusable Email action, menus, sender selector, compose, preview and explicit-confirmation surfaces shared by the ten products.
-- **Brightdesk-Design-System:** original Brightdesk visual components, typography, spacing, accessible fields, focus behaviour and platform-consistent states used by the shared Email UI.
-- **Brightdesk-Engine:** trusted local delivery orchestration behind the desktop main-process boundary, including provider adapters, OAuth/PKCE flows where available, OS credential-vault access, TLS transport and selected-file attachment handling. This is local application infrastructure, not a hosted mail service.
-- **Each product repository:** its own context-specific Send/Email entry point and content-to-attachment conversion. Products must not create their own provider adapters or bypass the shared send confirmation.
+- **Brightdesk-Common-Libs:** owns versioned provider-neutral schemas, capability descriptions, delivery states and pure validation helpers. It must not contain HTTP/SMTP clients, OAuth handlers, credentials, Electron APIs, filesystem access or product UI.
+- **Brightdesk-Design-System:** owns reusable Brightdesk visual and interaction components for sender selection, recipient fields, compose, attachment lists, message preview, confirmation, batch progress and accessible delivery states. These framework-neutral components and styles are tested in this repository and copied/vendor-pinned into each product's packaged source tree. They receive data and callbacks; they do not authenticate with providers or send messages.
+- **Trusted email runtime — architecture decision required:** one shared provider adapter implementation must handle OAuth/PKCE, provider API/SMTP submission, OS credential-vault operations and selected-file attachment access behind a trusted desktop main-process boundary. Brightdesk-Engine is a candidate location for a new isolated email-delivery module, but its current documented remit is low-level native and language-processing foundations; it is not an existing mail engine. A focused ADR must decide whether the new shared runtime belongs in a new Engine module, a separate private shared-infrastructure repository, or another reviewed location before runtime code is added. Do not force email networking into Common-Libs or duplicate provider adapters in ten product repositories.
+- **Each product repository:** owns its context-specific Send/Email entry points, content-to-attachment conversion, local main-process integration and product-specific wording. Each calls the same contract and trusted delivery implementation; it must not create its own provider adapter or bypass preview and confirmation.
+- **Brightdesk-Common-Actions:** is the GitHub Actions/engineering-quality repository. It is not a customer-facing UI library and is not part of the runtime email architecture.
 
-This separation keeps the pure contract testable, the shared controls consistent and all provider secrets/network access outside renderer code.
+This gives the ten products one provider capability and consistent user experience without making Pages a mailbox application or creating an eleventh customer product.
 
     Brightdesk product action
             |
-    Shared compose and preview UI contract
+    Local product adapter / trusted main process
             |
-    Local Email Delivery Service
+    Common provider-neutral contract (Common-Libs)
+            |
+    Shared trusted Email Delivery runtime (location requires ADR)
             |
     Provider adapter registry
-       |         |          |
-    Gmail API   OAuth SMTP  Other approved provider API/SMTP
+       |          |            |
+    Gmail API   OAuth SMTP   Other approved provider API/SMTP
             |
-    OS credential vault + secure token refresh
+    OS credential vault + TLS
             |
-    Provider accepts message
+    Provider acceptance / rejection / unknown result
             |
-    Per-message local delivery result
+    Local per-message delivery status
 
 Suggested contract boundaries (names are design placeholders, not implemented APIs):
 
@@ -116,7 +118,7 @@ The renderer must never receive OAuth refresh tokens, access tokens, passwords, 
 - Do not embed a client secret in the desktop application. Public desktop clients cannot keep embedded secrets confidential.
 - Store refresh/access tokens in the operating system credential vault (for example, Keychain, Windows Credential Manager/DPAPI-backed storage or a Linux Secret Service/KWallet integration). Test availability and fail closed if secure storage is unavailable.
 - Keep sender metadata local. Never store secrets in localStorage, IndexedDB, document files, settings exports, crash logs, telemetry or GitHub.
-- Request only send permissions. Do not sync inboxes, read messages, access contacts, calendars or scrape address books.
+- Request only send permissions. Do not sync inboxes, read messages, access contacts, calendars or scrape address books. All provider network requests occur only during explicit user-initiated connection or sending actions.
 - Do not upload document files to Brightdesk. A file attachment is sent directly from the user's device to the chosen email provider through its supported API/protocol.
 - Show the provider and sender identity before send; warn when the sender does not match the expected organisation/domain.
 - Sanitize HTML, validate headers and reject CR/LF header injection, invalid addresses, dangerous attachment names, executable attachments where policy disallows them and malformed MIME parts.
