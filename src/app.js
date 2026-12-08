@@ -337,7 +337,7 @@ function renderPagesReviewBalloons(comments, statuses) {
   }
   const columnRect = column.getBoundingClientRect();
   const candidates = comments.threads
-    .filter(thread => !thread.resolved && statusById.get(thread.id) === 'exact' &&
+    .filter(thread => !thread.resolved && ['exact', 'relocated'].includes(statusById.get(thread.id)) &&
       blockCounts.get(thread.anchor.blockId) === 1)
     .map(thread => {
       const block = blocks.find(item => item.getAttribute('data-bd-review-block-id') === thread.anchor.blockId);
