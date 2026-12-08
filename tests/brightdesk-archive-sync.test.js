@@ -620,3 +620,30 @@ test('archive App-token diagnostic isolates each private source and continues af
   assert.ok(script.includes('echo "- Brightdesk-Archives: Contents write and custom refs/archive write/read/delete passed"'));
   assert.ok(script.includes('echo "- Brightdesk-Release-Tools: Contents write probe passed"'));
 });
+
+
+test('the public runner uses an Archive-only deploy key instead of an App destination-write token', () => {
+  assert.match(workflow, /secrets\\.BRIGHTDESK_ARCHIVE_DEPLOY_KEY/);
+  assert.match(workflow, /ARCHIVE_SSH_KEY_PATH/);
+  assert.match(workflow, /ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl/);
+  assert.match(workflow, /StrictHostKeyChecking=yes/);
+  assert.match(workflow, /timezone: [\"']Australia\\/Sydney[\"']/);
+  assert.doesNotMatch(workflow, /repositories: Brightdesk-Archives\\s+permission-contents: write/);
+  assert.match(workflow, /github\\.actor == 'conz20'/);
+});
+
+test('the archive mirror writes through SSH and never requires an Archive App write token', () => {
+  assert.match(script, /ARCHIVE_SSH_KEY_PATH/);
+  assert.match(script, /GIT_SSH_COMMAND/);
+  assert.match(script, /git@github\\.com:conz20\\/Brightdesk-Archives\\.git/);
+  assert.doesNotMatch(script, /ARCHIVE_WRITE_TOKEN/);
+  assert.doesNotMatch(script, /archive-askpass/);
+});
+
+test('the public mirror runs once daily on the standard free GitHub-hosted runner', () => {
+  assert.match(workflow, /cron: [\"']37 8 \\* \\* \*[\"']/);
+  assert.match(workflow, /timezone: [\"']Australia\\/Sydney[\"']/);
+  assert.match(workflow, /runs-on: ubuntu-latest/);
+  assert.doesNotMatch(workflow, /cron: [\"']3\\/5 \\* \\* \* \*[\"']/);
+  assert.doesNotMatch(workflow, /cron: [\"']17 \\*\\/6 \\* \* \*[\"']/);
+});
