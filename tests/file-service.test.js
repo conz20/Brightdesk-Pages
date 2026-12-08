@@ -1020,6 +1020,12 @@ test('Word comments import as Pages Review threads and export back into the reta
     const resultComment = await resultZip.file('word/comments.xml').async('string');
     assert.match(resultComment, /Updated review note\./);
     assert.match(resultComment, /Brightdesk: I have replied\./);
+
+    const reopened = await openOfficeFile(outputPath);
+    assert.equal(reopened.docxImportedComments.length, 1);
+    assert.equal(reopened.docxImportedComments[0].sourceCommentId, '9');
+    assert.equal(reopened.docxImportedComments[0].quote, 'Original content');
+    assert.equal(reopened.docxImportedComments[0].text, 'Updated review note.\\n\\nBrightdesk: I have replied.');
   } finally {
     await fs.rm(directory, { recursive: true, force: true });
   }
