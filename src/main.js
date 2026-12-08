@@ -1,4 +1,4 @@
-const { app, BrowserWindow, Menu, ipcMain, dialog } = require('electron');
+const { app, BrowserWindow, Menu, ipcMain, dialog, shell } = require('electron');
 const packageConfig = require('../package.json');
 const path = require('node:path');
 const crypto = require('node:crypto');
@@ -10,6 +10,7 @@ const { RecoveryService } = require('./recovery-service');
 const { DocxPackageStore } = require('./docx-package-store');
 const { getDocxExportWarning } = require('./docx-export-policy');
 const { createDocxSourceParagraphBindings, buildDocxTextEditsFromProjection } = require('./docx-edit-map');
+const { createDefaultMailHandoff } = require('./pages-email-main');
 let mainWindow;
 let agreementWindow;
 let termsAccepted = false;
@@ -44,6 +45,14 @@ function createWindow() {
   mainWindow.on('focus', () => { if (autoUpdater) checkForUpdates({ quiet: true }); });
 }
 function senderIsMain(event) { return mainWindow && event.sender === mainWindow.webContents; }
+
+const defaultMailHandoff = createDefaultMailHandoff({
+  openExternal: uri => shell.openExternal(uri),
+  isTrustedSender: event => senderIsMain(event) === true,
+  isPagesApp: () => selectedProductId === 'pages'
+});
+
+ipcMain.handle('email:open-default-mail', (event, payload) => defaultMailHandoff(event, payload));
 
 function termsFilePath() { return path.join(app.getAppPath(), 'TERMS_AND_CONDITIONS.txt'); }
 async function readTerms() { return fs.readFile(termsFilePath(), 'utf8'); }
