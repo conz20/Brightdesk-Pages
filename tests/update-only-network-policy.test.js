@@ -20,8 +20,8 @@ test('renderer bridge and main process do not expose external installer download
   assert.doesNotMatch(preload, /downloadDesktopInstaller|downloadStandaloneApp|downloads:(desktop-installer|standalone-app)/);
   assert.doesNotMatch(main, /downloads:(desktop-installer|standalone-app)/);
   assert.match(main, /createDefaultMailHandoff/);
-  assert.equal((main.match(/shell\\.openExternal/g) || []).length, 1);
-  assert.match(main, /openExternal:\\s*uri\\s*=>\\s*shell\\.openExternal\\(uri\\)/);
+  assert.equal((main.match(/shell\.openExternal/g) || []).length, 1);
+  assert.match(main, /openExternal:\s*uri\s*=>\s*shell\.openExternal\(uri\)/);
   assert.doesNotMatch(preload, /openExternal|openUrl|openURL|shell/);
 });
 
