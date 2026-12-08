@@ -363,3 +363,38 @@ The repository ownership split has been checked against current README and sourc
 [PR #247](https://github.com/conz20/Brightdesk-Pages/pull/247) is the current integrated documentation follow-up stacked on PR #184. It includes the provider-neutral email/mail-merge spec, product blueprint, feature acceptance catalogue, Suite integration contract, Word parity matrix, customer Help plan, WordCraft parity plan and updated research snapshot. It replaces the stale-base [PR #242](https://github.com/conz20/Brightdesk-Pages/pull/242), which has been closed as superseded. PR #247 remains draft/unmerged; no runtime email, OAuth registration, sender connection or send UI is claimed as implemented.
 
 The architecture, Help and feature specs must continue to distinguish design, source implementation, exact-head tests, real Electron interaction, and packaged Windows/macOS/Linux acceptance as separate evidence states.
+
+## 11. Live upstream refresh — 8 December 2026, 13:07 Australia/Sydney
+
+This section supersedes the earlier 8 December live-state figures above where they differ. It is a source-state refresh, not a claim that Brightdesk has adopted WordCraft code or that WordCraft has reached beta.
+
+### Current upstream repository and release
+
+- Current upstream repository: [storytold/wordcraft](https://github.com/storytold/wordcraft), default branch `main`.
+- Latest `main` commit checked: [`244df003a1b7eda613cf47f4bfdcc3bcf9b7bbae`](https://github.com/storytold/wordcraft/commit/244df003a1b7eda613cf47f4bfdcc3bcf9b7bbae), committed 7 December 2026 at 19:30:29 UTC. It merges upstream PR #10071 and includes CLI save/copy/password handling, tests and file-dialog command changes. This supersedes the earlier snapshot SHA `7350982fed2e5c30ca18d914a4ce638538f777b6`.
+- Latest non-prerelease release remains [v0.20.2](https://github.com/storytold/wordcraft/releases/tag/v0.20.2), published 7 December 2026 at 03:43:15 UTC, targeting `683cf4f8c89b7cad951f6189aa57696f8acd20a4`.
+- The GitHub compare from the v0.20.2 release target to current `main` now reports **diverged: 92 commits ahead and 12 behind**, with merge base `d94298b2e599be0068c3254179850119e0bfa3`. This supersedes the earlier 34-ahead/12-behind comparison. Do not treat the release tag and current main as interchangeable snapshots or assume they are a simple fast-forward.
+
+### Alpha and parity figures — keep their measurement limits visible
+
+- The current upstream README still explicitly says **WordCraft is in alpha**.
+- The README describes **422 engine command IDs** and says these cover 97% of the ribbon/menu items in its feature catalogue. It also gives project estimates of about **60% readiness for real work, 55% for a typical professional's weekly work and 63% for everyday essentials**. These are upstream self-estimates, not independently measured Microsoft Word compatibility or release-quality scores.
+- The separate [target-app parity report](https://github.com/storytold/wordcraft/blob/main/docs/target-app-parity.md) still identifies its last review as **28 November 2026**, against Microsoft Word for Mac 16.113.4. Its 510/522 (97.7%) catalogue count and 678 command count are not a fresh measurement of the 8 December `main` head or v0.20.2. Do not combine that report's 678 count with the README's 422 count or present the older 510/522 score as current.
+- Command/menu registration is not proof that a complete workflow works. Brightdesk should continue to require user-journey tests, document-format preservation, accessibility and native packaged-platform acceptance.
+
+### Upstream issue-tracker roll-up
+
+- [#8993 — craft-ui port regressions](https://github.com/storytold/wordcraft/issues/8993) is now **closed**, with its 9/9 sub-issues completed. The maintainer's 8 December comment says the outstanding reports were rolled into [#8994](https://github.com/storytold/wordcraft/issues/8994) and [#10029](https://github.com/storytold/wordcraft/issues/10029); closed issue history remains in #8993.
+- [#8994 — bugs reported since v0.20.0](https://github.com/storytold/wordcraft/issues/8994) remains open. The tracker reports 90 sub-issues, 20 completed (22%), and still contains open reports around UI scaling, keyboard focus/Tab, menu dismissal, Wayland clipboard, rulers, save dialogs, macOS launch/search, scrolling, fonts and print/layout behaviour. These are reports to triage against the specific build and platform, not proof that every issue reproduces everywhere.
+- [#10029 — v0.20.2 QA verification and findings](https://github.com/storytold/wordcraft/issues/10029) remains open with 23 sub-issues and none marked complete at this check. The posted QA pass was performed on **CachyOS Linux with Wayland**, not a cross-platform acceptance run. Its open findings include paragraph-indent ruler handles, tracked table operations, relative-size shape layout, framed equation numbering, font-size field mouse-wheel capture, comment-editor focus, Table of Figures/Tables navigation, menu active-state feedback, text-to-table column mapping, installed-font picker refresh, PDF hyperlinks for linked objects, local-image import paths and save permission/rename handling. Treat them as upstream test leads; independently reproduce only where Pages has the corresponding feature.
+
+### Brightdesk actions from this refresh
+
+- Keep Microsoft Word desktop as the primary workflow and interaction benchmark; keep WordCraft as a secondary engineering and feature reference only.
+- Add targeted Pages regression cases where relevant: typing latency and caret stability; keyboard/IME and right-to-left input; drag/resize ruler markers; menu dismissal and selected-state feedback; safe focus movement into comment editors; tracked structural table edits; font picker refresh; relative object geometry; hyperlinks in PDF output; local image path handling; atomic save and permissions; and page-preview/rendering consistency.
+- Run each applicable check on the exact Pages commit and the supported Windows, macOS and Linux packaged builds. A Linux-only upstream QA result must never be treated as proof of cross-platform behaviour.
+- Continue implementing independently with original Brightdesk code, UI, wording and assets. This assessment imports no WordCraft source code, artwork, branding, fonts or screenshots.
+
+### Brightdesk verification boundary on 8 December
+
+The Word-first master design and feature register remain specifications, not a declaration that all Word features are complete. The Pages email specification remains documentation/architecture only: the provider runtime, OAuth setup, secure account vault integration, common composer and live sending are not yet implemented. The dictation permission foundation is not a recogniser. The combined Word-style/printing feature stack remains in reviewed draft branches and still needs real visual, assistive-technology, printer and packaged-platform acceptance. Keep these states separate in every status report.
