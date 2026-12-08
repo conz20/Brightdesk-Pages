@@ -207,11 +207,11 @@ test('local Version History persistence rejects missing register paths and incom
 });
 
 test('the Pages workflow exposes the Archive deploy key only to the owner-gated mirror job', () => {
-  assert.match(syncWorkflow, /secrets\\.BRIGHTDESK_ARCHIVE_DEPLOY_KEY/);
-  assert.match(syncWorkflow, /github\\.ref == 'refs\\/heads\\/main'/);
-  assert.match(syncWorkflow, /github\\.actor == 'conz20'/);
-  assert.doesNotMatch(syncWorkflow, /permission-contents: write/);
-  assert.match(syncWorkflow, /pull_request:[\\s\\S]*?if: github\\.event_name == 'pull_request'/);
+  assert.ok(syncWorkflow.includes('secrets.BRIGHTDESK_ARCHIVE_DEPLOY_KEY'));
+  assert.ok(syncWorkflow.includes("github.actor == 'conz20'"));
+  assert.ok(syncWorkflow.includes("github.ref == 'refs/heads/main'"));
+  assert.ok(!syncWorkflow.includes('permission-contents: write'));
+  assert.ok(syncWorkflow.includes("if: github.event_name == 'pull_request'"));
 });
 
 test('the Version History source allowlist exactly matches the mirror controller', () => {
