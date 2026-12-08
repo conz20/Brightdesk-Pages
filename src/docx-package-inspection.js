@@ -152,7 +152,10 @@ async function inspectDocxPackage(zip, options = {}) {
     : 'word/document.xml';
   const documentPart = await readXmlPart(zip, mainDocumentPart, MAX_INSPECTED_DOCUMENT_XML_BYTES);
 
-  const stylesPartName = names.find(name => /(?:^|\/)styles\.xml$/i.test(name));
+  const requestedStylesPart = typeof options.stylesPart === 'string' && nameSet.has(options.stylesPart)
+    ? options.stylesPart
+    : null;
+  const stylesPartName = requestedStylesPart || names.find(name => /(?:^|\\/)styles\\.xml$/i.test(name));
   if (stylesPartName) {
     const stylesPart = await readXmlPart(zip, stylesPartName, MAX_INSPECTED_STYLES_XML_BYTES);
     if (stylesPart.tooLarge || !stylesPart.exists) {
