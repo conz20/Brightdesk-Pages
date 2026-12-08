@@ -65,7 +65,9 @@ test('imports a Word comment and its single-paragraph text-range anchor', async 
     paragraphIndex: 0,
     startOffset: 1,
     endOffset: 5,
-    quote: 'ello'
+    quote: 'ello',
+    prefix: 'H',
+    suffix: ''
   });
 });
 
@@ -121,7 +123,7 @@ test('exports a new Word comment with valid package relationship, content type a
   assert.match(updatedDocument, /<w:commentReference w:id="0"\s*\/>/);
   assert.match(updatedComments, /Please review this wording\./);
   assert.match(updatedComments, /w:author="Alex"/);
-  assert.match(contentTypes, new RegExp(commentsContentType));
+  assert.ok(contentTypes.includes(commentsContentType));
   assert.match(relationships, new RegExp(officeRelationships + '/comments'));
 });
 
@@ -132,7 +134,7 @@ test('rejects an export anchor when its quote no longer matches the paragraph te
   await assert.rejects(() => applyDocxReviewComments(input, {
     comments: [{
       paragraphIndex: 0,
-      startOffset: 1,
+      startOffset: 0,
       endOffset: 5,
       quote: 'wrong',
       author: 'Alex',
@@ -160,7 +162,7 @@ test('rejects malformed comments XML and oversized comment collections', async (
     text: 'Comment ' + index,
     createdAt: '2026-12-08T03:00:00.000Z'
   }));
-  await assert.rejects(() => applyDocxReviewComments(input, { comments: tooMany }), /limit/i);
+  await assert.rejects(() => applyDocxReviewComments(input, { comments: tooMany }), /more than 500/i);
 });
 
 
