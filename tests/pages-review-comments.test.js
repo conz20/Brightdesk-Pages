@@ -174,7 +174,7 @@ test('text anchor resolver does not guess when a quote is ambiguous or missing',
   });
   assert.deepEqual(resolveTextAnchor(anchor, {
     blockId: 'pages-block-introduction',
-    text: 'Please review the draft now. Then review the draft again.'
+    text: 'Inserted draft end. Start draft end.'
   }), { status: 'ambiguous' });
   assert.deepEqual(resolveTextAnchor(anchor, {
     blockId: 'pages-block-introduction',
