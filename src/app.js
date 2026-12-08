@@ -4192,6 +4192,7 @@ function render() {
     $('open-button').hidden = isTodo || isLists || isForms || isPlanner || isDatabase || isWorkspace; $('save-project').hidden = isTodo || isLists || isForms || isPlanner || isDatabase || isWorkspace; $('export-button').hidden = isTodo || isLists || isForms || isPlanner || isDatabase || isWorkspace;
     $('pages-ribbon-utility-bar').hidden = state.app !== 'pages';
     $('pages-status-bar').hidden = state.app !== 'pages';
+    $('pages-reusable-content-panel').hidden = state.app !== 'pages' || state.view !== 'workspace';
     $('pages-file-backstage').hidden = state.app !== 'pages' || !state.fileBackstageOpen;
     $('workspace').classList.toggle('pages-file-open', state.app === 'pages' && state.fileBackstageOpen);
     document.querySelector('.document-bar').hidden = isTodo || isLists || isForms || isPlanner || isDatabase || isWorkspace; $('ribbon-tabs').hidden = isTodo || isLists || isForms || isPlanner || isDatabase || isWorkspace; $('toolbar').hidden = isTodo || isLists || isForms || isPlanner || isDatabase || isWorkspace;
