@@ -6,10 +6,13 @@ set -Eeuo pipefail
 : "${GITHUB_RUN_ID:?GITHUB_RUN_ID is required}"
 : "${GITHUB_RUN_ATTEMPT:?GITHUB_RUN_ATTEMPT is required}"
 : "${ARCHIVE_READ_TOKEN:?The scoped Archive Contents: read App token is required}"
-: "${ARCHIVE_MANIFEST_WRITE_TOKEN:?The scoped Archive manifest Contents: write App token is required}"
+: "${ARCHIVE_SSH_KEY_PATH:?The Archive-only SSH deploy key path is required}"
+: "${GIT_SSH_COMMAND:?Strict Archive SSH configuration is required}"
 : "${RECOVERY_WRITE_TOKEN:?The scoped Release-Tools Contents: write App token is required}"
 
 readonly ARCHIVE_URL="https://github.com/conz20/Brightdesk-Archives.git"
+readonly ARCHIVE_SSH_URL="git@github.com:conz20/Brightdesk-Archives.git"
+readonly ARCHIVE_STATE_BRANCH="brightdesk-archive-state"
 readonly RECOVERY_REPOSITORY="conz20/Brightdesk-Release-Tools"
 readonly API_BASE="https://api.github.com"
 readonly MAX_RELEASE_ASSET_BYTES=2147483647
@@ -76,6 +79,11 @@ git -C "$archive_dir" for-each-ref --format='%(objectname)%09%(refname)' | LC_AL
 ref_count="$(wc -l < "$work/expected-refs.txt" | tr -d '[:space:]')"
 if (( ref_count == 0 )); then
   echo "::error::Brightdesk-Archives has no refs. No recovery asset was created."
+  exit 1
+fi
+
+if ! git -C "$archive_dir" show-ref --verify --quiet "refs/heads/$ARCHIVE_STATE_BRANCH"; then
+  echo "::error::The canonical Archive state branch is missing from the verified recovery source. Refusing to create or update it here."
   exit 1
 fi
 
@@ -261,81 +269,83 @@ if [[ "$(jq -r '.draft' <<< "$release_final")" != "false" ]]; then
 fi
 echo "::endgroup::"
 
-# Record the successful second-copy round trip in the Archive manifest. The
-# read token cannot write; this separate App token is scoped to Archives only.
-manifest_api_url="$API_BASE/repos/conz20/Brightdesk-Archives/contents/ARCHIVE-MANIFEST.json"
-curl --fail-with-body --silent --show-error \
-  --header "Authorization: Bearer $ARCHIVE_READ_TOKEN" \
-  --header "Accept: application/vnd.github+json" \
-  --header "X-GitHub-Api-Version: 2022-11-28" \
-  "$manifest_api_url?ref=main" \
-  --output "$work/archive-manifest-current.json"
-manifest_blob_sha="$(jq -er '.sha' "$work/archive-manifest-current.json")"
-if [[ ! "$manifest_blob_sha" =~ ^[0-9a-f]{40}$ ]]; then
-  echo "::error::GitHub did not return a valid Archive manifest blob SHA."
-  exit 1
-fi
-jq -r '.content' "$work/archive-manifest-current.json" | tr -d '\n' | base64 --decode > "$work/archive-manifest-current.decoded.json"
-if ! jq -e '.repository_count == 29 and (.repositories | length == 29) and (.archive_self_recovery | type == "object")' "$work/archive-manifest-current.decoded.json" >/dev/null; then
-  echo "::error::The Archive manifest is not valid for a self-recovery status update."
-  exit 1
-fi
+# Record the successful second-copy round trip in the canonical Archive state
+# branch. The private Archive App token remains read-only; the dedicated
+# Archive-only deploy key is the sole destination write credential.
+state_dir="$work/archive-state"
+manifest_persisted=false
 recovery_verified_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 release_url="$(jq -r '.html_url // empty' <<< "$release_final")"
-jq \
-  --arg timestamp "$recovery_verified_at" \
-  --arg run_id "$GITHUB_RUN_ID" \
-  --arg attempt "$GITHUB_RUN_ATTEMPT" \
-  --arg destination "$RECOVERY_REPOSITORY" \
-  --arg release_tag "$release_tag" \
-  --arg release_url "$release_url" \
-  --arg bundle_sha256 "$bundle_sha256" \
-  --argjson release_id "$release_id" \
-  --argjson bundle_bytes "$bundle_bytes" \
-  --argjson refs "$ref_count" \
-  '.archive_self_recovery.status = "verified"
-   | .archive_self_recovery.last_verified_recovery = {
-       timestamp_utc:$timestamp,
-       workflow_run_id:$run_id,
-       workflow_run_attempt:$attempt,
-       destination_repository:$destination,
-       release_id:$release_id,
-       release_tag:$release_tag,
-       release_url:$release_url,
-       bundle_bytes:$bundle_bytes,
-       bundle_sha256:$bundle_sha256,
-       git_ref_count:$refs,
-       verification:"all_release_assets_read_back_and_fresh_restore_passed"
-     }' \
-  "$work/archive-manifest-current.decoded.json" > "$work/archive-manifest-updated.json"
-manifest_content="$(base64 -w0 "$work/archive-manifest-updated.json")"
-manifest_payload="$(jq -cn \
-  --arg message "backup(archive): record verified self-recovery $release_tag" \
-  --arg content "$manifest_content" \
-  --arg sha "$manifest_blob_sha" \
-  '{message:$message,content:$content,sha:$sha,branch:"main"}')"
-curl --fail-with-body --silent --show-error \
-  --request PUT "$manifest_api_url" \
-  --header "Authorization: Bearer $ARCHIVE_MANIFEST_WRITE_TOKEN" \
-  --header "Accept: application/vnd.github+json" \
-  --header "X-GitHub-Api-Version: 2022-11-28" \
-  --header "Content-Type: application/json" \
-  --data "$manifest_payload" \
-  --output "$work/archive-manifest-write.json"
-manifest_commit_sha="$(jq -er '.commit.sha' "$work/archive-manifest-write.json")"
-if [[ ! "$manifest_commit_sha" =~ ^[0-9a-f]{40}$ ]]; then
-  echo "::error::The Archive manifest update did not return a valid commit SHA."
-  exit 1
-fi
-curl --fail-with-body --silent --show-error \
-  --header "Authorization: Bearer $ARCHIVE_READ_TOKEN" \
-  --header "Accept: application/vnd.github+json" \
-  --header "X-GitHub-Api-Version: 2022-11-28" \
-  "$manifest_api_url?ref=main" \
-  --output "$work/archive-manifest-readback.json"
-jq -r '.content' "$work/archive-manifest-readback.json" | tr -d '\n' | base64 --decode > "$work/archive-manifest-readback.decoded.json"
-if ! cmp -s "$work/archive-manifest-updated.json" "$work/archive-manifest-readback.decoded.json"; then
-  echo "::error::The Archive self-recovery manifest update failed exact read-back verification."
+
+for attempt in 1 2 3; do
+  rm -rf "$state_dir"
+  if ! GIT_SSH_COMMAND="$GIT_SSH_COMMAND" GIT_TERMINAL_PROMPT=0 \
+    git clone --quiet --single-branch --branch "$ARCHIVE_STATE_BRANCH" "$ARCHIVE_SSH_URL" "$state_dir" 2> "$work/archive-state-clone.err"; then
+    echo "::error::Could not open the canonical Archive state branch for self-recovery metadata. No main-branch fallback was attempted."
+    exit 1
+  fi
+  git -C "$state_dir" config user.name "Brightdesk Archive Automation"
+  git -C "$state_dir" config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+  manifest_path="$state_dir/ARCHIVE-MANIFEST.json"
+  if ! jq -e '.repository_count == 29 and (.repositories | length == 29) and (.archive_self_recovery | type == "object")' "$manifest_path" >/dev/null; then
+    echo "::error::The canonical Archive state manifest is not valid for a self-recovery status update."
+    exit 1
+  fi
+
+  jq \
+    --arg timestamp "$recovery_verified_at" \
+    --arg run_id "$GITHUB_RUN_ID" \
+    --arg attempt "$GITHUB_RUN_ATTEMPT" \
+    --arg destination "$RECOVERY_REPOSITORY" \
+    --arg release_tag "$release_tag" \
+    --arg release_url "$release_url" \
+    --arg bundle_sha256 "$bundle_sha256" \
+    --argjson release_id "$release_id" \
+    --argjson bundle_bytes "$bundle_bytes" \
+    --argjson refs "$ref_count" \
+    '.archive_self_recovery.status = "verified"
+     | .archive_self_recovery.last_verified_recovery = {
+         timestamp_utc:$timestamp,
+         workflow_run_id:$run_id,
+         workflow_run_attempt:$attempt,
+         destination_repository:$destination,
+         release_id:$release_id,
+         release_tag:$release_tag,
+         release_url:$release_url,
+         bundle_bytes:$bundle_bytes,
+         bundle_sha256:$bundle_sha256,
+         git_ref_count:$refs,
+         verification:"all_release_assets_read_back_and_fresh_restore_passed"
+       }' \
+    "$manifest_path" > "$work/archive-manifest-updated.json"
+  cp "$work/archive-manifest-updated.json" "$manifest_path"
+  git -C "$state_dir" add -- ARCHIVE-MANIFEST.json
+
+  if ! git -C "$state_dir" diff --cached --quiet; then
+    git -C "$state_dir" commit --quiet -m "backup(archive): record verified self-recovery $release_tag"
+  fi
+
+  if ! GIT_SSH_COMMAND="$GIT_SSH_COMMAND" GIT_TERMINAL_PROMPT=0 \
+    git -C "$state_dir" push --quiet origin "HEAD:$ARCHIVE_STATE_BRANCH"; then
+    echo "::warning::Archive state changed during self-recovery metadata update (attempt $attempt); refreshing and retrying."
+    continue
+  fi
+
+  if ! GIT_SSH_COMMAND="$GIT_SSH_COMMAND" GIT_TERMINAL_PROMPT=0 git -C "$state_dir" fetch --quiet origin "$ARCHIVE_STATE_BRANCH" ||
+     ! git -C "$state_dir" show FETCH_HEAD:ARCHIVE-MANIFEST.json > "$work/archive-manifest-readback.json" ||
+     ! cmp -s "$work/archive-manifest-updated.json" "$work/archive-manifest-readback.json"; then
+    echo "::warning::The canonical Archive state manifest read-back did not match (attempt $attempt); refreshing and retrying."
+    continue
+  fi
+
+  manifest_commit_sha="$(git -C "$state_dir" rev-parse FETCH_HEAD)"
+  manifest_persisted=true
+  break
+done
+
+if [[ "$manifest_persisted" != "true" ]]; then
+  echo "::error::The canonical Archive state manifest update failed after three safe retries."
   exit 1
 fi
 
@@ -345,7 +355,8 @@ fi
   echo "- Private secondary copy: **created**"
   echo "- Bundle checksum and fresh restore verification: **passed**"
   echo "- All private release assets read back byte-for-byte: **passed**"
-  echo "- Archive recovery status manifest update and read-back: **passed**"
+  echo "- Archive state-branch recovery status update and exact read-back: **passed**"
+  echo "- Archive metadata commit: $manifest_commit_sha"
   echo "- Release visibility: private prerelease"
   echo
   echo "This public workflow summary intentionally omits private refs, commit SHAs, checksums, release tags and asset identifiers."
