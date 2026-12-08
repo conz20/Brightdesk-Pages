@@ -162,3 +162,66 @@ test('rejects malformed comments XML and oversized comment collections', async (
   }));
   await assert.rejects(() => applyDocxReviewComments(input, { comments: tooMany }), /limit/i);
 });
+
+
+test('export comments across differently formatted text runs without flattening their styles', async () => {
+  const documentXml = '<w:document xmlns:w="' + wordNamespace + '"><w:body><w:p>' +
+    '<w:r><w:rPr><w:b/></w:rPr><w:t>Hello</w:t></w:r>' +
+    '<w:r><w:rPr><w:i/></w:rPr><w:t xml:space="preserve"> world</w:t></w:r>' +
+    '</w:p><w:sectPr/></w:body></w:document>';
+  const zip = await makeDocx({ documentXml });
+  const input = await zip.generateAsync({ type: 'nodebuffer' });
+
+  const result = await applyDocxReviewComments(input, {
+    comments: [{
+      paragraphIndex: 0,
+      startOffset: 3,
+      endOffset: 8,
+      quote: 'lo wo',
+      author: 'Alex',
+      text: 'Please review this passage.',
+      createdAt: '2026-12-08T03:15:00.000Z'
+    }]
+  });
+  const output = await JSZip.loadAsync(result.buffer);
+  const updatedDocument = await output.file('word/document.xml').async('string');
+
+  assert.match(updatedDocument, /<w:rPr><w:b\s*\/>?<\/w:rPr>/);
+  assert.match(updatedDocument, /<w:rPr><w:i\s*\/>?<\/w:rPr>/);
+  assert.match(updatedDocument, /<w:commentRangeStart w:id="0"\s*\/>/);
+  assert.match(updatedDocument, /<w:commentRangeEnd w:id="0"\s*\/>/);
+  assert.equal(XMLValidator.validate(updatedDocument), true);
+});
+
+test('updates an existing Word comment and replaces only its own range markers', async () => {
+  const documentXml = '<w:document xmlns:w="' + wordNamespace + '"><w:body><w:p>' +
+    '<w:commentRangeStart w:id="7"/><w:r><w:t>Hello</w:t></w:r>' +
+    '<w:commentRangeEnd w:id="7"/><w:r><w:commentReference w:id="7"/></w:r>' +
+    '</w:p><w:sectPr/></w:body></w:document>';
+  const zip = await makeDocx({ documentXml, commentsXml: commentXml('Original note') });
+  const input = await zip.generateAsync({ type: 'nodebuffer' });
+
+  const result = await applyDocxReviewComments(input, {
+    comments: [{
+      sourceCommentId: '7',
+      paragraphIndex: 0,
+      startOffset: 0,
+      endOffset: 5,
+      quote: 'Hello',
+      author: 'Alex',
+      text: 'Updated note\n\nBrightdesk: A reply',
+      createdAt: '2026-12-08T03:20:00.000Z'
+    }]
+  });
+  const output = await JSZip.loadAsync(result.buffer);
+  const updatedDocument = await output.file('word/document.xml').async('string');
+  const updatedComments = await output.file('word/comments.xml').async('string');
+
+  assert.equal(result.updatedCount, 1);
+  assert.equal((updatedDocument.match(/commentRangeStart/g) || []).length, 1);
+  assert.equal((updatedDocument.match(/commentRangeEnd/g) || []).length, 1);
+  assert.equal((updatedDocument.match(/commentReference/g) || []).length, 1);
+  assert.match(updatedComments, /Updated note/);
+  assert.match(updatedComments, /Brightdesk: A reply/);
+  assert.equal(XMLValidator.validate(updatedDocument), true);
+});
