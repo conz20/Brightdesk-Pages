@@ -66,6 +66,18 @@ test('normalises validated native printer options', () => {
   });
 });
 
+
+test('normal print submission keeps the operating-system print dialog visible', () => {
+  const options = print.normalisePrintOptions({
+    deviceName: 'Office_Printer',
+    copies: 1
+  }, 1, ['Office_Printer']);
+
+  assert.equal(options.silent, false);
+  assert.equal(options.deviceName, 'Office_Printer');
+});
+
+
 test('rejects missing printers and unsafe print settings', () => {
   assert.throws(() => print.normalisePrintOptions({ deviceName: 'missing' }, 3, ['available']), /printer/i);
   assert.throws(() => print.normalisePrintOptions({ deviceName: 'available', copies: 0 }, 3, ['available']), /copies/i);
