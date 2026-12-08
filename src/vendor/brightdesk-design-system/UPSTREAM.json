@@ -45,9 +45,9 @@
     },
     "email.js": {
       "upstreamPath": "components/email.js",
-      "upstreamCommit": "e51ee04f371f15eea0f23467a42710dd2de0f21a",
-      "testedSnapshotCommit": "6c37ffb6ea589aa8fdd53cc7a5c369fbef88ee26",
-      "gitBlobSha": "58d5d8f38fe4581072197cd78b3a73d2de8a0b51"
+      "upstreamCommit": "7704b756a6913aa4e9a66f808391d8f3906442ad",
+      "testedSnapshotCommit": "0d238c4645876450d30c942fbbbaa894455242dd",
+      "gitBlobSha": "c66337b1178e5812cc88f5328f17d21952fa1c23"
     },
     "email.css": {
       "upstreamPath": "css/email.css",
