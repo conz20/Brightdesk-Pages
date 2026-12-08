@@ -146,6 +146,8 @@ The Pages Controller runs on standard GitHub-hosted runners; it does not require
 
 The [Microsoft Word parity matrix](docs/MICROSOFT_WORD_PARITY_MATRIX.md) tracks current Pages coverage, gaps and acceptance requirements. The [WordCraft reference and Pages implementation plan](docs/WORDCRAFT_PARITY_PLAN.md) records supporting workflows, local-first constraints and staged engineering work. These documents are research and planning references, not a claim of complete Word feature parity.
 
+Pages also has a bounded DOCX text-only edit path for existing plain text runs in body paragraphs and table-cell paragraphs. It preserves unrelated package parts and rejects unsupported inline structures rather than attempting a broad conversion. This is not full Word table editing or DOCX parity.
+
 The [offline speech engine evaluation](docs/PAGES_OFFLINE_SPEECH_ENGINE_EVALUATION.md) records the current offline dictation/transcription research and the cross-platform proof-of-concept requirements. Offline dictation is not implemented or verified yet.
 
 ## Current desktop runtime
