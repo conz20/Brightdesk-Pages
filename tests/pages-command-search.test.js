@@ -19,7 +19,7 @@ test('Pages exposes a local-only command search field and accessible results lis
   assert.ok(app.includes('const PAGES_LOCAL_COMMANDS'));
   assert.ok(app.includes('function filterPagesCommands(query)'));
   assert.ok(app.includes('function renderPagesCommandResults(query)'));
-  assert.ok(app.includes('function executePagesCommand(commandId)'));
+  assert.match(app, /function executePagesCommand\(commandId(?:,\s*options\s*=\s*\{\})?\)/);
   assert.ok(styles.includes('.pages-command-results'));
 });
 
@@ -77,8 +77,10 @@ test('Pages command search supports multi-word matching and bounds the result li
 
 test('Pages command execution restores editor focus and the saved selection before formatting', () => {
   const app = read('app.js');
-  const commandStart = app.indexOf('function executePagesCommand(commandId)');
-  const commandEnd = app.indexOf('\nfunction ', commandStart + 10);
+  const commandMatch = app.match(/function executePagesCommand\(commandId(?:,\s*options\s*=\s*\{\})?\)\s*\{/);
+  assert.ok(commandMatch, 'Pages command executor must remain present');
+  const commandStart = commandMatch.index;
+  const commandEnd = app.indexOf('\nfunction ', commandStart + commandMatch[0].length);
   const command = app.slice(commandStart, commandEnd);
   assert.ok(command.includes("editor.focus();\n      if (!restorePagesEditorSelection())"));
   assert.ok(command.includes("case 'heading-1':\n      editor.focus();\n      restorePagesEditorSelection();\n      applyPagesParagraphStyle('heading1')"));
