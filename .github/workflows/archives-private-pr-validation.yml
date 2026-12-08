@@ -45,6 +45,29 @@ jobs:
           node-version-file: brightdesk-archives/.node-version
           package-manager-cache: false
 
+      - name: Check the Archive deploy-key secret without exposing or using its private value
+        shell: bash
+        env:
+          ARCHIVE_DEPLOY_KEY: ${{ secrets.BRIGHTDESK_ARCHIVE_DEPLOY_KEY }}
+        run: |
+          set -Eeuo pipefail
+          if [[ -z "${ARCHIVE_DEPLOY_KEY:-}" ]]; then
+            echo "::notice::BRIGHTDESK_ARCHIVE_DEPLOY_KEY is not configured in Brightdesk-Pages Actions secrets. No key was used; backup remains disabled."
+            exit 0
+          fi
+          key_path="$RUNNER_TEMP/brightdesk-archive-deploy-key-check"
+          umask 077
+          printf '%s\\n' "$ARCHIVE_DEPLOY_KEY" > "$key_path"
+          chmod 600 "$key_path"
+          fingerprint="$(ssh-keygen -y -P '' -f "$key_path" | ssh-keygen -lf - -E sha256 | awk '{print $2}')"
+          expected_fingerprint="SHA256:6y7Ivm/zXyrL5F/PPNuqSmgMmfAcuidpTErrqhTvoMA"
+          rm -f "$key_path"
+          if [[ "$fingerprint" != "$expected_fingerprint" ]]; then
+            echo "::error::The Archive deploy-key secret does not match the approved public-key fingerprint. No SSH connection or Archive write was attempted."
+            exit 1
+          fi
+          echo "PASS: Archive deploy-key secret is present and its public fingerprint matches the approved key. No Archive write was attempted."
+
       - name: Check Bash and Node.js syntax
         shell: bash
         run: |
