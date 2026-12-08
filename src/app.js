@@ -2735,6 +2735,7 @@ async function exportPayload(){
       importWarnings:exportWarnings,
       strictDocxExport: doc.strictDocxExport === true,
       ...(reviewExport.comments.length ? { docxReviewComments: reviewExport.comments } : {}),
+      ...(reviewExport.warnings.length ? { docxReviewCommentsUnavailable: true } : {}),
       ...(normalisePagesDocxLossReport(doc.docxLossReport) ? { docxLossReport: normalisePagesDocxLossReport(doc.docxLossReport) } : {}),
       ...(doc.docxSourceId ? {
         docxSourceId:doc.docxSourceId,
