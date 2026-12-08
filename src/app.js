@@ -543,7 +543,7 @@ function postPagesReviewComment() {
 function importPagesDocxReviewComments(importedComments) {
   if (!Array.isArray(importedComments) || !importedComments.length || state.app !== 'pages') return 0;
   const doc = state.docs.pages;
-  const candidates = [...editor.querySelectorAll('p,h1,h2,h3,li,blockquote,td,th')];
+  const candidates = [...editor.querySelectorAll('p,h1,h2,h3,li,blockquote')];
   const current = normalisePagesReviewComments(doc.reviewComments);
   const threads = [...current.threads];
   let importedCount = 0;
