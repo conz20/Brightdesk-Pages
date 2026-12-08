@@ -1151,11 +1151,11 @@ function closePagesCommandSearch(restoreFocus = false) {
   pagesCommandActiveIndex = -1;
   if (restoreFocus) search.focus();
 }
-function executePagesCommand(commandId) {
+function executePagesCommand(commandId, options = {}) {
   const definition = PAGES_LOCAL_COMMANDS.find(command => command.id === commandId);
   if (!definition || state.app !== 'pages') return false;
   closePagesCommandSearch(false);
-  state.ribbonTab = definition.tab;
+  if (options.preserveRibbonTab !== true || definition.targetId) state.ribbonTab = definition.tab;
   renderToolbar();
   if (definition.targetId) {
     $(definition.targetId)?.focus();
@@ -2595,6 +2595,34 @@ function applyPagesParagraphCommand(command) {
 }
 
 
+function renderCustomPagesRibbonTab(toolbar, tab, addButton) {
+  const groups = Array.isArray(tab.groups) ? tab.groups : [];
+  if (!groups.length) {
+    const message = document.createElement('p');
+    message.className = 'pages-ribbon-empty-tab';
+    message.textContent = 'This custom tab has no groups yet. Open File > Options > Customise Ribbon to add commands.';
+    toolbar.append(message);
+    return;
+  }
+  for (const group of groups) {
+    const commands = ribbonGroup(toolbar, group.label);
+    if (!group.commands.length) {
+      const empty = document.createElement('span');
+      empty.className = 'pages-ribbon-empty-group';
+      empty.textContent = 'Add a command in Options';
+      commands.append(empty);
+      continue;
+    }
+    for (const commandId of group.commands) {
+      const definition = PAGES_LOCAL_COMMANDS.find(command => command.id === commandId);
+      if (!definition) continue;
+      addButton(commands, definition.label, () => executePagesCommand(commandId, {
+        preserveRibbonTab: !definition.targetId
+      }), definition.description);
+    }
+  }
+}
+
 function renderToolbar() {
   const toolbar = $('toolbar'); toolbar.innerHTML = ''; renderRibbonTabs();
   const label = (key) => t(`common.${key}`);
@@ -2606,7 +2634,10 @@ function renderToolbar() {
   };
   const app = state.app, tab = state.ribbonTab;
   if (app === 'pages') {
-    if (tab === 'home') {
+    const selectedRibbonTab = pagesRibbonCustomisation.getTab(pagesRibbonSettings, tab);
+    if (selectedRibbonTab && !selectedRibbonTab.builtIn) {
+      renderCustomPagesRibbonTab(toolbar, selectedRibbonTab, addButton);
+    } else if (tab === 'home') {
       const font = group('text');
       addPagesFontControls(toolbar);
       [[label('bold'),'bold'],[label('italic'),'italic'],[label('underline'),'underline'],[label('heading1'),'heading'],[label('heading2'),'subheading']].forEach(([buttonLabel, cmd]) => addButton(font, buttonLabel, () => {
