@@ -199,6 +199,18 @@ function nodeText(xml, node) {
   return decodeXml(xml.slice(node.contentStart, node.contentEnd));
 }
 
+function isSupportedCommentMarkup(comment, namespace) {
+  const allowed = new Set(['p', 'pPr', 'r', 'rPr', 't', 'tab', 'br', 'cr']);
+  const visit = node => {
+    for (const child of node.children || []) {
+      if (child.namespaceUri !== namespace || !allowed.has(child.localName)) return false;
+      if (!visit(child)) return false;
+    }
+    return true;
+  };
+  return visit(comment);
+}
+
 function collectCommentText(xml, comment, namespace) {
   const chunks = [];
   const visit = node => {
@@ -328,6 +340,10 @@ async function readDocxReviewComments(zip, inventory, model) {
     if (!/^(0|[1-9]\d{0,9})$/.test(id || '') || commentMap.has(id)) {
       throw new Error('The Word comments XML contains an invalid or duplicate comment identifier.');
     }
+    if (!isSupportedCommentMarkup(node, root.namespaceUri)) {
+      commentMap.set(id, { id, unsupported: true });
+      continue;
+    }
     const text = cleanPlainText(collectCommentText(xml, node, root.namespaceUri), MAX_COMMENT_TEXT_LENGTH);
     if (!text) {
       commentMap.set(id, { id, invalid: true });
@@ -361,6 +377,10 @@ async function readDocxReviewComments(zip, inventory, model) {
     const markers = ranges.get(comment.id) || [];
     if (comment.invalid) {
       unsupported.push({ id: comment.id, reason: 'invalid-comment-text' });
+      continue;
+    }
+    if (comment.unsupported) {
+      unsupported.push({ id: comment.id, reason: 'unsupported-comment-content' });
       continue;
     }
     const starts = markers.filter(item => item.marker === 'commentRangeStart');
