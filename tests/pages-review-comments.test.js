@@ -5,6 +5,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+const { getDocxExportWarning } = require('../src/docx-export-policy');
 const {
   normaliseReviewComments,
   createTextAnchor,
@@ -317,8 +318,30 @@ test('Pages Review ribbon exposes the comment composer and stores block IDs in s
   assert.match(app, /data-bd-review-block-id/);
   assert.match(app, /attribute\.name === 'data-bd-review-block-id'.*normalizeReviewBlockId/);
   assert.match(app, /addPagesCommentFromSelection/);
+  assert.match(app, /Brightdesk Pages comments are saved in this \.bdesk project and recovery copy, but are not included in DOCX export yet\./);
   assert.match(html, /id="pages-review-comments-panel"/);
   assert.match(html, /id="pages-review-comment-text"/);
   assert.match(html, /id="pages-review-comment-post"/);
   assert.match(html, /id="pages-review-comment-cancel"/);
+});
+
+
+test('DOCX export warns and strict mode blocks while local review comments are not included in DOCX files', () => {
+  const importWarning = 'Brightdesk Pages comments are saved in this .bdesk project and recovery copy, but are not included in DOCX export yet.';
+  const normal = getDocxExportWarning({
+    kind: 'pages',
+    importWarnings: [importWarning],
+    strictDocxExport: false
+  }, '.docx');
+  assert.equal(normal.blocked, false);
+  assert.match(normal.detail, /comments are saved in this \.bdesk project/i);
+  assert.deepEqual(normal.buttons, ['Cancel export', 'Export anyway']);
+
+  const strict = getDocxExportWarning({
+    kind: 'pages',
+    importWarnings: [importWarning],
+    strictDocxExport: true
+  }, '.docx');
+  assert.equal(strict.blocked, true);
+  assert.deepEqual(strict.buttons, ['Cancel export']);
 });
