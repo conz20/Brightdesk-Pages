@@ -356,7 +356,6 @@ fi
   echo "- Bundle checksum and fresh restore verification: **passed**"
   echo "- All private release assets read back byte-for-byte: **passed**"
   echo "- Archive state-branch recovery status update and exact read-back: **passed**"
-  echo "- Archive metadata commit: $manifest_commit_sha"
   echo "- Release visibility: private prerelease"
   echo
   echo "This public workflow summary intentionally omits private refs, commit SHAs, checksums, release tags and asset identifiers."
