@@ -31,7 +31,7 @@ The stylesheet is packaged with the desktop product and does not load from GitHu
 
 ## Word-style ribbon keyboard access
 
-Brightdesk Pages supports familiar ribbon access keys for keyboard users: Alt+H opens Home, Alt+N opens Insert, Alt+G opens Design, Alt+P opens Layout, Alt+S opens References, Alt+R opens Review and Alt+W opens View. Alt+F continues to open File Backstage and Alt+Q focuses the local command search. Access keys only activate tabs available in the active product. Ribbon tab focus remains managed by the existing accessible tab selector.
+Brightdesk Pages supports familiar ribbon KeyTips for keyboard users. Press and release Alt to show the letter hints on the ribbon tabs, then press a displayed letter to select that tab; Esc dismisses the hints. Home uses H, Insert N, Design G, Layout P, References S, Review R and View W. Direct Alt+H/N/G/P/S/R/W shortcuts are also supported. Alt+F continues to open File Backstage and Alt+Q focuses the local command search. Access keys only activate tabs available in the active product. Ribbon tab focus remains managed by the existing accessible tab selector.
 
 These access keys are part of the Word-first interaction model; they do not add Microsoft branding, assets or external services.
 
