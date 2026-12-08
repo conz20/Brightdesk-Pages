@@ -655,3 +655,177 @@ test('nested and merged DOCX tables remain inspectable and no-op export preserve
   }
 });
 
+test('editing supported DOCX text preserves unrelated comments, styles, notes, headers, media and relationships', async () => {
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'brightdesk-docx-opaque-edit-'));
+  const userData = path.join(directory, 'user-data');
+  const sourcePath = path.join(directory, 'source.docx');
+  const outputPath = path.join(directory, 'edited.docx');
+  const relationshipsNamespace = 'http://schemas.openxmlformats.org/package/2006/relationships';
+  const wordNamespace = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+  const officeRelationshipNamespace = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+  const zip = new JSZip();
+
+  zip.file('[Content_Types].xml',
+    '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
+    '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
+    '<Default Extension="xml" ContentType="application/xml"/>' +
+    '<Default Extension="png" ContentType="image/png"/>' +
+    '<Default Extension="bin" ContentType="application/octet-stream"/>' +
+    '<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>' +
+    '<Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/>' +
+    '<Override PartName="/word/numbering.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.numbering+xml"/>' +
+    '<Override PartName="/word/comments.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.comments+xml"/>' +
+    '<Override PartName="/word/footnotes.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footnotes+xml"/>' +
+    '<Override PartName="/word/endnotes.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.endnotes+xml"/>' +
+    '<Override PartName="/word/header1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml"/>' +
+    '<Override PartName="/word/footer1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/>' +
+    '<Override PartName="/word/charts/chart1.xml" ContentType="application/vnd.openxmlformats-officedocument.drawingml.chart+xml"/>' +
+    '</Types>');
+
+  zip.file('_rels/.rels',
+    '<Relationships xmlns="' + relationshipsNamespace + '">' +
+    '<Relationship Id="rIdOffice" Type="' + officeRelationshipNamespace + '/officeDocument" Target="word/document.xml"/>' +
+    '</Relationships>');
+
+  zip.file('word/_rels/document.xml.rels',
+    '<Relationships xmlns="' + relationshipsNamespace + '">' +
+    '<Relationship Id="rIdStyles" Type="' + officeRelationshipNamespace + '/styles" Target="styles.xml"/>' +
+    '<Relationship Id="rIdNumbering" Type="' + officeRelationshipNamespace + '/numbering" Target="numbering.xml"/>' +
+    '<Relationship Id="rIdComments" Type="' + officeRelationshipNamespace + '/comments" Target="comments.xml"/>' +
+    '<Relationship Id="rIdFootnotes" Type="' + officeRelationshipNamespace + '/footnotes" Target="footnotes.xml"/>' +
+    '<Relationship Id="rIdEndnotes" Type="' + officeRelationshipNamespace + '/endnotes" Target="endnotes.xml"/>' +
+    '<Relationship Id="rIdHeader" Type="' + officeRelationshipNamespace + '/header" Target="header1.xml"/>' +
+    '<Relationship Id="rIdFooter" Type="' + officeRelationshipNamespace + '/footer" Target="footer1.xml"/>' +
+    '<Relationship Id="rIdImage" Type="' + officeRelationshipNamespace + '/image" Target="media/image1.png"/>' +
+    '<Relationship Id="rIdChart" Type="' + officeRelationshipNamespace + '/chart" Target="charts/chart1.xml"/>' +
+    '<Relationship Id="rIdObject" Type="' + officeRelationshipNamespace + '/oleObject" Target="embeddings/object1.bin"/>' +
+    '<Relationship Id="rIdCustom" Type="' + officeRelationshipNamespace + '/customXml" Target="../customXml/item1.xml"/>' +
+    '</Relationships>');
+
+  zip.file('word/document.xml',
+    '<w:document xmlns:w="' + wordNamespace + '"><w:body>' +
+      '<w:p><w:pPr><w:pStyle w:val="Normal"/></w:pPr><w:r><w:t>Original body</w:t></w:r></w:p>' +
+      '<w:sectPr><w:headerReference w:type="default" r:id="rIdHeader" xmlns:r="' + officeRelationshipNamespace + '"/>' +
+      '<w:footerReference w:type="default" r:id="rIdFooter" xmlns:r="' + officeRelationshipNamespace + '"/></w:sectPr>' +
+    '</w:body></w:document>');
+
+  zip.file('word/styles.xml',
+    '<w:styles xmlns:w="' + wordNamespace + '"><w:style w:type="paragraph" w:styleId="Normal">' +
+    '<w:name w:val="Normal"/><w:rPr><w:color w:val="112233"/></w:rPr></w:style></w:styles>');
+  zip.file('word/numbering.xml',
+    '<w:numbering xmlns:w="' + wordNamespace + '"><w:abstractNum w:abstractNumId="1">' +
+    '<w:lvl w:ilvl="0"><w:numFmt w:val="decimal"/><w:lvlText w:val="%1."/></w:lvl>' +
+    '</w:abstractNum><w:num w:numId="1"><w:abstractNumId w:val="1"/></w:num></w:numbering>');
+  zip.file('word/comments.xml',
+    '<w:comments xmlns:w="' + wordNamespace + '"><w:comment w:id="0" w:author="Fixture">' +
+    '<w:p><w:r><w:t>Keep this review comment</w:t></w:r></w:p></w:comment></w:comments>');
+  zip.file('word/footnotes.xml',
+    '<w:footnotes xmlns:w="' + wordNamespace + '"><w:footnote w:id="1">' +
+    '<w:p><w:r><w:t>Keep this footnote</w:t></w:r></w:p></w:footnote></w:footnotes>');
+  zip.file('word/endnotes.xml',
+    '<w:endnotes xmlns:w="' + wordNamespace + '"><w:endnote w:id="1">' +
+    '<w:p><w:r><w:t>Keep this endnote</w:t></w:r></w:p></w:endnote></w:endnotes>');
+  zip.file('word/header1.xml',
+    '<w:hdr xmlns:w="' + wordNamespace + '"><w:p><w:r><w:t>Keep this header</w:t></w:r></w:p></w:hdr>');
+  zip.file('word/footer1.xml',
+    '<w:ftr xmlns:w="' + wordNamespace + '"><w:p><w:r><w:t>Keep this footer</w:t></w:r></w:p></w:ftr>');
+  zip.file('word/media/image1.png', Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x01, 0x02]));
+  zip.file('word/charts/chart1.xml', '<c:chartSpace xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart"><c:chart/></c:chartSpace>');
+  zip.file('word/embeddings/object1.bin', Buffer.from([0, 1, 2, 3, 4, 5]));
+  zip.file('customXml/item1.xml', '<fixture><opaque>Keep this unrelated custom XML</opaque></fixture>');
+
+  try {
+    const original = await zip.generateAsync({ type: 'nodebuffer' });
+    await fs.writeFile(sourcePath, original);
+    const store = new DocxPackageStore(userData);
+    const imported = await openOfficeFile(sourcePath, {
+      retainDocxPackage: bytes => store.store(bytes),
+      retainDocxModel: (id, model) => store.storeModel(id, model)
+    });
+
+    assert.equal(imported.kind, 'pages');
+    assert.match(imported.html, /Original body/);
+    assert.ok(imported.docxLossReport.findings.some(item => item.code === 'comments'));
+    assert.ok(imported.docxLossReport.findings.some(item => item.code === 'headers-footers'));
+    assert.ok(imported.docxLossReport.findings.some(item => item.code === 'footnotes'));
+    assert.ok(imported.docxLossReport.findings.some(item => item.code === 'endnotes'));
+    assert.ok(imported.docxLossReport.findings.some(item => item.code === 'pictures'));
+    assert.ok(imported.docxLossReport.findings.some(item => item.code === 'charts'));
+    assert.ok(imported.docxLossReport.findings.some(item => item.code === 'embedded-objects'));
+
+    const model = await store.readModel(imported.docxSourceId);
+    const bindings = createDocxSourceParagraphBindings(model, [{
+      kind: 'paragraph',
+      tagName: 'p',
+      text: 'Original body',
+      simpleText: true
+    }]);
+    assert.equal(bindings.supported, true, bindings.reason || 'Expected a simple body paragraph mapping');
+    const projection = [{
+      kind: 'paragraph',
+      tagName: 'p',
+      text: 'Updated body',
+      simpleText: true,
+      sourceParagraphIndex: bindings.bindings[0].sourceParagraphIndex
+    }];
+    const mapped = buildDocxTextEditsFromProjection(model, projection);
+    assert.equal(mapped.supported, true, mapped.reason || 'Expected one supported body text edit');
+    assert.deepEqual(mapped.edits, [{
+      paragraphIndex: 0,
+      runIndex: 0,
+      expectedText: 'Original body',
+      text: 'Updated body'
+    }]);
+
+    const exported = await exportOfficeFile({
+      kind: 'pages',
+      title: 'Edited while preserving unsupported package parts',
+      docxSourceId: imported.docxSourceId,
+      docxSourceUnchanged: false,
+      docxSourceLayoutUnchanged: true,
+      docxTextEdits: mapped.edits
+    }, outputPath, { docxPackageStore: store });
+
+    assert.equal(exported.appliedDocxTextTransaction, true);
+    assert.equal(exported.changedRunCount, 1);
+    assert.deepEqual(await store.read(imported.docxSourceId), original);
+
+    const originalZip = await JSZip.loadAsync(original);
+    const outputBytes = await fs.readFile(outputPath);
+    const outputZip = await JSZip.loadAsync(outputBytes);
+    const mainXml = await outputZip.file('word/document.xml').async('string');
+    assert.match(mainXml, /<w:t>Updated body<\\/w:t>/);
+
+    const preservedParts = [
+      '[Content_Types].xml',
+      '_rels/.rels',
+      'word/_rels/document.xml.rels',
+      'word/styles.xml',
+      'word/numbering.xml',
+      'word/comments.xml',
+      'word/footnotes.xml',
+      'word/endnotes.xml',
+      'word/header1.xml',
+      'word/footer1.xml',
+      'word/media/image1.png',
+      'word/charts/chart1.xml',
+      'word/embeddings/object1.bin',
+      'customXml/item1.xml'
+    ];
+    for (const name of preservedParts) {
+      assert.deepEqual(
+        await outputZip.file(name).async('nodebuffer'),
+        await originalZip.file(name).async('nodebuffer'),
+        name
+      );
+    }
+
+    const reopened = await openOfficeFile(outputPath);
+    assert.match(reopened.html, /Updated body/);
+    assert.ok(reopened.docxLossReport.findings.some(item => item.code === 'comments'));
+    assert.ok(reopened.docxLossReport.findings.some(item => item.code === 'headers-footers'));
+  } finally {
+    await fs.rm(directory, { recursive: true, force: true });
+  }
+});
+
