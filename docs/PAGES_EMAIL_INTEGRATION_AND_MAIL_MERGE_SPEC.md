@@ -222,9 +222,24 @@ The reusable Brightdesk Email presentation layer is now developed in [Brightdesk
 - Shared local stylesheet and package exports, with a requirement for each product to vendor the exact reviewed source commit into its packaged source tree.
 - Provider capability handling: unsupported Cc/Bcc recipients remain visible and block preview/batch confirmation until removed; attachment metadata is display-only and never contains file paths or bytes.
 
-Brightdesk-Design-System PR #27 current head `9e687bd26686af0a41ae0b064437a4b5f9e6e3dd` passed GitHub Actions run [47971876128](https://github.com/conz20/Brightdesk-Design-System/actions/runs/47971876128) on Node.js 26.14.0 with **50 tests passed, 0 failed, 0 skipped**. This is source-level Design-System validation only. The PR remains draft; Electron visual review, keyboard/screen-reader testing and packaged Windows/macOS/Linux acceptance are not yet complete.
+Brightdesk-Design-System PR #27 current tested snapshot `6c37ffb6ea589aa8fdd53cc7a5c369fbef88ee26` passed GitHub Actions run [47975205925](https://github.com/conz20/Brightdesk-Design-System/actions/runs/47975205925) on Node.js 26.14.0 with **53 tests passed, 0 failed, 0 skipped**. This includes the no-connected-sender flow's preview and explicit confirmation before opening the default mail application. This is source-level Design-System validation only. The PR remains draft; Electron visual review, keyboard/screen-reader testing and packaged Windows/macOS/Linux acceptance are not yet complete.
 
 The component is presentation only. It does not authenticate, store provider credentials, read attachments, make network requests or deliver email. A selected local text signature is appended to the previewed `textBody` and returned draft; the signature ID is not added as an unknown delivery-contract field. When a text signature is selected, the component suppresses the draft HTML body so the sent plain-text body matches the preview until a sanitised HTML signature path is separately implemented. Pages must not advertise a working Send or Mail Merge action until the exact component source is vendored, the approved Common-Libs contract and Engine runtime are integrated behind a trusted main-process boundary, and real provider sends pass owner-controlled end-to-end acceptance.
+
+## Pages local default-mail handoff — 8 December 2026
+
+[Pages PR #248](https://github.com/conz20/Brightdesk-Pages/pull/248) now implements the first Pages-only Email action using the operating system's configured default mail application:
+
+- The Email button opens an accessible Pages dialog using the locally vendored Design-System composer.
+- The user enters To/Cc/Bcc, subject and message, previews the message, then explicitly confirms before the trusted Electron main process opens a validated `mailto:` URI.
+- The main process checks the existing main-window sender and the Pages product ID. The renderer receives only the narrow `openDefaultMailApp(payload)` preload method; no general URL-opening API is exposed.
+- The mailto builder rejects malformed addresses and C0/C1 control characters, encodes reserved recipient characters, bounds message size and rejects unknown/credential fields.
+- The current document is not attached. The user must export a copy and attach it manually in the mail application. Brightdesk does not read the document or attachment bytes through this handoff.
+- The external mail application remains responsible for final review and sending. An OS handoff success is not proof of message delivery.
+
+Pages PR #248 current head `ba282fbb1043018bd994ccea0b4be6ac27109d3c` passed [GitHub Actions run 47975392826](https://github.com/conz20/Brightdesk-Pages/actions/runs/47975392826): **26 tests passed, 0 failed, 0 skipped** on Node.js 26.14.0. The README freshness check [run 47975392842](https://github.com/conz20/Brightdesk-Pages/actions/runs/47975392842) also passed.
+
+This is a default-mail draft handoff, not a provider integration or Mail Merge. Named provider authentication, direct sending, document attachment support and batch delivery remain blocked on the Common-Libs contract, reviewed Engine runtime and packaged-platform tests.
 
 Related shared work:
 - [Brightdesk-Common-Libs PR #18](https://github.com/conz20/Brightdesk-Common-Libs/pull/18): canonical provider-neutral contract candidate, current head `081fd3c764cdac26daaf45ab3a5beefc6dc56c9d`, with 23 email-contract tests and 9 existing JSON-storage tests. The contract now rejects C0/C1 header controls, malformed authentication-method declarations and mismatched batch confirmations. Its workflow uses GitHub-hosted `ubuntu-slim`, but the latest observed run [47972727311](https://github.com/conz20/Brightdesk-Common-Libs/actions/runs/47972727311) still failed before runner allocation (`runner_id: 0`, no steps); no test result is available and the PR remains draft.
