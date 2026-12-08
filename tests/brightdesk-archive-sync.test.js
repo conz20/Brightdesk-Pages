@@ -278,6 +278,23 @@ test('private archive self-recovery runs daily and manually on GitHub-hosted run
   assert.doesNotMatch(source, /self-hosted/);
 });
 
+test('primary mirror and self-recovery validate the Archive deploy-key fingerprint and preserve the private-key newline', () => {
+  const syncWorkflow = fs.readFileSync(
+    path.join(root, '.github', 'workflows', 'brightdesk-archive-sync.yml'),
+    'utf8'
+  );
+  const recoveryWorkflow = fs.readFileSync(
+    path.join(root, '.github', 'workflows', 'brightdesk-archive-self-recovery.yml'),
+    'utf8'
+  );
+  const expectedFingerprint = 'SHA256:6y7Ivm/zXyrL5F/PPNuqSmgMmfAcuidpTErrqhTvoMA';
+  for (const [name, source] of [['primary mirror', syncWorkflow], ['self-recovery', recoveryWorkflow]]) {
+    assert.ok(source.includes("printf '%s\\n' \"$ARCHIVE_DEPLOY_KEY\""), name + ' must write the private key with a real newline');
+    assert.ok(source.includes("expected_fingerprint=\"" + expectedFingerprint + "\""), name + ' must pin the approved Archive deploy-key fingerprint');
+    assert.match(source, /ssh-keygen -y -f "\$key_path"/, name + ' must parse the supplied private key before use');
+  }
+});
+
 test('archive self-recovery script validates Bash syntax', () => {
   const backupPath = path.join(root, 'scripts', 'brightdesk-archive', 'backup-archive-repository.sh');
   assert.ok(fs.existsSync(backupPath), 'The archive self-recovery script must exist');
