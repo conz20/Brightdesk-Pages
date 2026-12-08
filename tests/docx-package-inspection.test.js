@@ -6,7 +6,7 @@ const JSZip = require('jszip');
 const fs = require('node:fs/promises');
 const os = require('node:os');
 const path = require('node:path');
-const { inspectDocxPackage, MAX_INSPECTED_DOCUMENT_XML_BYTES } = require('../src/docx-package-inspection');
+const { inspectDocxPackage, MAX_INSPECTED_DOCUMENT_XML_BYTES, MAX_INSPECTED_STYLES_XML_BYTES } = require('../src/docx-package-inspection');
 
 const MINIMAL_DOCUMENT = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
@@ -118,7 +118,7 @@ test('built-in Word styles do not trigger the custom styles warning', async () =
 test('styles XML inspection is bounded and reports incomplete style coverage', async () => {
   const oversizedStyles = '<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">' +
     '<w:style w:type="paragraph" w:styleId="ClientHeading" w:customStyle="1"/>' +
-    '<!--' + 'x'.repeat(4 * 1024 * 1024) + '--></w:styles>';
+    '<!--' + 'x'.repeat(MAX_INSPECTED_STYLES_XML_BYTES) + '--></w:styles>';
   const report = await inspectDocxPackage(await makePackage({
     parts: { 'word/styles.xml': oversizedStyles }
   }));
@@ -126,6 +126,30 @@ test('styles XML inspection is bounded and reports incomplete style coverage', a
   const finding = report.lossReport.findings.find(item => item.code === 'styles-not-inspected');
   assert.equal(finding.affectedPart, 'word/styles.xml');
   assert.equal(finding.category, 'inspection-coverage');
+});
+
+test('custom style scan ignores tag-shaped text inside XML comments and CDATA', async () => {
+  const stylesXml = '<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">' +
+    '<!-- <w:style w:styleId="NotReal" w:customStyle="1"/> -->' +
+    '<w:docDefaults><![CDATA[<w:style w:styleId="AlsoNotReal" w:customStyle="1"/>]]></w:docDefaults>' +
+    '<w:style w:type="paragraph" w:styleId="Normal"/>' +
+    '</w:styles>';
+  const report = await inspectDocxPackage(await makePackage({
+    parts: { 'word/styles.xml': stylesXml }
+  }));
+  assert.equal(warningCodes(report).includes('custom-styles'), false);
+});
+
+test('inspection follows the validated OPC styles relationship when it points to a non-standard part name', async () => {
+  const stylesXml = '<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">' +
+    '<w:style w:type="paragraph" w:styleId="BrandTitle" w:customStyle="1"/>' +
+    '</w:styles>';
+  const report = await inspectDocxPackage(await makePackage({
+    parts: { 'custom/word-style-definitions.xml': stylesXml }
+  }), { stylesPart: 'custom/word-style-definitions.xml' });
+  const finding = report.lossReport.findings.find(item => item.code === 'custom-styles');
+  assert.ok(finding);
+  assert.equal(finding.affectedPart, 'custom/word-style-definitions.xml');
 });
 
 test('inspection identifies media, drawings, charts, diagrams and embedded objects', async () => {
