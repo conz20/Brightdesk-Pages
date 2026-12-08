@@ -2,7 +2,21 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
 const shortcuts = require('../src/pages-keyboard-shortcuts');
+
+test('browser script exposes the same shortcut registry without CommonJS globals', () => {
+  const source = fs.readFileSync(path.join(__dirname, '../src/pages-keyboard-shortcuts.js'), 'utf8');
+  const browserGlobal = {};
+  vm.runInNewContext(source, browserGlobal, { filename: 'pages-keyboard-shortcuts.js' });
+  assert.equal(typeof browserGlobal.BrightdeskPagesKeyboardShortcuts?.getDefaultSettings, 'function');
+  assert.deepEqual(
+    Array.from(browserGlobal.BrightdeskPagesKeyboardShortcuts.COMMANDS, command => command.id),
+    shortcuts.COMMANDS.map(command => command.id)
+  );
+});
 
 test('shortcut catalogue uses stable command IDs and provides Word-familiar defaults', () => {
   const ids = shortcuts.COMMANDS.map(command => command.id);
