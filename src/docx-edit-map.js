@@ -136,12 +136,18 @@ function compareProjectionBlocks(sourceBlocks, projectionBlocks, options) {
     const sourceBlock = sourceBlocks[index];
     const projectedBlock = projectionBlocks[index];
     if (sourceBlock.kind === 'paragraph') {
-      if (!isSimpleProjectionParagraph(projectedBlock) ||
-          projectedBlock.tagName.toLowerCase() !== sourceBlock.tagName ||
-          (options.requireSourceIndex && projectedBlock.sourceParagraphIndex !== sourceBlock.paragraphIndex) ||
-          (!options.requireSourceIndex && projectedBlock.sourceParagraphIndex !== undefined &&
-            projectedBlock.sourceParagraphIndex !== sourceBlock.paragraphIndex)) {
-        return { error: 'The editor paragraphs were added, removed, reordered, reformatted or structurally changed.' };
+      if (!isSimpleProjectionParagraph(projectedBlock)) {
+        return { error: 'An editor paragraph contains unsupported markup or text.' };
+      }
+      if (projectedBlock.tagName.toLowerCase() !== sourceBlock.tagName) {
+        return { error: 'An editor paragraph changed its original Word paragraph style.' };
+      }
+      if (options.requireSourceIndex && projectedBlock.sourceParagraphIndex !== sourceBlock.paragraphIndex) {
+        return { error: 'An editor paragraph source marker does not match its original Word paragraph position.' };
+      }
+      if (!options.requireSourceIndex && projectedBlock.sourceParagraphIndex !== undefined &&
+          projectedBlock.sourceParagraphIndex !== sourceBlock.paragraphIndex) {
+        return { error: 'An editor paragraph source marker does not match its original Word paragraph position.' };
       }
       if (options.requireOriginalText && projectedBlock.text !== sourceBlock.run.text) {
         return { error: 'The editor projection does not exactly match the original simple Word paragraphs.' };
