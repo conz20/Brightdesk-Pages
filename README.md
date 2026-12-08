@@ -154,7 +154,7 @@ Brightdesk Pages uses Electron **45.6.0** (stable) with electron-builder **26.18
 
 ## Local default-mail handoff (draft)
 
-Brightdesk Pages is developing a user-started handoff to the operating system's configured default mail application. The current source defines a bounded, pure `mailto:` payload builder; it does not connect to Gmail, Outlook, Microsoft 365, SMTP or another named provider, and does not send messages itself.
+Brightdesk Pages now includes a Pages-only **Email** button with an accessible compose dialog. It uses the shared, locally vendored composer for To/Cc/Bcc, subject, message preview and explicit confirmation, then hands the reviewed draft to the operating system's configured default mail application through a bounded `mailto:` builder. It does not connect to Gmail, Outlook, Microsoft 365, SMTP or another named provider, and it does not send messages itself.
 
 The external mail application remains responsible for final review and sending. A `mailto:` handoff cannot attach a local document; selected attachments are not read or encoded by Pages and must be added manually by the user in the external mail application. Pages does not access file bytes, paths, mailbox contents, contacts or calendars for this feature. A successful handoff only means the operating system accepted the request to open a mail application; it does not mean that a message was sent or delivered.
 
