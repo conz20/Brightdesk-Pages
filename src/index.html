@@ -58,6 +58,10 @@
         </div>
         <p>Pages can open and edit the readable document content, but this file contains features that may change or be omitted during DOCX export. Keep the original DOCX when you need to retain those features.</p>
         <ul id="pages-import-warning-list"></ul>
+        <div id="pages-import-loss-details" class="pages-import-loss-details" hidden>
+          <strong>Detailed preservation findings</strong>
+          <ul id="pages-import-loss-findings"></ul>
+        </div>
       </section>
       <div class="pages-editor-layout">
         <aside id="pages-navigation-pane" class="pages-navigation-pane" aria-label="Document navigation">
@@ -187,6 +191,7 @@
   <script src="i18n.js"></script>
   <script src="vendor/brightdesk-common-libs/json-storage.js"></script>
   <script src="vendor/brightdesk-design-system/placeholder.browser.js"></script>
+  <script src="docx-loss-report.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
