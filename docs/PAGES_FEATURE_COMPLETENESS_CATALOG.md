@@ -214,10 +214,23 @@ No row becomes “complete” based only on its appearance in a mock-up or a pas
 - Preview records before merge; sort/filter, choose record range, remove duplicates and validate missing fields.
 - Number/date/currency formatting and leading-zero preservation.
 - Personalized letters, directories/catalogues, envelopes and mailing labels.
-- Generate an editable merged document or print the result.
-- Print sample envelopes/labels before large batches.
-- Do not send email, connect to Outlook or upload mailing lists.
-- Retain a local link to the source data only when the user chooses to save the merge connection; missing sources are clearly reported.
+- Generate an editable merged document, print the result, or send individual personalised email messages through the shared Brightdesk Email Delivery Service.
+- Map the recipient email column explicitly, preview individual messages and confirm the sender, recipient count, subject, attachments and provider limits before sending.
+- Print sample envelopes/labels before large batches. Email batch sending supports pause/cancel and per-message accepted, rejected or unknown outcomes; do not silently retry ambiguous submissions.
+- Keep source lists and templates local and unchanged. A saved merge connection is a local reference to the source data; missing sources are clearly reported.
+
+### 8.1 Shared email delivery across all ten products
+
+- One shared, local provider adapter and compose/send contract is used by Pages, Sheets, Decks, Notes, Database, Forms, Lists, Planner, To Do and Workspace.
+- Users connect an existing sender directly with the email provider; this is not a Brightdesk account or Microsoft 365 requirement.
+- Gmail, personal Outlook.com and standards-based providers are supported only through documented, tested secure authentication and submission methods. Any valid recipient address may be used; sender-provider compatibility is evaluated separately.
+- The initial provider evaluation order is Gmail and personal Outlook.com, followed by iCloud Mail, Yahoo Mail, AOL Mail, Fastmail, Zoho Mail and standards-based custom-domain/ISP providers. No provider is declared supported until its current authentication, TLS, attachment, quota and packaged-app behaviour has passed testing.
+- Prefer send-only OAuth permissions. Do not sync inboxes, contacts or calendars.
+- Store tokens only in the operating system credential vault. Never expose credentials to renderer code, local settings exports, documents or logs.
+- Provide the operating system's default mail app as a user-controlled fallback and explain that local attachments may need to be added manually.
+- Every send requires a visible preview and explicit confirmation. Batch mail merge must show recipient count, sender, subject, attachments, provider limits and per-message outcomes.
+- No Brightdesk mail server/relay, mailbox, inbox application, background sending, idle polling, telemetry, cloud document storage or customer-document upload. Provider internet access occurs only for an explicit user-initiated connection or send action.
+- See [PAGES_EMAIL_INTEGRATION_AND_MAIL_MERGE_SPEC.md](PAGES_EMAIL_INTEGRATION_AND_MAIL_MERGE_SPEC.md) and [issue #241](https://github.com/conz20/Brightdesk-Pages/issues/241).
 
 ## 9. Review, proofreading, accessibility and document protection
 
@@ -320,7 +333,7 @@ The Pages-specific logical contract, user journeys, product-by-product represent
 
 - Cloud document storage, cloud sync, co-authoring, share links and server-side version history.
 - Copilot/hosted AI, online rewrite, hosted grammar, online dictation/transcription and customer-document upload.
-- Outlook email/contact sending and external email delivery.
+- Microsoft 365 application/service integration, Outlook desktop application integration, inbox/contact/calendar synchronisation and Brightdesk-hosted mail delivery. Provider-neutral email sending through existing user-connected sender accounts is explicitly included in the shared Email Delivery scope.
 - Microsoft Office Add-ins or online template stores.
 - Macro/VBA/ActiveX/script execution.
 - PDF-to-editable-document conversion.
@@ -383,6 +396,7 @@ The Microsoft feature comparison pass identified additional Insert, Draw, Refere
 | Table of Authorities | P3 | Missing / unverified | Mark authorities, categories, jurisdiction-aware formats and regenerate index with round-trip tests |
 | Content controls / fillable document fields | P2 | Missing / unverified | Plain/rich text, date, checkbox, dropdown and repeating section where safely supported; keyboard/screen-reader and DOCX tests |
 | Comment reactions | P3 | Missing / unverified | Local reaction state, accessible labels and DOCX preservation or explicit export warning |
+| Comment links / comment permalink | P3 | Missing / unverified | Create a stable document-local reference to a specific comment thread; open the document and focus the correct thread; preserve or explicitly warn on unsupported DOCX round-trip; never create a cloud share link or expose an absolute local path |
 | Image attachments in comments | P3 | Missing / unverified | Local image attachment with size/type validation, alt text, preview and explicit unsupported-format warning |
 | DAISY / accessible publication export | P3 | Research only | Format/library licence, semantic navigation, reading order and assistive-technology acceptance before implementation |
 

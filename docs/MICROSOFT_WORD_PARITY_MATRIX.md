@@ -210,7 +210,7 @@ The complete target includes the following feature groups even where the inspect
 | Customisable Quick Access Toolbar and ribbon | Stable command IDs, local tab/group/QAT customisation, reset, access keys, keyboard traversal, responsive overflow | Quick Access/ribbon slice is open PR #185, not on main; broader customisation is missing |
 | Draw and ink | Pen, pencil, highlighter, eraser, lasso and editable ink objects; hardware-specific pressure only when verified | Missing / unverified |
 | Contextual object tabs | Table Design/Layout, Picture Format, Shape/Chart Format, Header/Footer and Equation tools tied to actual selection | Missing / unverified |
-| Mailings | Local recipients, fields, sort/filter, preview, letters, labels, envelopes, directory merge and batch generation | Missing / unverified; no Outlook sending |
+| Mailings and email | Local recipients, fields, sort/filter, preview, letters, labels, envelopes, directory merge and personalised email merge through the shared ten-product Email Delivery Service | Missing / unverified; provider connection, delivery runtime and send UI are not implemented on main |
 | Accessibility checker | In-document findings for heading structure, alt text, table headers, link text, reading order and document language | Missing / unverified; application UI accessibility is a separate acceptance gate |
 | Reading modes | Print Layout, Read, Web, Draft, Outline, Focus and adjustable immersive reading | Partial; main has a starting editor/navigation/ruler/zoom foundation, not all views |
 | Comments and Track Changes | Separate comment/reply and revision models, reviewing pane, display modes, previous/next, accept/reject and print-markup options | Missing / unverified |
@@ -253,6 +253,7 @@ The feature matrix is further reconciled against Microsoft's current desktop fea
 | Table of Authorities | Specialist legal citation marking, categories and generated index | P3 / unverified |
 | Fillable content controls | Accessible text/date/checkbox/dropdown and supported repeating controls; no scripts | Missing / unverified |
 | Comment reactions and image attachments | Optional local thread enhancements with accessibility, size/type and format-preservation gates | P3 / unverified |
+| Link to Comment | A stable reference opens the document at a specific comment thread | Missing / unverified; add a local-only reference, not a cloud share link |
 | Signature lines | Printable placeholder only; no claim of verified digital signing | Missing / unverified |
 | DAISY/accessible publication export | Investigate licensed format support and assistive-technology acceptance | P3 feasibility only |
 | Advanced print options | Native copies, collation, duplex, pages-per-sheet, page ranges and print markup where printer supports them | Partial / native acceptance pending |
