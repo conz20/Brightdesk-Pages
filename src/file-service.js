@@ -306,8 +306,14 @@ async function openOfficeFile(filePath, options = {}) {
       // Structured source extraction is an additive read-only capability.
       // The existing HTML conversion remains available if a feature is not yet modelled.
     }
+    const stylesRelationship = inventory.relationships.find(item =>
+      item.sourcePart === inventory.mainDocumentPart &&
+      item.targetMode === 'Internal' &&
+      item.type.endsWith('/styles')
+    );
     const inspection = await inspectDocxPackage(zip, {
-      mainDocumentPart: inventory.mainDocumentPart
+      mainDocumentPart: inventory.mainDocumentPart,
+      ...(stylesRelationship?.targetPart ? { stylesPart: stylesRelationship.targetPart } : {})
     });
     const importWarnings = inspection.warnings.map(item => item.message).filter(Boolean);
     let html = null;
