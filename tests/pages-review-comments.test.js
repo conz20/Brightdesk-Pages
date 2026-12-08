@@ -313,7 +313,7 @@ test('Pages Review ribbon exposes the comment composer and stores block IDs in s
   const html = fs.readFileSync(path.join(root, 'src', 'index.html'), 'utf8');
   const app = fs.readFileSync(path.join(root, 'src', 'app.js'), 'utf8');
 
-  assert.match(app, /createSelectionTextAnchor\(window\.getSelection\(\),\s*editor/);
+  assert.match(app, /pagesReviewComments\.createSelectionTextAnchor\(window\.getSelection\(\),\s*editor/);
   assert.doesNotThrow(() => new vm.Script(app, { filename: 'src/app.js' }));
   assert.match(app, /data-bd-review-block-id/);
   assert.match(app, /attribute\.name === 'data-bd-review-block-id'.*normalizeReviewBlockId/);

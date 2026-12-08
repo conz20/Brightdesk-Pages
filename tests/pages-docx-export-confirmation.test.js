@@ -10,7 +10,7 @@ const read = name => fs.readFileSync(path.join(__dirname, '..', 'src', name), 'u
 
 test('Pages passes detected DOCX warnings into the native export flow', () => {
   const app = read('app.js');
-  assert.match(app, /importWarnings:normalisePagesImportWarnings\(doc\.importWarnings\)/);
+  assert.match(app, /importWarnings:exportWarnings/);
   const main = read('main.js');
   assert.match(main, /getDocxExportWarning\(exportPayload, path\.extname\(filePath\)\)/);
   assert.match(main, /dialog\.showMessageBox\(mainWindow/);
