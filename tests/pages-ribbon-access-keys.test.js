@@ -33,8 +33,8 @@ test('Pages keyboard handler routes Word access keys to the existing ribbon tab 
   const app = read('app.js');
   assert.ok(app.includes('pagesRibbonControls.getAccessKeyTab(ribbonTabs[state.app] || [\'home\'], event.key)'));
   assert.ok(app.includes('selectPagesRibbonTab(accessKeyTab, true)'));
-  assert.ok(app.indexOf("event.altKey && event.key.toLowerCase() === 'q'") < app.indexOf('pagesRibbonControls.getAccessKeyTab'));
-  assert.ok(app.indexOf("event.altKey && event.key.toLowerCase() === 'f'") < app.indexOf('pagesRibbonControls.getAccessKeyTab'));
+  assert.ok(app.indexOf("event.altKey && event.key.toLowerCase() === 'q'") < app.indexOf('  if (event.altKey) {'));
+  assert.ok(app.indexOf("event.altKey && event.key.toLowerCase() === 'f'") < app.indexOf('  if (event.altKey) {'));
 });
 
 test('Word-style KeyTip labels are available for supported Pages ribbon tabs', () => {
