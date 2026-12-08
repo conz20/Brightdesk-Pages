@@ -35,7 +35,7 @@ test('support validation request contains only the approved thirteen supporting 
   assert.deepEqual(request.projects.filter(x => x.project === 'Brightdesk-Resource-Delivery').map(x => x.platform), ['linux']);
   const resourceDelivery = request.projects.find(x => x.project === 'Brightdesk-Resource-Delivery');
   assert.equal(resourceDelivery.pr, 1);
-  assert.equal(resourceDelivery.head_sha, '44acb68d1e9a9c2cf2835c809ffbf0f4d481ceca');
+  assert.equal(resourceDelivery.head_sha, '86860b0111842fdaffb646449156f5935a6efd90');
   assert.equal(resourceDelivery.base_sha, 'a01e62e450f72ba02033ba1e52db21f77f845740');
   const localization = request.projects.find(x => x.project === 'Brightdesk-Localization');
   assert.equal(localization.pr, 14);
