@@ -187,3 +187,81 @@ test('DOCX import runs ZIP entry-count preflight before JSZip conversion', async
     await fs.rm(directory, { recursive: true, force: true });
   }
 });
+
+
+test('ZIP preflight rejects a truncated end-of-central-directory record', () => {
+  const bytes = classicZipWithCentralNames(['word/document.xml']);
+  assert.throws(
+    () => assertDocxZipEntryCount(bytes.subarray(0, bytes.length - 4)),
+    /not a valid Office Open XML package|end record/i
+  );
+});
+
+test('ZIP preflight rejects an end record with a comment length beyond the archive', () => {
+  const bytes = classicZipWithCentralNames(['word/document.xml']);
+  const eocdAt = bytes.lastIndexOf(EOCD);
+  bytes.writeUInt16LE(1, eocdAt + 20);
+  assert.throws(() => assertDocxZipEntryCount(bytes), /not a valid Office Open XML package|end record/i);
+});
+
+test('ZIP preflight rejects an invalid ZIP64 locator offset', () => {
+  const bytes = zip64EntryCountSample(1);
+  const locatorOffset = bytes.length - 42;
+  bytes.writeBigUInt64LE(1n, locatorOffset + 8);
+  assert.throws(() => assertDocxZipEntryCount(bytes), /invalid ZIP64 end-record offset/i);
+});
+
+test('ZIP preflight rejects multi-disk classic ZIP archives', () => {
+  const bytes = classicZipWithCentralNames(['word/document.xml']);
+  const eocdAt = bytes.lastIndexOf(EOCD);
+  bytes.writeUInt16LE(1, eocdAt + 4);
+  assert.throws(() => assertDocxZipEntryCount(bytes), /Multi-disk/i);
+});
+
+test('ZIP preflight rejects multi-disk ZIP64 locator records', () => {
+  const bytes = zip64EntryCountSample(1);
+  const locatorOffset = bytes.length - 42;
+  bytes.writeUInt32LE(1, locatorOffset + 4);
+  assert.throws(() => assertDocxZipEntryCount(bytes), /Multi-disk/i);
+});
+
+test('ZIP preflight rejects inconsistent central-directory offsets', () => {
+  const bytes = classicZipWithCentralNames(['word/document.xml']);
+  const eocdAt = bytes.lastIndexOf(EOCD);
+  bytes.writeUInt32LE(bytes.readUInt32LE(eocdAt + 16) + 1, eocdAt + 16);
+  assert.throws(() => assertDocxZipEntryCount(bytes), /invalid or oversized central directory/i);
+});
+
+test('ZIP preflight rejects a truncated central-directory entry header', () => {
+  const localFile = makeLocalFile();
+  const fullEntry = makeCentralFile('part');
+  const truncatedEntry = fullEntry.subarray(0, fullEntry.length - 1);
+  const eocd = Buffer.alloc(22);
+  EOCD.copy(eocd, 0);
+  eocd.writeUInt16LE(1, 8);
+  eocd.writeUInt16LE(1, 10);
+  eocd.writeUInt32LE(truncatedEntry.length, 12);
+  eocd.writeUInt32LE(localFile.length, 16);
+  const bytes = Buffer.concat([localFile, truncatedEntry, eocd]);
+  assert.throws(() => assertDocxZipEntryCount(bytes), /central-directory entry outside its declared bounds/i);
+});
+
+test('ZIP preflight accepts the supported central-directory digital signature record', () => {
+  const bytes = classicZipWithCentralNames(['word/document.xml']);
+  const eocdAt = bytes.lastIndexOf(EOCD);
+  const signature = Buffer.alloc(8);
+  Buffer.from('504b0505', 'hex').copy(signature, 0);
+  signature.writeUInt16LE(2, 4);
+  signature[6] = 0xaa;
+  signature[7] = 0x55;
+
+  const signed = Buffer.concat([bytes.subarray(0, eocdAt), signature, bytes.subarray(eocdAt)]);
+  const signedEocdAt = signed.lastIndexOf(EOCD);
+  signed.writeUInt32LE(signed.readUInt32LE(signedEocdAt + 12) + signature.length, signedEocdAt + 12);
+  assert.equal(assertDocxZipEntryCount(signed), true);
+});
+
+test('ZIP preflight rejects part names over the documented byte limit', () => {
+  const bytes = classicZipWithCentralNames(['a'.repeat(4097)]);
+  assert.throws(() => assertDocxZipEntryCount(bytes), /entry name outside the safe length limit/i);
+});
