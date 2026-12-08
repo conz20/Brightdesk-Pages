@@ -317,7 +317,7 @@ async function readDocxReviewComments(zip, inventory, model) {
     }
     const unsupported = [...markerIds].map(id => ({ id, reason: 'missing-comments-part' }));
     const orphanedCommentsPart = Object.keys(zip.files || {}).some(name =>
-      !zip.files[name]?.dir && /(?:^|\\/)comments\\.xml$/i.test(name)
+      !zip.files[name]?.dir && String(name).split('/').pop().toLowerCase() === 'comments.xml'
     );
     if (orphanedCommentsPart && markerIds.size === 0) {
       unsupported.push({ id: 'package-part', reason: 'comments-part-without-document-relationship' });
