@@ -6,11 +6,10 @@ set -Eeuo pipefail
 : "${GITHUB_RUN_ID:?GITHUB_RUN_ID is required}"
 : "${GITHUB_RUN_ATTEMPT:?GITHUB_RUN_ATTEMPT is required}"
 
-if [[ -z "${SOURCE_READ_TOKEN:-}" || -z "${ARCHIVE_WRITE_TOKEN:-}" ]]; then
-  echo "::error::The scoped GitHub App source-read or Archive-write token was not created. Check BRIGHTDESK_APP_ID, BRIGHTDESK_APP_PRIVATE_KEY, App installation access and Contents permissions."
+if [[ -z "\${SOURCE_READ_TOKEN:-}" || -z "\${ARCHIVE_SSH_KEY_PATH:-}" || ! -f "\${ARCHIVE_SSH_KEY_PATH:-}" || -z "\${GIT_SSH_COMMAND:-}" ]]; then
+  echo "::error::The source-read App token or Archive-only SSH deploy key is unavailable. Check the Pages Actions secrets and the Archive deploy-key setup."
   exit 1
 fi
-
 work="$RUNNER_TEMP/brightdesk-archive"
 rm -rf "$work"
 mkdir -p "$work/results"
@@ -26,15 +25,7 @@ case "$1" in
   *) exit 1 ;;
 esac
 ASKPASS
-cat > "$work/archive-askpass.sh" <<'ASKPASS'
-#!/bin/sh
-case "$1" in
-  *Username*) printf '%s\n' 'x-access-token' ;;
-  *Password*) printf '%s\n' "$ARCHIVE_WRITE_TOKEN" ;;
-  *) exit 1 ;;
-esac
-ASKPASS
-chmod 700 "$work/source-askpass.sh" "$work/archive-askpass.sh"
+chmod 700 "$work/source-askpass.sh"
 
 repos=(
   Brightdesk-suite Brightdesk-Pages Brightdesk-Sheets Brightdesk-Decks
@@ -98,7 +89,7 @@ backup_time_utc="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 printf '## Brightdesk archive sync %s\n\n' "$stamp" >> "$GITHUB_STEP_SUMMARY"
 
 source_base="https://github.com/conz20"
-archive_url="https://github.com/conz20/Brightdesk-Archives.git"
+archive_url="git@github.com:conz20/Brightdesk-Archives.git"
 only_changed="${ONLY_CHANGED:-false}"
 declare -A changed_lookup=()
 changed_repos=()
@@ -127,7 +118,7 @@ if [[ "$only_changed" == "true" ]]; then
       continue
     fi
 
-    if ! GIT_ASKPASS="$work/archive-askpass.sh" GIT_TERMINAL_PROMPT=0 git ls-remote --refs "$archive_url" "refs/archive/$repo/heads/*" "refs/archive/$repo/tags/*" > "$archive_refs" 2> "$work/archive-ls-remote-$repo.err"; then
+    if ! GIT_TERMINAL_PROMPT=0 git ls-remote --refs "$archive_url" "refs/archive/$repo/heads/*" "refs/archive/$repo/tags/*" > "$archive_refs" 2> "$work/archive-ls-remote-$repo.err"; then
       echo "::error::Could not inspect stable archive refs for $display_repo."
       scan_failures=$((scan_failures + 1))
       continue
@@ -305,7 +296,7 @@ for repo in "${repos[@]}"; do
   # Stable refs may advance; timestamped snapshots are never force-pushed.
   # Deleted source refs are not pruned from the recovery archive.
   git -C "$dir" remote add archive "$archive_url"
-  if ! GIT_ASKPASS="$work/archive-askpass.sh" GIT_TERMINAL_PROMPT=0 git -C "$dir" push --quiet archive "+refs/heads/*:refs/archive/$repo/heads/*" "+refs/tags/*:refs/archive/$repo/tags/*" "refs/archive/$repo/snapshots/$stamp/*:refs/archive/$repo/snapshots/$stamp/*" 2> "$work/archive-push-$repo.err"; then
+  if ! GIT_TERMINAL_PROMPT=0 git -C "$dir" push --quiet archive "+refs/heads/*:refs/archive/$repo/heads/*" "+refs/tags/*:refs/archive/$repo/tags/*" "refs/archive/$repo/snapshots/$stamp/*:refs/archive/$repo/snapshots/$stamp/*" 2> "$work/archive-push-$repo.err"; then
     echo "::error::Archive push failed for $display_repo. Existing archive refs were not intentionally deleted."
     printf -- '- FAILED: %s (push)\n' "$display_repo" >> "$GITHUB_STEP_SUMMARY"
     failures=$((failures + 1))
@@ -316,7 +307,7 @@ for repo in "${repos[@]}"; do
   # Upload every LFS object to the private Archive repository, then discard
   # the local cache and fetch the objects back from Archive to prove read-back.
   if (( lfs_count > 0 )); then
-    if ! GIT_ASKPASS="$work/archive-askpass.sh" GIT_TERMINAL_PROMPT=0 git -C "$dir" lfs push --all archive 2> "$work/lfs-push-archive-$repo.err"; then
+    if ! GIT_TERMINAL_PROMPT=0 git -C "$dir" lfs push --all archive 2> "$work/lfs-push-archive-$repo.err"; then
       echo "::error::Could not upload all Git LFS payloads for $display_repo to Brightdesk-Archives."
       printf -- '- FAILED: %s (LFS archive push)\n' "$display_repo" >> "$GITHUB_STEP_SUMMARY"
       failures=$((failures + 1))
@@ -326,7 +317,7 @@ for repo in "${repos[@]}"; do
     lfs_objects="$(git -C "$dir" rev-parse --git-path lfs/objects)"
     rm -rf "$lfs_objects"
     mkdir -p "$lfs_objects"
-    if ! GIT_ASKPASS="$work/archive-askpass.sh" GIT_TERMINAL_PROMPT=0 git -C "$dir" lfs fetch --all archive 2> "$work/lfs-fetch-archive-$repo.err"; then
+    if ! GIT_TERMINAL_PROMPT=0 git -C "$dir" lfs fetch --all archive 2> "$work/lfs-fetch-archive-$repo.err"; then
       echo "::error::Could not read back all archived Git LFS payloads for $display_repo."
       printf -- '- FAILED: %s (LFS archive read-back)\n' "$display_repo" >> "$GITHUB_STEP_SUMMARY"
       failures=$((failures + 1))
@@ -344,7 +335,7 @@ for repo in "${repos[@]}"; do
 
   # Verify every ref written by this run by exact name and object SHA.
   actual="$work/$repo.actual-refs"
-  if ! GIT_ASKPASS="$work/archive-askpass.sh" GIT_TERMINAL_PROMPT=0 git -C "$dir" ls-remote --refs archive "refs/archive/$repo/*" > "$actual" 2> "$work/archive-verify-ls-remote-$repo.err"; then
+  if ! GIT_TERMINAL_PROMPT=0 git -C "$dir" ls-remote --refs archive "refs/archive/$repo/*" > "$actual" 2> "$work/archive-verify-ls-remote-$repo.err"; then
     echo "::error::Could not read back archived refs for $display_repo."
     printf -- '- FAILED: %s (remote verification read)\n' "$display_repo" >> "$GITHUB_STEP_SUMMARY"
     failures=$((failures + 1))
@@ -387,7 +378,7 @@ for repo in "${repos[@]}"; do
     verify_suffix="${expected_ref#refs/archive/$repo/}"
     verify_refspecs+=("+$expected_ref:refs/verify/$verify_suffix")
   done < "$expected"
-  if ! GIT_ASKPASS="$work/archive-askpass.sh" GIT_TERMINAL_PROMPT=0 git -C "$verify_dir" fetch --no-tags --quiet archive "${verify_refspecs[@]}" 2> "$work/archive-readback-fetch-$repo.err"; then
+  if ! GIT_TERMINAL_PROMPT=0 git -C "$verify_dir" fetch --no-tags --quiet archive "${verify_refspecs[@]}" 2> "$work/archive-readback-fetch-$repo.err"; then
     echo "::error::Could not fetch the newly written Archive objects for $display_repo."
     printf -- '- FAILED: %s (remote object read-back)\n' "$display_repo" >> "$GITHUB_STEP_SUMMARY"
     failures=$((failures + 1))
@@ -443,16 +434,6 @@ for repo in "${repos[@]}"; do
     '{name:$name,main_sha:$main_sha,timestamp:$timestamp,run_id:$run_id,attempt:$attempt,snapshot_namespace:$snapshot_namespace,ref_count:$ref_count,lfs_count:$lfs_count,verification:{source_git_fsck:$source_git_fsck,archive_ref_sha_readback:$archive_ref_sha_readback,archive_object_integrity:$archive_object_integrity,archive_snapshot_sha_readback:$archive_snapshot_sha_readback,git_lfs_payload_readback:$git_lfs_payload_readback}}' \
     > "$work/results/$repo.json"
 
-  if [[ "${VERSION_HISTORY_ENABLED:-false}" == "true" ]]; then
-    if ! node scripts/brightdesk-archive/append-version-history.js "$work/results/$repo.json"; then
-      echo "::error::The verified snapshot was written, but its Version History event could not be confirmed. The workflow will report failure."
-      printf -- '- FAILED: %s (Version History append/read-back)\n' "$display_repo" >> "$GITHUB_STEP_SUMMARY"
-      failures=$((failures + 1))
-      echo "::endgroup::"
-      continue
-    fi
-  fi
-
   printf -- '- OK: %s (%s refs verified by exact SHA; %s Git LFS files verified)\n' "$display_repo" "$expected_count" "$lfs_count" >> "$GITHUB_STEP_SUMMARY"
   succeeded=$((succeeded + 1))
   echo "::endgroup::"
@@ -470,7 +451,75 @@ done
   fi
   echo "- Repositories failed: $failures"
   echo "- Snapshot namespace: $stamp"
-} >> "$GITHUB_STEP_SUMMARY"
+ } >> "$GITHUB_STEP_SUMMARY"
+
+archive_state="$work/archive-state"
+archive_state_ready=false
+
+ensure_archive_state() {
+  if [[ "$archive_state_ready" == "true" ]]; then
+    return 0
+  fi
+  if ! GIT_TERMINAL_PROMPT=0 git clone --quiet --single-branch --branch main "$archive_url" "$archive_state"; then
+    echo "::error::Could not open the private Brightdesk-Archives checkout using its dedicated SSH deploy key."
+    return 1
+  fi
+  git -C "$archive_state" config user.name "Brightdesk Archive Automation"
+  git -C "$archive_state" config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+  archive_state_ready=true
+}
+
+reset_archive_state_to_main() {
+  git -C "$archive_state" fetch --quiet origin main
+  git -C "$archive_state" checkout --quiet -B brightdesk-archive-state FETCH_HEAD
+}
+
+# Commit only individually verified snapshot events. A partial mirror may add
+# history for repositories that passed, but it can never promote the baseline.
+if [[ "\${VERSION_HISTORY_ENABLED:-false}" == "true" ]]; then
+  result_files=("$work/results/"*.json)
+  if [[ -f "\${result_files[0]}" ]]; then
+    jq -s '.' "\${result_files[@]}" > "$work/version-history-events.json"
+    if ! ensure_archive_state; then
+      failures=$((failures + 1))
+    else
+      history_persisted=false
+      for attempt in 1 2 3; do
+        if ! reset_archive_state_to_main; then
+          echo "::error::Could not refresh the Archive before Version History update (attempt $attempt)."
+          continue
+        fi
+        if ! ARCHIVE_VERSION_REGISTER_PATH="$archive_state/VERSION-REGISTER.json" \
+          node scripts/brightdesk-archive/append-version-history.js "$work/version-history-events.json"; then
+          echo "::error::The verified snapshot events could not be applied to the Archive Version Register."
+          break
+        fi
+        git -C "$archive_state" add VERSION-REGISTER.json
+        if ! git -C "$archive_state" diff --cached --quiet; then
+          git -C "$archive_state" commit --quiet -m "backup(archive): append verified Version History snapshot events"
+          if ! GIT_TERMINAL_PROMPT=0 git -C "$archive_state" push --quiet origin HEAD:main; then
+            echo "::warning::Archive Version Register changed during the update; refreshing and retrying."
+            continue
+          fi
+        fi
+        if ! git -C "$archive_state" fetch --quiet origin main ||
+           ! git -C "$archive_state" show origin/main:VERSION-REGISTER.json > "$work/version-register-readback.json" ||
+           ! cmp -s "$archive_state/VERSION-REGISTER.json" "$work/version-register-readback.json"; then
+          echo "::error::Archive Version Register read-back did not match the exact committed file."
+          break
+        fi
+        history_persisted=true
+        break
+      done
+      if [[ "$history_persisted" != "true" ]]; then
+        echo "::error::Verified source snapshots could not be recorded in Version History."
+        failures=$((failures + 1))
+      else
+        echo "- Archive Version History: verified events committed and read back." >> "$GITHUB_STEP_SUMMARY"
+      fi
+    fi
+  fi
+fi
 
 if (( failures > 0 )); then
   echo "::error::$failures repository backup(s) failed. This run is not a complete portfolio backup."
@@ -497,99 +546,81 @@ if (( succeeded > 0 )) && [[ "$only_changed" != "true" ]]; then
     exit 1
   fi
 
-  manifest_url="https://api.github.com/repos/conz20/Brightdesk-Archives/contents/ARCHIVE-MANIFEST.json?ref=main"
-  manifest_write_url="https://api.github.com/repos/conz20/Brightdesk-Archives/contents/ARCHIVE-MANIFEST.json"
-  manifest_status="$(curl --silent --show-error --output "$work/manifest-current.json" --write-out '%{http_code}' \
-    --header "Accept: application/vnd.github+json" \
-    --header "Authorization: Bearer $ARCHIVE_WRITE_TOKEN" \
-    --header "X-GitHub-Api-Version: 2022-11-28" "$manifest_url")"
-  if [[ "$manifest_status" != "200" ]]; then
-    echo "::error::Could not read the current Archive manifest (HTTP $manifest_status)."
+  if ! ensure_archive_state; then
     exit 1
   fi
-  manifest_blob_sha="$(jq -r '.sha // empty' "$work/manifest-current.json")"
-  if [[ ! "$manifest_blob_sha" =~ ^[0-9a-f]{40}$ ]]; then
-    echo "::error::GitHub did not return a valid Archive manifest blob SHA."
-    exit 1
-  fi
-  jq -r '.content' "$work/manifest-current.json" | tr -d '\n' | base64 --decode > "$work/manifest-current.decoded.json"
-  if ! jq -e --argjson expected_count "$portfolio_repo_count" '.repository_count == $expected_count and (.repositories | length == $expected_count) and any(.repositories[]; .name == "Brightdesk-Archives")' "$work/manifest-current.decoded.json" >/dev/null; then
-    echo "::error::The Archive manifest does not contain the expected $portfolio_repo_count-repository portfolio. No manifest update was made."
-    exit 1
-  fi
+  manifest_persisted=false
+  for attempt in 1 2 3; do
+    if ! reset_archive_state_to_main; then
+      echo "::error::Could not refresh the Archive before manifest promotion (attempt $attempt)."
+      continue
+    fi
+    manifest_path="$archive_state/ARCHIVE-MANIFEST.json"
+    if ! jq -e --argjson expected_count "$portfolio_repo_count" '.repository_count == $expected_count and (.repositories | length == $expected_count) and any(.repositories[]; .name == "Brightdesk-Archives")' "$manifest_path" >/dev/null; then
+      echo "::error::The Archive manifest does not contain the expected $portfolio_repo_count-repository portfolio. No manifest update was made."
+      exit 1
+    fi
 
-  result_names="$(jq -c '[.[].name]' "$work/results.json")"
-  if ! jq -e --argjson names "$result_names" '(.repositories) as $repos | all($names[]; . as $name | any($repos[]; .name == $name))' "$work/manifest-current.decoded.json" >/dev/null; then
-    echo "::error::A verified source repository is missing from the Archive manifest. No manifest update was made."
-    exit 1
-  fi
+    result_names="$(jq -c '[.[].name]' "$work/results.json")"
+    if ! jq -e --argjson names "$result_names" '(.repositories) as $repos | all($names[]; . as $name | any($repos[]; .name == $name))' "$manifest_path" >/dev/null; then
+      echo "::error::A verified source repository is missing from the Archive manifest. No manifest update was made."
+      exit 1
+    fi
 
-  full_portfolio_run=true
-  jq --slurpfile results "$work/results.json" \
-    --arg timestamp "$backup_time_utc" \
-    --arg run_id "$GITHUB_RUN_ID" \
-    --arg full_run "$full_portfolio_run" '
-      reduce $results[0][] as $r (.;
-        (.repositories[] | select(.name == $r.name)) |= (
-          .baseline_commit = (.baseline_commit // $r.main_sha)
-          | .last_verified_backup = $r.timestamp
-          | .backup_status = "verified"
-          | .last_verified_backup_commit = $r.main_sha
-          | .last_verified_backup_run_id = $r.run_id
-          | .last_verified_backup_attempt = $r.attempt
-          | .last_verified_backup_snapshot_namespace = $r.snapshot_namespace
-          | .last_verified_backup_ref_count = $r.ref_count
-          | .last_verified_backup_lfs_file_count = $r.lfs_count
+    jq --slurpfile results "$work/results.json" \
+      --arg timestamp "$backup_time_utc" \
+      --arg run_id "$GITHUB_RUN_ID" \
+      --arg full_run "true" '
+        reduce $results[0][] as $r (.;
+          (.repositories[] | select(.name == $r.name)) |= (
+            .baseline_commit = (.baseline_commit // $r.main_sha)
+            | .last_verified_backup = $r.timestamp
+            | .backup_status = "verified"
+            | .last_verified_backup_commit = $r.main_sha
+            | .last_verified_backup_run_id = $r.run_id
+            | .last_verified_backup_attempt = $r.attempt
+            | .last_verified_backup_snapshot_namespace = $r.snapshot_namespace
+            | .last_verified_backup_ref_count = $r.ref_count
+            | .last_verified_backup_lfs_file_count = $r.lfs_count
+          )
         )
-      )
-      | .last_backup_update_utc = $timestamp
-      | .last_backup_update_run_id = $run_id
-      | if $full_run == "true" then
-          .baseline_status = "verified"
-          | .continuous_backup_status = "primary_mirror_active"
-          | .backup_automation_proposal.status = "primary_mirror_active"
-          | .backup_automation_proposal.last_verified_portfolio_backup = $timestamp
-        else . end
-    ' "$work/manifest-current.decoded.json" > "$work/manifest-updated.json"
+        | .last_backup_update_utc = $timestamp
+        | .last_backup_update_run_id = $run_id
+        | if $full_run == "true" then
+            .baseline_status = "verified"
+            | .continuous_backup_status = "primary_mirror_active"
+            | .backup_automation_proposal.status = "primary_mirror_active"
+            | .backup_automation_proposal.last_verified_portfolio_backup = $timestamp
+          else . end
+      ' "$manifest_path" > "$work/manifest-updated.json"
 
-  if ! jq -e --argjson expected_count "$portfolio_repo_count" '.repository_count == $expected_count and (.repositories | length == $expected_count)' "$work/manifest-updated.json" >/dev/null; then
-    echo "::error::The updated Archive manifest failed structural validation."
-    exit 1
-  fi
-  manifest_content="$(base64 -w0 "$work/manifest-updated.json")"
-  manifest_payload="$(jq -cn \
-    --arg message "backup(archive): record verified repository snapshots $stamp" \
-    --arg content "$manifest_content" \
-    --arg sha "$manifest_blob_sha" \
-    '{message:$message,content:$content,sha:$sha,branch:"main"}')"
-  manifest_write_status="$(curl --silent --show-error --output "$work/manifest-write.json" --write-out '%{http_code}' \
-    --request PUT "$manifest_write_url" \
-    --header "Accept: application/vnd.github+json" \
-    --header "Authorization: Bearer $ARCHIVE_WRITE_TOKEN" \
-    --header "X-GitHub-Api-Version: 2022-11-28" \
-    --header "Content-Type: application/json" \
-    --data "$manifest_payload")"
-  if [[ "$manifest_write_status" != "200" && "$manifest_write_status" != "201" ]]; then
-    echo "::error::The verified refs were written, but the Archive manifest update failed (HTTP $manifest_write_status). The run is not complete."
-    exit 1
-  fi
-  manifest_commit_sha="$(jq -r '.commit.sha // empty' "$work/manifest-write.json")"
-  if [[ ! "$manifest_commit_sha" =~ ^[0-9a-f]{40}$ ]]; then
-    echo "::error::GitHub did not return a valid commit SHA for the Archive manifest update."
-    exit 1
-  fi
+    if ! jq -e --argjson expected_count "$portfolio_repo_count" '.repository_count == $expected_count and (.repositories | length == $expected_count)' "$work/manifest-updated.json" >/dev/null; then
+      echo "::error::The updated Archive manifest failed structural validation."
+      exit 1
+    fi
+    cp "$work/manifest-updated.json" "$manifest_path"
+    git -C "$archive_state" add ARCHIVE-MANIFEST.json
+    if ! git -C "$archive_state" diff --cached --quiet; then
+      git -C "$archive_state" commit --quiet -m "backup(archive): record verified repository snapshots $stamp"
+      if ! GIT_TERMINAL_PROMPT=0 git -C "$archive_state" push --quiet origin HEAD:main; then
+        echo "::warning::Archive manifest changed during promotion; refreshing and retrying."
+        continue
+      fi
+    fi
 
-  readback_status="$(curl --silent --show-error --output "$work/manifest-readback.json" --write-out '%{http_code}' \
-    --header "Accept: application/vnd.github+json" \
-    --header "Authorization: Bearer $ARCHIVE_WRITE_TOKEN" \
-    --header "X-GitHub-Api-Version: 2022-11-28" "$manifest_url")"
-  if [[ "$readback_status" != "200" ]]; then
-    echo "::error::Could not read back the updated Archive manifest (HTTP $readback_status)."
-    exit 1
-  fi
-  jq -r '.content' "$work/manifest-readback.json" | tr -d '\n' | base64 --decode > "$work/manifest-readback.decoded.json"
-  if ! cmp -s "$work/manifest-updated.json" "$work/manifest-readback.decoded.json"; then
-    echo "::error::The Archive manifest read-back did not match the verified update."
+    if ! git -C "$archive_state" fetch --quiet origin main ||
+       ! git -C "$archive_state" show origin/main:ARCHIVE-MANIFEST.json > "$work/manifest-readback.json" ||
+       ! cmp -s "$work/manifest-updated.json" "$work/manifest-readback.json"; then
+      echo "::error::The verified Archive manifest could not be read back exactly from main."
+      exit 1
+    fi
+    manifest_persisted=true
+    manifest_commit_sha="$(git -C "$archive_state" rev-parse origin/main)"
+    break
+  done
+
+  if [[ "$manifest_persisted" != "true" ]]; then
+    echo "::error::Archive manifest promotion failed after three safe retries."
     exit 1
   fi
   {
@@ -597,11 +628,11 @@ if (( succeeded > 0 )) && [[ "$only_changed" != "true" ]]; then
     echo "- Archive manifest update: **passed**"
     echo "- Manifest commit: $manifest_commit_sha"
     echo "- Repositories recorded as verified in this run: $succeeded"
-    echo "- Baseline status: $(jq -r '.baseline_status' "$work/manifest-readback.decoded.json")"
+    echo "- Baseline status: $(jq -r '.baseline_status' "$work/manifest-readback.json")"
   } >> "$GITHUB_STEP_SUMMARY"
 fi
 
-if [[ "$only_changed" == "true" ]]; then
+if [[ "$only_changed" == "true" ]]; thenif [[ "$only_changed" == "true" ]]; then
   echo "All $succeeded changed source repositories were mirrored and every current-run archive ref was verified by exact SHA; $unchanged unchanged repositories were skipped."
 else
   echo "All $source_repo_count source repositories ($public_source_repo_count public and $private_source_repo_count private) were mirrored and every current-run archive ref was verified by exact SHA."
