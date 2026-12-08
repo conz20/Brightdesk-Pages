@@ -29,10 +29,22 @@ const WARNING_MESSAGES = Object.freeze({
   'custom-xml': 'This document contains custom XML data. The current Pages DOCX conversion does not preserve custom XML data bindings.',
   'custom-styles': 'This document contains custom Word style definitions. Style names, inheritance and linked style behaviour may change during Pages DOCX conversion.',
   'styles-not-inspected': 'The Word styles part is too large or could not be sized safely for inspection. Custom style definitions may not be identified, so the DOCX loss report is incomplete.',
+  themes: 'This document uses Word theme fonts, colours or effects. Theme-driven formatting may change during Pages DOCX conversion.',
+  'themes-not-inspected': 'This document has a theme part but its theme references could not be fully checked. The DOCX loss report may be incomplete.',
   'complex-sections': 'This document contains multiple or advanced section-layout settings. Section-specific page layout may change during Pages DOCX conversion.',
   'document-xml-not-inspected': 'The main DOCX document XML is too large for the additional feature scan. The import is still subject to the package size limits, but this feature report may be incomplete.',
   'relationships-not-fully-inspected': 'Some DOCX relationship files are too large for the additional feature scan. External linked content may not be fully identified.'
 });
+
+function hasThemeFormattingReference(xml) {
+  if (typeof xml !== 'string' || !xml) return false;
+  const source = xml
+    .replace(/<!--[\s\S]*?-->/g, '')
+    .replace(/<!\[CDATA\[[\s\S]*?\]\]>/g, '');
+  const wordThemeAttributes = /(?:^|\s)(?:[A-Za-z_][\w.-]*:)?(?:asciiTheme|hAnsiTheme|eastAsiaTheme|csTheme|themeColor|themeTint|themeShade)\s*=/i;
+  const drawingThemeElements = /<(?:[A-Za-z_][\w.-]*:)?(?:schemeClr|schemeFill|schemeLine|schemeFont|fontRef)\b/i;
+  return wordThemeAttributes.test(source) || drawingThemeElements.test(source);
+}
 
 function addWarning(warnings, code) {
   if (!warnings.some(item => item.code === code)) {
@@ -64,6 +76,8 @@ const FINDING_METADATA = Object.freeze({
   'custom-xml': { category: 'custom-xml', operations: ['edit', 'export'] },
   'custom-styles': { category: 'styles', operations: ['edit', 'export'] },
   'styles-not-inspected': { category: 'inspection-coverage', operations: ['inspect', 'edit', 'export'] },
+  themes: { category: 'themes', operations: ['preview', 'edit', 'export'] },
+  'themes-not-inspected': { category: 'inspection-coverage', operations: ['inspect', 'edit', 'export'] },
   'complex-sections': { category: 'sections', operations: ['edit', 'export'] },
   'document-xml-not-inspected': { category: 'inspection-coverage', operations: ['inspect', 'edit', 'export'] },
   'relationships-not-fully-inspected': { category: 'relationship-inspection', operations: ['inspect', 'edit', 'export'] }
@@ -74,7 +88,7 @@ function sanitisePartName(value) {
   return value.replace(/[\u0000-\u001f\u007f]/g, '').slice(0, 256);
 }
 
-function affectedPartForFinding(code, names, mainDocumentPart, externalRelationshipParts, incompleteRelationshipPart, stylesPartName) {
+function affectedPartForFinding(code, names, mainDocumentPart, externalRelationshipParts, incompleteRelationshipPart, stylesPartName, themePartName) {
   const first = pattern => names.find(name => pattern.test(name)) || null;
   switch (code) {
     case 'comments': return first(/^word\/comments\.xml$/i) || mainDocumentPart;
@@ -92,6 +106,8 @@ function affectedPartForFinding(code, names, mainDocumentPart, externalRelations
     case 'custom-xml': return first(/^customXml\//i);
     case 'custom-styles': return stylesPartName || names.find(name => name.toLowerCase().endsWith('/styles.xml')) || mainDocumentPart;
     case 'styles-not-inspected': return stylesPartName || names.find(name => name.toLowerCase().endsWith('/styles.xml')) || null;
+    case 'themes': return themePartName || names.find(name => name.toLowerCase().includes('/theme/') && name.toLowerCase().endsWith('.xml')) || null;
+    case 'themes-not-inspected': return themePartName || names.find(name => name.toLowerCase().includes('/theme/') && name.toLowerCase().endsWith('.xml')) || null;
     case 'pictures': return first(/^word\/media\//i) || mainDocumentPart;
     case 'external-relationships': return externalRelationshipParts[0] || null;
     case 'relationships-not-fully-inspected': return incompleteRelationshipPart || null;
@@ -99,7 +115,7 @@ function affectedPartForFinding(code, names, mainDocumentPart, externalRelations
   }
 }
 
-function buildStructuredLossReport(warnings, names, mainDocumentPart, externalRelationshipParts, incompleteRelationshipPart, stylesPartName) {
+      warnings, names, mainDocumentPart, externalRelationshipParts, incompleteRelationshipPart, stylesPartName, themePartName
   const findings = warnings.map(item => {
     const metadata = FINDING_METADATA[item.code] || {
       category: 'unsupported-feature',
@@ -109,7 +125,7 @@ function buildStructuredLossReport(warnings, names, mainDocumentPart, externalRe
       code: item.code,
       severity: 'warning',
       affectedPart: sanitisePartName(affectedPartForFinding(
-        item.code, names, mainDocumentPart, externalRelationshipParts, incompleteRelationshipPart, stylesPartName
+        item.code, names, mainDocumentPart, externalRelationshipParts, incompleteRelationshipPart, stylesPartName, themePartName
       )),
       category: metadata.category,
       preservationStatus: 'not-guaranteed-by-conversion',
@@ -153,6 +169,7 @@ async function inspectDocxPackage(zip, options = {}) {
     ? options.mainDocumentPart
     : 'word/document.xml';
   const documentPart = await readXmlPart(zip, mainDocumentPart, MAX_INSPECTED_DOCUMENT_XML_BYTES);
+  let stylesXmlForThemeScan = '';
 
   const requestedStylesPart = typeof options.stylesPart === 'string' && nameSet.has(options.stylesPart)
     ? options.stylesPart
@@ -168,6 +185,7 @@ async function inspectDocxPackage(zip, options = {}) {
       const stylesXml = stylesPart.content
         .replace(/<!--[\s\S]*?-->/g, '')
         .replace(/<!\[CDATA\[[\s\S]*?\]\]>/g, '');
+      stylesXmlForThemeScan = stylesXml;
       if (/<(?:[A-Za-z_][\w.-]*:)?style\b(?=[^>]*\bcustomStyle\s*=\s*["'](?:1|true|on)["'])[^>]*>/i.test(stylesXml)) {
         addWarning(warnings, 'custom-styles');
       }
@@ -201,6 +219,20 @@ async function inspectDocxPackage(zip, options = {}) {
     if (sectionCount > 1 || hasMultipleColumns) addWarning(warnings, 'complex-sections');
     if (sectionCount > 1 || hasMultipleColumns || hasLandscapeSection) addWarning(warnings, 'page-layout');
   }
+
+  const requestedThemeParts = Array.isArray(options.themeParts)
+    ? options.themeParts.filter(name => typeof name === 'string' && nameSet.has(name))
+    : [];
+  const themePartName = requestedThemeParts[0] ||
+    names.find(name => name.toLowerCase().includes('/theme/') && name.toLowerCase().endsWith('.xml')) ||
+    null;
+  if (themePartName) {
+    const themeReferenceFound = (!documentPart.tooLarge && hasThemeFormattingReference(documentPart.content)) ||
+      (stylesXmlForThemeScan && hasThemeFormattingReference(stylesXmlForThemeScan));
+    if (themeReferenceFound) addWarning(warnings, 'themes');
+    else if (documentPart.tooLarge || (stylesPartName && !stylesXmlForThemeScan)) addWarning(warnings, 'themes-not-inspected');
+  }
+
 
   if (nameSet.has('word/comments.xml')) addWarning(warnings, 'comments');
   if (names.some(name => /^word\/(?:header|footer)\d*\.xml$/i.test(name))) addWarning(warnings, 'headers-footers');
