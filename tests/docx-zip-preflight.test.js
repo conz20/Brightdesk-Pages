@@ -102,6 +102,21 @@ test('ZIP preflight accepts a normal DOCX-sized archive', async () => {
   assert.equal(assertDocxZipEntryCount(await normalZip()), true);
 });
 
+test('ZIP preflight accepts an EOCD comment at the maximum legal ZIP comment length', () => {
+  const bytes = classicZipWithCentralNames(['word/document.xml']);
+  const eocdAt = bytes.lastIndexOf(EOCD);
+  assert.ok(eocdAt >= 0, 'fixture must include an EOCD');
+
+  const comment = Buffer.alloc(0xffff, 0x41);
+  const withMaximumComment = Buffer.concat([
+    bytes.subarray(0, eocdAt + 22),
+    comment
+  ]);
+  withMaximumComment.writeUInt16LE(comment.length, eocdAt + 20);
+
+  assert.equal(assertDocxZipEntryCount(withMaximumComment), true);
+});
+
 test('ZIP preflight ignores EOCD signatures outside the legal end-record search window', async () => {
   const zip = new JSZip();
   const embedded = Buffer.alloc(70 * 1024, 0x41);
