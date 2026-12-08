@@ -117,7 +117,8 @@ function pageHasRecoverableState(doc) {
     || pagesStyleSets.normalizeWatermark(doc.watermark) !== 'none'
     || pagesStyleSets.normalizePageColor(doc.pageColor) !== 'white'
     || pagesStyleSets.normalizePageBorder(doc.pageBorder) !== 'subtle'
-    || normalisePagesImportWarnings(doc.importWarnings).length > 0;
+    || normalisePagesImportWarnings(doc.importWarnings).length > 0
+    || Boolean(normalisePagesDocxLossReport(doc.docxLossReport)?.findings.length);
 }
 function markPageRecoveryDirty() {
   const doc = state.docs.pages;
@@ -144,6 +145,62 @@ function normalisePagesImportWarnings(value) {
     .map(item => item.trim().slice(0, 1000))
     .filter(item => item && !seen.has(item) && seen.add(item))
     .slice(0, 20);
+}
+function normalisePagesDocxLossReport(value) {
+  if (!value || typeof value !== 'object' || Array.isArray(value) ||
+      value.schemaVersion !== 1 || !Array.isArray(value.findings)) return undefined;
+
+  const allowedOperations = new Set(['inspect', 'preview', 'edit', 'export']);
+  const seen = new Set();
+  const findings = [];
+  const cleanText = input => typeof input === 'string'
+    ? input.replace(/[\u0000-\u001f\u007f]/g, '')
+      .replace(/https?:\/\/\S+/gi, '[external link]')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, 500)
+    : '';
+  const cleanPart = input => {
+    if (typeof input !== 'string') return null;
+    const part = input.replace(/[\u0000-\u001f\u007f]/g, '').slice(0, 256);
+    const segments = part.split('/');
+    if (!part || part.startsWith('/') || part.includes('\\') || part.includes(':') ||
+        segments.some(segment => !segment || segment === '.' || segment === '..' ||
+          !/^[A-Za-z0-9_.()[\]-]+$/.test(segment))) return null;
+    return part;
+  };
+
+  for (const item of value.findings.slice(0, 30)) {
+    if (!item || typeof item !== 'object' || Array.isArray(item) ||
+        typeof item.code !== 'string' || !/^[a-z0-9][a-z0-9-]{0,63}$/.test(item.code) ||
+        seen.has(item.code) || item.severity !== 'warning' ||
+        item.preservationStatus !== 'not-guaranteed-by-conversion') continue;
+
+    const category = typeof item.category === 'string' &&
+      /^[a-z0-9][a-z0-9-]{0,63}$/.test(item.category)
+      ? item.category : null;
+    const affectedOperations = Array.isArray(item.affectedOperations)
+      ? [...new Set(item.affectedOperations.filter(operation =>
+        typeof operation === 'string' && allowedOperations.has(operation)))]
+      : [];
+    const message = cleanText(item.message);
+    const safeNextAction = cleanText(item.safeNextAction);
+    if (!category || !affectedOperations.length || !message || !safeNextAction) continue;
+
+    seen.add(item.code);
+    findings.push({
+      code: item.code,
+      severity: 'warning',
+      affectedPart: cleanPart(item.affectedPart),
+      category,
+      preservationStatus: 'not-guaranteed-by-conversion',
+      affectedOperations,
+      message,
+      safeNextAction
+    });
+  }
+
+  return findings.length ? { schemaVersion: 1, findings } : undefined;
 }
 function renderPagesImportWarning() {
   const panel = $('pages-import-warning');
@@ -2050,6 +2107,7 @@ async function exportPayload(){
     return {
       kind:'pages',title,html,blocks:collectDocxBlocks(),
       importWarnings:normalisePagesImportWarnings(doc.importWarnings),
+      docxLossReport:normalisePagesDocxLossReport(doc.docxLossReport),
       ...(doc.docxSourceId ? { docxSourceId:doc.docxSourceId, docxSourceUnchanged, docxSourceLayoutUnchanged, ...(docxProjection ? { docxProjection } : {}) } : {})
     };
   }
@@ -2065,6 +2123,7 @@ function importProject(data){
     state.docs={...clone(defaults),...data.docs};
     for (const id of Object.keys(configs)) if (!state.docs[id] || typeof state.docs[id] !== 'object') state.docs[id] = clone(defaults[id]);
     state.docs.pages.importWarnings = normalisePagesImportWarnings(state.docs.pages.importWarnings);
+    state.docs.pages.docxLossReport = normalisePagesDocxLossReport(state.docs.pages.docxLossReport);
     const preferred = configs[state.app] ? state.app : 'pages';
     const target = state.setupComplete && installedApp(preferred) ? preferred : 'pages';
     if (!state.setupComplete || !installedApp(target)) { state.installedApps = [target]; state.setupComplete = true; }
@@ -2077,6 +2136,7 @@ function importProject(data){
     title:data.title||'Imported document',
     html:data.html?safeHtml(data.html):`<p>${escapeHtml(data.text||'')}</p>`,
     importWarnings:normalisePagesImportWarnings(data.importWarnings),
+    docxLossReport:normalisePagesDocxLossReport(data.docxLossReport),
     ...(typeof data.docxSourceId==='string' && /^[a-f0-9]{64}$/.test(data.docxSourceId) ? { docxSourceId:data.docxSourceId } : {})
   };
   if(kind==='sheets')state.docs.sheets={title:data.title||'Imported spreadsheet',cells:(data.cells||[]).map(row=>row.map(v=>String(v??'')))};
