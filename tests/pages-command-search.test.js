@@ -19,7 +19,7 @@ test('Pages exposes a local-only command search field and accessible results lis
   assert.ok(app.includes('const PAGES_LOCAL_COMMANDS'));
   assert.ok(app.includes('function filterPagesCommands(query)'));
   assert.ok(app.includes('function renderPagesCommandResults(query)'));
-  assert.ok(app.includes('function executePagesCommand(commandId)'));
+  assert.ok(app.includes('function executePagesCommand(commandId, options = {})'));
   assert.ok(styles.includes('.pages-command-results'));
 });
 
@@ -77,7 +77,7 @@ test('Pages command search supports multi-word matching and bounds the result li
 
 test('Pages command execution restores editor focus and the saved selection before formatting', () => {
   const app = read('app.js');
-  const commandStart = app.indexOf('function executePagesCommand(commandId)');
+  const commandStart = app.indexOf('function executePagesCommand(commandId, options = {})');
   const commandEnd = app.indexOf('\nfunction ', commandStart + 10);
   const command = app.slice(commandStart, commandEnd);
   assert.ok(command.includes("editor.focus();\n      if (!restorePagesEditorSelection())"));
