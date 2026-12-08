@@ -64,3 +64,12 @@ test('structured DOCX loss findings are retained in local recovery snapshots', (
   assert.match(app, /docxLossReport: normalisePagesDocxLossReport\(record\.docxLossReport\)/);
   assert.match(service, /normaliseDocxLossReport\(value\.docxLossReport\)/);
 });
+
+
+test('structured DOCX loss report helper loads before the Pages editor and its details theme correctly', () => {
+  const html = read('index.html');
+  const css = read('pages-import-warning.css');
+  assert.ok(html.indexOf('docx-loss-report.js') < html.indexOf('app.js'));
+  assert.match(css, /\.pages-import-loss-details\[hidden\]/);
+  assert.match(css, /html\.pages-dark-mode \.pages-import-loss-details/);
+});
