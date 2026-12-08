@@ -42,7 +42,7 @@ This table records the starting point at pre-parity commit `f659732e09defb43d2c0
 | Text formatting | Bold, italic, underline, Heading 1/2, bullets, numbering, quote, alignment, undo/redo | Basic commands; no full style system |
 | Tables | Insert a simple 2×2 HTML table | No table design/layout workflow found in the audited Pages toolbar |
 | Page setup | A4, US Letter, US Legal; portrait/landscape; four margin presets | Basic page settings |
-| Review | Word count, browser spellcheck, local Read Aloud, and a local comment pane with selected-text anchors | Comment threads save locally and in .bdesk/recovery; comment replies, resolved-state controls, balloons, DOCX comments-part mapping and Track Changes remain outstanding |
+| Review | Word count, browser spellcheck, local Read Aloud, and a local comment pane with selected-text anchors | Draft PR #258 adds local comment balloons, full thread display, replies, resolve/reopen, Show text navigation and safe unique-context re-anchoring. Word comments-part mapping and Track Changes remain outstanding; native visual/accessibility acceptance is separate |
 | View | Zoom and focus mode | No read mode, outline/draft/print/web view, navigation pane, rulers or multi-window workflow found |
 | Files | `src/file-service.js`: DOCX import/export; other modules support spreadsheet/presentation formats and Brightdesk project files; PDF export is wired separately | DOCX conversion exists, but this is not full-fidelity round-trip editing |
 | Local data | `brightdesk-docs-v3` local persistence and Brightdesk project storage | Local-first foundation exists |
