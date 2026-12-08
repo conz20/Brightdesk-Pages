@@ -425,7 +425,7 @@ ipcMain.handle('file:export', async (event, payload) => {
     applyingDocxTextTransaction = false;
     exportResult = await exportOfficeFile(fallbackPayload, filePath, { docxPackageStore });
   }
-  return { canceled: false, filePath, ...(exportResult?.preservedSourcePackage ? { preservedSourcePackage: true } : {}), ...(exportResult?.appliedDocxTextTransaction ? { appliedDocxTextTransaction: true, changedRunCount: exportResult.changedRunCount, changedParagraphCount: exportResult.changedParagraphCount } : {}) };
+  return { canceled: false, filePath, ...(exportResult?.preservedSourcePackage ? { preservedSourcePackage: true } : {}), ...(exportResult?.appliedDocxTextTransaction ? { appliedDocxTextTransaction: true, changedRunCount: exportResult.changedRunCount, changedParagraphCount: exportResult.changedParagraphCount } : {}), ...(exportResult?.appliedDocxReviewComments ? { appliedDocxReviewComments: true, addedCommentCount: exportResult.addedCommentCount, updatedCommentCount: exportResult.updatedCommentCount } : {}) };
 });
 ipcMain.handle('project:save', async (event, project) => {
   if (!senderIsMain(event)) throw new Error('Invalid sender.');
