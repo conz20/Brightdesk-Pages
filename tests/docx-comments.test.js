@@ -225,3 +225,30 @@ test('updates an existing Word comment and replaces only its own range markers',
   assert.match(updatedComments, /Brightdesk: A reply/);
   assert.equal(XMLValidator.validate(updatedDocument), true);
 });
+
+
+test('rejects text edits in paragraphs containing unimported Word comment ranges', async () => {
+  const documentXml = '<w:document xmlns:w="' + wordNamespace + '"><w:body><w:p>' +
+    '<w:commentRangeStart w:id="7"/><w:r><w:t>Hello</w:t></w:r>' +
+    '<w:commentRangeEnd w:id="7"/></w:p><w:sectPr/></w:body></w:document>';
+  const zip = await makeDocx({ documentXml });
+  const input = await zip.generateAsync({ type: 'nodebuffer' });
+
+  await assert.rejects(() => applyDocxReviewComments(input, {
+    comments: [],
+    changedParagraphIndices: [0]
+  }), /cannot be safely re-anchored/i);
+});
+
+test('does not import comment ranges nested inside hyperlinks that Pages cannot round-trip', async () => {
+  const documentXml = '<w:document xmlns:w="' + wordNamespace + '" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">' +
+    '<w:body><w:p><w:commentRangeStart w:id="7"/><w:hyperlink r:id="rIdLink">' +
+    '<w:r><w:t>Linked words</w:t></w:r></w:hyperlink><w:commentRangeEnd w:id="7"/>' +
+    '</w:p><w:sectPr/></w:body></w:document>';
+  const zip = await makeDocx({ documentXml, commentsXml: commentXml() });
+  const { inventory, model } = await inspect(zip);
+  const result = await readDocxReviewComments(zip, inventory, model);
+
+  assert.equal(result.comments.length, 0);
+  assert.deepEqual(result.unsupported, [{ id: '7', reason: 'unsupported-inline-content' }]);
+});
