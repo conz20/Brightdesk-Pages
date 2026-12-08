@@ -6,6 +6,7 @@ const fs = require('node:fs/promises');
 const os = require('node:os');
 const path = require('node:path');
 const { cleanFileName, parseCsv, parseTsv, ensureExtension, exportOfficeFile, openOfficeFile, validateProject, assertSheetDimensions } = require('../src/file-service');
+const { createDocxSourceParagraphBindings, buildDocxTextEditsFromProjection } = require('../src/docx-edit-map');
 
 test('cleanFileName removes unsafe characters and limits length', () => {
   assert.equal(cleanFileName('budget: 2026/report?'), 'budget_ 2026_report_');
@@ -404,3 +405,133 @@ test('unchanged DOCX round-trip preserves comments, custom XML and media package
     await fs.rm(directory, { recursive: true, force: true });
   }
 });
+
+
+test('DOCX table-cell edit maps through retained source, writes a copy and reopens with the edited text', async () => {
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'brightdesk-docx-table-roundtrip-'));
+  const userData = path.join(directory, 'user-data');
+  const sourcePath = path.join(directory, 'source.docx');
+  const outputPath = path.join(directory, 'edited.docx');
+  const relationshipsNamespace = 'http://schemas.openxmlformats.org/package/2006/relationships';
+  const wordNamespace = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+  const officeRelationshipNamespace = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+  const zip = new JSZip();
+  zip.file('[Content_Types].xml',
+    '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
+    '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
+    '<Default Extension="xml" ContentType="application/xml"/>' +
+    '<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>' +
+    '<Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/>' +
+    '</Types>');
+  zip.file('_rels/.rels',
+    '<Relationships xmlns="' + relationshipsNamespace + '">' +
+    '<Relationship Id="rIdOffice" Type="' + officeRelationshipNamespace + '/officeDocument" Target="word/document.xml"/>' +
+    '</Relationships>');
+  zip.file('word/_rels/document.xml.rels',
+    '<Relationships xmlns="' + relationshipsNamespace + '">' +
+    '<Relationship Id="rIdStyles" Type="' + officeRelationshipNamespace + '/styles" Target="styles.xml"/>' +
+    '</Relationships>');
+  zip.file('word/styles.xml',
+    '<w:styles xmlns:w="' + wordNamespace + '">' +
+    '<w:style w:type="paragraph" w:styleId="Normal"/>' +
+    '</w:styles>');
+  zip.file('word/document.xml',
+    '<w:document xmlns:w="' + wordNamespace + '"><w:body>' +
+      '<w:p><w:r><w:t>Before table</w:t></w:r></w:p>' +
+      '<w:tbl>' +
+        '<w:tblPr><w:tblStyle w:val="TableGrid"/><w:tblLayout w:type="fixed"/></w:tblPr>' +
+        '<w:tblGrid><w:gridCol w:w="2400"/><w:gridCol w:w="3600"/></w:tblGrid>' +
+        '<w:tr><w:trPr><w:cantSplit/></w:trPr>' +
+          '<w:tc><w:tcPr><w:tcW w:w="2400" w:type="dxa"/><w:shd w:fill="FFFF00"/></w:tcPr>' +
+            '<w:p><w:r><w:t>Cell A1</w:t></w:r></w:p>' +
+          '</w:tc>' +
+          '<w:tc><w:tcPr><w:tcW w:w="3600" w:type="dxa"/></w:tcPr>' +
+            '<w:p><w:r><w:t>Cell B1</w:t></w:r></w:p>' +
+          '</w:tc>' +
+        '</w:tr>' +
+      '</w:tbl>' +
+      '<w:p><w:r><w:t>After table</w:t></w:r></w:p>' +
+      '<w:sectPr/>' +
+    '</w:body></w:document>');
+  const customXml = '<fixture><opaque>Keep this unrelated package part</opaque></fixture>';
+  zip.file('customXml/item1.xml', customXml);
+
+  try {
+    const original = await zip.generateAsync({ type: 'nodebuffer' });
+    await fs.writeFile(sourcePath, original);
+    const store = new DocxPackageStore(userData);
+    const imported = await openOfficeFile(sourcePath, {
+      retainDocxPackage: bytes => store.store(bytes),
+      retainDocxModel: (id, model) => store.storeModel(id, model)
+    });
+    assert.equal(imported.kind, 'pages');
+    assert.match(imported.html, /Cell B1/);
+    assert.match(imported.docxSourceId, /^[a-f0-9]{64}$/);
+    const sourceModel = await store.readModel(imported.docxSourceId);
+
+    const projection = [
+      { kind: 'paragraph', tagName: 'p', text: 'Before table', simpleText: true },
+      {
+        kind: 'table',
+        rows: [{
+          cells: [
+            { colSpan: 1, blocks: [{ kind: 'paragraph', tagName: 'p', text: 'Cell A1', simpleText: true }] },
+            { colSpan: 1, blocks: [{ kind: 'paragraph', tagName: 'p', text: 'Cell B1', simpleText: true }] }
+          ]
+        }]
+      },
+      { kind: 'paragraph', tagName: 'p', text: 'After table', simpleText: true }
+    ];
+    const bindings = createDocxSourceParagraphBindings(sourceModel, projection);
+    assert.equal(bindings.supported, true, bindings.reason || 'Expected simple imported table content to map');
+    const projectedParagraphs = [
+      projection[0],
+      projection[1].rows[0].cells[0].blocks[0],
+      projection[1].rows[0].cells[1].blocks[0],
+      projection[2]
+    ];
+    for (const binding of bindings.bindings) {
+      projectedParagraphs[binding.sourceParagraphIndex].sourceParagraphIndex = binding.sourceParagraphIndex;
+    }
+    projection[1].rows[0].cells[1].blocks[0].text = 'Updated B1';
+    const mapped = buildDocxTextEditsFromProjection(sourceModel, projection);
+    assert.equal(mapped.supported, true, mapped.reason || 'Expected a bounded table-cell edit');
+    assert.deepEqual(mapped.edits, [{
+      paragraphIndex: 2,
+      runIndex: 0,
+      expectedText: 'Cell B1',
+      text: 'Updated B1'
+    }]);
+
+    const exported = await exportOfficeFile({
+      kind: 'pages',
+      title: 'Edited table fixture',
+      docxSourceId: imported.docxSourceId,
+      docxSourceUnchanged: false,
+      docxSourceLayoutUnchanged: true,
+      docxTextEdits: mapped.edits
+    }, outputPath, { docxPackageStore: store });
+    assert.equal(exported.appliedDocxTextTransaction, true);
+    assert.equal(exported.changedRunCount, 1);
+    assert.equal(exported.changedParagraphCount, 1);
+    assert.deepEqual(await store.read(imported.docxSourceId), original);
+
+    const outputZip = await JSZip.loadAsync(await fs.readFile(outputPath));
+    const outputXml = await outputZip.file('word/document.xml').async('string');
+    assert.match(outputXml, /<w:tblStyle w:val="TableGrid"\\s*\\/>/);
+    assert.match(outputXml, /<w:tblLayout w:type="fixed"\\s*\\/>/);
+    assert.match(outputXml, /<w:gridCol w:w="2400"\\s*\\/>/);
+    assert.match(outputXml, /<w:cantSplit\\s*\\/>/);
+    assert.match(outputXml, /<w:shd w:fill="FFFF00"\\s*\\/>/);
+    assert.match(outputXml, /<w:t>Updated B1<\\/w:t>/);
+    assert.match(outputXml, /<w:t>Cell A1<\\/w:t>/);
+    assert.equal(await outputZip.file('customXml/item1.xml').async('string'), customXml);
+
+    const reopened = await openOfficeFile(outputPath);
+    assert.match(reopened.html, /Updated B1/);
+    assert.match(reopened.html, /Cell A1/);
+  } finally {
+    await fs.rm(directory, { recursive: true, force: true });
+  }
+});
+
