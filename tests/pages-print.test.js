@@ -51,7 +51,7 @@ test('normalises validated native printer options', () => {
     printBackground: true,
     collate: true
   }, 8, ['Office_Printer']), {
-    silent: true,
+    silent: false,
     deviceName: 'Office_Printer',
     copies: 2,
     pageRanges: [{ from: 1, to: 3 }],
