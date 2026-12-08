@@ -4,7 +4,7 @@
   "corpusType": "synthetic-and-openly-licensed-docx-fixtures",
   "provenance": {
     "owner": "Brightdesk",
-    "license": "Synthetic XML and test data are Brightdesk-authored; the two bundled external DOCX binaries is CC0 under the source corpus default licence statement.",
+    "license": "Synthetic XML and test data are Brightdesk-authored; the two bundled external DOCX binaries are CC0 licensed under the source corpus default licence statement.",
     "sourcePolicy": [
       "Synthetic fixture XML, package-building helpers and test code are authored specifically for Brightdesk.",
       "Two real DOCX binaries are sourced from Open Preservation Foundation's format-corpus at the exact path recorded in the real-CC0-word-document fixture entry.",
