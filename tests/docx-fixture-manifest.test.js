@@ -10,10 +10,19 @@ const MANIFEST_PATH = path.join(__dirname, 'fixtures', 'docx', 'manifest.json');
 test('DOCX fixture catalogue declares original synthetic provenance and honest coverage states', async () => {
   const manifest = JSON.parse(await fs.readFile(MANIFEST_PATH, 'utf8'));
   assert.equal(manifest.schemaVersion, 1);
-  assert.equal(manifest.corpusType, 'synthetic-hand-authored-ooxml');
+  assert.equal(manifest.corpusType, 'synthetic-and-openly-licensed-docx-fixtures');
   assert.equal(manifest.provenance.owner, 'Brightdesk');
-  assert.match(manifest.provenance.license, /Original Brightdesk-authored/);
-  assert.ok(manifest.provenance.sourcePolicy.some(item => /No third-party DOCX binaries/.test(item)));
+  assert.match(manifest.provenance.license, /Brightdesk-authored/);
+  assert.match(manifest.provenance.license, /CC0/);
+  assert.ok(manifest.provenance.sourcePolicy.some(item => /Open Preservation Foundation/.test(item)));
+  assert.ok(manifest.provenance.sourcePolicy.some(item => /CC0 licensed unless otherwise stated/.test(item)));
+  assert.ok(manifest.provenance.sourcePolicy.some(item => /do not download/i.test(item)));
+  const realFixture = manifest.fixtures.find(item => item.id === 'real-cc0-word-document');
+  assert.ok(realFixture);
+  assert.equal(realFixture.source.repository, 'openpreserve/format-corpus');
+  assert.equal(realFixture.source.upstreamGitBlobSha, '9e0db70765a6e01677e30007f12f16a6ebaf35ba');
+  assert.equal(realFixture.source.sizeBytes, 163671);
+  assert.equal(realFixture.source.license.startsWith('CC0:'), true);
   assert.ok(manifest.provenance.limitations.some(item => /do not prove compatibility with real Microsoft Word/.test(item)));
 
   const allowedCoverage = new Set(['covered', 'partial', 'planned']);
