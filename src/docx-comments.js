@@ -251,7 +251,7 @@ function readParagraphMarkers(paragraph, namespace) {
                      item.kind !== 'text') safe = false;
         }
       } else if (inline?.kind === 'hyperlink') {
-        visit(inline.inlines);
+        safe = false;
       } else {
         safe = false;
       }
@@ -423,7 +423,7 @@ function validateExportComments(value) {
   const seenSources = new Set();
   return value.map((item, index) => {
     if (!item || typeof item !== 'object' || Array.isArray(item) ||
-        !Number.isSafeInteger(item.paragraphIndex) || item.paragraphIndex < 0 ||
+        !Number.isSafeInteger(item.paragraphIndex) || item.paragraphIndex < 0 || item.paragraphIndex > 100000 ||
         !Number.isSafeInteger(item.startOffset) || !Number.isSafeInteger(item.endOffset) ||
         item.startOffset < 0 || item.endOffset <= item.startOffset ||
         typeof item.quote !== 'string' || !item.quote ||
@@ -680,6 +680,10 @@ async function applyDocxReviewComments(input, payload) {
   if (commentsXml) commentState = parseCommentsXmlState(commentsXml, wordNamespace);
   else commentState = { nodes: [], root: null, comments: [], ids: new Set(), maximumId: -1 };
 
+  const newCommentCount = comments.filter(item => item.sourceCommentId === null).length;
+  if (commentState.comments.length + newCommentCount > MAX_COMMENTS) {
+    throw new Error('The Word comments part would exceed the ' + MAX_COMMENTS + ' comment limit.');
+  }
   const assigned = [];
   let nextId = commentState.maximumId + 1;
   for (const comment of comments) {
