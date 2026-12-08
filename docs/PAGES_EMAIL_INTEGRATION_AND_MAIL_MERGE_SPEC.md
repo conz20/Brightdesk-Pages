@@ -237,7 +237,7 @@ The component is presentation only. It does not authenticate, store provider cre
 - The current document is not attached. The user must export a copy and attach it manually in the mail application. Brightdesk does not read the document or attachment bytes through this handoff.
 - The external mail application remains responsible for final review and sending. An OS handoff success is not proof of message delivery.
 
-Pages PR #248 current head `ba282fbb1043018bd994ccea0b4be6ac27109d3c` passed [GitHub Actions run 47975392826](https://github.com/conz20/Brightdesk-Pages/actions/runs/47975392826): **26 tests passed, 0 failed, 0 skipped** on Node.js 26.14.0. The README freshness check [run 47975392842](https://github.com/conz20/Brightdesk-Pages/actions/runs/47975392842) also passed.
+Pages PR #248 current head `0c12e24ca466dc6629828b7e5436dc65c1a3cf2f` passed [GitHub Actions run 47976232985](https://github.com/conz20/Brightdesk-Pages/actions/runs/47976232985): **27 tests passed, 0 failed, 0 skipped** on Node.js 26.14.0. The README freshness check [run 47976233056](https://github.com/conz20/Brightdesk-Pages/actions/runs/47976233056) also passed.
 
 This is a default-mail draft handoff, not a provider integration or Mail Merge. Named provider authentication, direct sending, document attachment support and batch delivery remain blocked on the Common-Libs contract, reviewed Engine runtime and packaged-platform tests.
 
