@@ -343,6 +343,41 @@ fi
 
 verify_archive_refs_unchanged "after Git and LFS asset read-back"
 
+# Read the uploaded bundle back from the private release and prove that its
+# checksum, bundle structure, object database, refs and SHAs survived upload.
+curl --fail-with-body --silent --show-error --location \
+  --header "Authorization: Bearer $RECOVERY_WRITE_TOKEN" \
+  --header "Accept: application/octet-stream" \
+  --header "X-GitHub-Api-Version: 2022-11-28" \
+  "$API_BASE/repos/$RECOVERY_REPOSITORY/releases/assets/$bundle_asset_id" \
+  --output "$restore_bundle"
+
+uploaded_sha256="$(sha256sum "$restore_bundle" | awk '{print $1}')"
+if [[ "$uploaded_sha256" != "$bundle_sha256" ]]; then
+  echo "::error::Private release asset read-back SHA-256 did not match the original archive bundle."
+  exit 1
+fi
+if ! git bundle verify "$restore_bundle" > "$work/remote-bundle-verify.log" 2>&1; then
+  echo "::error::The private release asset read-back is not a valid Git bundle."
+  exit 1
+fi
+
+rm -rf "$restore_dir"
+git clone --mirror --quiet "$restore_bundle" "$restore_dir"
+if ! git -C "$restore_dir" fsck --full --no-reflogs > "$work/remote-restore-fsck.log" 2>&1; then
+  echo "::error::The Git bundle downloaded from the private recovery release failed git fsck."
+  exit 1
+fi
+git -C "$restore_dir" for-each-ref --format='%(objectname)%09%(refname)' | LC_ALL=C sort > "$work/remote-restore-refs.txt"
+if ! diff -u "$work/expected-refs.txt" "$work/remote-restore-refs.txt" > "$work/remote-restore-refs.diff"; then
+  echo "::error::The private release asset did not restore every archive ref at its exact object SHA."
+  exit 1
+fi
+
+verify_archive_refs_unchanged "after uploaded bundle verification"
+
+# Only after the Git bundle and every LFS chunk have passed fresh read-back
+# restore checks do we create and publish the recovery manifest.
 # Publish a recovery manifest only after both the Git bundle and every LFS
 # payload chunk have been downloaded and verified again.
 jq -n \
@@ -410,39 +445,6 @@ if ! cmp -s "$manifest" "$manifest_restore"; then
   echo "::error::Private recovery release manifest asset read-back did not match the original."
   exit 1
 fi
-
-# Read the uploaded bundle back from the private release and prove that its
-# checksum, bundle structure, object database, refs and SHAs survived upload.
-curl --fail-with-body --silent --show-error --location \
-  --header "Authorization: Bearer $RECOVERY_WRITE_TOKEN" \
-  --header "Accept: application/octet-stream" \
-  --header "X-GitHub-Api-Version: 2022-11-28" \
-  "$API_BASE/repos/$RECOVERY_REPOSITORY/releases/assets/$bundle_asset_id" \
-  --output "$restore_bundle"
-
-uploaded_sha256="$(sha256sum "$restore_bundle" | awk '{print $1}')"
-if [[ "$uploaded_sha256" != "$bundle_sha256" ]]; then
-  echo "::error::Private release asset read-back SHA-256 did not match the original archive bundle."
-  exit 1
-fi
-if ! git bundle verify "$restore_bundle" > "$work/remote-bundle-verify.log" 2>&1; then
-  echo "::error::The private release asset read-back is not a valid Git bundle."
-  exit 1
-fi
-
-rm -rf "$restore_dir"
-git clone --mirror --quiet "$restore_bundle" "$restore_dir"
-if ! git -C "$restore_dir" fsck --full --no-reflogs > "$work/remote-restore-fsck.log" 2>&1; then
-  echo "::error::The Git bundle downloaded from the private recovery release failed git fsck."
-  exit 1
-fi
-git -C "$restore_dir" for-each-ref --format='%(objectname)%09%(refname)' | LC_ALL=C sort > "$work/remote-restore-refs.txt"
-if ! diff -u "$work/expected-refs.txt" "$work/remote-restore-refs.txt" > "$work/remote-restore-refs.diff"; then
-  echo "::error::The private release asset did not restore every archive ref at its exact object SHA."
-  exit 1
-fi
-
-verify_archive_refs_unchanged "after uploaded bundle verification"
 
 release_final="$(curl --fail-with-body --silent --show-error \
   --request PATCH "$API_BASE/repos/$RECOVERY_REPOSITORY/releases/$release_id" \
