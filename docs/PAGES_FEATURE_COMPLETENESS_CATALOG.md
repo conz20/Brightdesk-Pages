@@ -214,10 +214,23 @@ No row becomes “complete” based only on its appearance in a mock-up or a pas
 - Preview records before merge; sort/filter, choose record range, remove duplicates and validate missing fields.
 - Number/date/currency formatting and leading-zero preservation.
 - Personalized letters, directories/catalogues, envelopes and mailing labels.
-- Generate an editable merged document or print the result.
+- Generate editable merged documents, print the result, or send one personalised email per selected recipient through the shared Brightdesk Email Delivery Service.
+- Email merge requires an explicit recipient-address field mapping, sender selection, individual-message preview, final confirmation, provider-aware throttling, cancel/pause and per-message result reporting.
 - Print sample envelopes/labels before large batches.
-- Do not send email, connect to Outlook or upload mailing lists.
+- Do not upload recipient lists to Brightdesk or connect inboxes/contacts. Email sending is direct from the user's device to the chosen provider; see [PAGES_EMAIL_INTEGRATION_AND_MAIL_MERGE_SPEC.md](PAGES_EMAIL_INTEGRATION_AND_MAIL_MERGE_SPEC.md).
 - Retain a local link to the source data only when the user chooses to save the merge connection; missing sources are clearly reported.
+
+### 8.1 Shared email delivery across all ten products
+
+- One shared, local provider adapter and compose/send contract is used by Pages, Sheets, Decks, Notes, Database, Forms, Lists, Planner, To Do and Workspace.
+- Users connect an existing sender directly with the email provider; this is not a Brightdesk account or Microsoft 365 requirement.
+- Gmail, personal Outlook.com and standards-based providers are supported only through documented, tested secure authentication and submission methods. Any valid recipient address may be used.
+- Prefer send-only OAuth permissions. Do not sync inboxes, contacts or calendars.
+- Store tokens only in the operating system credential vault. Never expose credentials to renderer code, local settings exports, documents or logs.
+- Provide the operating system's default mail app as a user-controlled fallback and explain that local attachments may need to be added manually.
+- Every send requires a visible preview and explicit confirmation. Batch mail merge must show recipient count, sender, subject, attachments, provider limits and per-message outcomes.
+- No Brightdesk mail server/relay, mailbox, inbox application, background sending, telemetry, cloud document storage or customer-document upload.
+- See [PAGES_EMAIL_INTEGRATION_AND_MAIL_MERGE_SPEC.md](PAGES_EMAIL_INTEGRATION_AND_MAIL_MERGE_SPEC.md) and [issue #241](https://github.com/conz20/Brightdesk-Pages/issues/241).
 
 ## 9. Review, proofreading, accessibility and document protection
 
@@ -320,7 +333,7 @@ The Pages-specific logical contract, user journeys, product-by-product represent
 
 - Cloud document storage, cloud sync, co-authoring, share links and server-side version history.
 - Copilot/hosted AI, online rewrite, hosted grammar, online dictation/transcription and customer-document upload.
-- Outlook email/contact sending and external email delivery.
+- Inbox/contact/calendar synchronisation, address-book harvesting, Brightdesk mailboxes/relays, and Microsoft 365 service dependencies. User-authorised outbound email through the shared provider-neutral Email Delivery Service is in scope.
 - Microsoft Office Add-ins or online template stores.
 - Macro/VBA/ActiveX/script execution.
 - PDF-to-editable-document conversion.
