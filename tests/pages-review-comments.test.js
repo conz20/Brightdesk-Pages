@@ -65,6 +65,33 @@ test('Review comments normalizer preserves valid anchored threads and reply orde
   ]);
 });
 
+test('Review comments retain Word comment source ids and message authors', () => {
+  const result = normaliseReviewComments({
+    schemaVersion: 1,
+    threads: [sampleThread({
+      sourceCommentId: '7',
+      messages: [{
+        id: 'pages-message-first',
+        text: 'Imported Word review note.',
+        createdAt,
+        author: 'Alex'
+      }]
+    })]
+  });
+  assert.equal(result.threads[0].sourceCommentId, '7');
+  assert.equal(result.threads[0].messages[0].author, 'Alex');
+  assert.equal(normaliseReviewComments({
+    schemaVersion: 1,
+    threads: [sampleThread({ sourceCommentId: '../outside' })]
+  }), null);
+  assert.equal(normaliseReviewComments({
+    schemaVersion: 1,
+    threads: [sampleThread({
+      messages: [{ id: 'pages-message-first', text: 'Note', createdAt, author: 'x'.repeat(201) }]
+    })]
+  }), null);
+});
+
 test('Review comments normalizer rejects duplicate identifiers and invalid reply sequences', () => {
   const duplicateMessageIds = sampleThread({
     messages: [
