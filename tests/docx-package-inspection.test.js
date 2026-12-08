@@ -146,6 +146,7 @@ test('oversized document XML is not loaded for feature inspection', async () => 
   const zip = await makePackage({ documentXml: `<w:document>${'x'.repeat(MAX_INSPECTED_DOCUMENT_XML_BYTES + 1)}</w:document>` });
   const report = await inspectDocxPackage(zip);
   assert.ok(warningCodes(report).includes('document-xml-not-inspected'));
+  assert.ok(report.lossReport.findings.some(item => item.code === 'document-xml-not-inspected'));
   assert.equal(report.warnings.some(item => /incomplete/i.test(item.message)), true);
 });
 
@@ -247,3 +248,79 @@ test('DOCX import returns its structured loss report without removing existing u
     await fs.rm(directory, { recursive: true, force: true });
   }
 });
+
+test('every supported feature warning has a complete structured loss finding', async () => {
+  const documentXml = '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><w:body>' +
+    '<w:p><w:commentRangeStart w:id="0"/><w:ins w:id="1"><w:r><w:t>Added text</w:t></w:r></w:ins>' +
+    '<w:fldSimple w:instr="PAGE"><w:r><w:t>1</w:t></w:r></w:fldSimple>' +
+    '<w:sdt><w:sdtContent><w:r><w:t>Controlled</w:t></w:r></w:sdtContent></w:sdt>' +
+    '<w:drawing/><w:hyperlink r:id="rIdExternal"><w:r><w:t>Link</w:t></w:r></w:hyperlink>' +
+    '<w:bookmarkStart w:id="2" w:name="target"/></w:p>' +
+    '<w:tbl><w:tr><w:tc><w:p/></w:tc></w:tr></w:tbl>' +
+    '<w:sectPr><w:pgSz w:orient="landscape"/><w:cols w:num="2"/></w:sectPr>' +
+    '</w:body></w:document>';
+  const report = await inspectDocxPackage(await makePackage({
+    documentXml,
+    parts: {
+      'word/comments.xml': '<w:comments xmlns:w="urn:w"><w:comment w:id="0"/></w:comments>',
+      'word/footnotes.xml': '<w:footnotes xmlns:w="urn:w"><w:footnote w:id="1"/></w:footnotes>',
+      'word/endnotes.xml': '<w:endnotes xmlns:w="urn:w"><w:endnote w:id="1"/></w:endnotes>',
+      'word/header1.xml': '<w:hdr xmlns:w="urn:w"><w:p/></w:hdr>',
+      'word/footer1.xml': '<w:ftr xmlns:w="urn:w"><w:p/></w:ftr>',
+      'word/media/image1.png': Buffer.from([137, 80, 78, 71]),
+      'word/numbering.xml': '<w:numbering xmlns:w="urn:w"><w:num w:numId="1"/></w:numbering>',
+      'word/fonts/font1.odttf': Buffer.from([1, 2, 3]),
+      'word/charts/chart1.xml': '<c:chartSpace/>',
+      'word/diagrams/data1.xml': '<dgm:dataModel/>',
+      'word/embeddings/oleObject1.bin': Buffer.from([4, 5, 6]),
+      'word/vbaProject.bin': Buffer.from([7, 8, 9]),
+      'word/activeX/activeX1.bin': Buffer.from([10, 11, 12]),
+      '_xmlsignatures/sig1.xml': '<Signature/>',
+      'customXml/item1.xml': '<fixture/>'
+    },
+    relationships: {
+      'word/_rels/document.xml.rels': '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rIdExternal" Type="hyperlink" Target="https://example.invalid/resource" TargetMode="External"/></Relationships>'
+    }
+  }));
+
+  const expectedCodes = [
+    'tables', 'numbering', 'links-bookmarks', 'page-layout', 'embedded-fonts',
+    'tracked-changes', 'comments', 'footnotes', 'endnotes', 'headers-footers',
+    'fields', 'pictures', 'charts', 'diagrams', 'embedded-objects',
+    'external-relationships', 'macros', 'activex', 'digital-signatures',
+    'content-controls', 'custom-xml', 'complex-sections'
+  ].sort();
+  const legacyCodes = warningCodes(report).sort();
+  const structuredCodes = report.lossReport.findings.map(item => item.code).sort();
+
+  assert.deepEqual(legacyCodes, expectedCodes);
+  assert.deepEqual(structuredCodes, expectedCodes);
+  for (const finding of report.lossReport.findings) {
+    assert.equal(finding.severity, 'warning', finding.code);
+    assert.ok(finding.category && finding.category !== 'unsupported-feature', finding.code);
+    assert.ok(finding.affectedOperations.length > 0, finding.code);
+    assert.equal(finding.preservationStatus, 'not-guaranteed-by-conversion', finding.code);
+    assert.ok(finding.message.length > 0, finding.code);
+    assert.ok(finding.safeNextAction.length > 0, finding.code);
+  }
+  assert.equal(JSON.stringify(report.lossReport).includes('https://example.invalid/resource'), false);
+});
+
+test('an oversized relationship part produces a structured inspection-coverage finding', async () => {
+  const oversizedRelationships = '<Relationships>' +
+    'x'.repeat(2 * 1024 * 1024 + 1) +
+    '</Relationships>';
+  const report = await inspectDocxPackage(await makePackage({
+    relationships: {
+      'word/_rels/document.xml.rels': oversizedRelationships
+    }
+  }));
+
+  const finding = report.lossReport.findings.find(item =>
+    item.code === 'relationships-not-fully-inspected');
+  assert.ok(finding);
+  assert.equal(finding.affectedPart, 'word/_rels/document.xml.rels');
+  assert.equal(finding.category, 'relationship-inspection');
+  assert.deepEqual(finding.affectedOperations, ['inspect', 'edit', 'export']);
+});
+
