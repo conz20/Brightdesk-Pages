@@ -541,7 +541,7 @@ function appendCommentMarkers(documentXml, bodyParagraphs, comments, wordNamespa
       }
       if (!textNodes.length) {
         const properties = child.children.filter(item => item.localName === 'rPr');
-        if (properties.length) {
+        if (properties.length || child.children.length === 0) {
           rawEvents.push({
             position: currentText.length,
             start: child.start,
@@ -704,8 +704,14 @@ async function applyDocxReviewComments(input, payload) {
       node.namespaceUri === wordNamespace && sourceIds.has(attribute(node, 'id'))
     );
     if (markerNodes.length) {
-      const patches = markerNodes.map(node => ({ start: node.start, end: node.end }));
-      patches.sort((a, b) => b.start - a.start);
+      const patchMap = new Map();
+      for (const node of markerNodes) {
+        const referenceRun = node.localName === 'commentReference' && node.parent?.localName === 'r' &&
+          node.parent.children.every(child => child === node || child.localName === 'rPr');
+        const target = referenceRun ? node.parent : node;
+        patchMap.set(target.start + ':' + target.end, { start: target.start, end: target.end });
+      }
+      const patches = [...patchMap.values()].sort((a, b) => b.start - a.start);
       for (const patch of patches) documentXml = documentXml.slice(0, patch.start) + documentXml.slice(patch.end);
     }
   }
