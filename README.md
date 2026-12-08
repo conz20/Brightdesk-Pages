@@ -52,6 +52,8 @@ These are configured build targets, not confirmation that a package has passed i
 
 ## Current first-use workflows
 
+- Open File to access New, Open, Save, Save project as, Export, Export PDF and Print, plus local document information. Use Alt+F for File, Ctrl/Command+N for New and Ctrl/Command+P for Print.
+- Use New document to start a blank document; Pages asks to save non-empty work as a separate Brightdesk project first.
 - Use the Pages Quick Access Toolbar to save the current document locally or run Undo and Redo without changing ribbon tabs.
 - Collapse or expand the ribbon with its control or Ctrl+F1; the display preference is stored locally on this device.
 - Move between ribbon tabs with the Left/Right Arrow keys, or jump to the first/last tab with Home and End.
