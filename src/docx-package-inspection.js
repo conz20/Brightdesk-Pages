@@ -66,26 +66,26 @@ const FINDING_METADATA = Object.freeze({
 
 function sanitisePartName(value) {
   if (typeof value !== 'string' || !value) return null;
-  return value.replace(/[\\u0000-\\u001f\\u007f]/g, '').slice(0, 256);
+  return value.replace(/[\u0000-\u001f\u007f]/g, '').slice(0, 256);
 }
 
 function affectedPartForFinding(code, names, mainDocumentPart, externalRelationshipParts, incompleteRelationshipPart) {
   const first = pattern => names.find(name => pattern.test(name)) || null;
   switch (code) {
-    case 'comments': return first(/^word\\/comments\\.xml$/i) || mainDocumentPart;
-    case 'footnotes': return first(/^word\\/footnotes\\.xml$/i) || mainDocumentPart;
-    case 'endnotes': return first(/^word\\/endnotes\\.xml$/i) || mainDocumentPart;
-    case 'headers-footers': return first(/^word\\/(?:header|footer)\\d*\\.xml$/i) || mainDocumentPart;
-    case 'numbering': return first(/^word\\/numbering\\.xml$/i) || mainDocumentPart;
-    case 'embedded-fonts': return first(/^word\\/fonts\\//i) || mainDocumentPart;
-    case 'charts': return first(/^word\\/charts\\//i) || mainDocumentPart;
-    case 'diagrams': return first(/^word\\/diagrams\\//i) || mainDocumentPart;
-    case 'embedded-objects': return first(/^word\\/embeddings\\//i) || mainDocumentPart;
-    case 'macros': return first(/^word\\/vbaProject\\.bin$/i) || mainDocumentPart;
-    case 'activex': return first(/^word\\/activeX\\//i) || mainDocumentPart;
-    case 'digital-signatures': return first(/^_xmlsignatures\\//i);
-    case 'custom-xml': return first(/^customXml\\//i);
-    case 'pictures': return first(/^word\\/media\\//i) || mainDocumentPart;
+    case 'comments': return first(/^word\/comments\.xml$/i) || mainDocumentPart;
+    case 'footnotes': return first(/^word\/footnotes\.xml$/i) || mainDocumentPart;
+    case 'endnotes': return first(/^word\/endnotes\.xml$/i) || mainDocumentPart;
+    case 'headers-footers': return first(/^word\/(?:header|footer)\d*\.xml$/i) || mainDocumentPart;
+    case 'numbering': return first(/^word\/numbering\.xml$/i) || mainDocumentPart;
+    case 'embedded-fonts': return first(/^word\/fonts\//i) || mainDocumentPart;
+    case 'charts': return first(/^word\/charts\//i) || mainDocumentPart;
+    case 'diagrams': return first(/^word\/diagrams\//i) || mainDocumentPart;
+    case 'embedded-objects': return first(/^word\/embeddings\//i) || mainDocumentPart;
+    case 'macros': return first(/^word\/vbaProject\.bin$/i) || mainDocumentPart;
+    case 'activex': return first(/^word\/activeX\//i) || mainDocumentPart;
+    case 'digital-signatures': return first(/^_xmlsignatures\//i);
+    case 'custom-xml': return first(/^customXml\//i);
+    case 'pictures': return first(/^word\/media\//i) || mainDocumentPart;
     case 'external-relationships': return externalRelationshipParts[0] || null;
     case 'relationships-not-fully-inspected': return incompleteRelationshipPart || null;
     default: return mainDocumentPart || null;
