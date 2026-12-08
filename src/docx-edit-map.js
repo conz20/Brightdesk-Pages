@@ -216,7 +216,7 @@ function buildDocxTextEditsFromProjection(model, projection) {
   const projectedParagraphs = [];
   const collect = blocks => {
     for (const block of blocks) {
-      if (block.kind === 'paragraph') projectedParagraphs.push(block);
+      if (block.kind !== 'table') projectedParagraphs.push(block);
       else for (const row of block.rows) {
         for (const cell of row.cells) collect(cell.blocks);
       }
