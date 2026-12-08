@@ -11,6 +11,7 @@ const { readWordprocessingDocument, validateWordprocessingModel } = require('./d
 const { wordprocessingModelToHtml } = require('./docx-wordprocessing-html');
 const { assertDocxZipEntryCount } = require('./docx-zip-preflight');
 const { applyDocxTextTransaction } = require('./docx-text-transaction');
+const { readDocxReviewComments, applyDocxReviewComments } = require('./docx-comments');
 
 const MAX_PROJECT_BYTES = 50 * 1024 * 1024;
 const MAX_DOCUMENT_TEXT_BYTES = 10 * 1024 * 1024;
@@ -337,7 +338,35 @@ async function openOfficeFile(filePath, options = {}) {
         .filter(item => item.targetMode === 'Internal' && item.type.endsWith('/theme') && item.targetPart)
         .map(item => item.targetPart)
     });
-    const importWarnings = inspection.warnings.map(item => item.message).filter(Boolean);
+    let importedDocxComments = { comments: [], unsupported: [] };
+    let importWarningsFromCommentError = '';
+    if (docxSourceModel) {
+      try {
+        importedDocxComments = await readDocxReviewComments(zip, inventory, docxSourceModel);
+      } catch (error) {
+        importWarningsFromCommentError = String(error?.message || 'Word comments could not be read safely.').slice(0, 500);
+      }
+    }
+    const commentFindings = (inspection.lossReport?.findings || []).filter(item => item.code === 'comments');
+    const importedAllWordComments = importedDocxComments.comments.length > 0 &&
+      importedDocxComments.unsupported.length === 0 && !importWarningsFromCommentError;
+    const filteredLossReport = importedAllWordComments
+      ? normaliseDocxLossReport({
+          schemaVersion: 1,
+          findings: (inspection.lossReport?.findings || []).filter(item => item.code !== 'comments')
+        })
+      : inspection.lossReport;
+    const importWarnings = inspection.warnings
+      .filter(item => !(importedAllWordComments && item.code === 'comments'))
+      .map(item => item.message)
+      .filter(Boolean);
+    if (importWarningsFromCommentError) {
+      importWarnings.push('Word comments could not be imported safely: ' + importWarningsFromCommentError);
+    }
+    if (importedDocxComments.unsupported.length) {
+      importWarnings.push(importedDocxComments.unsupported.length +
+        ' Word comment(s) could not be anchored safely in Pages. The original comments remain in the retained Word package.');
+    }
     let html = null;
     let conversionMessages = [];
 
@@ -397,7 +426,10 @@ async function openOfficeFile(filePath, options = {}) {
       title: path.basename(filePath, ext),
       html,
       importWarnings: importWarnings.slice(0, 20),
-      docxLossReport: inspection.lossReport,
+      docxLossReport: filteredLossReport,
+      ...(importedDocxComments.comments.length
+        ? { docxImportedComments: importedDocxComments.comments }
+        : {}),
       ...(docxSourceId ? { docxSourceId } : {})
     };
   }
