@@ -181,7 +181,8 @@ test('enforces entry, block, text, image and import size limits', () => {
     blocks: [paragraph('x'.repeat(reusable.MAX_TEXT_LENGTH + 1))]
   }), /text limit/i);
 
-  const largeImage = 'A'.repeat(Math.ceil((reusable.MAX_IMAGE_BYTES + 1) * 4 / 3));
+  const encodedLength = Math.ceil(((reusable.MAX_IMAGE_BYTES + 1) * 4 / 3) / 4) * 4;
+  const largeImage = 'A'.repeat(encodedLength);
   assert.throws(() => reusable.createEntry([], {
     name: 'Large image',
     blocks: [{ type: 'image', dataUrl: 'data:image/png;base64,' + largeImage, alt: 'Large image' }]
