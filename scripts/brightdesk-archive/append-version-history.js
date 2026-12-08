@@ -3,10 +3,6 @@
 const fs = require('node:fs');
 const { isDeepStrictEqual } = require('node:util');
 
-const API = 'https://api.github.com';
-const ARCHIVE = 'conz20/Brightdesk-Archives';
-const REGISTER_PATH = 'VERSION-REGISTER.json';
-const REGISTER_URL = '/repos/' + ARCHIVE + '/contents/' + REGISTER_PATH;
 const WORKING_REPOSITORIES = Object.freeze([
   'Brightdesk-suite',
   'Brightdesk-Pages',
@@ -192,7 +188,7 @@ function persistSnapshotEvents({ registerPath, events } = {}) {
   if (updated.appended > 0) {
     const temporaryPath = registerPath + '.' + process.pid + '.tmp';
     try {
-      fs.writeFileSync(temporaryPath, JSON.stringify(updated.register, null, 2) + '\\n', {
+      fs.writeFileSync(temporaryPath, JSON.stringify(updated.register, null, 2) + '\n', {
         encoding: 'utf8',
         mode: 0o600,
       });
