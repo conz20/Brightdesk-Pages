@@ -6,6 +6,8 @@ on:
     paths:
       - 'src/pages-email-mailto.js'
       - 'tests/pages-email-mailto.test.js'
+      - 'src/pages-email-main.js'
+      - 'tests/pages-email-main.test.js'
       - '.github/workflows/pages-email-handoff.yml'
       - 'README.md'
 
@@ -32,7 +34,7 @@ jobs:
           node-version: 26.14.0
       - name: Verify the required Node.js runtime
         run: node -e "if (process.version !== 'v26.14.0') process.exit(1)"
-      - name: Check mailto helper syntax
-        run: node --check src/pages-email-mailto.js
-      - name: Run focused mailto contract tests
-        run: node --test tests/pages-email-mailto.test.js
+      - name: Check mail handoff helper syntax
+        run: node --check src/pages-email-mailto.js && node --check src/pages-email-main.js
+      - name: Run focused mail handoff contract tests
+        run: node --test tests/pages-email-mailto.test.js tests/pages-email-main.test.js
