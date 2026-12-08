@@ -298,6 +298,26 @@ test('DOCX edit map rejects table row, cell and paragraph structure changes', ()
   }
 });
 
+test('DOCX edit map matches table cell grid spans and refuses merged cells', () => {
+  const table = simpleTable([[['Wide'], ['Next']]]);
+  table.rows[0].cells[0].properties.gridSpan = 2;
+  const projection = projectedTable([[
+    [projectedParagraph('p', 'Wide')],
+    [projectedParagraph('p', 'Next')]
+  ]]);
+  projection.rows[0].cells[0].colSpan = 2;
+  projection.rows[0].cells[0].blocks[0].sourceParagraphIndex = 0;
+  projection.rows[0].cells[1].blocks[0].sourceParagraphIndex = 1;
+  assert.equal(createDocxSourceParagraphBindings(model([table]), projection).supported, true);
+  projection.rows[0].cells[0].colSpan = 1;
+  assert.equal(buildDocxTextEditsFromProjection(model([table]), [projection]).supported, false);
+
+  table.rows[0].cells[0].properties.verticalMerge = 'restart';
+  assert.equal(createDocxSourceParagraphBindings(model([table]), [projectedTable([[
+    [projectedParagraph('p', 'Wide')], [projectedParagraph('p', 'Next')]
+  ]])]).supported, false);
+});
+
 test('DOCX edit map rejects nested tables and non-simple paragraphs inside cells', () => {
   const nested = simpleTable([[['Cell']]]);
   nested.rows[0].cells[0].blocks = [nested];
