@@ -56,11 +56,20 @@
           <strong id="pages-import-warning-title">Some Word features may not be preserved</strong>
           <span>DOCX import notice</span>
         </div>
-        <p>Pages can open and edit the readable document content, but this file contains features that may change or be omitted during DOCX export. Keep the original DOCX when you need to retain those features.</p>
+        <p id="pages-import-warning-summary">Pages can open and edit the readable document content, but this file contains features that may change or be omitted during DOCX export. Keep the original DOCX when you need to retain those features.</p>
         <ul id="pages-import-warning-list"></ul>
         <div id="pages-import-loss-details" class="pages-import-loss-details" hidden>
           <strong>Detailed preservation findings</strong>
           <ul id="pages-import-loss-findings"></ul>
+        </div>
+        <div class="pages-strict-docx-option">
+          <label for="pages-strict-docx-export">
+            <input id="pages-strict-docx-export" type="checkbox">
+            <span>
+              <strong>Strict DOCX preservation</strong>
+              <small>Block DOCX exports that would convert Word content which Pages cannot safely preserve.</small>
+            </span>
+          </label>
         </div>
       </section>
       <div class="pages-editor-layout">
