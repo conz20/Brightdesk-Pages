@@ -68,6 +68,7 @@
             <button type="button" data-pages-file-action="export">Export</button>
             <button type="button" data-pages-file-action="pdf">Export PDF</button>
             <button type="button" data-pages-file-action="print">Print</button>
+            <button type="button" data-pages-file-action="options">Options</button>
           </nav>
           <section id="pages-file-content" class="pages-file-content" aria-labelledby="pages-file-content-title">
             <h3 id="pages-file-content-title">Start</h3>
@@ -129,6 +130,52 @@
                 <p class="pages-print-field-help">This overview reflects the current Pages layout. Printer drivers and finishing settings may change the final output.</p>
               </div>
             </div>
+          </section>
+          <section id="pages-options-panel" class="pages-options-panel" aria-labelledby="pages-options-title" hidden>
+            <header class="pages-options-heading">
+              <div>
+                <h3 id="pages-options-title">Options</h3>
+                <p>Customise keyboard shortcuts for Brightdesk Pages. Your choices stay on this device.</p>
+              </div>
+            </header>
+            <div class="pages-shortcut-settings">
+              <section class="pages-shortcut-picker" aria-labelledby="pages-shortcut-picker-title">
+                <h4 id="pages-shortcut-picker-title">Choose a command</h4>
+                <label for="pages-shortcut-search">Search commands</label>
+                <input id="pages-shortcut-search" type="search" placeholder="Search commands" autocomplete="off">
+                <label for="pages-shortcut-command">Command</label>
+                <select id="pages-shortcut-command" size="12" aria-describedby="pages-shortcut-list-help"></select>
+                <p class="pages-shortcut-help" id="pages-shortcut-list-help">Select a command to view and change its shortcut.</p>
+              </section>
+              <section class="pages-shortcut-editor" aria-labelledby="pages-shortcut-command-title">
+                <h4 id="pages-shortcut-command-title">Save</h4>
+                <p id="pages-shortcut-command-description">Save the current document on this device.</p>
+                <div class="pages-shortcut-current">
+                  <span class="pages-shortcut-label">Current shortcut</span>
+                  <strong id="pages-shortcut-current-value">Ctrl + S</strong>
+                </div>
+                <button id="pages-shortcut-capture" class="secondary" type="button" aria-pressed="false">Record new shortcut</button>
+                <p id="pages-shortcut-capture-status" role="status" aria-live="polite">Choose Record new shortcut, then press the key combination you want.</p>
+                <div class="pages-shortcut-actions">
+                  <button id="pages-shortcut-assign" type="button" disabled>Assign shortcut</button>
+                  <button id="pages-shortcut-remove" class="secondary" type="button">Remove shortcut</button>
+                  <button id="pages-shortcut-reset-command" class="secondary" type="button">Reset this command</button>
+                </div>
+              </section>
+            </div>
+            <div class="pages-shortcut-import-export">
+              <div>
+                <strong>Transfer shortcut settings</strong>
+                <p>Export or import a versioned JSON settings file. Imports are checked before they replace your current shortcuts.</p>
+              </div>
+              <div class="pages-shortcut-actions">
+                <button id="pages-shortcut-export" class="secondary" type="button">Export settings</button>
+                <button id="pages-shortcut-import-button" class="secondary" type="button">Import settings</button>
+                <input id="pages-shortcut-import-file" type="file" accept="application/json,.json" hidden>
+                <button id="pages-shortcut-reset-all" class="secondary" type="button">Reset all shortcuts</button>
+              </div>
+            </div>
+            <p id="pages-shortcut-settings-status" class="pages-shortcut-settings-status" role="status" aria-live="polite"></p>
           </section>
         </div>
       </section>
@@ -378,6 +425,7 @@
   <script src="vendor/brightdesk-common-libs/json-storage.js"></script>
   <script src="vendor/brightdesk-design-system/placeholder.browser.js"></script>
   <script src="pages-ribbon-controls.js"></script>
+  <script src="pages-keyboard-shortcuts.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
