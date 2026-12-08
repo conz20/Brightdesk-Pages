@@ -266,6 +266,7 @@ test('private archive self-recovery runs daily and manually on GitHub-hosted run
   assert.match(source, /github\.actor == 'conz20'/);
   assert.match(source, /vars\.BRIGHTDESK_ARCHIVE_SELF_RECOVERY_ENABLED == 'true'/, 'Daily/manual self-recovery must stay disabled until owner setup is complete');
   assert.match(source, /runs-on: ubuntu-latest/);
+  assert.match(source, /timeout-minutes: 55/, 'Self-recovery must stop before its one-hour App token expires');
   assert.match(source, /ARCHIVE_READ_TOKEN:/);
   assert.match(source, /ARCHIVE_SSH_KEY_PATH/);
   assert.match(source, /GIT_SSH_COMMAND/);
