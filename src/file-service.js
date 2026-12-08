@@ -534,9 +534,14 @@ async function exportOfficeFile(payload, filePath, options = {}) {
         }
       }
       let commentResult = null;
-      if (hasReviewComments) {
+      if (hasReviewComments || hasTextEdits) {
         try {
-          commentResult = await applyDocxReviewComments(outputBuffer, { comments: payload.docxReviewComments });
+          commentResult = await applyDocxReviewComments(outputBuffer, {
+            comments: payload.docxReviewComments || [],
+            changedParagraphIndices: hasTextEdits
+              ? [...new Set(payload.docxTextEdits.map(edit => edit.paragraphIndex))]
+              : []
+          });
           outputBuffer = commentResult.buffer;
         } catch (error) {
           error.code = 'DOCX_TEXT_TRANSACTION_REJECTED';
@@ -551,7 +556,7 @@ async function exportOfficeFile(payload, filePath, options = {}) {
           changedParagraphCount: transaction.changedParagraphCount,
           preservedPartCount: transaction.preservedPartCount
         } : {}),
-        ...(commentResult ? {
+        ...(commentResult && hasReviewComments ? {
           appliedDocxReviewComments: true,
           addedCommentCount: commentResult.addedCount,
           updatedCommentCount: commentResult.updatedCount
