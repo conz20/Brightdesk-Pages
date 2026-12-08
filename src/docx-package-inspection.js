@@ -1,12 +1,15 @@
 'use strict';
 
 const MAX_INSPECTED_DOCUMENT_XML_BYTES = 10 * 1024 * 1024;
+const MAX_INSPECTED_STYLES_XML_BYTES = 4 * 1024 * 1024;
 const MAX_INSPECTED_RELATIONSHIP_XML_BYTES = 2 * 1024 * 1024;
 const MAX_TOTAL_RELATIONSHIP_XML_BYTES = 8 * 1024 * 1024;
 
 const WARNING_MESSAGES = Object.freeze({
   tables: 'This document contains Word tables. Pages can display basic table content, but the current DOCX export does not preserve table structure, cell formatting or table layout reliably.',
   numbering: 'This document contains Word list-numbering definitions. Multilevel numbering, restart rules and list formatting may change when the document is exported from Pages.',
+  'custom-styles': 'This document contains custom Word style definitions. Pages does not yet preserve all custom paragraph, character or table style definitions and inheritance during DOCX conversion; formatting may change.',
+  'styles-not-inspected': 'The Word styles part is too large for the bounded style scan. Custom style information may not be fully identified.',
   'links-bookmarks': 'This document contains hyperlinks or bookmarks. The current Pages DOCX export does not preserve their targets and document navigation reliably.',
   'page-layout': 'This document contains landscape, multi-column or section-specific page layout. The current Pages conversion may change page size, orientation or section flow.',
   'embedded-fonts': 'This document contains embedded fonts. Pages does not currently preserve the original embedded font data during DOCX conversion.',
@@ -40,6 +43,8 @@ function addWarning(warnings, code) {
 const FINDING_METADATA = Object.freeze({
   tables: { category: 'tables', operations: ['edit', 'export'] },
   numbering: { category: 'list-numbering', operations: ['edit', 'export'] },
+  'custom-styles': { category: 'styles', operations: ['edit', 'export'] },
+  'styles-not-inspected': { category: 'inspection-coverage', operations: ['inspect', 'edit', 'export'] },
   'links-bookmarks': { category: 'hyperlinks-and-bookmarks', operations: ['edit', 'export'] },
   'page-layout': { category: 'page-layout', operations: ['edit', 'export'] },
   'embedded-fonts': { category: 'fonts', operations: ['edit', 'export'] },
@@ -77,6 +82,8 @@ function affectedPartForFinding(code, names, mainDocumentPart, externalRelations
     case 'endnotes': return first(/^word\/endnotes\.xml$/i) || mainDocumentPart;
     case 'headers-footers': return first(/^word\/(?:header|footer)\d*\.xml$/i) || mainDocumentPart;
     case 'numbering': return first(/^word\/numbering\.xml$/i) || mainDocumentPart;
+    case 'custom-styles':
+    case 'styles-not-inspected': return first(/^word\/styles\.xml$/i) || mainDocumentPart;
     case 'embedded-fonts': return first(/^word\/fonts\//i) || mainDocumentPart;
     case 'charts': return first(/^word\/charts\//i) || mainDocumentPart;
     case 'diagrams': return first(/^word\/diagrams\//i) || mainDocumentPart;
@@ -146,6 +153,13 @@ async function inspectDocxPackage(zip, options = {}) {
     ? options.mainDocumentPart
     : 'word/document.xml';
   const documentPart = await readXmlPart(zip, mainDocumentPart, MAX_INSPECTED_DOCUMENT_XML_BYTES);
+  const stylesPart = await readXmlPart(zip, 'word/styles.xml', MAX_INSPECTED_STYLES_XML_BYTES);
+
+  if (stylesPart.tooLarge) {
+    addWarning(warnings, 'styles-not-inspected');
+  } else if (stylesPart.exists && /<(?:[A-Za-z_][\\w.-]*:)?style\\b(?=[^>]*\\b(?:[A-Za-z_][\\w.-]*:)?customStyle\\s*=\\s*["'](?:1|true|on)["'])[^>]*>/i.test(stylesPart.content)) {
+    addWarning(warnings, 'custom-styles');
+  }
 
   if (documentPart.tooLarge) {
     addWarning(warnings, 'document-xml-not-inspected');
@@ -233,6 +247,7 @@ async function inspectDocxPackage(zip, options = {}) {
 
 module.exports = {
   MAX_INSPECTED_DOCUMENT_XML_BYTES,
+  MAX_INSPECTED_STYLES_XML_BYTES,
   MAX_INSPECTED_RELATIONSHIP_XML_BYTES,
   MAX_TOTAL_RELATIONSHIP_XML_BYTES,
   inspectDocxPackage
