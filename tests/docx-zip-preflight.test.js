@@ -151,6 +151,24 @@ test('ZIP preflight refuses excessive plausible end records', () => {
   assert.throws(() => assertDocxZipEntryCount(bytes), /too many end records/i);
 });
 
+test('ZIP preflight rejects data appended after the end record', async () => {
+  const bytes = Buffer.concat([await normalZip(), Buffer.from([0x41])]);
+  assert.throws(() => assertDocxZipEntryCount(bytes), /end record|archive boundary|ambiguous/i);
+});
+
+test('ZIP preflight rejects an ambiguous end record embedded in the archive comment', () => {
+  const bytes = classicZipWithCentralNames(['word/document.xml']);
+  const realEndRecord = bytes.lastIndexOf(EOCD);
+  assert.ok(realEndRecord >= 0, 'fixture must include an EOCD');
+
+  const embeddedEndRecord = Buffer.alloc(22);
+  EOCD.copy(embeddedEndRecord, 0);
+  bytes.writeUInt16LE(embeddedEndRecord.length, realEndRecord + 20);
+
+  const ambiguous = Buffer.concat([bytes, embeddedEndRecord]);
+  assert.throws(() => assertDocxZipEntryCount(ambiguous), /ambiguous|multiple.*end record/i);
+});
+
 test('DOCX import runs ZIP entry-count preflight before JSZip conversion', async () => {
   const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'brightdesk-docx-entry-limit-'));
   const filePath = path.join(directory, 'too-many-parts.docx');
