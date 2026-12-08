@@ -1,0 +1,38 @@
+name: Pages default mail handoff
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - 'src/pages-email-mailto.js'
+      - 'tests/pages-email-mailto.test.js'
+      - '.github/workflows/pages-email-handoff.yml'
+      - 'README.md'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages-email-handoff-${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  mailto-contract:
+    name: Verify local mailto handoff contract
+    runs-on: ubuntu-slim
+    timeout-minutes: 10
+    steps:
+      - name: Check out Pages
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Node.js 26.14.0
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # pinned setup-node action
+        with:
+          node-version: 26.14.0
+      - name: Verify the required Node.js runtime
+        run: node -e "if (process.version !== 'v26.14.0') process.exit(1)"
+      - name: Check mailto helper syntax
+        run: node --check src/pages-email-mailto.js
+      - name: Run focused mailto contract tests
+        run: node --test tests/pages-email-mailto.test.js
