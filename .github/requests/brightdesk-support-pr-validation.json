@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "round": "readme-security-separation-support-prs-2026-12-02-brightdesk-ai-current-head",
-  "purpose": "Validate exact current heads for the open Brightdesk supporting-repository documentation PRs using a public GitHub-hosted controller and short-lived single-repository Contents read-only tokens. Brightdesk-AI PR #39 is validated at its exact current head with Node.js 26.14.0 and Rust 1.100.1. Do not mutate target PRs or expose raw source logs.",
+  "round": "readme-security-separation-support-prs-2026-12-08-resource-delivery-pr1",
+  "purpose": "Validate exact current heads for the open Brightdesk supporting-repository PRs using a public GitHub-hosted controller and short-lived single-repository Contents read-only tokens. Brightdesk-AI PR #39 is validated at its exact current head with Node.js 26.14.0 and Rust 1.100.1. Brightdesk-Resource-Delivery PR #1 is added as a Linux Node.js 26.14.0 validation target using its exact head and base SHAs. Do not mutate target PRs or expose raw source logs.",
   "projects": [
     {
       "project": "Brightdesk-AI",
@@ -99,6 +99,13 @@
       "pr": 39,
       "head_sha": "e97bc201fba07250d88a49459af4c7ae7ba7025e",
       "base_sha": "3ce481efd01a37fc67b288074683ddd1318ce8c0",
+      "platform": "linux"
+    },
+    {
+      "project": "Brightdesk-Resource-Delivery",
+      "pr": 1,
+      "head_sha": "d202390394a1e3c6ecd98894d08e994158ff6b46",
+      "base_sha": "a01e62e450f72ba02033ba1e52db21f77f845740",
       "platform": "linux"
     }
   ]
