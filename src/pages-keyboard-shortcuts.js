@@ -6,7 +6,7 @@
   if (root) root.BrightdeskPagesKeyboardShortcuts = shortcuts;
 })(typeof globalThis === 'object' ? globalThis : this, function createPagesKeyboardShortcuts() {
 const SCHEMA_VERSION = 1;
-const KEY_CODE_PATTERN = /^(?:Key[A-Z]|Digit[0-9]|F(?:[1-9]|1[0-2])|Enter|Space|Backspace|Delete|Insert|Home|End|PageUp|PageDown|ArrowUp|ArrowDown|ArrowLeft|ArrowRight|Backquote|Minus|Equal|BracketLeft|BracketRight|Backslash|Semicolon|Quote|Comma|Period|Slash|IntlBackslash)$/;
+const KEY_CODE_PATTERN = /^(?:Key[A-Z]|Digit[0-9]|F(?:[1-9]|1[0-2])|Enter|Escape|Tab|Space|Backspace|Delete|Insert|Home|End|PageUp|PageDown|ArrowUp|ArrowDown|ArrowLeft|ArrowRight|Backquote|Minus|Equal|BracketLeft|BracketRight|Backslash|Semicolon|Quote|Comma|Period|Slash|IntlBackslash)$/;
 const MODIFIER_ORDER = ['Ctrl', 'Meta', 'Alt', 'Shift'];
 
 const COMMANDS = Object.freeze([
