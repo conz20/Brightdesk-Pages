@@ -205,11 +205,13 @@ async function inspectDocxPackage(zip, options = {}) {
     const part = await readXmlPart(zip, name, MAX_INSPECTED_RELATIONSHIP_XML_BYTES);
     if (part.tooLarge) {
       relationshipScanIncomplete = true;
+      incompleteRelationshipPart ||= name;
       continue;
     }
     relationshipBytes += Buffer.byteLength(part.content, 'utf8');
     if (/\bTargetMode\s*=\s*["']External["']/i.test(part.content)) {
       addWarning(warnings, 'external-relationships');
+      externalRelationshipParts.push(name);
     }
     if (relationshipBytes > MAX_TOTAL_RELATIONSHIP_XML_BYTES) {
       relationshipScanIncomplete = true;
