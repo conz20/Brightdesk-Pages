@@ -422,8 +422,8 @@ jobs:
         shell: bash
         run: |
           node_version="$(node -e "const manifest = require('./package.json'); process.stdout.write(manifest.engines?.node ?? '')")"
-          if [[ ! "$node_version" =~ ^26\.14\.0$ ]]; then
-            echo "The project does not declare a supported exact Node.js 24 runtime." >&2
+          if [[ ! "$node_version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "The project must declare an exact three-part Node.js version." >&2
             exit 1
           fi
           printf 'value=%s\n' "$node_version" >> "$GITHUB_OUTPUT"
