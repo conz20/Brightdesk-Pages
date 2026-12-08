@@ -262,25 +262,9 @@ export function createEmailComposer(options = {}) {
   defaultMailButton.type = 'button';
   defaultMailButton.textContent = 'Open my default mail app';
   defaultMailButton.hidden = senders.length > 0 || typeof options.onOpenMailApp !== 'function';
+  defaultMailButton.textContent = 'Review in default mail app';
   defaultMailButton.addEventListener('click', () => {
-    if (!options.onOpenMailApp) return;
-    status.textContent = 'Opening your default mail app…';
-    try {
-      Promise.resolve(options.onOpenMailApp(getDraft())).then(result => {
-        if (result?.ok === false) {
-          status.textContent = displayText(result.message, 'mail app status', 500)
-            || 'Could not open your default mail app. Check that an email application is installed and configured.';
-        } else if (result?.attachmentsRequireManualAdd === true) {
-          status.textContent = 'Your default mail app opened. Add the selected document attachments manually before sending.';
-        } else {
-          status.textContent = 'Your email draft opened in the default mail app. Review it there and send when ready.';
-        }
-      }).catch(() => {
-        status.textContent = 'Could not open your default mail app. Check that an email application is installed and configured.';
-      });
-    } catch {
-      status.textContent = 'Could not open your default mail app. Check that an email application is installed and configured.';
-    }
+    if (options.onOpenMailApp) showPreview();
   });
 
   function renderSenders() {
@@ -565,7 +549,7 @@ export function createEmailComposer(options = {}) {
     previewDetails.replaceChildren();
     const sender = senders.find(item => item.id === draft.senderId);
     const values = [
-      ['From', sender ? sender.emailAddress : 'No connected sender'],
+      ['From', sender ? sender.emailAddress : (options.onOpenMailApp ? 'Your default mail application' : 'No connected sender')],
       ['To', draft.to.map(item => item.address).join(', ') || 'None'],
       ['Cc', draft.cc.map(item => item.address).join(', ') || 'None'],
       ['Bcc', draft.bcc.map(item => item.address).join(', ') || 'None'],
@@ -589,35 +573,71 @@ export function createEmailComposer(options = {}) {
   }
 
   function showPreview() {
+    const defaultMailFallback = !draft.senderId && typeof options.onOpenMailApp === 'function';
     if ((!supportsCc && draft.cc.length > 0) || (!supportsBcc && draft.bcc.length > 0)) {
       status.textContent = 'The connected sender does not support Cc or Bcc entries still in this message. Remove the unsupported recipients before previewing.';
       return;
     }
-    if (!draft.senderId || validation.errors.length > 0 || draft.to.length === 0) {
+    if ((!draft.senderId && !defaultMailFallback) || validation.errors.length > 0 || draft.to.length === 0) {
       status.textContent = validation.errors.length
         ? 'Correct the validation errors before sending.'
-        : 'Choose a connected sender and add at least one To recipient before previewing.';
+        : 'Add at least one To recipient before previewing.';
       return;
     }
     previewed = true;
     confirmed = false;
     confirmCheckbox.checked = false;
+    sendButton.textContent = defaultMailFallback ? 'Open default mail app' : 'Send message';
     sendButton.disabled = true;
     renderPreview();
     previewPanel.hidden = false;
     if (options.onPreview) options.onPreview(getDraft());
-    status.textContent = 'Preview ready. Review the message and confirm before sending.';
+    status.textContent = defaultMailFallback
+      ? 'Preview ready. Review the message and confirm before opening your default mail app.'
+      : 'Preview ready. Review the message and confirm before sending.';
+  }
+
+  function openDefaultMail(draftSnapshot) {
+    status.textContent = 'Opening your default mail app…';
+    try {
+      Promise.resolve(options.onOpenMailApp(draftSnapshot)).then(result => {
+        if (result?.ok === false) {
+          status.textContent = displayText(result.message, 'mail app status', 500)
+            || 'Could not open your default mail app. Check that an email application is installed and configured.';
+          return;
+        }
+        status.textContent = result?.attachmentsRequireManualAdd === true
+          ? 'Your email draft opened. Add the selected document attachments manually, then review and send it in your mail app.'
+          : 'Your email draft opened in your default mail app. Review it there and send when ready.';
+        previewPanel.hidden = true;
+        previewed = false;
+        confirmed = false;
+        confirmCheckbox.checked = false;
+        sendButton.disabled = true;
+      }).catch(() => {
+        status.textContent = 'Could not open your default mail app. Check that an email application is installed and configured.';
+      });
+    } catch {
+      status.textContent = 'Could not open your default mail app. Check that an email application is installed and configured.';
+    }
   }
 
   confirmCheckbox.setAttribute('aria-label', 'Confirm that you reviewed the email before sending');
   confirmCheckbox.addEventListener('change', () => {
     confirmed = confirmCheckbox.checked === true;
-    sendButton.disabled = !previewed || !confirmed || validation.errors.length > 0 || typeof options.onSend !== 'function';
+    const defaultMailFallback = !draft.senderId && typeof options.onOpenMailApp === 'function';
+    sendButton.disabled = !previewed || !confirmed || validation.errors.length > 0
+      || (!defaultMailFallback && typeof options.onSend !== 'function');
   });
 
   sendButton.addEventListener('click', () => {
-    if (!previewed || !confirmed || validation.errors.length > 0 || typeof options.onSend !== 'function') return;
+    if (!previewed || !confirmed || validation.errors.length > 0) return;
     const current = getDraft();
+    if (!current.senderId && typeof options.onOpenMailApp === 'function') {
+      openDefaultMail(current);
+      return;
+    }
+    if (typeof options.onSend !== 'function') return;
     const confirmation = {
       confirmed: true,
       draftId: current.draftId,
