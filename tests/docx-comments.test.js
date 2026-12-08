@@ -143,6 +143,11 @@ test('reports orphaned comment range markers when the comments package part is m
 
 test('reports an orphaned comments.xml part without a document relationship', async () => {
   const zip = await makeDocx();
+  const contentTypes = await zip.file('[Content_Types].xml').async('string');
+  zip.file('[Content_Types].xml', contentTypes.replace(
+    '</Types>',
+    '<Override PartName="/word/comments.xml" ContentType="' + commentsContentType + '"/></Types>'
+  ));
   zip.file('word/comments.xml', commentXml('Orphaned Word comment'));
   const { inventory, model } = await inspect(zip);
   const result = await readDocxReviewComments(zip, inventory, model);
