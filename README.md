@@ -81,6 +81,10 @@ Choose the installer for your computer:
 
 Installers are published here after the release checks have passed and a release has been approved.
 
+## Updates
+
+Brightdesk Pages can check for official Brightdesk updates when the update service is configured. It does not download or install an update automatically. Choose **Download update** and then **Install update** when you are ready. Linux Debian-package installations are updated through the operating system's package manager or by installing the latest official package.
+
 ## Run from source
 
 Use Node.js **26.14.0**. The exact-head support validation workflow uses the same version as its fallback when a checked-out source manifest does not declare an engine.
