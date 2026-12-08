@@ -158,7 +158,7 @@ The Pages Controller runs on standard GitHub-hosted runners; it does not require
 
 ## WordCraft reference plan
 
-Keyboard shortcut customisation is under review in a draft feature branch. The current main/released desktop build does not yet provide the user-facing editor; the draft adds platform-specific defaults, local versioned settings, conflict checks and JSON import/export, subject to exact-head testing and native keyboard/accessibility acceptance.
+Keyboard shortcut customisation and the Customise Ribbon editor are under development in stacked draft feature branches. The ribbon draft supports creating, renaming, reordering and removing custom tabs and groups, arranging supported command IDs, hiding eligible built-in tabs, previewing changes, and applying or cancelling staged settings. Ribbon and shortcut settings remain local and imported JSON is bounded and validated; core Home and File access remain protected. The released desktop build does not yet include these editors. Automated source-level UI tests are included in the draft; real Electron visual review, keyboard-only and screen-reader checks, and packaged Windows/macOS/Linux acceptance remain separate required gates.
 
 The [Microsoft Word parity matrix](docs/MICROSOFT_WORD_PARITY_MATRIX.md) tracks current Pages coverage, gaps and acceptance requirements. The [WordCraft reference and Pages implementation plan](docs/WORDCRAFT_PARITY_PLAN.md) records supporting workflows, local-first constraints and staged engineering work. These documents are research and planning references, not a claim of complete Word feature parity.
 

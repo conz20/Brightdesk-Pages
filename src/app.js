@@ -68,6 +68,14 @@ const pagesReadAloud = window.BrightdeskPagesReadAloud;
 const pagesTheme = window.BrightdeskPagesTheme;
 const pagesRibbonControls = window.BrightdeskPagesRibbonControls;
 const pagesKeyboardShortcuts = window.BrightdeskPagesKeyboardShortcuts;
+const pagesRibbonCustomisation = window.BrightdeskPagesRibbonCustomisation;
+const PAGES_RIBBON_SETTINGS_KEY = 'brightdesk-pages-ribbon-settings-v1';
+let pagesRibbonSettings = loadPagesRibbonSettings();
+let pagesRibbonPendingSettings = null;
+let pagesRibbonSelectedTabId = 'home';
+let pagesRibbonSelectedGroupId = null;
+let pagesRibbonSelectedCommandId = 'save';
+let pagesOptionsView = 'keyboard';
 const pagesShortcutPlatform = window.brightdesk.platform || 'win32';
 const PAGES_SHORTCUT_SETTINGS_KEY = 'brightdesk-pages-keyboard-shortcuts-v1';
 let pagesShortcutSettings = loadPagesShortcutSettings();
@@ -85,6 +93,7 @@ if (!pagesReadAloud) throw new Error('Brightdesk Pages Read Aloud helpers were n
 if (!pagesTheme) throw new Error('Brightdesk Pages theme helpers were not loaded.');
 if (!pagesRibbonControls) throw new Error('Brightdesk Pages ribbon controls were not loaded.');
 if (!pagesKeyboardShortcuts) throw new Error('Brightdesk Pages keyboard shortcuts were not loaded.');
+if (!pagesRibbonCustomisation) throw new Error('Brightdesk Pages ribbon customisation helpers were not loaded.');
 
 function loadPagesShortcutSettings() {
   try {
@@ -151,7 +160,341 @@ function renderPagesShortcutSettings() {
   renderPagesShortcutCommandList();
   setPagesShortcutStatus('Shortcut settings are stored only on this device.');
 }
-function openPagesOptionsBackstage() {
+function loadPagesRibbonSettings() {
+  try {
+    const saved = localStorage.getItem(PAGES_RIBBON_SETTINGS_KEY);
+    return pagesRibbonCustomisation.normaliseSettings(saved ? JSON.parse(saved) : null);
+  } catch {
+    return pagesRibbonCustomisation.getDefaultSettings();
+  }
+}
+function clonePagesRibbonSettings(settings) {
+  return JSON.parse(JSON.stringify(settings));
+}
+function persistPagesRibbonSettings(settings) {
+  const validation = pagesRibbonCustomisation.validateSettings(settings);
+  if (!validation.ok) {
+    setPagesRibbonStatus('Ribbon settings were not saved: ' + validation.errors.join(' '));
+    return false;
+  }
+  try {
+    localStorage.setItem(PAGES_RIBBON_SETTINGS_KEY, JSON.stringify(validation.settings));
+    pagesRibbonSettings = validation.settings;
+    return true;
+  } catch {
+    setPagesRibbonStatus('Ribbon settings could not be saved on this device.');
+    return false;
+  }
+}
+function setPagesRibbonStatus(message) {
+  const status = $('pages-ribbon-settings-status');
+  if (status) status.textContent = String(message || '');
+}
+function beginPagesRibbonEditing() {
+  pagesRibbonPendingSettings = clonePagesRibbonSettings(pagesRibbonSettings);
+  pagesRibbonSelectedTabId = state.app === 'pages' && pagesRibbonCustomisation.getTab(pagesRibbonPendingSettings, state.ribbonTab)
+    ? state.ribbonTab : 'home';
+  pagesRibbonSelectedGroupId = null;
+  renderPagesRibbonEditor();
+}
+function pagesRibbonDraftIsDirty() {
+  return Boolean(pagesRibbonPendingSettings)
+    && JSON.stringify(pagesRibbonPendingSettings) !== JSON.stringify(pagesRibbonSettings);
+}
+function pagesRibbonCommandShortcut(commandId) {
+  const shortcutIds = {
+    'page-break': 'insert-page-break',
+    'find-replace': 'find',
+    'insert-date': null,
+    'insert-table': null,
+    'insert-horizontal-rule': null,
+    'table-of-contents': null,
+    'read-aloud': null,
+    'stop-read-aloud': null,
+    'export-pdf': null,
+    'dark-mode': null,
+    'font-family': null,
+    'font-size': null,
+    'text-colour': null,
+    'highlight': null,
+    'heading-1': null,
+    'heading-2': null,
+    'align-left': null,
+    'align-centre': null,
+    'align-right': null,
+    'justify': null,
+    'increase-indent': null,
+    'decrease-indent': null,
+    'bullets': null,
+    'numbering': null,
+    'quote': null
+  };
+  const shortcutId = Object.prototype.hasOwnProperty.call(shortcutIds, commandId) ? shortcutIds[commandId] : commandId;
+  const values = shortcutId ? pagesShortcutSettings.assignments[shortcutId] || [] : [];
+  return values.map(value => pagesKeyboardShortcuts.formatShortcut(value, pagesShortcutPlatform)).join(' · ');
+}
+function renderPagesRibbonPreview() {
+  const preview = $('pages-ribbon-preview');
+  preview.replaceChildren();
+  const visible = pagesRibbonCustomisation.getVisibleTabs(pagesRibbonPendingSettings);
+  for (const tabId of visible) {
+    const tab = pagesRibbonCustomisation.getTab(pagesRibbonPendingSettings, tabId);
+    const chip = document.createElement('span');
+    chip.className = 'pages-ribbon-preview-tab' + (tabId === pagesRibbonSelectedTabId ? ' is-current' : '');
+    chip.textContent = tab.builtIn ? t('ribbon.' + tabId) : tab.label;
+    preview.append(chip);
+  }
+}
+function renderPagesRibbonCommandCatalogue() {
+  const select = $('pages-ribbon-command-catalogue');
+  const query = String($('pages-ribbon-command-search').value || '').trim().toLocaleLowerCase();
+  const commands = PAGES_LOCAL_COMMANDS.filter(command => {
+    const text = (command.label + ' ' + command.searchText + ' ' + command.tab).toLocaleLowerCase();
+    return !query || text.includes(query);
+  });
+  if (!commands.some(command => command.id === pagesRibbonSelectedCommandId)) {
+    pagesRibbonSelectedCommandId = commands[0]?.id || '';
+  }
+  select.replaceChildren();
+  for (const command of commands) {
+    const option = document.createElement('option');
+    option.value = command.id;
+    option.textContent = command.label + ' · ' + command.tab;
+    select.append(option);
+  }
+  select.value = pagesRibbonSelectedCommandId;
+  renderPagesRibbonCommandDetails();
+}
+function renderPagesRibbonCommandDetails() {
+  const command = PAGES_LOCAL_COMMANDS.find(item => item.id === pagesRibbonSelectedCommandId);
+  const description = $('pages-ribbon-command-description');
+  if (!command) {
+    description.textContent = 'No matching commands. Clear the search or choose another term.';
+    $('pages-ribbon-add-command').disabled = true;
+    return;
+  }
+  const shortcut = pagesRibbonCommandShortcut(command.id);
+  description.textContent = command.searchText + (shortcut ? ' · Shortcut: ' + shortcut : '');
+  const tab = pagesRibbonCustomisation.getTab(pagesRibbonPendingSettings, pagesRibbonSelectedTabId);
+  const group = tab && !tab.builtIn ? tab.groups.find(item => item.id === pagesRibbonSelectedGroupId) : null;
+  $('pages-ribbon-add-command').disabled = !group || group.commands.includes(command.id);
+}
+function renderPagesRibbonTree() {
+  const tree = $('pages-ribbon-tree');
+  tree.replaceChildren();
+  for (const tab of pagesRibbonPendingSettings.tabs) {
+    const item = document.createElement('li');
+    item.className = 'pages-ribbon-tree-tab' + (tab.id === pagesRibbonSelectedTabId ? ' is-selected' : '');
+    const select = document.createElement('button');
+    select.type = 'button';
+    select.className = 'pages-ribbon-tree-select';
+    select.textContent = tab.label + (tab.visible ? '' : ' · Hidden');
+    select.setAttribute('aria-current', String(tab.id === pagesRibbonSelectedTabId));
+    select.addEventListener('click', () => {
+      pagesRibbonSelectedTabId = tab.id;
+      pagesRibbonSelectedGroupId = null;
+      renderPagesRibbonEditor();
+    });
+    item.append(select);
+    const groups = pagesRibbonCustomisation.getGroupsForTab(pagesRibbonPendingSettings, tab.id);
+    if (groups.length) {
+      const groupList = document.createElement('ul');
+      groupList.className = 'pages-ribbon-tree-groups';
+      for (const group of groups) {
+        const groupItem = document.createElement('li');
+        const groupButton = document.createElement('button');
+        groupButton.type = 'button';
+        groupButton.className = 'pages-ribbon-tree-group';
+        groupButton.textContent = group.label + (group.commands?.length ? ' · ' + group.commands.length : '');
+        groupButton.setAttribute('aria-current', String(tab.id === pagesRibbonSelectedTabId && group.id === pagesRibbonSelectedGroupId));
+        groupButton.addEventListener('click', () => {
+          pagesRibbonSelectedTabId = tab.id;
+          pagesRibbonSelectedGroupId = group.id;
+          renderPagesRibbonEditor();
+        });
+        groupItem.append(groupButton);
+        groupList.append(groupItem);
+      }
+      item.append(groupList);
+    }
+    tree.append(item);
+  }
+}
+function renderPagesRibbonGroupCommands() {
+  const list = $('pages-ribbon-group-commands');
+  list.replaceChildren();
+  const tab = pagesRibbonCustomisation.getTab(pagesRibbonPendingSettings, pagesRibbonSelectedTabId);
+  const group = tab && !tab.builtIn ? tab.groups.find(item => item.id === pagesRibbonSelectedGroupId) : null;
+  if (!group) {
+    const empty = document.createElement('li');
+    empty.className = 'pages-ribbon-empty';
+    empty.textContent = 'Built-in groups are managed by Pages. Create a custom tab to add your own groups.';
+    list.append(empty);
+    return;
+  }
+  if (!group.commands.length) {
+    const empty = document.createElement('li');
+    empty.className = 'pages-ribbon-empty';
+    empty.textContent = 'No commands in this group yet. Choose a command on the left and add it.';
+    list.append(empty);
+    return;
+  }
+  group.commands.forEach((commandId, index) => {
+    const command = PAGES_LOCAL_COMMANDS.find(item => item.id === commandId);
+    const item = document.createElement('li');
+    const name = document.createElement('span');
+    name.textContent = command?.label || commandId;
+    const actions = document.createElement('div');
+    actions.className = 'pages-ribbon-command-actions';
+    const up = document.createElement('button');
+    up.type = 'button';
+    up.className = 'secondary';
+    up.textContent = 'Up';
+    up.setAttribute('aria-label', 'Move ' + (command?.label || commandId) + ' up');
+    up.disabled = index === 0;
+    up.addEventListener('click', () => {
+      pagesRibbonPendingSettings = pagesRibbonCustomisation.moveCommandInGroup(pagesRibbonPendingSettings, tab.id, group.id, commandId, -1);
+      renderPagesRibbonEditor();
+    });
+    const down = document.createElement('button');
+    down.type = 'button';
+    down.className = 'secondary';
+    down.textContent = 'Down';
+    down.setAttribute('aria-label', 'Move ' + (command?.label || commandId) + ' down');
+    down.disabled = index === group.commands.length - 1;
+    down.addEventListener('click', () => {
+      pagesRibbonPendingSettings = pagesRibbonCustomisation.moveCommandInGroup(pagesRibbonPendingSettings, tab.id, group.id, commandId, 1);
+      renderPagesRibbonEditor();
+    });
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'secondary';
+    remove.textContent = 'Remove';
+    remove.setAttribute('aria-label', 'Remove ' + (command?.label || commandId));
+    remove.addEventListener('click', () => {
+      const result = pagesRibbonCustomisation.removeCommandFromGroup(pagesRibbonPendingSettings, tab.id, group.id, commandId);
+      if (result.ok) pagesRibbonPendingSettings = result.settings;
+      renderPagesRibbonEditor();
+    });
+    actions.append(up, down, remove);
+    item.append(name, actions);
+    list.append(item);
+  });
+}
+function renderPagesRibbonEditor() {
+  if (!pagesRibbonPendingSettings) pagesRibbonPendingSettings = clonePagesRibbonSettings(pagesRibbonSettings);
+  if (!pagesRibbonCustomisation.getTab(pagesRibbonPendingSettings, pagesRibbonSelectedTabId)) pagesRibbonSelectedTabId = 'home';
+  const tab = pagesRibbonCustomisation.getTab(pagesRibbonPendingSettings, pagesRibbonSelectedTabId);
+  const tabSelect = $('pages-ribbon-tab-select');
+  tabSelect.replaceChildren();
+  for (const item of pagesRibbonPendingSettings.tabs) {
+    const option = document.createElement('option');
+    option.value = item.id;
+    option.textContent = item.label + (item.visible ? '' : ' · Hidden');
+    tabSelect.append(option);
+  }
+  tabSelect.value = tab.id;
+  $('pages-ribbon-tab-name').value = tab.label;
+  $('pages-ribbon-tab-name').disabled = tab.builtIn;
+  $('pages-ribbon-tab-visible').checked = tab.visible;
+  $('pages-ribbon-tab-visible').disabled = tab.id === 'home';
+  $('pages-ribbon-rename-tab').disabled = tab.builtIn;
+  $('pages-ribbon-remove-tab').disabled = tab.builtIn;
+  const tabIndex = pagesRibbonPendingSettings.tabs.findIndex(item => item.id === tab.id);
+  $('pages-ribbon-tab-up').disabled = tabIndex <= 0;
+  $('pages-ribbon-tab-down').disabled = tabIndex >= pagesRibbonPendingSettings.tabs.length - 1;
+  const groups = pagesRibbonCustomisation.getGroupsForTab(pagesRibbonPendingSettings, tab.id);
+  if (!groups.some(group => group.id === pagesRibbonSelectedGroupId)) pagesRibbonSelectedGroupId = groups[0]?.id || null;
+  const groupSelect = $('pages-ribbon-group-select');
+  groupSelect.replaceChildren();
+  for (const group of groups) {
+    const option = document.createElement('option');
+    option.value = group.id;
+    option.textContent = group.label + (group.builtIn ? ' · Built-in' : '');
+    groupSelect.append(option);
+  }
+  groupSelect.value = pagesRibbonSelectedGroupId || '';
+  const selectedGroup = groups.find(group => group.id === pagesRibbonSelectedGroupId) || null;
+  const isCustomGroup = Boolean(selectedGroup && !selectedGroup.builtIn && !tab.builtIn);
+  $('pages-ribbon-group-name').value = selectedGroup?.label || '';
+  $('pages-ribbon-group-name').disabled = tab.builtIn || !selectedGroup;
+  $('pages-ribbon-create-group').disabled = tab.builtIn || groups.length >= pagesRibbonCustomisation.MAX_GROUPS_PER_TAB;
+  $('pages-ribbon-rename-group').disabled = !isCustomGroup;
+  $('pages-ribbon-remove-group').disabled = !isCustomGroup;
+  const groupIndex = selectedGroup ? groups.findIndex(group => group.id === selectedGroup.id) : -1;
+  $('pages-ribbon-group-up').disabled = !isCustomGroup || groupIndex <= 0;
+  $('pages-ribbon-group-down').disabled = !isCustomGroup || groupIndex >= groups.length - 1;
+  $('pages-ribbon-add-command').disabled = !isCustomGroup || !pagesRibbonSelectedCommandId
+    || selectedGroup.commands.includes(pagesRibbonSelectedCommandId);
+  renderPagesRibbonTree();
+  renderPagesRibbonGroupCommands();
+  renderPagesRibbonCommandCatalogue();
+  renderPagesRibbonPreview();
+  const dirty = pagesRibbonDraftIsDirty();
+  $('pages-ribbon-apply').disabled = !dirty;
+  $('pages-ribbon-cancel').disabled = !dirty;
+  setPagesRibbonStatus(dirty ? 'You have unapplied ribbon changes. Apply or cancel them before leaving.' : 'Changes are previewed here and are applied only when you choose Apply changes.');
+}
+function showPagesOptionsView(view) {
+  pagesOptionsView = view === 'ribbon' ? 'ribbon' : 'keyboard';
+  const isRibbon = pagesOptionsView === 'ribbon';
+  $('pages-shortcut-options-view').hidden = isRibbon;
+  $('pages-ribbon-options-view').hidden = !isRibbon;
+  $('pages-options-keyboard-tab').setAttribute('aria-selected', String(!isRibbon));
+  $('pages-options-keyboard-tab').tabIndex = isRibbon ? -1 : 0;
+  $('pages-options-keyboard-tab').classList.toggle('active', !isRibbon);
+  $('pages-options-ribbon-tab').setAttribute('aria-selected', String(isRibbon));
+  $('pages-options-ribbon-tab').tabIndex = isRibbon ? 0 : -1;
+  $('pages-options-ribbon-tab').classList.toggle('active', isRibbon);
+  if (isRibbon) {
+    if (!pagesRibbonPendingSettings) beginPagesRibbonEditing();
+    renderPagesRibbonEditor();
+    $('pages-ribbon-command-search').focus();
+  } else {
+    renderPagesShortcutSettings();
+    $('pages-shortcut-search').focus();
+  }
+}
+function exportPagesRibbonSettings() {
+  const settings = pagesRibbonPendingSettings || pagesRibbonSettings;
+  const blob = new Blob([JSON.stringify(settings, null, 2) + '\n'], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'Brightdesk-Pages-Ribbon-Settings.json';
+  link.hidden = true;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+  setPagesRibbonStatus('Ribbon settings exported to a local JSON file.');
+}
+async function importPagesRibbonSettings(file) {
+  if (!file || file.size > 65536) {
+    setPagesRibbonStatus('Choose a JSON ribbon settings file smaller than 64 KB.');
+    return false;
+  }
+  let candidate;
+  try {
+    candidate = JSON.parse(await file.text());
+  } catch {
+    setPagesRibbonStatus('The selected file is not valid JSON. Your ribbon was not changed.');
+    return false;
+  }
+  const validation = pagesRibbonCustomisation.validateSettings(candidate);
+  if (!validation.ok) {
+    setPagesRibbonStatus('Ribbon settings were not imported: ' + validation.errors.join(' '));
+    return false;
+  }
+  if (!confirm('Preview the imported ribbon settings? Your current ribbon will not change until you choose Apply changes.')) return false;
+  pagesRibbonPendingSettings = validation.settings;
+  pagesRibbonSelectedTabId = pagesRibbonCustomisation.getVisibleTabs(pagesRibbonPendingSettings)[0] || 'home';
+  pagesRibbonSelectedGroupId = null;
+  renderPagesRibbonEditor();
+  setPagesRibbonStatus('Imported ribbon settings are staged for preview. Choose Apply changes to use them.');
+  return true;
+}
+function openPagesOptionsBackstage(view = 'keyboard') {
   if (state.app !== 'pages') return;
   if (!state.fileBackstageOpen) openPagesBackstage();
   $('pages-file-content').hidden = true;
@@ -163,8 +506,7 @@ function openPagesOptionsBackstage() {
   });
   $('pages-file-backstage').hidden = false;
   $('workspace').classList.add('pages-file-open');
-  renderPagesShortcutSettings();
-  $('pages-shortcut-search').focus();
+  showPagesOptionsView(view);
 }
 function beginPagesShortcutCapture() {
   pagesShortcutPending = null;
@@ -644,8 +986,13 @@ function ribbonGroup(toolbar, label) {
   const caption = document.createElement('span'); caption.className = 'ribbon-group-label'; caption.textContent = label;
   group.append(commands, caption); toolbar.append(group); return commands;
 }
+function getAvailablePagesRibbonTabs() {
+  return state.app === 'pages'
+    ? pagesRibbonCustomisation.getVisibleTabs(pagesRibbonSettings)
+    : (ribbonTabs[state.app] || ['home']);
+}
 function selectPagesRibbonTab(tabKey, focus = false) {
-  const availableTabs = ribbonTabs[state.app] || ['home'];
+  const availableTabs = getAvailablePagesRibbonTabs();
   if (!availableTabs.includes(tabKey)) return;
   state.ribbonTab = tabKey;
   renderToolbar();
@@ -677,10 +1024,11 @@ function renderRibbonTabs() {
   const toolbar = $('toolbar');
   toolbar.setAttribute('role', 'tabpanel');
   toolbar.setAttribute('aria-label', 'Ribbon commands');
-  const availableTabs = ribbonTabs[state.app] || ['home'];
+  const availableTabs = getAvailablePagesRibbonTabs();
   if (!availableTabs.includes(state.ribbonTab)) state.ribbonTab = availableTabs[0] || 'home';
   availableTabs.forEach(tabKey => {
-    const tab = t(`ribbon.${tabKey}`);
+    const ribbonTab = state.app === 'pages' ? pagesRibbonCustomisation.getTab(pagesRibbonSettings, tabKey) : null;
+    const tab = ribbonTab && !ribbonTab.builtIn ? ribbonTab.label : t(`ribbon.${tabKey}`);
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'ribbon-tab';
@@ -803,11 +1151,11 @@ function closePagesCommandSearch(restoreFocus = false) {
   pagesCommandActiveIndex = -1;
   if (restoreFocus) search.focus();
 }
-function executePagesCommand(commandId) {
+function executePagesCommand(commandId, options = {}) {
   const definition = PAGES_LOCAL_COMMANDS.find(command => command.id === commandId);
   if (!definition || state.app !== 'pages') return false;
   closePagesCommandSearch(false);
-  state.ribbonTab = definition.tab;
+  if (options.preserveRibbonTab !== true || definition.targetId) state.ribbonTab = definition.tab;
   renderToolbar();
   if (definition.targetId) {
     $(definition.targetId)?.focus();
@@ -2247,6 +2595,34 @@ function applyPagesParagraphCommand(command) {
 }
 
 
+function renderCustomPagesRibbonTab(toolbar, tab, addButton) {
+  const groups = Array.isArray(tab.groups) ? tab.groups : [];
+  if (!groups.length) {
+    const message = document.createElement('p');
+    message.className = 'pages-ribbon-empty-tab';
+    message.textContent = 'This custom tab has no groups yet. Open File > Options > Customise Ribbon to add commands.';
+    toolbar.append(message);
+    return;
+  }
+  for (const group of groups) {
+    const commands = ribbonGroup(toolbar, group.label);
+    if (!group.commands.length) {
+      const empty = document.createElement('span');
+      empty.className = 'pages-ribbon-empty-group';
+      empty.textContent = 'Add a command in Options';
+      commands.append(empty);
+      continue;
+    }
+    for (const commandId of group.commands) {
+      const definition = PAGES_LOCAL_COMMANDS.find(command => command.id === commandId);
+      if (!definition) continue;
+      addButton(commands, definition.label, () => executePagesCommand(commandId, {
+        preserveRibbonTab: !definition.targetId
+      }), definition.description);
+    }
+  }
+}
+
 function renderToolbar() {
   const toolbar = $('toolbar'); toolbar.innerHTML = ''; renderRibbonTabs();
   const label = (key) => t(`common.${key}`);
@@ -2258,7 +2634,10 @@ function renderToolbar() {
   };
   const app = state.app, tab = state.ribbonTab;
   if (app === 'pages') {
-    if (tab === 'home') {
+    const selectedRibbonTab = pagesRibbonCustomisation.getTab(pagesRibbonSettings, tab);
+    if (selectedRibbonTab && !selectedRibbonTab.builtIn) {
+      renderCustomPagesRibbonTab(toolbar, selectedRibbonTab, addButton);
+    } else if (tab === 'home') {
       const font = group('text');
       addPagesFontControls(toolbar);
       [[label('bold'),'bold'],[label('italic'),'italic'],[label('underline'),'underline'],[label('heading1'),'heading'],[label('heading2'),'subheading']].forEach(([buttonLabel, cmd]) => addButton(font, buttonLabel, () => {
@@ -4254,6 +4633,207 @@ document.querySelectorAll('#pages-quick-access [data-pages-command]').forEach(bu
 document.querySelector('#pages-quick-access [data-pages-command="save"]').addEventListener('click', () => executePagesQuickCommand('save'));
 document.querySelector('#pages-quick-access [data-pages-command="undo"]').addEventListener('click', () => executePagesQuickCommand('undo'));
 document.querySelector('#pages-quick-access [data-pages-command="redo"]').addEventListener('click', () => executePagesQuickCommand('redo'));
+function applyPagesRibbonChanges() {
+  if (!pagesRibbonPendingSettings) return false;
+  const validation = pagesRibbonCustomisation.validateSettings(pagesRibbonPendingSettings);
+  if (!validation.ok) {
+    setPagesRibbonStatus('Ribbon changes were not applied: ' + validation.errors.join(' '));
+    return false;
+  }
+  if (!persistPagesRibbonSettings(validation.settings)) return false;
+  pagesRibbonPendingSettings = clonePagesRibbonSettings(pagesRibbonSettings);
+  const visibleTabs = pagesRibbonCustomisation.getVisibleTabs(pagesRibbonSettings);
+  if (!visibleTabs.includes(state.ribbonTab)) state.ribbonTab = 'home';
+  renderToolbar();
+  renderPagesRibbonEditor();
+  setPagesRibbonStatus('Ribbon changes applied and saved on this device.');
+  return true;
+}
+function cancelPagesRibbonChanges() {
+  if (pagesRibbonDraftIsDirty() && !confirm('Discard your unapplied ribbon changes?')) return false;
+  pagesRibbonPendingSettings = clonePagesRibbonSettings(pagesRibbonSettings);
+  pagesRibbonSelectedTabId = pagesRibbonCustomisation.getVisibleTabs(pagesRibbonPendingSettings).includes(state.ribbonTab)
+    ? state.ribbonTab : 'home';
+  pagesRibbonSelectedGroupId = null;
+  renderPagesRibbonEditor();
+  setPagesRibbonStatus('Unapplied ribbon changes were cancelled.');
+  return true;
+}
+function resetPagesRibbonChanges() {
+  if (!confirm('Reset the ribbon to the original Brightdesk Pages layout? This removes custom tabs and groups.')) return false;
+  pagesRibbonPendingSettings = pagesRibbonCustomisation.getDefaultSettings();
+  pagesRibbonSelectedTabId = 'home';
+  pagesRibbonSelectedGroupId = null;
+  renderPagesRibbonEditor();
+  setPagesRibbonStatus('Brightdesk default ribbon is ready to preview. Choose Apply changes to save it.');
+  return true;
+}
+function addPagesRibbonCustomTab() {
+  const name = prompt('Name for the new ribbon tab', 'My commands');
+  if (name === null) return false;
+  const result = pagesRibbonCustomisation.createCustomTab(pagesRibbonPendingSettings, name);
+  if (!result.ok) {
+    setPagesRibbonStatus(result.reason === 'limit' ? 'You have reached the limit of 10 custom ribbon tabs.' : 'Choose a unique tab name with up to 40 characters.');
+    return false;
+  }
+  pagesRibbonPendingSettings = result.settings;
+  pagesRibbonSelectedTabId = result.tabId;
+  pagesRibbonSelectedGroupId = null;
+  renderPagesRibbonEditor();
+  $('pages-ribbon-tab-name').focus();
+  setPagesRibbonStatus('Custom tab created. Add a group, then choose commands.');
+  return true;
+}
+function renamePagesRibbonCustomTab() {
+  const result = pagesRibbonCustomisation.renameCustomTab(
+    pagesRibbonPendingSettings, pagesRibbonSelectedTabId, $('pages-ribbon-tab-name').value
+  );
+  if (!result.ok) {
+    setPagesRibbonStatus(result.reason === 'duplicate-label' ? 'Another ribbon tab already uses that name.' : 'Choose a tab name with up to 40 characters.');
+    return false;
+  }
+  pagesRibbonPendingSettings = result.settings;
+  renderPagesRibbonEditor();
+  setPagesRibbonStatus('Custom tab renamed.');
+  return true;
+}
+function removePagesRibbonCustomTab() {
+  const tab = pagesRibbonCustomisation.getTab(pagesRibbonPendingSettings, pagesRibbonSelectedTabId);
+  if (!tab || tab.builtIn) return false;
+  if (!confirm('Remove the custom tab "' + tab.label + '" and all its groups?')) return false;
+  const result = pagesRibbonCustomisation.removeCustomTab(pagesRibbonPendingSettings, tab.id);
+  if (!result.ok) return false;
+  pagesRibbonPendingSettings = result.settings;
+  pagesRibbonSelectedTabId = 'home';
+  pagesRibbonSelectedGroupId = null;
+  renderPagesRibbonEditor();
+  setPagesRibbonStatus('Custom tab removed from the preview.');
+  return true;
+}
+function createPagesRibbonCustomGroup() {
+  const tab = pagesRibbonCustomisation.getTab(pagesRibbonPendingSettings, pagesRibbonSelectedTabId);
+  if (!tab || tab.builtIn) return false;
+  const name = prompt('Name for the new ribbon group', 'My group');
+  if (name === null) return false;
+  const result = pagesRibbonCustomisation.createCustomGroup(pagesRibbonPendingSettings, tab.id, name);
+  if (!result.ok) {
+    setPagesRibbonStatus(result.reason === 'limit' ? 'This tab has reached the limit of 12 groups.' : 'Choose a unique group name with up to 40 characters.');
+    return false;
+  }
+  pagesRibbonPendingSettings = result.settings;
+  pagesRibbonSelectedGroupId = result.groupId;
+  renderPagesRibbonEditor();
+  setPagesRibbonStatus('Custom group created. Select commands on the left to add them.');
+  return true;
+}
+function renamePagesRibbonCustomGroup() {
+  const result = pagesRibbonCustomisation.renameCustomGroup(
+    pagesRibbonPendingSettings, pagesRibbonSelectedTabId, pagesRibbonSelectedGroupId, $('pages-ribbon-group-name').value
+  );
+  if (!result.ok) {
+    setPagesRibbonStatus(result.reason === 'duplicate-label' ? 'Another group in this tab already uses that name.' : 'Choose a group name with up to 40 characters.');
+    return false;
+  }
+  pagesRibbonPendingSettings = result.settings;
+  renderPagesRibbonEditor();
+  setPagesRibbonStatus('Custom group renamed.');
+  return true;
+}
+function removePagesRibbonCustomGroup() {
+  const tab = pagesRibbonCustomisation.getTab(pagesRibbonPendingSettings, pagesRibbonSelectedTabId);
+  const group = tab?.groups?.find(item => item.id === pagesRibbonSelectedGroupId);
+  if (!group || !confirm('Remove the group "' + group.label + '" and its ribbon commands?')) return false;
+  const result = pagesRibbonCustomisation.removeCustomGroup(pagesRibbonPendingSettings, tab.id, group.id);
+  if (!result.ok) return false;
+  pagesRibbonPendingSettings = result.settings;
+  pagesRibbonSelectedGroupId = null;
+  renderPagesRibbonEditor();
+  setPagesRibbonStatus('Custom group removed from the preview.');
+  return true;
+}
+function addPagesRibbonCommandToGroup() {
+  const result = pagesRibbonCustomisation.addCommandToGroup(
+    pagesRibbonPendingSettings, pagesRibbonSelectedTabId, pagesRibbonSelectedGroupId, pagesRibbonSelectedCommandId
+  );
+  if (!result.ok) {
+    setPagesRibbonStatus(result.reason === 'duplicate-command' ? 'That command is already in this group.' : 'Choose a custom group and supported command.');
+    return false;
+  }
+  pagesRibbonPendingSettings = result.settings;
+  renderPagesRibbonEditor();
+  setPagesRibbonStatus('Command added to the selected custom group.');
+  return true;
+}
+document.querySelectorAll('[data-pages-options-view]').forEach(button => {
+  button.addEventListener('click', () => showPagesOptionsView(button.dataset.pagesOptionsView));
+  button.addEventListener('keydown', event => {
+    if (!['ArrowLeft','ArrowRight'].includes(event.key)) return;
+    event.preventDefault();
+    showPagesOptionsView(button.dataset.pagesOptionsView === 'keyboard' ? 'ribbon' : 'keyboard');
+    (pagesOptionsView === 'ribbon' ? $('pages-options-ribbon-tab') : $('pages-options-keyboard-tab')).focus();
+  });
+});
+$('pages-ribbon-tab-select').addEventListener('change', event => {
+  pagesRibbonSelectedTabId = event.target.value;
+  pagesRibbonSelectedGroupId = null;
+  renderPagesRibbonEditor();
+});
+$('pages-ribbon-tab-visible').addEventListener('change', event => {
+  const result = pagesRibbonCustomisation.setTabVisibility(pagesRibbonPendingSettings, pagesRibbonSelectedTabId, event.target.checked);
+  if (!result.ok) {
+    setPagesRibbonStatus('The Home tab must remain visible.');
+    renderPagesRibbonEditor();
+    return;
+  }
+  pagesRibbonPendingSettings = result.settings;
+  if (!event.target.checked && pagesRibbonSelectedTabId === state.ribbonTab) state.ribbonTab = 'home';
+  renderPagesRibbonEditor();
+});
+$('pages-ribbon-tab-up').addEventListener('click', () => {
+  pagesRibbonPendingSettings = pagesRibbonCustomisation.moveTab(pagesRibbonPendingSettings, pagesRibbonSelectedTabId, -1);
+  renderPagesRibbonEditor();
+});
+$('pages-ribbon-tab-down').addEventListener('click', () => {
+  pagesRibbonPendingSettings = pagesRibbonCustomisation.moveTab(pagesRibbonPendingSettings, pagesRibbonSelectedTabId, 1);
+  renderPagesRibbonEditor();
+});
+$('pages-ribbon-create-tab').addEventListener('click', addPagesRibbonCustomTab);
+$('pages-ribbon-rename-tab').addEventListener('click', renamePagesRibbonCustomTab);
+$('pages-ribbon-remove-tab').addEventListener('click', removePagesRibbonCustomTab);
+$('pages-ribbon-group-select').addEventListener('change', event => {
+  pagesRibbonSelectedGroupId = event.target.value || null;
+  renderPagesRibbonEditor();
+});
+$('pages-ribbon-create-group').addEventListener('click', createPagesRibbonCustomGroup);
+$('pages-ribbon-rename-group').addEventListener('click', renamePagesRibbonCustomGroup);
+$('pages-ribbon-remove-group').addEventListener('click', removePagesRibbonCustomGroup);
+$('pages-ribbon-group-up').addEventListener('click', () => {
+  pagesRibbonPendingSettings = pagesRibbonCustomisation.moveGroup(pagesRibbonPendingSettings, pagesRibbonSelectedTabId, pagesRibbonSelectedGroupId, -1);
+  renderPagesRibbonEditor();
+});
+$('pages-ribbon-group-down').addEventListener('click', () => {
+  pagesRibbonPendingSettings = pagesRibbonCustomisation.moveGroup(pagesRibbonPendingSettings, pagesRibbonSelectedTabId, pagesRibbonSelectedGroupId, 1);
+  renderPagesRibbonEditor();
+});
+$('pages-ribbon-command-search').addEventListener('input', () => renderPagesRibbonCommandCatalogue());
+$('pages-ribbon-command-catalogue').addEventListener('change', event => {
+  pagesRibbonSelectedCommandId = event.target.value;
+  renderPagesRibbonCommandDetails();
+});
+$('pages-ribbon-add-command').addEventListener('click', addPagesRibbonCommandToGroup);
+$('pages-ribbon-apply').addEventListener('click', applyPagesRibbonChanges);
+$('pages-ribbon-cancel').addEventListener('click', cancelPagesRibbonChanges);
+$('pages-ribbon-reset').addEventListener('click', resetPagesRibbonChanges);
+$('pages-ribbon-export').addEventListener('click', exportPagesRibbonSettings);
+$('pages-ribbon-import-button').addEventListener('click', () => $('pages-ribbon-import-file').click());
+$('pages-ribbon-import-file').addEventListener('change', async event => {
+  const file = event.target.files?.[0];
+  try {
+    await importPagesRibbonSettings(file);
+  } finally {
+    event.target.value = '';
+  }
+});
 $('pages-shortcut-search').addEventListener('input', () => renderPagesShortcutCommandList());
 $('pages-shortcut-command').addEventListener('change', event => {
   pagesShortcutSelectedCommand = event.target.value;
