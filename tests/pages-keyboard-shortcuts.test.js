@@ -15,7 +15,8 @@ test('Pages maps Ctrl/Cmd+B, Ctrl/Cmd+I and Ctrl/Cmd+U to native editor formatti
 
 test('Pages formatting shortcuts only run inside the Pages document editor', () => {
   const app = read('app.js');
-  assert.match(app, /event\.target !== editor && !editor\.contains\(event\.target\)/);
+  assert.match(app, /const inEditor = event\.target === editor \|\| editor\.contains\(event\.target\)/);
+  assert.match(app, /if \(formattingCommand && inEditor\)/);
   assert.match(app, /event\.preventDefault\(\)/);
 });
 
@@ -26,7 +27,7 @@ test('Pages formatting shortcuts persist the edited document after applying form
 
 test('Pages retains its existing Ctrl+F, Ctrl+H and Ctrl+Enter shortcuts', () => {
   const app = read('app.js');
-  assert.match(app, /openPagesFindPanel\(event\.key\.toLowerCase\(\) === 'h'\)/);
+  assert.match(app, /openPagesFindPanel\(key === 'h'\)/);
   assert.match(app, /insertPagesPageBreak\(\)/);
-  assert.match(app, /!event\.ctrlKey \|\| event\.metaKey/);
+  assert.match(app, /key === 'h' && \(!event\.ctrlKey \|\| event\.metaKey\)/);
 });
