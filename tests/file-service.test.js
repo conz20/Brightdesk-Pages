@@ -434,3 +434,13 @@ test('Brightdesk Pages projects validate and retain structured DOCX loss reports
   project.docs.pages.docxLossReport.findings[0].affectedPart = '../outside.xml';
   assert.throws(() => validateProject(project), /invalid structured DOCX loss report/i);
 });
+
+test('Brightdesk Pages projects validate the strict DOCX export preference as a boolean', () => {
+  assert.doesNotThrow(() => validateProject({ docs: { pages: { html: '<p>Strict</p>', strictDocxExport: true } } }));
+  assert.doesNotThrow(() => validateProject({ docs: { pages: { html: '<p>Normal</p>', strictDocxExport: false } } }));
+  assert.throws(
+    () => validateProject({ docs: { pages: { html: '<p>Invalid</p>', strictDocxExport: 'true' } } }),
+    /strict DOCX export preference/i
+  );
+});
+
