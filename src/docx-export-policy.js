@@ -20,7 +20,16 @@ function normaliseExportWarnings(value) {
 function getDocxExportWarning(payload, extension) {
   if (payload?.kind !== 'pages' || String(extension || '').toLowerCase() !== '.docx') return null;
   if (payload.docxSourceId && payload.docxSourceUnchanged === true) return null;
-  const warnings = normaliseExportWarnings(payload.importWarnings);
+  const structuredFindings = payload.docxLossReport?.schemaVersion === 1 &&
+    Array.isArray(payload.docxLossReport.findings)
+    ? payload.docxLossReport.findings.slice(0, 30)
+      .filter(item => item && item.severity === 'warning' && typeof item.message === 'string')
+      .map(item => item.message)
+    : [];
+  const warnings = normaliseExportWarnings([
+    ...(Array.isArray(payload.importWarnings) ? payload.importWarnings : []),
+    ...structuredFindings
+  ]);
   if (payload.docxSourceId && payload.docxSourceUnchanged !== true) {
     warnings.unshift('This imported Word document has been edited. DOCX export will rebuild the package from Pages-supported content instead of retaining the untouched original package; unsupported Word content may be lost.');
     warnings.splice(MAX_EXPORT_WARNING_COUNT);
