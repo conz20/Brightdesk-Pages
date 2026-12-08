@@ -658,7 +658,6 @@ if (( succeeded > 0 )) && [[ "$only_changed" != "true" ]]; then
       exit 1
     fi
     manifest_persisted=true
-    manifest_commit_sha="$(git -C "$archive_state" rev-parse FETCH_HEAD)"
     break
   done
 
@@ -669,7 +668,7 @@ if (( succeeded > 0 )) && [[ "$only_changed" != "true" ]]; then
   {
     echo
     echo "- Archive manifest update: **passed**"
-    echo "- Manifest commit: $manifest_commit_sha"
+    echo "- Exact Archive manifest read-back: passed"
     echo "- Repositories recorded as verified in this run: $succeeded"
     echo "- Baseline status: $(jq -r '.baseline_status' "$work/manifest-readback.json")"
   } >> "$GITHUB_STEP_SUMMARY"
