@@ -90,6 +90,7 @@ printf '## Brightdesk archive sync %s\n\n' "$stamp" >> "$GITHUB_STEP_SUMMARY"
 
 source_base="https://github.com/conz20"
 archive_url="git@github.com:conz20/Brightdesk-Archives.git"
+readonly ARCHIVE_STATE_BRANCH="brightdesk-archive-state"
 only_changed="${ONLY_CHANGED:-false}"
 declare -A changed_lookup=()
 changed_repos=()
@@ -460,18 +461,60 @@ ensure_archive_state() {
   if [[ "$archive_state_ready" == "true" ]]; then
     return 0
   fi
-  if ! GIT_TERMINAL_PROMPT=0 git clone --quiet --single-branch --branch main "$archive_url" "$archive_state"; then
-    echo "::error::Could not open the private Brightdesk-Archives checkout using its dedicated SSH deploy key."
-    return 1
+
+  local state_ref
+  if state_ref="$(GIT_TERMINAL_PROMPT=0 git ls-remote --exit-code --heads "$archive_url" "refs/heads/$ARCHIVE_STATE_BRANCH" 2> "$work/archive-state-branch.err")"; then
+    if [[ -z "$state_ref" ]]; then
+      echo "::error::The Archive state branch lookup returned no verified reference."
+      return 1
+    fi
+    if ! GIT_TERMINAL_PROMPT=0 git clone --quiet --single-branch --branch "$ARCHIVE_STATE_BRANCH" "$archive_url" "$archive_state"; then
+      echo "::error::Could not clone the canonical Archive state branch."
+      return 1
+    fi
+  else
+    local lookup_status=$?
+    if [[ "$lookup_status" -ne 2 ]]; then
+      echo "::error::Could not determine whether the canonical Archive state branch exists. Refusing to fall back to main."
+      return 1
+    fi
+
+    # The state branch is created only after at least one verified snapshot
+    # event or a complete verified baseline. It starts as an orphan branch
+    # containing only the reviewed metadata templates from main.
+    if ! GIT_TERMINAL_PROMPT=0 git clone --quiet --single-branch --branch main "$archive_url" "$archive_state"; then
+      echo "::error::Could not read the Archive metadata templates from main."
+      return 1
+    fi
+    if ! git -C "$archive_state" checkout --quiet --orphan "$ARCHIVE_STATE_BRANCH" ||
+       ! git -C "$archive_state" rm --quiet -r --ignore-unmatch .; then
+      echo "::error::Could not initialise the isolated Archive state branch."
+      return 1
+    fi
+    for state_file in ARCHIVE-MANIFEST.json VERSION-REGISTER.json; do
+      if ! git -C "$archive_state" show "main:$state_file" > "$archive_state/$state_file"; then
+        echo "::error::Could not copy the reviewed $state_file template into the Archive state branch."
+        return 1
+      fi
+    done
+    if ! jq -e '.repository_count == 29 and (.repositories | length == 29)' "$archive_state/ARCHIVE-MANIFEST.json" >/dev/null ||
+       ! jq -e '.schema_version == 2 and (.repositories | length == 28)' "$archive_state/VERSION-REGISTER.json" >/dev/null; then
+      echo "::error::The reviewed Archive metadata templates failed structural validation."
+      return 1
+    fi
+    git -C "$archive_state" add -- ARCHIVE-MANIFEST.json VERSION-REGISTER.json
+    git -C "$archive_state" commit --quiet -m "archive: initialise dedicated metadata state branch"
   fi
+
   git -C "$archive_state" config user.name "Brightdesk Archive Automation"
   git -C "$archive_state" config user.email "41898282+github-actions[bot]@users.noreply.github.com"
   archive_state_ready=true
 }
 
-reset_archive_state_to_main() {
-  git -C "$archive_state" fetch --quiet origin main
-  git -C "$archive_state" checkout --quiet -B brightdesk-archive-state FETCH_HEAD
+reset_archive_state_to_state_branch() {
+  rm -rf "$archive_state"
+  archive_state_ready=false
+  ensure_archive_state
 }
 
 # Commit only individually verified snapshot events. A partial mirror may add
@@ -485,7 +528,7 @@ if [[ "${VERSION_HISTORY_ENABLED:-false}" == "true" ]]; then
     else
       history_persisted=false
       for attempt in 1 2 3; do
-        if ! reset_archive_state_to_main; then
+        if ! reset_archive_state_to_state_branch; then
           echo "::error::Could not refresh the Archive before Version History update (attempt $attempt)."
           continue
         fi
@@ -497,13 +540,13 @@ if [[ "${VERSION_HISTORY_ENABLED:-false}" == "true" ]]; then
         git -C "$archive_state" add VERSION-REGISTER.json
         if ! git -C "$archive_state" diff --cached --quiet; then
           git -C "$archive_state" commit --quiet -m "backup(archive): append verified Version History snapshot events"
-          if ! GIT_TERMINAL_PROMPT=0 git -C "$archive_state" push --quiet origin HEAD:main; then
+          if ! GIT_TERMINAL_PROMPT=0 git -C "$archive_state" push --quiet origin "HEAD:$ARCHIVE_STATE_BRANCH"; then
             echo "::warning::Archive Version Register changed during the update; refreshing and retrying."
             continue
           fi
         fi
-        if ! git -C "$archive_state" fetch --quiet origin main ||
-           ! git -C "$archive_state" show origin/main:VERSION-REGISTER.json > "$work/version-register-readback.json" ||
+        if ! git -C "$archive_state" fetch --quiet origin "$ARCHIVE_STATE_BRANCH" ||
+           ! git -C "$archive_state" show FETCH_HEAD:VERSION-REGISTER.json > "$work/version-register-readback.json" ||
            ! cmp -s "$archive_state/VERSION-REGISTER.json" "$work/version-register-readback.json"; then
           echo "::error::Archive Version Register read-back did not match the exact committed file."
           break
@@ -551,7 +594,7 @@ if (( succeeded > 0 )) && [[ "$only_changed" != "true" ]]; then
   fi
   manifest_persisted=false
   for attempt in 1 2 3; do
-    if ! reset_archive_state_to_main; then
+    if ! reset_archive_state_to_state_branch; then
       echo "::error::Could not refresh the Archive before manifest promotion (attempt $attempt)."
       continue
     fi
@@ -602,20 +645,20 @@ if (( succeeded > 0 )) && [[ "$only_changed" != "true" ]]; then
     git -C "$archive_state" add ARCHIVE-MANIFEST.json
     if ! git -C "$archive_state" diff --cached --quiet; then
       git -C "$archive_state" commit --quiet -m "backup(archive): record verified repository snapshots $stamp"
-      if ! GIT_TERMINAL_PROMPT=0 git -C "$archive_state" push --quiet origin HEAD:main; then
+      if ! GIT_TERMINAL_PROMPT=0 git -C "$archive_state" push --quiet origin "HEAD:$ARCHIVE_STATE_BRANCH"; then
         echo "::warning::Archive manifest changed during promotion; refreshing and retrying."
         continue
       fi
     fi
 
-    if ! git -C "$archive_state" fetch --quiet origin main ||
-       ! git -C "$archive_state" show origin/main:ARCHIVE-MANIFEST.json > "$work/manifest-readback.json" ||
+    if ! git -C "$archive_state" fetch --quiet origin "$ARCHIVE_STATE_BRANCH" ||
+       ! git -C "$archive_state" show FETCH_HEAD:ARCHIVE-MANIFEST.json > "$work/manifest-readback.json" ||
        ! cmp -s "$work/manifest-updated.json" "$work/manifest-readback.json"; then
-      echo "::error::The verified Archive manifest could not be read back exactly from main."
+      echo "::error::The verified Archive manifest could not be read back exactly from the canonical state branch."
       exit 1
     fi
     manifest_persisted=true
-    manifest_commit_sha="$(git -C "$archive_state" rev-parse origin/main)"
+    manifest_commit_sha="$(git -C "$archive_state" rev-parse FETCH_HEAD)"
     break
   done
 
