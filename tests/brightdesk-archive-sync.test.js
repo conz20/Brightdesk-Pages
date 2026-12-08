@@ -405,7 +405,7 @@ test('changed-only mode fails closed before cloning when any source ref scan fai
   }
 });
 
-test('daily Archive self-recovery is staggered after the six-hour mirror timeout window', () => {
+test('daily Archive self-recovery remains staggered after the daily portfolio mirror', () => {
   const syncWorkflow = fs.readFileSync(
     path.join(root, '.github', 'workflows', 'brightdesk-archive-sync.yml'),
     'utf8'
@@ -414,8 +414,9 @@ test('daily Archive self-recovery is staggered after the six-hour mirror timeout
     path.join(root, '.github', 'workflows', 'brightdesk-archive-self-recovery.yml'),
     'utf8'
   );
-  assert.ok(syncWorkflow.includes('cron: "17 */6 * * *"'));
-  assert.match(syncWorkflow, /timeout-minutes: 90/);
+  assert.ok(syncWorkflow.includes('cron: "37 8 * * *"'));
+  assert.ok(syncWorkflow.includes('timezone: "Australia/Sydney"'));
+  assert.match(syncWorkflow, /timeout-minutes: 55/);
   assert.ok(recoveryWorkflow.includes('cron: "17 3 * * *"'));
   assert.ok(!recoveryWorkflow.includes('cron: "17 1 * * *"'));
 });
@@ -620,27 +621,27 @@ test('archive App-token diagnostic isolates each private source and continues af
 
 
 test('the public runner uses an Archive-only deploy key instead of an App destination-write token', () => {
-  assert.match(workflow, /secrets\\.BRIGHTDESK_ARCHIVE_DEPLOY_KEY/);
-  assert.match(workflow, /ARCHIVE_SSH_KEY_PATH/);
-  assert.match(workflow, /ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl/);
-  assert.match(workflow, /StrictHostKeyChecking=yes/);
-  assert.match(workflow, /timezone: [\"']Australia\\/Sydney[\"']/);
-  assert.doesNotMatch(workflow, /repositories: Brightdesk-Archives\\s+permission-contents: write/);
-  assert.match(workflow, /github\\.actor == 'conz20'/);
+  assert.ok(workflow.includes('secrets.BRIGHTDESK_ARCHIVE_DEPLOY_KEY'));
+  assert.ok(workflow.includes('ARCHIVE_SSH_KEY_PATH'));
+  assert.ok(workflow.includes('ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl'));
+  assert.ok(workflow.includes('StrictHostKeyChecking=yes'));
+  assert.ok(workflow.includes('timezone: "Australia/Sydney"'));
+  assert.ok(!workflow.includes('repositories: Brightdesk-Archives\\n          permission-contents: write'));
+  assert.ok(workflow.includes("github.actor == 'conz20'"));
 });
 
 test('the archive mirror writes through SSH and never requires an Archive App write token', () => {
-  assert.match(script, /ARCHIVE_SSH_KEY_PATH/);
-  assert.match(script, /GIT_SSH_COMMAND/);
-  assert.match(script, /git@github\\.com:conz20\\/Brightdesk-Archives\\.git/);
-  assert.doesNotMatch(script, /ARCHIVE_WRITE_TOKEN/);
-  assert.doesNotMatch(script, /archive-askpass/);
+  assert.ok(script.includes('ARCHIVE_SSH_KEY_PATH'));
+  assert.ok(script.includes('GIT_SSH_COMMAND'));
+  assert.ok(script.includes('git@github.com:conz20/Brightdesk-Archives.git'));
+  assert.ok(!script.includes('ARCHIVE_WRITE_TOKEN'));
+  assert.ok(!script.includes('archive-askpass'));
 });
 
-test('the public mirror runs once daily on the standard free GitHub-hosted runner', () => {
-  assert.match(workflow, /cron: [\"']37 8 \\* \\* \*[\"']/);
-  assert.match(workflow, /timezone: [\"']Australia\\/Sydney[\"']/);
-  assert.match(workflow, /runs-on: ubuntu-latest/);
-  assert.doesNotMatch(workflow, /cron: [\"']3\\/5 \\* \\* \* \*[\"']/);
-  assert.doesNotMatch(workflow, /cron: [\"']17 \\*\\/6 \\* \* \*[\"']/);
+test('the public mirror runs once daily at 08:37 Sydney time on a standard public runner', () => {
+  assert.ok(workflow.includes('cron: "37 8 * * *"'));
+  assert.ok(workflow.includes('timezone: "Australia/Sydney"'));
+  assert.ok(workflow.includes('runs-on: ubuntu-latest'));
+  assert.ok(!workflow.includes('cron: "3/5 * * * *"'));
+  assert.ok(!workflow.includes('cron: "17 */6 * * *"'));
 });
