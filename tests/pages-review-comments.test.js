@@ -455,3 +455,20 @@ test('Review comment anchor refresh reports orphaned and missing blocks without 
   const missing = refreshReviewCommentAnchors(base, [], '2026-12-08T08:06:00.000Z');
   assert.equal(missing.statuses[0].status, 'missing-block');
 });
+
+
+test('Pages shows full review threads with in-document balloons and safe thread controls', () => {
+  const root = path.join(__dirname, '..');
+  const html = fs.readFileSync(path.join(root, 'src', 'index.html'), 'utf8');
+  const app = fs.readFileSync(path.join(root, 'src', 'app.js'), 'utf8');
+  const css = fs.readFileSync(path.join(root, 'src', 'styles.css'), 'utf8');
+
+  assert.match(html, /id="pages-review-balloons"/);
+  assert.match(app, /function renderPagesReviewBalloons\(/);
+  assert.match(app, /function replyToPagesReviewThread\(/);
+  assert.match(app, /function setPagesReviewThreadResolved\(/);
+  assert.match(app, /function showPagesReviewComment\(/);
+  assert.match(app, /for\s*\(const message of thread\.messages\)/);
+  assert.match(css, /\.pages-review-balloon/);
+  assert.match(css, /\.pages-review-comment-reply/);
+});
