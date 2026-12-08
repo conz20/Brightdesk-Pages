@@ -11,6 +11,7 @@ on:
       - 'src/main.js'
       - 'src/preload.js'
       - 'tests/pages-email-ipc.test.js'
+      - 'tests/update-only-network-policy.test.js'
       - '.github/workflows/pages-email-handoff.yml'
       - 'README.md'
 
@@ -40,4 +41,4 @@ jobs:
       - name: Check mail handoff helper syntax
         run: node --check src/pages-email-mailto.js && node --check src/pages-email-main.js && node --check src/main.js && node --check src/preload.js
       - name: Run focused mail handoff contract tests
-        run: node --test tests/pages-email-mailto.test.js tests/pages-email-main.test.js tests/pages-email-ipc.test.js
+        run: node --test tests/pages-email-mailto.test.js tests/pages-email-main.test.js tests/pages-email-ipc.test.js tests/update-only-network-policy.test.js
