@@ -115,7 +115,7 @@ function affectedPartForFinding(code, names, mainDocumentPart, externalRelations
   }
 }
 
-      warnings, names, mainDocumentPart, externalRelationshipParts, incompleteRelationshipPart, stylesPartName, themePartName
+function buildStructuredLossReport(warnings, names, mainDocumentPart, externalRelationshipParts, incompleteRelationshipPart, stylesPartName, themePartName) {
   const findings = warnings.map(item => {
     const metadata = FINDING_METADATA[item.code] || {
       category: 'unsupported-feature',
@@ -285,7 +285,7 @@ async function inspectDocxPackage(zip, options = {}) {
     partCount: names.length,
     warnings,
     lossReport: buildStructuredLossReport(
-      warnings, names, mainDocumentPart, externalRelationshipParts, incompleteRelationshipPart, stylesPartName
+      warnings, names, mainDocumentPart, externalRelationshipParts, incompleteRelationshipPart, stylesPartName, themePartName
     )
   };
 }
