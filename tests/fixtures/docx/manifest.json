@@ -4,10 +4,10 @@
   "corpusType": "synthetic-and-openly-licensed-docx-fixtures",
   "provenance": {
     "owner": "Brightdesk",
-    "license": "Synthetic XML and test data are Brightdesk-authored; the one bundled external DOCX binary is CC0 under the source corpus default licence statement.",
+    "license": "Synthetic XML and test data are Brightdesk-authored; the two bundled external DOCX binaries is CC0 under the source corpus default licence statement.",
     "sourcePolicy": [
       "Synthetic fixture XML, package-building helpers and test code are authored specifically for Brightdesk.",
-      "One real DOCX binary is sourced from Open Preservation Foundation's format-corpus at the exact path recorded in the real-CC0-word-document fixture entry.",
+      "Two real DOCX binaries are sourced from Open Preservation Foundation's format-corpus at the exact path recorded in the real-CC0-word-document fixture entry.",
       "The upstream format-corpus README states that all items are CC0 licensed unless otherwise stated; no file-specific sidecar licence override was found for this DOCX.",
       "The upstream Git blob SHA-1 and byte size are checked in the automated test and provenance sidecar.",
       "The real binary is committed locally; CI tests do not download it.",
@@ -16,7 +16,7 @@
     ],
     "limitations": [
       "Synthetic fixtures verify bounded parser and package behaviour; they do not prove compatibility with real Microsoft Word documents.",
-      "The single CC0 DOCX fixture proves only the tested import and unchanged package round-trip path, not arbitrary edit fidelity or visual rendering.",
+      "The two CC0 DOCX fixtures prove only the tested import and unchanged package round-trip path, not arbitrary edit fidelity or visual rendering.",
       "The catalogue records test coverage, not a claim that every listed feature is editable or preserved after arbitrary edits.",
       "A broader legally reusable Word corpus and rendered-page comparison on Windows, macOS and Linux remain planned."
     ]
