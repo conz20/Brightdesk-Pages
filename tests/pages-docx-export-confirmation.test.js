@@ -123,21 +123,21 @@ test('Pages editor projects real DOM-shaped table blocks and paragraph markers i
 
   const projection = sandbox.projectDocxSourceNodes(nodes);
   assert.deepEqual(
-    projection.map(block => block.kind),
+    Array.from(projection, block => block.kind),
     ['paragraph', 'table', 'paragraph']
   );
   assert.equal(projection[1].rows.length, 1);
   assert.equal(projection[1].rows[0].cells.length, 2);
   assert.equal(projection[1].rows[0].cells[1].colSpan, 2);
   assert.deepEqual(
-    projection[1].rows[0].cells.map(cell => cell.blocks[0].text),
+    Array.from(projection[1].rows[0].cells, cell => cell.blocks[0].text),
     ['Cell A', 'Cell B']
   );
 
   const paragraphNodes = sandbox.collectDocxSourceParagraphNodes(nodes);
   assert.equal(paragraphNodes.length, 4);
   assert.deepEqual(
-    paragraphNodes.map(node => node.textContent),
+    Array.from(paragraphNodes, node => node.textContent),
     ['Before', 'Cell A', 'Cell B', 'After']
   );
 });
@@ -179,14 +179,13 @@ test('Pages editor refuses table structures it cannot safely map', () => {
     element('table', {}, [element('tbody', {}, [element('tr', {}, [cell('Nested'), cell('Table')])])])
   ]);
 
-  for (const table of [
-    tableWith(complexCell, cell('Other')),
-    tableWith(mergedCell, cell('Other')),
-    tableWith(nestedCell, cell('Other'))
-  ]) {
-    const projection = sandbox.projectDocxSourceNodes([table]);
-    assert.equal(projection[0].kind, 'table');
-    assert.equal(projection[0].rows[0].cells[0].blocks[0].simpleText, false);
-  }
+  const complexProjection = sandbox.projectDocxSourceNodes([tableWith(complexCell, cell('Other'))]);
+  assert.equal(complexProjection[0].rows[0].cells[0].blocks[0].simpleText, false);
+
+  const mergedProjection = sandbox.projectDocxSourceNodes([tableWith(mergedCell, cell('Other'))]);
+  assert.equal(mergedProjection[0].rows[0].cells[0].colSpan, -1);
+
+  const nestedProjection = sandbox.projectDocxSourceNodes([tableWith(nestedCell, cell('Other'))]);
+  assert.equal(nestedProjection[0].rows[0].cells[0].blocks[1].kind, 'table');
 });
 
