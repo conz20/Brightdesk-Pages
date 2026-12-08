@@ -73,10 +73,20 @@ function getReservedReason(shortcut, platform) {
     reserved.set('Meta+KeyH', 'Command-H is reserved by macOS to hide the application.');
     reserved.set('Meta+Space', 'Command-Space is reserved by macOS search.');
     reserved.set('Meta+Tab', 'Command-Tab is reserved by macOS application switching.');
+    reserved.set('Meta+Alt+Escape', 'Command-Option-Escape is reserved by macOS Force Quit.');
+    reserved.set('Meta+Shift+Digit3', 'Command-Shift-3 is reserved by macOS screenshots.');
+    reserved.set('Meta+Shift+Digit4', 'Command-Shift-4 is reserved by macOS screenshots.');
+    reserved.set('Meta+Shift+Digit5', 'Command-Shift-5 is reserved by macOS screenshot and recording controls.');
+    reserved.set('Ctrl+F2', 'Control-F2 is reserved by macOS menu navigation.');
+    reserved.set('Alt+Space', 'Option-Space is reserved for system text input.');
   } else {
     reserved.set('Alt+F4', 'Alt-F4 is reserved by the operating system to close the window.');
     reserved.set('Alt+Tab', 'Alt-Tab is reserved by the operating system for application switching.');
+    reserved.set('Alt+Space', 'Alt-Space is reserved by the operating system for the window menu.');
     reserved.set('Ctrl+Escape', 'Ctrl-Escape is reserved by the operating system.');
+    if (shortcut.split('+').includes('Meta')) {
+      return 'The Windows/Super key is controlled by the operating system or desktop environment and cannot be assigned.';
+    }
   }
   return reserved.get(shortcut) || null;
 }
