@@ -264,3 +264,76 @@ test('recovery snapshots retain and validate the strict DOCX export preference',
   });
 });
 
+
+
+test('recovery snapshots retain anchored Pages review comments after restart', async () => {
+  await withRecoveryService(async service => {
+    const reviewComments = {
+      schemaVersion: 1,
+      threads: [{
+        id: 'pages-thread-recovery',
+        anchor: {
+          kind: 'text-range',
+          blockId: 'pages-block-summary',
+          startOffset: 0,
+          endOffset: 7,
+          quote: 'Summary',
+          prefix: '',
+          suffix: ' text'
+        },
+        resolved: false,
+        createdAt: '2026-12-08T08:00:00.000Z',
+        updatedAt: '2026-12-08T08:00:00.000Z',
+        messages: [{
+          id: 'pages-message-recovery',
+          text: 'Please confirm this summary.',
+          createdAt: '2026-12-08T08:00:00.000Z'
+        }]
+      }]
+    };
+    const saved = await service.saveSnapshot({
+      id: 'pages-active',
+      productId: 'pages',
+      title: 'Review document',
+      html: '<p>Summary text</p>',
+      reviewComments
+    });
+    assert.deepEqual(saved.reviewComments, reviewComments);
+    const reopened = await service.readSnapshot('pages-active');
+    assert.deepEqual(reopened.reviewComments, reviewComments);
+  });
+});
+
+test('recovery snapshots reject malformed anchored Pages review comments', async () => {
+  await withRecoveryService(async service => {
+    await assert.rejects(service.saveSnapshot({
+      id: 'pages-active',
+      productId: 'pages',
+      title: 'Invalid review document',
+      html: '<p>Report</p>',
+      reviewComments: {
+        schemaVersion: 1,
+        threads: [{
+          id: 'pages-thread-invalid',
+          anchor: {
+            kind: 'text-range',
+            blockId: '../outside',
+            startOffset: 0,
+            endOffset: 6,
+            quote: 'Report',
+            prefix: '',
+            suffix: ''
+          },
+          resolved: false,
+          createdAt: '2026-12-08T08:00:00.000Z',
+          updatedAt: '2026-12-08T08:00:00.000Z',
+          messages: [{
+            id: 'pages-message-invalid',
+            text: 'Unsafe anchor.',
+            createdAt: '2026-12-08T08:00:00.000Z'
+          }]
+        }]
+      }
+    }), /anchored review comments are invalid/);
+  });
+});

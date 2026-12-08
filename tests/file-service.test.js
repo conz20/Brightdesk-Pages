@@ -884,3 +884,72 @@ test('editing supported DOCX text preserves unrelated comments, styles, notes, h
   }
 });
 
+
+
+test('Brightdesk project save and reopen retains anchored Pages review comments', async () => {
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'brightdesk-review-comments-project-'));
+  const filePath = path.join(directory, 'review-comments.bdesk');
+  const reviewComments = {
+    schemaVersion: 1,
+    threads: [{
+      id: 'pages-thread-project',
+      anchor: {
+        kind: 'text-range',
+        blockId: 'pages-block-introduction',
+        startOffset: 0,
+        endOffset: 6,
+        quote: 'Report',
+        prefix: '',
+        suffix: ' text'
+      },
+      resolved: false,
+      createdAt: '2026-12-08T08:00:00.000Z',
+      updatedAt: '2026-12-08T08:00:00.000Z',
+      messages: [{
+        id: 'pages-message-project',
+        text: 'Please check this heading.',
+        createdAt: '2026-12-08T08:00:00.000Z'
+      }]
+    }]
+  };
+  try {
+    await exportOfficeFile({
+      project: { title: 'Review project', docs: { pages: { title: 'Report', html: '<p>Report text</p>', reviewComments } } }
+    }, filePath);
+    const reopened = await openOfficeFile(filePath);
+    assert.deepEqual(reopened.docs.pages.reviewComments, reviewComments);
+  } finally {
+    await fs.rm(directory, { recursive: true, force: true });
+  }
+});
+
+test('Brightdesk project rejects malformed anchored Pages review comments', () => {
+  const project = {
+    docs: {
+      pages: {
+        title: 'Invalid review data',
+        html: '<p>Report</p>',
+        reviewComments: {
+          schemaVersion: 1,
+          threads: [{
+            id: 'pages-thread-invalid',
+            anchor: {
+              kind: 'text-range',
+              blockId: '../outside',
+              startOffset: 0,
+              endOffset: 6,
+              quote: 'Report',
+              prefix: '',
+              suffix: ''
+            },
+            resolved: false,
+            createdAt: '2026-12-08T08:00:00.000Z',
+            updatedAt: '2026-12-08T08:00:00.000Z',
+            messages: [{ id: 'pages-message-invalid', text: 'Unsafe anchor.', createdAt: '2026-12-08T08:00:00.000Z' }]
+          }]
+        }
+      }
+    }
+  };
+  assert.throws(() => validateProject(project), /anchored review comments/i);
+});

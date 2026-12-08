@@ -1,7 +1,7 @@
 const $ = (id) => document.getElementById(id);
 const t = (key) => window.BrightdeskI18n.t(key);
 const defaults = {
-  pages: { title: 'Untitled document', html: '', styleSet: 'brightdesk', watermark: 'none', pageColor: 'white', pageBorder: 'subtle', strictDocxExport: false },
+  pages: { title: 'Untitled document', html: '', styleSet: 'brightdesk', watermark: 'none', pageColor: 'white', pageBorder: 'subtle', strictDocxExport: false, reviewComments: { schemaVersion: 1, threads: [] } },
   sheets: { title: 'Untitled spreadsheet', cells: Array.from({ length: 20 }, () => Array(12).fill('')) },
   slides: { title: 'Untitled presentation', slides: [{ title: 'Your presentation title', body: 'Add a subtitle or a few words to introduce your idea.' }], current: 0 },
   notes: { title: 'Untitled note', text: '' },
@@ -55,12 +55,14 @@ const pageLayout = window.BrightdeskPageLayout;
 const pagePagination = window.BrightdeskPagePagination;
 const pagesStyleSets = window.BrightdeskPagesStyleSets;
 const pagesReferences = window.BrightdeskPagesReferences;
+const pagesReviewComments = window.BrightdeskPagesReviewComments;
 const pagesReadAloud = window.BrightdeskPagesReadAloud;
 const pagesTheme = window.BrightdeskPagesTheme;
 const commonJsonStorage = window.BrightdeskCommonLibs;
 if (!commonJsonStorage) throw new Error('Brightdesk common storage helper was not loaded.');
 if (!pagesStyleSets) throw new Error('Brightdesk Pages style-set definitions were not loaded.');
 if (!pagesReferences) throw new Error('Brightdesk Pages references helpers were not loaded.');
+if (!pagesReviewComments) throw new Error('Brightdesk Pages review-comment helpers were not loaded.');
 if (!pagesReadAloud) throw new Error('Brightdesk Pages Read Aloud helpers were not loaded.');
 if (!pagesTheme) throw new Error('Brightdesk Pages theme helpers were not loaded.');
 
@@ -119,7 +121,8 @@ function pageHasRecoverableState(doc) {
     || pagesStyleSets.normalizePageBorder(doc.pageBorder) !== 'subtle'
     || normalisePagesImportWarnings(doc.importWarnings).length > 0
     || (normalisePagesDocxLossReport(doc.docxLossReport)?.findings.length || 0) > 0
-    || doc.strictDocxExport === true;
+    || doc.strictDocxExport === true
+    || normalisePagesReviewComments(doc.reviewComments).threads.length > 0;
 }
 function markPageRecoveryDirty() {
   const doc = state.docs.pages;
@@ -152,6 +155,13 @@ function normalisePagesDocxLossReport(value) {
     return window.BrightdeskDocxLossReport?.normaliseDocxLossReport(value) || null;
   } catch {
     return null;
+  }
+}
+function normalisePagesReviewComments(value) {
+  try {
+    return pagesReviewComments.normaliseReviewComments(value) || { schemaVersion: 1, threads: [] };
+  } catch {
+    return { schemaVersion: 1, threads: [] };
   }
 }
 function renderPagesImportWarning() {
@@ -258,6 +268,7 @@ async function flushPageRecovery() {
     importWarnings: normalisePagesImportWarnings(doc.importWarnings),
     strictDocxExport: doc.strictDocxExport === true,
     ...(normalisePagesDocxLossReport(doc.docxLossReport) ? { docxLossReport: normalisePagesDocxLossReport(doc.docxLossReport) } : {}),
+    reviewComments: normalisePagesReviewComments(doc.reviewComments),
     ...(doc.docxSourceId && doc.docxSourceFingerprint ? {
       docxSourceId: doc.docxSourceId,
       docxSourceFingerprint: doc.docxSourceFingerprint,
@@ -315,6 +326,7 @@ function loadLocal() {
     if (stored && typeof stored === 'object') state.docs = { ...clone(defaults), ...stored };
     state.docs.pages.docxLossReport = normalisePagesDocxLossReport(state.docs.pages.docxLossReport);
     state.docs.pages.strictDocxExport = state.docs.pages.strictDocxExport === true;
+    state.docs.pages.reviewComments = normalisePagesReviewComments(state.docs.pages.reviewComments);
     const appSetup = commonJsonStorage.readJsonValue(localStorage, 'brightdesk-app-setup-v1', { fallbackValue: null });
     if (appSetup && Array.isArray(appSetup.installedApps)) {
       state.installedApps = launchAppId ? [launchAppId] : appSetup.installedApps.filter(id => installableCatalog.some(item => item.id === id));
@@ -2129,6 +2141,7 @@ function importProject(data){
     state.docs.pages.importWarnings = normalisePagesImportWarnings(state.docs.pages.importWarnings);
     state.docs.pages.docxLossReport = normalisePagesDocxLossReport(state.docs.pages.docxLossReport);
     state.docs.pages.strictDocxExport = state.docs.pages.strictDocxExport === true;
+    state.docs.pages.reviewComments = normalisePagesReviewComments(state.docs.pages.reviewComments);
     const preferred = configs[state.app] ? state.app : 'pages';
     const target = state.setupComplete && installedApp(preferred) ? preferred : 'pages';
     if (!state.setupComplete || !installedApp(target)) { state.installedApps = [target]; state.setupComplete = true; }
@@ -2143,6 +2156,7 @@ function importProject(data){
     importWarnings:normalisePagesImportWarnings(data.importWarnings),
     docxLossReport:normalisePagesDocxLossReport(data.docxLossReport),
     strictDocxExport: false,
+    reviewComments: normalisePagesReviewComments(data.reviewComments),
     ...(typeof data.docxSourceId==='string' && /^[a-f0-9]{64}$/.test(data.docxSourceId) ? { docxSourceId:data.docxSourceId } : {})
   };
   if(kind==='sheets')state.docs.sheets={title:data.title||'Imported spreadsheet',cells:(data.cells||[]).map(row=>row.map(v=>String(v??'')))};
@@ -2238,6 +2252,7 @@ $('recovery-open').addEventListener('click',async()=>{
       importWarnings:normalisePagesImportWarnings(record.importWarnings),
       docxLossReport: normalisePagesDocxLossReport(record.docxLossReport),
       strictDocxExport: record.strictDocxExport === true,
+      reviewComments: normalisePagesReviewComments(record.reviewComments),
       ...(record.docxSourceId && record.docxSourceFingerprint ? {
         docxSourceId:record.docxSourceId,
         docxSourceFingerprint:record.docxSourceFingerprint,

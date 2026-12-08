@@ -6,6 +6,7 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const { normalizePageLayout } = require('./page-layout');
 const { normaliseDocxLossReport } = require('./docx-loss-report');
+const { normaliseReviewComments } = require('./pages-review-comments');
 const { normalizeStyleSet, normalizeWatermark, normalizePageColor, normalizePageBorder } = require('./pages-style-sets');
 
 const MAX_RECOVERY_HTML_BYTES = 10 * 1024 * 1024;
@@ -55,6 +56,9 @@ function validateSnapshot(value) {
   const hasDocxLossReport = value.docxLossReport !== undefined && value.docxLossReport !== null;
   const docxLossReport = hasDocxLossReport ? normaliseDocxLossReport(value.docxLossReport) : null;
   if (hasDocxLossReport && !docxLossReport) throw new Error('Recovery snapshot structured DOCX loss report is invalid.');
+  const hasReviewComments = value.reviewComments !== undefined && value.reviewComments !== null;
+  const reviewComments = hasReviewComments ? normaliseReviewComments(value.reviewComments) : null;
+  if (hasReviewComments && !reviewComments) throw new Error('Recovery snapshot anchored review comments are invalid.');
   const hasDocxSourceId = value.docxSourceId !== undefined;
   const hasDocxSourceFingerprint = value.docxSourceFingerprint !== undefined;
   const hasDocxSourceLayoutFingerprint = value.docxSourceLayoutFingerprint !== undefined;
@@ -75,6 +79,7 @@ function validateSnapshot(value) {
     importWarnings: normalizeImportWarnings(value.importWarnings),
     ...(hasStrictDocxExport ? { strictDocxExport: value.strictDocxExport } : {}),
     ...(hasDocxLossReport ? { docxLossReport } : {}),
+    ...(hasReviewComments ? { reviewComments } : {}),
     ...(hasDocxSourceId ? {
       docxSourceId: value.docxSourceId,
       docxSourceFingerprint: value.docxSourceFingerprint,

@@ -4,6 +4,7 @@ const { TextDecoder } = require('node:util');
 const appCatalog = require('./app-catalog');
 const { inspectDocxPackage } = require('./docx-package-inspection');
 const { normaliseDocxLossReport } = require('./docx-loss-report');
+const { normaliseReviewComments } = require('./pages-review-comments');
 const { inspectDocxOpcPackage } = require('./docx-opc-inventory');
 const { assertSafeDocxRelationships } = require('./docx-relationship-safety');
 const { readWordprocessingDocument, validateWordprocessingModel } = require('./docx-wordprocessing-model');
@@ -151,6 +152,13 @@ function validateProject(project) {
         doc.docxLossReport = normalizedLossReport;
       } else if (doc.docxLossReport === null) {
         delete doc.docxLossReport;
+      }
+      if (doc.reviewComments !== undefined && doc.reviewComments !== null) {
+        const normalizedReviewComments = normaliseReviewComments(doc.reviewComments);
+        if (!normalizedReviewComments) throw new Error('The Brightdesk Pages document has invalid anchored review comments.');
+        doc.reviewComments = normalizedReviewComments;
+      } else if (doc.reviewComments === null) {
+        delete doc.reviewComments;
       }
       if (doc.docxSourceModel !== undefined) validateWordprocessingModel(doc.docxSourceModel);
       const hasSourceId = doc.docxSourceId !== undefined;

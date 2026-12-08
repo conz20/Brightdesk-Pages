@@ -2,6 +2,8 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
 const {
   normaliseReviewComments,
   createTextAnchor,
@@ -165,16 +167,16 @@ test('text anchor resolver safely relocates a unique quote after nearby text is 
 });
 
 test('text anchor resolver does not guess when a quote is ambiguous or missing', () => {
-  const original = 'Please review the draft now.';
+  const original = 'A draft elsewhere';
   const anchor = createTextAnchor({
     blockId: 'pages-block-introduction',
     text: original,
-    startOffset: 14,
-    endOffset: 19
+    startOffset: 2,
+    endOffset: 7
   });
   assert.deepEqual(resolveTextAnchor(anchor, {
     blockId: 'pages-block-introduction',
-    text: 'Inserted draft end. Start draft end.'
+    text: 'Added. A draft elsewhere; A draft elsewhere'
   }), { status: 'ambiguous' });
   assert.deepEqual(resolveTextAnchor(anchor, {
     blockId: 'pages-block-introduction',
@@ -193,4 +195,21 @@ test('text anchor resolver reports when the anchored document block is missing',
     blockId: 'pages-block-two',
     text: 'Original text'
   }), { status: 'missing-block' });
+});
+
+
+test('Pages loads the review helper and wires comment persistence into local and recovery lifecycles', () => {
+  const root = path.join(__dirname, '..');
+  const html = fs.readFileSync(path.join(root, 'src', 'index.html'), 'utf8');
+  const app = fs.readFileSync(path.join(root, 'src', 'app.js'), 'utf8');
+  const project = fs.readFileSync(path.join(root, 'src', 'file-service.js'), 'utf8');
+  const recovery = fs.readFileSync(path.join(root, 'src', 'recovery-service.js'), 'utf8');
+
+  assert.ok(html.indexOf('pages-review-comments.js') < html.indexOf('app.js'));
+  assert.match(app, /reviewComments:\s*\{\s*schemaVersion:\s*1,\s*threads:\s*\[\]\s*\}/);
+  assert.match(app, /reviewComments:\s*normalisePagesReviewComments\(doc\.reviewComments\)/);
+  assert.match(app, /normalisePagesReviewComments\(record\.reviewComments\)/);
+  assert.match(app, /state\.docs\.pages\.reviewComments\s*=\s*normalisePagesReviewComments/);
+  assert.match(project, /normaliseReviewComments\(doc\.reviewComments\)/);
+  assert.match(recovery, /normaliseReviewComments\(value\.reviewComments\)/);
 });
