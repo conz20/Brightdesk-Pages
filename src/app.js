@@ -2109,7 +2109,8 @@ function projectDocxSourceNode(node) {
     const rawIndex = node.getAttribute('data-bd-docx-source-paragraph');
     const hasValidIndex = rawIndex !== null && /^(0|[1-9]\d{0,5})$/.test(rawIndex) && Number(rawIndex) <= 100000;
     const allowedAttributes = [...node.attributes].every(attribute =>
-      attribute.name === 'data-bd-docx-source-paragraph' && (rawIndex === null || hasValidIndex));
+      (attribute.name === 'data-bd-docx-source-paragraph' && (rawIndex === null || hasValidIndex)) ||
+      (attribute.name === 'data-bd-review-block-id' && pagesReviewComments.normalizeReviewBlockId(attribute.value)));
     const plainChildren = [...node.childNodes].every(child => child.nodeType === Node.TEXT_NODE);
     return {
       projection: {

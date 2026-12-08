@@ -317,6 +317,7 @@ test('Pages Review ribbon exposes the comment composer and stores block IDs in s
   assert.match(app, /createSelectionTextAnchor\(window\.getSelection\(\),\s*editor/);
   assert.doesNotThrow(() => new vm.Script(app, { filename: 'src/app.js' }));
   assert.match(app, /data-bd-review-block-id/);
+  assert.match(app, /attribute\.name === 'data-bd-review-block-id'.*normalizeReviewBlockId/);
   assert.match(app, /addPagesCommentFromSelection/);
   assert.match(html, /id="pages-review-comments-panel"/);
   assert.match(html, /id="pages-review-comment-text"/);
