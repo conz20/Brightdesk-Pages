@@ -286,10 +286,17 @@ async function readDocxReviewComments(zip, inventory, model) {
         ? STRICT_WORDPROCESSING_NAMESPACE
         : WORDPROCESSING_NAMESPACE).markers) markerIds.add(marker.id);
     }
+    const unsupported = [...markerIds].map(id => ({ id, reason: 'missing-comments-part' }));
+    const orphanedCommentsPart = Object.keys(zip.files || {}).some(name =>
+      !zip.files[name]?.dir && /(?:^|\\/)comments\\.xml$/i.test(name)
+    );
+    if (orphanedCommentsPart && markerIds.size === 0) {
+      unsupported.push({ id: 'package-part', reason: 'comments-part-without-document-relationship' });
+    }
     return {
       comments: [],
-      unsupported: [...markerIds].map(id => ({ id, reason: 'missing-comments-part' })),
-      complete: markerIds.size === 0
+      unsupported,
+      complete: unsupported.length === 0
     };
   }
   const part = relationship.targetPart;
