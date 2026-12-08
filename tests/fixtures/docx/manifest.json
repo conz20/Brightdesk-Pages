@@ -285,6 +285,18 @@
           "name": "every supported feature warning has a complete structured loss finding"
         }
       ]
+    },
+    {
+      "id": "math-equations",
+      "title": "Office Math equations",
+      "coverage": "partial",
+      "expectedHandling": "Detect OMML equation markup in the main document and report it as unsupported for conversion. Equation rendering, editing and round-trip fidelity remain unimplemented.",
+      "tests": [
+        {
+          "path": "docx-package-inspection.test.js",
+          "name": "every supported feature warning has a complete structured loss finding"
+        }
+      ]
     }
   ]
 }
