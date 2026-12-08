@@ -6,9 +6,11 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 
 const MANIFEST_PATH = path.join(__dirname, 'fixtures', 'docx', 'manifest.json');
+const FIXTURE_README_PATH = path.join(__dirname, 'fixtures', 'docx', 'README.md');
 
 test('DOCX fixture catalogue declares original synthetic provenance and honest coverage states', async () => {
   const manifest = JSON.parse(await fs.readFile(MANIFEST_PATH, 'utf8'));
+  const fixtureReadme = await fs.readFile(FIXTURE_README_PATH, 'utf8');
   assert.equal(manifest.schemaVersion, 1);
   assert.equal(manifest.corpusType, 'synthetic-and-openly-licensed-docx-fixtures');
   assert.equal(manifest.provenance.owner, 'Brightdesk');
@@ -17,12 +19,35 @@ test('DOCX fixture catalogue declares original synthetic provenance and honest c
   assert.ok(manifest.provenance.sourcePolicy.some(item => /Open Preservation Foundation/.test(item)));
   assert.ok(manifest.provenance.sourcePolicy.some(item => /CC0 licensed unless otherwise stated/.test(item)));
   assert.ok(manifest.provenance.sourcePolicy.some(item => /do not download/i.test(item)));
-  const realFixture = manifest.fixtures.find(item => item.id === 'real-cc0-word-document');
-  assert.ok(realFixture);
-  assert.equal(realFixture.source.repository, 'openpreserve/format-corpus');
-  assert.equal(realFixture.source.upstreamGitBlobSha, '9e0db70765a6e01677e30007f12f16a6ebaf35ba');
-  assert.equal(realFixture.source.sizeBytes, 163671);
-  assert.equal(realFixture.source.license.startsWith('CC0:'), true);
+  const realFixtures = manifest.fixtures.filter(item => item.source?.repository === 'openpreserve/format-corpus');
+  assert.equal(realFixtures.length, 2, 'the manifest and README must stay aligned with both external CC0 DOCX binaries');
+  const expectedRealFixtures = [
+    {
+      id: 'real-cc0-word-document',
+      localPath: 'real/openpreserve-lorem-ipsum.docx',
+      upstreamGitBlobSha: '9e0db70765a6e01677e30007f12f16a6ebaf35ba',
+      sizeBytes: 163671
+    },
+    {
+      id: 'real-cc0-google-docs-source',
+      localPath: 'real/openpreserve-fully-featured-layout.docx',
+      upstreamGitBlobSha: 'a1e0688afcb1a50300946b772ef1a95e11f4a5ba',
+      sizeBytes: 421335
+    }
+  ];
+  for (const expected of expectedRealFixtures) {
+    const fixture = realFixtures.find(item => item.id === expected.id);
+    assert.ok(fixture, expected.id);
+    assert.equal(fixture.source.repository, 'openpreserve/format-corpus');
+    assert.equal(fixture.source.localPath, expected.localPath);
+    assert.equal(fixture.source.upstreamGitBlobSha, expected.upstreamGitBlobSha);
+    assert.equal(fixture.source.sizeBytes, expected.sizeBytes);
+    assert.equal(fixture.source.license.startsWith('CC0:'), true);
+    assert.ok(fixtureReadme.includes(expected.localPath), 'README missing ' + expected.localPath);
+    assert.ok(fixtureReadme.includes(expected.upstreamGitBlobSha), 'README missing checksum for ' + expected.localPath);
+  }
+  assert.match(manifest.provenance.license, /two bundled external DOCX binaries/i);
+  assert.ok(manifest.provenance.limitations.some(item => /two CC0 DOCX fixtures/i.test(item)));
   assert.ok(manifest.provenance.limitations.some(item => /do not prove compatibility with real Microsoft Word/.test(item)));
 
   const allowedCoverage = new Set(['covered', 'partial', 'planned']);
