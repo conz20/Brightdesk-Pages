@@ -212,77 +212,68 @@ function assertDocxZipEntryCount(value) {
     ? value
     : Buffer.from(value.buffer, value.byteOffset, value.byteLength);
 
-  // Count structurally plausible end records before validating any one candidate.
-  // Otherwise an early fake record can fail central-directory validation before
-  // the bounded scan notices an archive containing too many candidate records.
-  let candidateSearchEnd = bytes.length;
-  let plausibleEndRecords = 0;
-  while (candidateSearchEnd > 0) {
-    const candidateOffset = bytes.lastIndexOf(EOCD_SIGNATURE, candidateSearchEnd - 1);
-    if (candidateOffset < 0) break;
-    candidateSearchEnd = candidateOffset;
-    const candidateCommentLength = readUInt16(bytes, candidateOffset + 20);
-    if (
-      candidateCommentLength !== null &&
-      candidateOffset + 22 + candidateCommentLength <= bytes.length
-    ) {
-      plausibleEndRecords++;
-      if (plausibleEndRecords > MAX_EOCD_RECORDS) {
-        throw new Error(`The DOCX ZIP package contains too many end records (limit: ${MAX_EOCD_RECORDS}).`);
-      }
-    }
-  }
-
+  // A valid EOCD comment terminates the archive. Count signatures separately
+  // from end-record candidates so embedded signatures cannot make the scan
+  // unbounded, then require exactly one candidate at the archive boundary.
   let searchEnd = bytes.length;
   let seenEndRecords = 0;
+  const endRecordCandidates = [];
 
   while (searchEnd > 0) {
-    const eocdOffset = bytes.lastIndexOf(EOCD_SIGNATURE, searchEnd - 1);
-    if (eocdOffset < 0) break;
+    const candidateOffset = bytes.lastIndexOf(EOCD_SIGNATURE, searchEnd - 1);
+    if (candidateOffset < 0) break;
 
-    searchEnd = eocdOffset;
+    searchEnd = candidateOffset;
     seenEndRecords++;
     if (seenEndRecords > MAX_EOCD_RECORDS) {
       throw new Error(`The DOCX ZIP package contains too many end records (limit: ${MAX_EOCD_RECORDS}).`);
     }
 
-    const commentLength = readUInt16(bytes, eocdOffset + 20);
-    if (commentLength === null) continue;
-    if (eocdOffset + 22 + commentLength > bytes.length) continue;
-
-    const diskNumber = readUInt16(bytes, eocdOffset + 4);
-    const directoryDisk = readUInt16(bytes, eocdOffset + 6);
-    const entriesOnDisk = readUInt16(bytes, eocdOffset + 8);
-    const totalEntries = readUInt16(bytes, eocdOffset + 10);
-    const directorySize = readUInt32(bytes, eocdOffset + 12);
-    const directoryOffset = readUInt32(bytes, eocdOffset + 16);
-
-    if ([diskNumber, directoryDisk, entriesOnDisk, totalEntries, directorySize, directoryOffset].some(item => item === null)) {
-      continue;
+    const commentLength = readUInt16(bytes, candidateOffset + 20);
+    if (commentLength !== null && candidateOffset + 22 + commentLength === bytes.length) {
+      endRecordCandidates.push(candidateOffset);
     }
-
-    const usesZip64 = diskNumber === 0xffff ||
-      directoryDisk === 0xffff ||
-      entriesOnDisk === 0xffff ||
-      totalEntries === 0xffff ||
-      directorySize === 0xffffffff ||
-      directoryOffset === 0xffffffff;
-
-    if (usesZip64) {
-      checkZip64EntryCount(bytes, eocdOffset);
-      continue;
-    }
-
-    if (diskNumber !== 0 || directoryDisk !== 0 || entriesOnDisk !== totalEntries) {
-      throw new Error('Multi-disk DOCX ZIP packages are not supported.');
-    }
-
-    if (totalEntries === 0) return true;
-
-    assertEntryCount(BigInt(totalEntries));
-    inspectCentralDirectory(bytes, directoryOffset, directorySize, totalEntries, eocdOffset);
   }
 
+  if (endRecordCandidates.length === 0) {
+    throw new Error('This DOCX file is not a valid Office Open XML package: no valid ZIP end record at the archive boundary.');
+  }
+  if (endRecordCandidates.length !== 1) {
+    throw new Error('The DOCX ZIP package contains ambiguous end records.');
+  }
+
+  const eocdOffset = endRecordCandidates[0];
+  const diskNumber = readUInt16(bytes, eocdOffset + 4);
+  const directoryDisk = readUInt16(bytes, eocdOffset + 6);
+  const entriesOnDisk = readUInt16(bytes, eocdOffset + 8);
+  const totalEntries = readUInt16(bytes, eocdOffset + 10);
+  const directorySize = readUInt32(bytes, eocdOffset + 12);
+  const directoryOffset = readUInt32(bytes, eocdOffset + 16);
+
+  if ([diskNumber, directoryDisk, entriesOnDisk, totalEntries, directorySize, directoryOffset].some(item => item === null)) {
+    throw new Error('The DOCX ZIP package contains a truncated end record.');
+  }
+
+  const usesZip64 = diskNumber === 0xffff ||
+    directoryDisk === 0xffff ||
+    entriesOnDisk === 0xffff ||
+    totalEntries === 0xffff ||
+    directorySize === 0xffffffff ||
+    directoryOffset === 0xffffffff;
+
+  if (usesZip64) {
+    checkZip64EntryCount(bytes, eocdOffset);
+    return true;
+  }
+
+  if (diskNumber !== 0 || directoryDisk !== 0 || entriesOnDisk !== totalEntries) {
+    throw new Error('Multi-disk DOCX ZIP packages are not supported.');
+  }
+
+  assertEntryCount(BigInt(totalEntries));
+  // Validate offset and size even for an empty archive; an empty entry count
+  // must not bypass the central-directory boundary check.
+  inspectCentralDirectory(bytes, directoryOffset, directorySize, totalEntries, eocdOffset);
   return true;
 }
 
