@@ -4,10 +4,14 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const fs = require('node:fs');
+const path = require('node:path');
 const {
   normaliseReviewComments,
   createTextAnchor,
-  resolveTextAnchor
+  resolveTextAnchor,
+  ensureReviewBlockId,
+  createSelectionTextAnchor
 } = require('../src/pages-review-comments');
 
 const createdAt = '2026-12-08T08:00:00.000Z';
@@ -212,4 +216,108 @@ test('Pages loads the review helper and wires comment persistence into local and
   assert.match(app, /state\.docs\.pages\.reviewComments\s*=\s*normalisePagesReviewComments/);
   assert.match(project, /normaliseReviewComments\(doc\.reviewComments\)/);
   assert.match(recovery, /normaliseReviewComments\(value\.reviewComments\)/);
+});
+
+
+function fakeTextBlock(text, blockId = null) {
+  const attrs = new Map();
+  if (blockId) attrs.set('data-bd-review-block-id', blockId);
+  return {
+    nodeType: 1,
+    tagName: 'P',
+    textContent: text,
+    parentElement: null,
+    getAttribute(name) { return attrs.get(name) ?? null; },
+    setAttribute(name, value) { attrs.set(name, value); },
+    contains(node) { return node === this; }
+  };
+}
+
+function fakeSelection(block, selectedText, prefixText) {
+  const startNode = { nodeType: 3, parentElement: block };
+  const endNode = { nodeType: 3, parentElement: block };
+  const range = {
+    collapsed: false,
+    startContainer: startNode,
+    startOffset: prefixText.length,
+    endContainer: endNode,
+    endOffset: prefixText.length + selectedText.length,
+    toString() { return selectedText; },
+    cloneRange() {
+      return {
+        setStart() {},
+        setEnd() {},
+        toString() { return prefixText; }
+      };
+    }
+  };
+  return { rangeCount: 1, isCollapsed: false, getRangeAt() { return range; } };
+}
+
+test('review block IDs are retained when valid and repaired when duplicated', () => {
+  const existing = fakeTextBlock('Existing', 'pages-block-original');
+  const editor = { contains: node => node === existing, querySelectorAll: () => [] };
+  assert.equal(ensureReviewBlockId(existing, editor, () => 'pages-block-generated'), 'pages-block-original');
+
+  const duplicate = fakeTextBlock('Duplicate', 'pages-block-original');
+  editor.contains = node => node === existing || node === duplicate;
+  editor.querySelectorAll = () => [existing, duplicate];
+  assert.equal(ensureReviewBlockId(duplicate, editor, () => 'pages-block-repaired'), 'pages-block-repaired');
+  assert.equal(duplicate.getAttribute('data-bd-review-block-id'), 'pages-block-repaired');
+});
+
+test('selected text creates a text-range anchor with a stable block ID', () => {
+  const block = fakeTextBlock('The quarterly report is ready for review.');
+  const editor = {
+    contains: node => node === block,
+    querySelectorAll: () => [block]
+  };
+  const selection = fakeSelection(block, 'report', 'The quarterly ');
+  const anchor = createSelectionTextAnchor(selection, editor, () => 'pages-block-quarterly');
+
+  assert.deepEqual(anchor, {
+    kind: 'text-range',
+    blockId: 'pages-block-quarterly',
+    startOffset: 14,
+    endOffset: 20,
+    quote: 'report',
+    prefix: 'The quarterly ',
+    suffix: ' is ready for review.'
+  });
+  assert.equal(block.getAttribute('data-bd-review-block-id'), 'pages-block-quarterly');
+});
+
+test('selection anchoring refuses collapsed, cross-block and out-of-editor selections', () => {
+  const first = fakeTextBlock('First paragraph');
+  const second = fakeTextBlock('Second paragraph');
+  const editor = { contains: node => node === first || node === second, querySelectorAll: () => [first, second] };
+  const collapsed = { rangeCount: 1, isCollapsed: true, getRangeAt: () => ({ collapsed: true }) };
+  assert.equal(createSelectionTextAnchor(collapsed, editor, () => 'pages-block-one'), null);
+
+  const crossRange = {
+    collapsed: false,
+    startContainer: { nodeType: 3, parentElement: first },
+    endContainer: { nodeType: 3, parentElement: second },
+    toString: () => 'paragraph',
+    cloneRange: () => ({ setStart() {}, setEnd() {}, toString: () => '' })
+  };
+  assert.equal(createSelectionTextAnchor({ rangeCount: 1, getRangeAt: () => crossRange }, editor, () => 'pages-block-two'), null);
+
+  const outside = fakeTextBlock('Outside paragraph');
+  const outsideRange = fakeSelection(outside, 'Outside', '');
+  assert.equal(createSelectionTextAnchor(outsideRange, editor, () => 'pages-block-three'), null);
+});
+
+test('Pages Review ribbon exposes the comment composer and stores block IDs in sanitised document HTML', () => {
+  const root = path.join(__dirname, '..');
+  const html = fs.readFileSync(path.join(root, 'src', 'index.html'), 'utf8');
+  const app = fs.readFileSync(path.join(root, 'src', 'app.js'), 'utf8');
+
+  assert.match(app, /createSelectionTextAnchor\(window\.getSelection\(\),\s*editor/);
+  assert.match(app, /data-bd-review-block-id/);
+  assert.match(app, /addPagesCommentFromSelection/);
+  assert.match(html, /id="pages-review-comments-panel"/);
+  assert.match(html, /id="pages-review-comment-text"/);
+  assert.match(html, /id="pages-review-comment-post"/);
+  assert.match(html, /id="pages-review-comment-cancel"/);
 });
