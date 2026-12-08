@@ -33,7 +33,7 @@ const installableCatalog = catalog.filter(item => item.availability === 'availab
 const state = {
   app: launchAppId || 'pages', view: 'workspace', docs: structuredClone(defaults),
   todoView: 'my-day', todoQuery: '',
-  selectedCell: { row: 0, col: 0 }, update: null, ribbonTab: 'home',
+  selectedCell: { row: 0, col: 0 }, update: null, ribbonTab: 'home', ribbonCollapsed: false,
   installedApps: [], setupComplete: false, firstRunSelection: new Set(installableCatalog.map(item => item.id)),
   slideTheme: 'lavender', focusMode: false, showRuler: true, theme: 'light', editorZoom: 100, sheetZoom: 100,
   languageCatalog: [], installedLanguagePacks: [], spellCheckerLanguages: [], usesNativeMacSpellChecker: false,
@@ -57,12 +57,14 @@ const pagesStyleSets = window.BrightdeskPagesStyleSets;
 const pagesReferences = window.BrightdeskPagesReferences;
 const pagesReadAloud = window.BrightdeskPagesReadAloud;
 const pagesTheme = window.BrightdeskPagesTheme;
+const pagesRibbonControls = window.BrightdeskPagesRibbonControls;
 const commonJsonStorage = window.BrightdeskCommonLibs;
 if (!commonJsonStorage) throw new Error('Brightdesk common storage helper was not loaded.');
 if (!pagesStyleSets) throw new Error('Brightdesk Pages style-set definitions were not loaded.');
 if (!pagesReferences) throw new Error('Brightdesk Pages references helpers were not loaded.');
 if (!pagesReadAloud) throw new Error('Brightdesk Pages Read Aloud helpers were not loaded.');
 if (!pagesTheme) throw new Error('Brightdesk Pages theme helpers were not loaded.');
+if (!pagesRibbonControls) throw new Error('Brightdesk Pages ribbon controls were not loaded.');
 
 function clone(value) { return commonJsonStorage.cloneJsonValue(value); }
 function pagesDocxFingerprintInput(doc) {
@@ -270,6 +272,7 @@ function loadLocal() {
     else if (!state.setupComplete) state.view = 'manager';
     else if (!installedApp(state.app)) state.app = state.installedApps[0] || 'pages';
     state.theme = pagesTheme.normalizeTheme(localStorage.getItem('brightdesk-pages-theme'));
+    state.ribbonCollapsed = localStorage.getItem('brightdesk-pages-ribbon-collapsed') === 'true';
     state.displayLanguage = localStorage.getItem('brightdesk-display-language') || 'en-AU';
     state.proofingLanguage = localStorage.getItem('brightdesk-proofing-language') || state.displayLanguage;
   } catch (error) { console.warn('Local project or app settings could not be read.', error); state.view = 'manager'; }
@@ -324,16 +327,80 @@ function ribbonGroup(toolbar, label) {
   const caption = document.createElement('span'); caption.className = 'ribbon-group-label'; caption.textContent = label;
   group.append(commands, caption); toolbar.append(group); return commands;
 }
+function selectPagesRibbonTab(tabKey, focus = false) {
+  const availableTabs = ribbonTabs[state.app] || ['home'];
+  if (!availableTabs.includes(tabKey)) return;
+  state.ribbonTab = tabKey;
+  renderToolbar();
+  if (focus) document.querySelector(`#ribbon-tabs [data-ribbon-tab="${tabKey}"]`)?.focus();
+}
+function applyPagesRibbonCollapsed() {
+  const workspace = $('workspace');
+  const toolbar = $('toolbar');
+  const toggle = $('pages-ribbon-toggle');
+  if (!workspace || !toolbar || !toggle) return;
+  const presentation = pagesRibbonControls.getPresentationState(state.app, state.ribbonCollapsed);
+  workspace.classList.toggle('pages-ribbon-collapsed', presentation.collapsed);
+  if (state.app === 'pages') toolbar.hidden = presentation.toolbarHidden;
+  toggle.setAttribute('aria-expanded', String(presentation.expanded));
+  toggle.textContent = presentation.expanded ? 'Collapse ribbon' : 'Expand ribbon';
+  toggle.title = toggle.textContent;
+}
+function togglePagesRibbon() {
+  state.ribbonCollapsed = !state.ribbonCollapsed;
+  try {
+    localStorage.setItem('brightdesk-pages-ribbon-collapsed', String(state.ribbonCollapsed));
+  } catch (error) {
+    console.warn('The ribbon display preference could not be saved.', error);
+  }
+  applyPagesRibbonCollapsed();
+}
 function renderRibbonTabs() {
   const tabs = $('ribbon-tabs'); tabs.innerHTML = '';
-  (ribbonTabs[state.app] || ['home']).forEach(tabKey => {
+  const toolbar = $('toolbar');
+  toolbar.setAttribute('role', 'tabpanel');
+  toolbar.setAttribute('aria-label', 'Ribbon commands');
+  const availableTabs = ribbonTabs[state.app] || ['home'];
+  if (!availableTabs.includes(state.ribbonTab)) state.ribbonTab = availableTabs[0] || 'home';
+  availableTabs.forEach(tabKey => {
     const tab = t(`ribbon.${tabKey}`);
-    const button = document.createElement('button'); button.className = 'ribbon-tab'; button.textContent = tab;
-    button.setAttribute('role', 'tab'); button.setAttribute('aria-selected', String(state.ribbonTab === tabKey));
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'ribbon-tab';
+    button.id = `ribbon-tab-${state.app}-${tabKey}`;
+    button.textContent = tab;
+    button.dataset.ribbonTab = tabKey;
+    button.tabIndex = state.ribbonTab === tabKey ? 0 : -1;
+    button.setAttribute('role', 'tab');
+    button.setAttribute('aria-controls', 'toolbar');
+    button.setAttribute('aria-selected', String(state.ribbonTab === tabKey));
+    if (state.ribbonTab === tabKey) toolbar.setAttribute('aria-labelledby', button.id);
     button.classList.toggle('active', state.ribbonTab === tabKey);
-    button.addEventListener('click', () => { state.ribbonTab = tabKey; renderToolbar(); }); tabs.append(button);
+    button.addEventListener('click', () => selectPagesRibbonTab(tabKey, true));
+    button.addEventListener('dblclick', togglePagesRibbon);
+    button.addEventListener('keydown', event => {
+      const nextTabKey = pagesRibbonControls.getNextTabKey(availableTabs, tabKey, event.key);
+      if (!nextTabKey) return;
+      event.preventDefault();
+      selectPagesRibbonTab(nextTabKey, true);
+    });
+    tabs.append(button);
   });
 }
+function executePagesQuickCommand(command) {
+  return pagesRibbonControls.executeQuickCommand(command, {
+    appId: state.app,
+    getDocument: activeDoc,
+    title: $('doc-title').value,
+    serializeDocument: serializePagesDocument,
+    persist,
+    focusEditor: () => editor.focus(),
+    execCommand: name => document.execCommand(name),
+    refreshOutline: refreshPagesOutline,
+    schedulePagination: schedulePagesPagination
+  });
+}
+
 function refreshPagesOutline() {
   const list = $('pages-outline');
   if (!list) return;
@@ -1876,6 +1943,7 @@ function render() {
     const isWorkspace = state.app === 'loop';
     $('todo-wrap').hidden = !isTodo; $('lists-wrap').hidden = !isLists; $('forms-wrap').hidden = !isForms; $('planner-wrap').hidden = !isPlanner; $('database-wrap').hidden = !isDatabase; $('workspace-app-wrap').hidden = !isWorkspace;
     $('open-button').hidden = isTodo || isLists || isForms || isPlanner || isDatabase || isWorkspace; $('save-project').hidden = isTodo || isLists || isForms || isPlanner || isDatabase || isWorkspace; $('export-button').hidden = isTodo || isLists || isForms || isPlanner || isDatabase || isWorkspace;
+    $('pages-ribbon-utility-bar').hidden = state.app !== 'pages';
     document.querySelector('.document-bar').hidden = isTodo || isLists || isForms || isPlanner || isDatabase || isWorkspace; $('ribbon-tabs').hidden = isTodo || isLists || isForms || isPlanner || isDatabase || isWorkspace; $('toolbar').hidden = isTodo || isLists || isForms || isPlanner || isDatabase || isWorkspace;
     $('pages-editor-layout').hidden = state.app !== 'pages';
     editor.hidden = !['pages'].includes(state.app); sheetWrap.hidden = state.app !== 'sheets'; slideWrap.hidden = state.app !== 'slides'; notesWrap.hidden = !['notes'].includes(state.app);
@@ -1893,6 +1961,7 @@ function render() {
     else if (isWorkspace) window.BrightdeskWorkspaceUI.render();
     else if (!['pages','sheets','slides','notes'].includes(state.app)) renderGenericWorkspace();
     renderToolbar();
+    applyPagesRibbonCollapsed();
     $('workspace').classList.toggle('focus-mode', state.focusMode);
   }
   renderRecoveryBanner();
@@ -2064,9 +2133,20 @@ $('doc-title').addEventListener('change',()=>{activeDoc().title=$('doc-title').v
 editor.addEventListener('input',()=>{if(state.app==='pages'){activeDoc().html=serializePagesDocument();schedulePagesPagination();}else{activeDoc().html=editor.innerHTML;}persist();refreshPagesOutline();if(!$('pages-find-panel').hidden)refreshPagesFindStatus();});
 $('pages-outline-search').addEventListener('input', refreshPagesOutline);
 document.addEventListener('keydown', event => {
-  if (state.app !== 'pages' || event.altKey) return;
+  if (state.app !== 'pages') return;
+  if (event.ctrlKey && event.key === 'F1') {
+    event.preventDefault();
+    togglePagesRibbon();
+    return;
+  }
+  if (event.altKey) return;
   const modifier = event.ctrlKey || event.metaKey;
   if (!modifier) return;
+  if (event.key.toLowerCase() === 's') {
+    event.preventDefault();
+    executePagesQuickCommand('save');
+    return;
+  }
   if (event.key === 'Enter' && (event.target === editor || editor.contains(event.target))) {
     event.preventDefault();
     insertPagesPageBreak();
@@ -2139,6 +2219,15 @@ $('lists-sort-button').addEventListener('click',()=>{const list=currentList();if
 $('lists-rename').addEventListener('click',renameCurrentList);
 $('lists-delete').addEventListener('click',deleteCurrentList);
 $('lists-column-type').addEventListener('change',()=>{$('lists-column-options-wrap').hidden=$('lists-column-type').value!=='choice';});
+document.querySelectorAll('#pages-quick-access [data-pages-command]').forEach(button => {
+  button.addEventListener('mousedown', event => {
+    if (editor === document.activeElement || editor.contains(document.activeElement)) event.preventDefault();
+  });
+});
+document.querySelector('#pages-quick-access [data-pages-command="save"]').addEventListener('click', () => executePagesQuickCommand('save'));
+document.querySelector('#pages-quick-access [data-pages-command="undo"]').addEventListener('click', () => executePagesQuickCommand('undo'));
+document.querySelector('#pages-quick-access [data-pages-command="redo"]').addEventListener('click', () => executePagesQuickCommand('redo'));
+$('pages-ribbon-toggle').addEventListener('click', togglePagesRibbon);
 $('export-button').addEventListener('click',exportCurrent);$('open-button').addEventListener('click',openFile);$('save-project').addEventListener('click',saveProject);
 function setUpdateMessage(message, loading = false) {
   const msg = $('update-message');

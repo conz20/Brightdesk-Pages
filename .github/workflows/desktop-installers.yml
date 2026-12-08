@@ -2,9 +2,9 @@ name: Brightdesk Pages desktop installers
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, feat/pages-quick-access-ribbon-controls-2026-12-05]
   push:
-    branches: [main]
+    branches: [main, feat/pages-quick-access-ribbon-controls-2026-12-05]
   workflow_dispatch:
     inputs:
       build_installers:
