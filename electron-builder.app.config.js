@@ -68,6 +68,6 @@ module.exports = {
   linux: {
     target: ['AppImage', 'deb'],
     category: 'Office',
-    artifactName: 'brightdesk-' + appSlug.toLowerCase() + '-${version}-${arch}.${ext}'
+    artifactName: 'brightdesk-' + appSlug.toLowerCase() + '-${version}-x64.${ext}'
   }
 };

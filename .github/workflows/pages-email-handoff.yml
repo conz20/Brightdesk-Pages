@@ -21,6 +21,10 @@ on:
       - '.github/workflows/pages-email-handoff.yml'
       - 'package.json'
       - 'package-lock.json'
+      - 'electron-builder.app.config.js'
+      - 'scripts/build-app.js'
+      - 'scripts/verify-desktop-installers.js'
+      - 'tests/desktop-downloads.test.js'
       - 'tests/**'
       - 'README.md'
 
