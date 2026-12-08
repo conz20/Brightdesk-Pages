@@ -2,23 +2,19 @@
 
 **Companion specification:** [Microsoft Word parity matrix](MICROSOFT_WORD_PARITY_MATRIX.md) records the feature-by-feature Pages assessment, engineering gaps and acceptance requirements. Microsoft Word is the primary product/workflow reference; WordCraft is the supporting feature and technical reference.
 
-**Current reference snapshot:** [WordCraft upstream status and Brightdesk Pages continuation, 7 December 2026](WORDCRAFT_UPSTREAM_SNAPSHOT_2026-12-07.md).
-
-**Status:** Active Brightdesk Pages feature plan, refreshed 5 December 2026. Main includes the copy-on-write DOCX text transaction (PR #178, merge b1cc65b60a710d9df3c7779aa976ca5966c431a0), strict source-paragraph edit map (PR #179, merge e88f56c963394666db9c0665d40ebfbcb24bc797), and editor-integrated safe text-only DOCX export (PR #181, merge 63a8a7a5c6b52e426aa8f06f9db8dd6aa230cc5c). PR #181 exact-head validation passed 530 tests: 528 passed, 0 failed, 2 skipped; README freshness and archive checks passed. The current main documentation follow-up is commit `c437f59f517570edf0c9552e65ee5f54dfaf903a`; native installer and visual acceptance remain separate gates. The capability supports only simple direct-text paragraphs with Normal or built-in Heading 1–3 styles; it is not full DOCX round-trip parity. Visual review and native Windows/macOS/Linux acceptance remain outstanding.  
+**Status:** Active Brightdesk Pages feature plan, refreshed 7 December 2026. Main includes the copy-on-write DOCX text transaction (PR #178, merge b1cc65b60a710d9df3c7779aa976ca5966c431a0), strict source-paragraph edit map (PR #179, merge e88f56c963394666db9c0665d40ebfbcb24bc797), and editor-integrated safe text-only DOCX export (PR #181, merge 63a8a7a5c6b52e426aa8f06f9db8dd6aa230cc5c). PR #181 exact-head validation passed 530 tests: 528 passed, 0 failed, 2 skipped; README freshness and archive checks passed. Post-merge checks are running. The capability supports only simple direct-text paragraphs with Normal or built-in Heading 1–3 styles; it is not full DOCX round-trip parity. Visual review and native Windows/macOS/Linux acceptance remain outstanding.  
 **Reference reviewed:** all nine supplied Craft Wiki WordCraft guides, the WordCraft product page and upstream repository, and Microsoft Word support documentation  
 **Target repository:** `conz20/Brightdesk-Pages`  
 **Target product:** Brightdesk Pages  
-**Baseline inspected:** pre-parity `main` at `f659732e09defb43d2c0611315d4f612df8c4774`; current verified source head: `c437f59f517570edf0c9552e65ee5f54dfaf903a`
+**Baseline inspected:** pre-parity `main` at `f659732e09defb43d2c0611315d4f612df8c4774`; current verified source head: `b1cc65b60a710d9df3c7779aa976ca5966c431a0`
 
 This document turns the supplied WordCraft guides into a Brightdesk Pages implementation plan. It is not a claim that the listed features have already been implemented or verified.
 
 ## Product direction
 
-Use Microsoft Word as the primary product, interaction, ribbon and document-workflow reference. Use WordCraft only as a supporting feature and technical reference where it adds useful editing, document-model, DOCX or workflow capabilities that complement the Word-first experience. WordCraft must not become a second customer-facing editor or override familiar Word interaction patterns.
+Use WordCraft as the close feature, interaction and visual-quality benchmark. Keep Brightdesk Pages recognisably Brightdesk: original product name, SVGs, typography, icons, accent colour, source code and interface details. Do not copy Craft/ArtCraft branding, proprietary assets, source code or distinctive trade dress.
 
-Keep Brightdesk Pages recognisably Brightdesk: original product name, SVGs, typography, icons, accent colour, source code and interface details. Do not copy Microsoft or Craft/ArtCraft branding, proprietary assets, source code or distinctive trade dress.
-
-The target is a polished desktop word processor that feels familiar to Microsoft Word users: familiar ribbon organisation, command placement, document canvas, page layout, selection behaviour, keyboard conventions, Backstage and print workflows. Do not deliberately simplify the target just because the current Pages editor is smaller.
+The target is a polished desktop word processor with the familiar ribbon-and-document workflow shown in the WordCraft references. Do not deliberately simplify the target just because the current Pages editor is smaller.
 
 ## Brightdesk requirements that remain in force
 
@@ -66,10 +62,11 @@ The following first implementation slices are present on the current Pages `main
 | Paragraph styles | Home ribbon shortcuts apply Normal, Title, Heading 1 and Heading 2 block formatting | Automated regression tests pass; this is not yet a full style manager or live style-preview engine. |
 | Find & Replace | Local document search, Find next, Replace and Replace all; match-case and whole-word options; matches across inline runs in a paragraph | Automated helper and UI regression tests pass on current `main`. Regular expressions, match highlighting and cross-document search are not included; live desktop interaction review remains outstanding. |
 | Page ruler | Optional metric ruler aligned to the selected paper size/orientation, with half-centimetre ticks, labels and shaded margin areas | Automated ruler-scale and UI tests pass; draggable markers are not included and live desktop visual inspection remains outstanding. |
-| Multi-page editing | Vertically stacked paper surfaces; whole-block automatic flow; explicit paragraph-boundary page breaks; selected page size and orientation carried into PDF export | Automated block-packing and UI tests pass. Long individual blocks are not split and can extend a page; live Electron interaction and actual PDF-output inspection remain outstanding. |
+| Multi-page editing | Vertically stacked paper surfaces; whole-block automatic flow; explicit paragraph-boundary page breaks; PR #203 adds keep-with-next for Heading 1–3; selected page size and orientation carried into PDF export | Existing block-packing/UI tests plus new keep-with-next regression tests gate the branch. Long paragraphs and tables remain unsplit; live Electron interaction and actual print/output inspection remain outstanding. |
 | Document design presets | Design tab with Brightdesk, Editorial and Modern preview cards; local Draft and Confidential watermark settings; metadata preserved by local recovery | Automated normalisation and UI integration tests pass; live Electron visual inspection remains outstanding. Full user-editable styles remain future work. |
 | Table of contents | References tab builds a linked contents block from Heading 1–3, assigns safe local heading IDs, updates an existing contents block and preserves only approved internal links during sanitisation | Automated helper, UI and sanitiser regression tests pass. Footnotes/citations/bibliography and cross-reference fields remain future work. |
 | Home style gallery | Six visible paragraph-style preview cards for Normal, No Spacing, Heading 1, Title, Heading 2 and Subtitle; Heading 3 remains available as a command | Automated style-mapping, sanitiser and UI regression tests pass; running-window visual comparison remains outstanding. |
+| Paragraph Format Painter | Home Styles group provides one-shot copying of a supported paragraph tag, Brightdesk paragraph class, safe custom-style reference and bounded block CSS; Escape cancels | Automated safe-snapshot and UI regression tests gate PR #204; actual selection/focus/undo review in Electron remains outstanding. Selected-text and multi-paragraph painting are separate follow-up work. |
 | Dark workspace | View tab switches the Pages shell/ribbon/navigation/ruler into a dark theme while keeping document paper light; preference is local to the computer | Automated theme and UI/CSS regression tests pass; live Electron appearance check remains outstanding. |
 | Read Aloud | Review tab reads the active Pages document using only system voices marked local; supports pause, resume and stop | Text chunking and local-voice selection tests pass; actual voice availability and playback must still be checked on each supported operating system. |
 
@@ -301,97 +298,21 @@ Active integration: [PR #181](https://github.com/conz20/Brightdesk-Pages/pull/18
 The reference set includes all nine supplied Craft Wiki WordCraft guides, [WordCraft upstream](https://github.com/storytold/wordcraft), [ArtCraft WordCraft product page](https://getartcraft.com/apps/wordcraft), and the Microsoft Word desktop/support sources listed above.
 
 
-## Familiar desktop workspace — specification opened 5 December 2026
+## Custom style creation from selection
 
-The next product-facing milestone is tracked in [issue #183](https://github.com/conz20/Brightdesk-Pages/issues/183). Its detailed interaction and layout specification is [PAGES_WORD_STYLE_WORKSPACE_SPEC.md](PAGES_WORD_STYLE_WORKSPACE_SPEC.md).
-
-The target is a recognisable desktop word-processing workflow: File/backstage, Quick Access Toolbar, grouped and keyboard-accessible ribbon, local command search, page-oriented document canvas, navigation/ruler and persistent status/zoom bar. Use Microsoft Word as the primary workflow benchmark and WordCraft as a supporting interaction/engineering reference. Keep all Brightdesk branding, assets, code and visual details original.
-
-The current main source already has a basic Home/Insert/Design/Layout/References/Review/View tab strip, grouped toolbar, document title/local-save bar, navigation/Find & Replace pane, centimetre ruler and zoom controls. File/backstage, Quick Access Toolbar, persistent status bar, local command search and complete ribbon keyboard/collapse behaviour are not yet evidenced as implemented. The new specification separates target design from current implementation; it does not claim these gaps are already closed.
-
-Existing PRs #42/#43 (older design-contract alignment) and #62 (real Electron screenshot capture) require current-head and runner-policy review before reuse. Do not merge stale branches blindly or make a private self-hosted Mac runner a required dependency.
-
-## Complete Word desktop scope and integration blueprint — 7 December 2026
-
-The research and requirements handover has been expanded. Use these as the joined-up source of truth rather than maintaining separate, incomplete lists of UI, feature, print and dictation requirements:
-
-- [Complete Pages product experience and interface blueprint](PAGES_PRODUCT_EXPERIENCE_BLUEPRINT.md) — all ribbon tabs/groups, QAT, backstage, task panes, contextual tabs, document canvas, status bar, local workflows, suite integrations and accessibility.
-- [Pages feature completeness catalogue](PAGES_FEATURE_COMPLETENESS_CATALOG.md) — the complete target feature register with priorities, current evidence and acceptance expectations.
-- [Pages print and output specification](PAGES_PRINT_AND_OUTPUT_SPEC.md) — native printer workflow, preview, settings, markup, PDF, platform behaviour and acceptance.
-- [Microsoft Word desktop research, 7 December 2026](research/MICROSOFT_WORD_DESKTOP_REFERENCE_2026-12-07.md) — official Microsoft feature comparison and support references translated into Brightdesk decisions.
-- [Customer Help and onboarding plan](PAGES_USER_HELP_CONTENT_PLAN.md) — offline, plain-language guidance for every released workflow, with accurate screenshots and support topics.
-- [Word-style workspace shell specification](PAGES_WORD_STYLE_WORKSPACE_SPEC.md) — first implementation slice for the familiar desktop shell.
-- [WordCraft upstream snapshot and continuation](WORDCRAFT_UPSTREAM_SNAPSHOT_2026-12-07.md) — latest release, open work and current Pages branch handover.
-
-### Scope additions confirmed by the Microsoft desktop comparison
-
-The target Pages feature set is not limited to the current Home/Insert/Design/Layout/References/Review/View tab strip. It includes:
-- Full File backstage, start page, local templates, recent local files, document information and recovery.
-- Customisable Quick Access Toolbar and ribbon, stable command IDs, access keys, keyboard navigation, command search and contextual object tabs.
-- Draw/ink and object editing, with device-specific pressure support only where verified.
-- Mailings for local-source mail merge, letters, envelopes, labels and directories.
-- Accessibility Checker for document content, separate from application UI accessibility.
-- Print Layout, Read, Web, Draft, Outline, Focus and immersive reading modes.
-- Full Reviews: comments/replies, Track Changes, reviewing pane, accept/reject, compare documents and print-markup choices.
-- References: footnotes/endnotes, citations, bibliography, captions, cross-references, table of figures and index.
-- Section-aware layout, page numbering, headers/footers and true paragraph/table pagination.
-- Dictation and audio transcription as separate local workflows; Read Aloud remains separate again.
-- Complete printing/preview, printer properties, page ranges, duplex, pages per sheet, copies/collation, markup and error/cancel handling.
-- Safe content controls and reusable building blocks; never execute VBA, ActiveX or arbitrary embedded scripts.
-- Local integrations with Sheets, Decks, Notes, Database, Forms, Lists, Planner, To Do and Workspace through versioned local contracts.
-
-### Product boundaries
-
-Microsoft's Dictate documentation describes a signed-in Microsoft 365 workflow that requires a reliable internet connection and sends speech utterances to Microsoft for text results. Brightdesk must not copy that service model. The Pages requirement is an offline local recogniser, explicit microphone permission, local model installation, transcript preview and undoable insertion. Australian English remains unverified until an authorised en-AU test subset produces measured results and the packaged app passes on Windows, macOS and Linux.
-
-Cloud storage, co-authoring, share links, Outlook sending, Microsoft Office Add-ins, Copilot/hosted AI, telemetry, accounts, subscriptions, PDF-to-editable conversion and macro/ActiveX execution remain excluded. PDF output is supported. These exclusions are deliberate; they do not reduce the local desktop feature scope.
-
-### Evidence and implementation rule
-
-The new catalogue includes a capability even when it is missing from main. Do not display unfinished commands as active. For every feature, record specification, main-branch implementation, exact-head automated tests, real Electron visual review, native platform acceptance and format interoperability as separate states. A test result applies only to the tested commit. All new/rebased commits require fresh checks.
+PR #207 adds a `New style from selection` action that captures only approved computed paragraph properties into a reviewable Styles form before saving. It also exposes an optional paragraph background colour with an explicit toggle, preserving inheritance when no fill is selected. This builds on the local custom style model and remains subject to keyboard, accessibility, real Electron and DOCX round-trip acceptance.
 
 
-## Live upstream and Pages implementation refresh — 7 December 2026
+## Custom paragraph Styles and DOCX conversion safety
 
-The current WordCraft upstream and release state is recorded in the [dated live assessment](WORDCRAFT_UPSTREAM_SNAPSHOT_2026-12-07.md). Use that snapshot as the authoritative source for the 7 December release/main SHAs, generated command checklist, older readiness estimate, open issue reports and exact scope of what is not yet independently verified. In particular, do not treat command registration coverage as feature parity, and do not treat the 28 November readiness report as a fresh measurement of the 7 December build.
-
-The Pages product direction remains Microsoft Word desktop first. The new Microsoft reference and feature register add more detailed requirements for ribbon/keyboard customisation, local reusable content, AutoCorrect/AutoFormat, offline-only translation, native print workflows and local Suite object integration. The user journeys and transport boundary for the nine other Brightdesk products are defined in [PAGES_SUITE_INTEGRATION_CONTRACTS.md](PAGES_SUITE_INTEGRATION_CONTRACTS.md); its transport and providers are design work, not runtime dependencies already present.
-
-Focused follow-ups under [umbrella issue #200](https://github.com/conz20/Brightdesk-Pages/issues/200): [#211 ribbon/keyboard customisation](https://github.com/conz20/Brightdesk-Pages/issues/211), [#212 reusable content/AutoCorrect](https://github.com/conz20/Brightdesk-Pages/issues/212), [#213 offline translation research](https://github.com/conz20/Brightdesk-Pages/issues/213) and [#214 shared local integration contract](https://github.com/conz20/Brightdesk-Pages/issues/214).
-
-The current code branches must be read separately from the main baseline. PR #184 is the full Word-first documentation/research branch; #185–#190 are the shell and ribbon work; #201–#207 and #210 are the canonical custom Styles/pagination stack; #209 is now an incremental Start/Recent and Print Backstage continuation of #207. All remain unmerged at the time of this refresh. Recheck the exact head and native acceptance gates before any future merge.
+- PR #202 adds local custom paragraph style creation, editing, deletion and application with bounded formatting, inheritance and document/recovery persistence.
+- PR #206 detects custom-style markers used in the document, names them in the cancel-first DOCX conversion warning, and disables the retained-source text-only shortcut where formatting changes cannot be represented by that shortcut.
+- This is deliberately a warning and safe fallback, not a claim of custom style mapping to WordprocessingML styles. Proper DOCX style definitions, relationships, inheritance and round-trip fixtures remain future work.
 
 
-## Current continuation status — 8 December 2026
+## Format Painter
 
-**Direction confirmed:** Microsoft Word desktop is the primary customer-facing reference. WordCraft remains a supporting technical and feature reference; do not put a WordCraft editor beside Word or let its interaction patterns override the Word-first experience. Brightdesk Pages must be its own original, local-first desktop application.
-
-### Current combined Word-style feature branch
-
-The active combined feature branch is [PR #220](https://github.com/conz20/Brightdesk-Pages/pull/220), head `8af12de3cd93f12a10ad63c99e2a0f50e0515011`. It is based on the custom paragraph Styles stack and carries the earlier Quick Access, File Backstage, Home ribbon, local command search, status bar, Styles pane and custom-style work. [Integration PR #230](https://github.com/conz20/Brightdesk-Pages/pull/230) merged the printer-capability provider branch into this feature branch.
-
-The combined branch now includes:
-- Word-first shell, Quick Access and grouped ribbon work.
-- File/Start/Recent and Print Backstage.
-- Local command search, status bar and Styles pane.
-- Custom paragraph and character Styles.
-- Capability-aware direct-print gating.
-- Linux IPP, Windows System.Printing and macOS CUPS capability providers.
-
-Exact combined-head CI passed **686 tests, 684 passed, 0 failed, 2 skipped**. Windows System.Printing validation and the macOS CUPS helper build/self-test passed; README freshness and archive validation passed. The feature branch remains draft and is **not merged into main**. Physical printer, packaged installer, visual and accessibility acceptance remain separate gates. PR #229 was closed as superseded after its code was integrated through #230; PR #231 was validation-only and has been closed after its checks passed.
-
-### Current microphone and dictation foundation
-
-The older microphone policy branch was behind and diverged from current main. Its permission work and the missing `PRODUCT_SLUGS` startup import were carried onto current main in [PR #233](https://github.com/conz20/Brightdesk-Pages/pull/233), exact head `70b80f8e69e069900d97adda4a3453cbee6cf625`.
-
-PR #233 passed **539 tests, 537 passed, 0 failed, 2 skipped**, dependency lockfile verification, README freshness and archive validation. It provides default-deny audio permission, explicit user-gesture arming for 10 seconds, main-frame/local-file/audio-only checks, disarming and a macOS microphone purpose string. It does **not** capture audio, run a recogniser or provide working dictation.
-
-The offline engine research remains separate: sherpa-onnx is the primary local streaming ASR proof-of-concept candidate; sherpa-ncnn is a comparator, not a second default engine. en-AU is the first quality baseline. No model weights, recogniser runtime or language packs are shipped yet.
-
-### Remaining integration and product acceptance
-
-- The Suite launch contract specifies that clicking Pages opens/focuses its own top-level application window/process. The Suite-side launcher and end-to-end handoff are not yet verified.
-- The nine other Brightdesk product integration journeys are specified in [PAGES_SUITE_INTEGRATION_CONTRACTS.md](PAGES_SUITE_INTEGRATION_CONTRACTS.md), but the shared local transport and product adapters are not implemented. The Common-Libs capability broker decision remains open under [issue #214](https://github.com/conz20/Brightdesk-Pages/issues/214).
-- The full Word feature catalogue is a target register, not a statement that every command is implemented. Remaining work includes complete DOCX/OOXML fidelity, true section-aware pagination, footnotes/endnotes, citations, mail merge, tracked changes, comments, compare, full template workflows, AutoCorrect/AutoFormat, offline translation, real dictation and full print-setting/preview parity.
-- Native physical printer tests, real microphone device tests, installer install/upgrade/uninstall checks, and live Electron visual/accessibility reviews remain separate acceptance gates.
-- No main merge, installer release or customer-facing availability claim is made by these open draft feature branches.
+- PR #204 adds one-shot paragraph formatting capture and application with bounded paragraph tags, Brightdesk classes, custom-style IDs and safe CSS.
+- PR #205 extends the painter to selected text for approved font family, point size, text colour, highlight, bold, italic and underline properties.
+- The selected-text source snapshot currently uses the computed formatting at the selection's anchor text node. Mixed-format source ranges are not retained as multiple runs.
+- Keep both PRs draft and stacked on the current custom Styles/pagination chain until exact-head tests, Electron selection/focus/undo review and accessibility acceptance are complete.

@@ -1,0 +1,2 @@
+Validation-only marker for Pages print-preview navigation checks.
+Do not merge this file into product branches.

@@ -112,7 +112,7 @@ test('each current-run archive ref is checked by exact name and SHA, not total c
 });
 
 test('required archive validation status is present for every pull request', () => {
-  assert.match(workflow, /pull_request:\s*\n\s*branches: \[main\]/);
+  assert.match(workflow, /pull_request:\s*\n\s*branches: \[[^\]]*\bmain\b[^\]]*\]/);
   const pullRequestEvent = workflow.split('  pull_request:')[1]?.split('  schedule:')[0] ?? '';
   assert.doesNotMatch(pullRequestEvent, /paths:/);
   assert.match(workflow, /name: Validate archive sync workflow and script/);
