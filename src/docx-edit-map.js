@@ -90,7 +90,7 @@ function validateSimpleSourceBlocks(blocks, paragraphs, allowTable) {
         if (cellBlocks.error || cellBlocks.shape.some(item => item.kind !== 'paragraph')) {
           return { error: cellBlocks.error || 'Nested tables are outside the safe text-edit mapping.' };
         }
-        cells.push({ blocks: cellBlocks.shape });
+        cells.push({ blocks: cellBlocks.shape, gridSpan: Number(cell.properties?.gridSpan) || 1 });
       }
       rows.push({ cells });
     }
@@ -143,7 +143,7 @@ function compareProjectionBlocks(sourceBlocks, projectionBlocks, options) {
       if (options.requireOriginalText && projectedBlock.text !== sourceBlock.run.text) {
         return { error: 'The editor projection does not exactly match the original simple Word paragraphs.' };
       }
-      if (/[\\t\\r\\n]/u.test(projectedBlock.text)) {
+      if (/[\t\r\n]/u.test(projectedBlock.text)) {
         return { error: 'Tabs and line breaks require structural Word editing and are outside this text-only mapping.' };
       }
       if (typeof projectedBlock.text !== 'string') {
@@ -166,7 +166,11 @@ function compareProjectionBlocks(sourceBlocks, projectionBlocks, options) {
       for (let cellIndex = 0; cellIndex < sourceRow.cells.length; cellIndex++) {
         const sourceCell = sourceRow.cells[cellIndex];
         const projectedCell = projectedRow.cells[cellIndex];
-        const expectedGridSpan = Number(sourceCell.blocks[0]?.paragraph?.gridSpan);
+        const expectedGridSpan = sourceCell.gridSpan || 1;
+        const actualGridSpan = Number(projectedCell?.colSpan) || 1;
+        if (actualGridSpan !== expectedGridSpan) {
+          return { error: 'The editor table cell span no longer matches the original Word table.' };
+        }
         if (!projectedCell || !Array.isArray(projectedCell.blocks)) {
           return { error: 'The editor table cell contents no longer match the original Word table.' };
         }
