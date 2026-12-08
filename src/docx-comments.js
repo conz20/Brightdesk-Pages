@@ -762,10 +762,13 @@ async function applyDocxReviewComments(input, payload) {
     commentsXml = '<?xml version="1.0" encoding="UTF-8"?>' +
       '<' + root + ' xmlns:' + commentsPrefix + '="' + wordNamespace + '">' +
       commentPatches.map(item => item.value).join('') + '</' + root + '>';
-    commentsPart = inventory.mainDocumentPart.includes('/')
-      ? inventory.mainDocumentPart.slice(0, inventory.mainDocumentPart.lastIndexOf('/') + 1) + 'comments.xml'
-      : 'comments.xml';
-    await addCommentsRelationship(zip, inventory.mainDocumentPart, commentsPart);
+    const commentsDirectory = inventory.mainDocumentPart.includes('/')
+      ? inventory.mainDocumentPart.slice(0, inventory.mainDocumentPart.lastIndexOf('/') + 1)
+      : '';
+    commentsPart = commentsDirectory + 'comments.xml';
+    let suffix = 2;
+    while (zip.file(commentsPart)) commentsPart = commentsDirectory + 'comments-' + suffix++ + '.xml';
+    await addCommentsRelationship(zip, inventory.mainDocumentPart, commentsPart, wordNamespace);
     await addCommentsContentType(zip, commentsPart);
   }
 
@@ -794,7 +797,7 @@ function relationshipPartName(mainPart) {
   return directory + '_rels/' + basename + '.rels';
 }
 
-async function addCommentsRelationship(zip, mainPart, commentsPart) {
+async function addCommentsRelationship(zip, mainPart, commentsPart, wordNamespace) {
   const relationshipPath = relationshipPartName(mainPart);
   const entry = zip.file(relationshipPath);
   if (!entry) throw new Error('The Word document relationships part is missing; a comments relationship cannot be added safely.');
@@ -815,14 +818,16 @@ async function addCommentsRelationship(zip, mainPart, commentsPart) {
   const relType = prefix ? prefix + ':Type' : 'Type';
   const relTarget = prefix ? prefix + ':Target' : 'Target';
   const relation = '<' + relTag + ' ' + relId + '="' + id + '" ' + relType + '="' +
-    officeRelationshipType() + '" ' + relTarget + '="' + escapeXmlAttribute(relativePartTarget(mainPart, commentsPart)) + '"/>';
+    officeRelationshipType(wordNamespace) + '" ' + relTarget + '="' + escapeXmlAttribute(relativePartTarget(mainPart, commentsPart)) + '"/>';
   const updated = xml.slice(0, root.contentEnd) + relation + xml.slice(root.contentEnd);
   if (XMLValidator.validate(updated) !== true) throw new Error('The Word comments relationship could not be added safely.');
   zip.file(relationshipPath, updated);
 }
 
-function officeRelationshipType() {
-  return 'http://schemas.openxmlformats.org/officeDocument/2006/relationships/comments';
+function officeRelationshipType(wordNamespace) {
+  return wordNamespace === STRICT_WORDPROCESSING_NAMESPACE
+    ? 'http://purl.oclc.org/ooxml/officeDocument/relationships/comments'
+    : 'http://schemas.openxmlformats.org/officeDocument/2006/relationships/comments';
 }
 
 function relativePartTarget(sourcePart, targetPart) {
