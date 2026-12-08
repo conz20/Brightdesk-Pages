@@ -2,7 +2,7 @@
 
 **Companion specification:** [Microsoft Word parity matrix](MICROSOFT_WORD_PARITY_MATRIX.md) records the feature-by-feature Pages assessment, engineering gaps and acceptance requirements. Microsoft Word is the primary product/workflow reference; WordCraft is the supporting feature and technical reference.
 
-**Current reference snapshot:** [WordCraft upstream status and Brightdesk Pages continuation, 7 December 2026](WORDCRAFT_UPSTREAM_SNAPSHOT_2026-12-07.md).
+**Current reference snapshot:** [WordCraft upstream status and Brightdesk Pages continuation, latest live recheck 8 December 2026](WORDCRAFT_UPSTREAM_SNAPSHOT_2026-12-07.md). The filename is retained as the original dated assessment; its final section carries the 8 December live correction.
 
 **Status:** Active Brightdesk Pages feature plan, refreshed 5 December 2026. Main includes the copy-on-write DOCX text transaction (PR #178, merge b1cc65b60a710d9df3c7779aa976ca5966c431a0), strict source-paragraph edit map (PR #179, merge e88f56c963394666db9c0665d40ebfbcb24bc797), and editor-integrated safe text-only DOCX export (PR #181, merge 63a8a7a5c6b52e426aa8f06f9db8dd6aa230cc5c). PR #181 exact-head validation passed 530 tests: 528 passed, 0 failed, 2 skipped; README freshness and archive checks passed. The current main documentation follow-up is commit `c437f59f517570edf0c9552e65ee5f54dfaf903a`; native installer and visual acceptance remain separate gates. The capability supports only simple direct-text paragraphs with Normal or built-in Heading 1–3 styles; it is not full DOCX round-trip parity. Visual review and native Windows/macOS/Linux acceptance remain outstanding.  
 **Reference reviewed:** all nine supplied Craft Wiki WordCraft guides, the WordCraft product page and upstream repository, and Microsoft Word support documentation  
@@ -395,3 +395,11 @@ The offline engine research remains separate: sherpa-onnx is the primary local s
 - The full Word feature catalogue is a target register, not a statement that every command is implemented. Remaining work includes complete DOCX/OOXML fidelity, true section-aware pagination, footnotes/endnotes, citations, mail merge, tracked changes, comments, compare, full template workflows, AutoCorrect/AutoFormat, offline translation, real dictation and full print-setting/preview parity.
 - Native physical printer tests, real microphone device tests, installer install/upgrade/uninstall checks, and live Electron visual/accessibility reviews remain separate acceptance gates.
 - No main merge, installer release or customer-facing availability claim is made by these open draft feature branches.
+
+## Live upstream recheck — 8 December 2026
+
+The latest upstream status is appended to [the WordCraft upstream snapshot](WORDCRAFT_UPSTREAM_SNAPSHOT_2026-12-07.md#11-live-upstream-refresh--8-december-2026-1307-australiasydney). The current upstream `main` is `244df003a1b7eda613cf47f4bfdcc3bcf9b7bbae`; stable v0.20.2 remains the latest non-prerelease release, but its target and current `main` are now 92 commits ahead / 12 behind and diverged. WordCraft still explicitly labels itself alpha. Its older 28 November parity report and the README's command/readiness estimates are not current independent compatibility measurements.
+
+The old craft-ui tracker #8993 closed on 8 December after its outstanding items were transferred to #8994 and #10029. Both newer trackers remain open; #10029's reported QA is Linux/Wayland-specific. Pages should use these reports as targeted regression-test ideas, not copy the upstream implementation or assume all reports reproduce on every platform.
+
+**Brightdesk status is unchanged by this research refresh:** the Microsoft Word-first UX/feature blueprint and shared Email design are specifications; the email delivery runtime is not implemented; the microphone permission groundwork is not dictation; and the Word-style/printing feature stack remains under review with visual, accessibility, real-printer and packaged-platform gates outstanding. The new research note is documentation-only and does not move product features onto `main`.
