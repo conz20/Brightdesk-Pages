@@ -165,8 +165,8 @@ function normalisePagesDocxLossReport(value) {
     const part = input.replace(/[\u0000-\u001f\u007f]/g, '').slice(0, 256);
     const segments = part.split('/');
     if (!part || part.startsWith('/') || part.includes('\\') || part.includes(':') ||
-        segments.some(segment => !segment || segment === '.' || segment === '..' ||
-          !/^[A-Za-z0-9_.()[\]-]+$/.test(segment))) return null;
+        segments.some(segment => !segment || segment === '.' || segment === '..') ||
+        /[\\\u0000-\u001f\u007f:]/.test(part)) return null;
     return part;
   };
 
