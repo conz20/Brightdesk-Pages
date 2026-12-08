@@ -347,7 +347,7 @@ async function openOfficeFile(filePath, options = {}) {
         importWarningsFromCommentError = String(error?.message || 'Word comments could not be read safely.').slice(0, 500);
       }
     }
-    const importedAllWordComments = importedDocxComments.comments.length > 0 &&
+    const importedAllWordComments = importedDocxComments.complete === true &&
       importedDocxComments.unsupported.length === 0 && !importWarningsFromCommentError;
     const filteredLossReport = importedAllWordComments
       ? normaliseDocxLossReport({
