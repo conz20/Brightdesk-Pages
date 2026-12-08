@@ -228,11 +228,16 @@ function isSupportedCommentMarkup(comment, namespace) {
 
 function collectCommentText(xml, comment, namespace) {
   const chunks = [];
+  let paragraphCount = 0;
   const visit = (node, inProperties = false) => {
     const propertyContext = inProperties || node.localName === 'pPr' || node.localName === 'rPr';
     for (const child of node.children || []) {
       if (child.namespaceUri !== namespace) continue;
-      if (!propertyContext && child.localName === 't') {
+      if (!propertyContext && child.localName === 'p') {
+        if (paragraphCount > 0) chunks.push('\n');
+        paragraphCount++;
+        visit(child, false);
+      } else if (!propertyContext && child.localName === 't') {
         chunks.push(nodeText(xml, child));
       } else if (!propertyContext && child.localName === 'tab') {
         chunks.push('\t');
