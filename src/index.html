@@ -260,6 +260,69 @@
       </section>
       <div id="ribbon-tabs" class="ribbon-tabs" role="tablist" aria-orientation="horizontal" aria-label="Ribbon tabs"></div>
       <div id="toolbar" class="toolbar" role="tabpanel" aria-label="Ribbon commands"></div>
+      <section id="pages-reusable-content-panel" class="pages-reusable-content-panel" aria-labelledby="pages-reusable-content-title" hidden>
+        <header class="pages-reusable-content-heading">
+          <div>
+            <div class="eyebrow">INSERT</div>
+            <h2 id="pages-reusable-content-title">Reusable Content</h2>
+            <p>Save and reuse useful text or local images. Your collection stays on this device.</p>
+          </div>
+          <button id="pages-reusable-content-close" class="secondary" type="button">Close</button>
+        </header>
+        <div class="pages-reusable-content-layout">
+          <section class="pages-reusable-content-library" aria-labelledby="pages-reusable-content-library-title">
+            <h3 id="pages-reusable-content-library-title">Your saved content</h3>
+            <label for="pages-reusable-content-search">Search saved content</label>
+            <input id="pages-reusable-content-search" type="search" placeholder="Search names, descriptions or content" autocomplete="off">
+            <label for="pages-reusable-content-category">Category</label>
+            <select id="pages-reusable-content-category">
+              <option value="all">All categories</option>
+              <option value="General">General</option>
+              <option value="Business">Business</option>
+              <option value="Letters">Letters</option>
+              <option value="Reports">Reports</option>
+              <option value="Personal">Personal</option>
+            </select>
+            <div id="pages-reusable-content-results" class="pages-reusable-content-results" role="list" aria-label="Saved reusable content">
+              <p class="pages-reusable-content-empty">Your saved content will appear here.</p>
+            </div>
+          </section>
+          <section class="pages-reusable-content-detail" aria-labelledby="pages-reusable-content-detail-title">
+            <h3 id="pages-reusable-content-detail-title">Preview and manage</h3>
+            <div id="pages-reusable-content-preview" class="pages-reusable-content-preview" aria-label="Reusable content preview">
+              <p>Select a saved item to preview it, or save a selection from your document.</p>
+            </div>
+            <div class="pages-reusable-content-fields">
+              <label for="pages-reusable-content-name">Name</label>
+              <input id="pages-reusable-content-name" type="text" maxlength="60" placeholder="Name this content" autocomplete="off">
+              <label for="pages-reusable-content-entry-category">Category</label>
+              <select id="pages-reusable-content-entry-category">
+                <option value="all">All categories</option>
+                <option value="General">General</option>
+                <option value="Business">Business</option>
+                <option value="Letters">Letters</option>
+                <option value="Reports">Reports</option>
+                <option value="Personal">Personal</option>
+              </select>
+              <label for="pages-reusable-content-description">Description (optional)</label>
+              <textarea id="pages-reusable-content-description" rows="2" maxlength="300" placeholder="Add a short description"></textarea>
+            </div>
+            <div class="pages-reusable-content-actions">
+              <button id="pages-reusable-content-save" class="primary" type="button">Save selection</button>
+              <button id="pages-reusable-content-update" class="secondary" type="button">Replace saved content</button>
+              <button id="pages-reusable-content-rename" class="secondary" type="button">Rename saved item</button>
+              <button id="pages-reusable-content-insert" class="secondary" type="button">Insert into document</button>
+              <button id="pages-reusable-content-delete" class="secondary" type="button">Delete saved item</button>
+            </div>
+            <div class="pages-reusable-content-transfer">
+              <button id="pages-reusable-content-export" class="secondary" type="button">Export collection</button>
+              <button id="pages-reusable-content-import-button" class="secondary" type="button">Import collection</button>
+              <input id="pages-reusable-content-import-file" type="file" accept="application/json,.json" hidden>
+            </div>
+          </section>
+        </div>
+        <p id="pages-reusable-content-status" class="pages-reusable-content-status" role="status" aria-live="polite">Saved content is stored only on this device.</p>
+      </section>
       <section id="recovery-banner" class="recovery-banner" aria-label="Recovered document" role="status" aria-live="polite" hidden>
         <div class="recovery-copy">
           <strong>We found a recovered Pages document.</strong>
@@ -506,6 +569,7 @@
   <script src="pages-ribbon-controls.js"></script>
   <script src="pages-keyboard-shortcuts.js"></script>
   <script src="pages-ribbon-customisation.js"></script>
+  <script src="pages-reusable-content.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

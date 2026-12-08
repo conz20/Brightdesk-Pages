@@ -73,6 +73,7 @@
     ['insert-horizontal-rule','Insert horizontal line','Insert a horizontal divider.','Insert'],
     ['insert-date','Insert date','Insert the current date.','Insert'],
     ['page-break','Insert page break','Start a new page at the current cursor.','Insert'],
+    ['reusable-content','Reusable Content','Save, preview and insert reusable text or local images.','Insert'],
     ['table-of-contents','Table of contents','Insert or update a linked table of contents.','References'],
     ['read-aloud','Read Aloud','Start or pause local reading.','Review'],
     ['stop-read-aloud','Stop Read Aloud','Stop local reading.','Review'],

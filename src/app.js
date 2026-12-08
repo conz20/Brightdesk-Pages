@@ -69,6 +69,10 @@ const pagesTheme = window.BrightdeskPagesTheme;
 const pagesRibbonControls = window.BrightdeskPagesRibbonControls;
 const pagesKeyboardShortcuts = window.BrightdeskPagesKeyboardShortcuts;
 const pagesRibbonCustomisation = window.BrightdeskPagesRibbonCustomisation;
+const pagesReusableContent = window.BrightdeskPagesReusableContent;
+const PAGES_REUSABLE_CONTENT_STORAGE_KEY = 'brightdesk-pages-reusable-content-v1';
+let pagesReusableEntries = [];
+let pagesReusableSelectedId = null;
 const PAGES_RIBBON_SETTINGS_KEY = 'brightdesk-pages-ribbon-settings-v1';
 let pagesRibbonSettings = loadPagesRibbonSettings();
 let pagesRibbonPendingSettings = null;
@@ -94,6 +98,8 @@ if (!pagesTheme) throw new Error('Brightdesk Pages theme helpers were not loaded
 if (!pagesRibbonControls) throw new Error('Brightdesk Pages ribbon controls were not loaded.');
 if (!pagesKeyboardShortcuts) throw new Error('Brightdesk Pages keyboard shortcuts were not loaded.');
 if (!pagesRibbonCustomisation) throw new Error('Brightdesk Pages ribbon customisation helpers were not loaded.');
+if (!pagesReusableContent) throw new Error('Brightdesk Pages reusable content helpers were not loaded.');
+pagesReusableEntries = loadPagesReusableContentEntries();
 
 function loadPagesShortcutSettings() {
   try {
@@ -940,7 +946,7 @@ function isSafePagesBlockStyle(value) {
 
 function safeHtml(html) {
   const parsed = new DOMParser().parseFromString(String(html || ''), 'text/html');
-  const allowed = new Set(['P','DIV','H1','H2','H3','STRONG','B','EM','I','U','UL','OL','LI','BLOCKQUOTE','BR','SPAN','A','TABLE','THEAD','TBODY','TFOOT','TR','TD','TH','HR']);
+  const allowed = new Set(['P','DIV','H1','H2','H3','STRONG','B','EM','I','U','UL','OL','LI','BLOCKQUOTE','BR','SPAN','A','IMG','TABLE','THEAD','TBODY','TFOOT','TR','TD','TH','HR']);
   const walk = (node) => {
     [...node.childNodes].forEach(child => {
       if (child.nodeType === Node.ELEMENT_NODE) {
@@ -958,12 +964,19 @@ function safeHtml(html) {
           const isTocTitle = child.tagName === 'P' && attr.name === 'class' && attr.value === 'pages-toc-title';
           const isTocLevel = child.tagName === 'LI' && attr.name === 'class' && /^pages-toc-level-[23]$/.test(attr.value);
           const isInternalTocLink = child.tagName === 'A' && attr.name === 'href' && pagesReferences.normalizeHeadingHref(attr.value);
+          const isReusableSafeLink = child.tagName === 'A' && attr.name === 'href' && isSafePagesReusableLink(attr.value);
+          const isReusableImageSource = child.tagName === 'IMG' && attr.name === 'src' && isSafePagesReusableImageSource(attr.value);
+          const isReusableImageAlt = child.tagName === 'IMG' && attr.name === 'alt' && attr.value.trim().length > 0 && attr.value.length <= 200;
           const isInlineFormatStyle = child.tagName === 'SPAN' && attr.name === 'style' && isSafePagesInlineStyle(attr.value);
           const isBlockFormatStyle = ['P','H1','H2','H3','DIV','BLOCKQUOTE'].includes(child.tagName) && attr.name === 'style' && isSafePagesBlockStyle(attr.value);
           const isCustomParagraphStyle = ['P','H1','H2','H3','DIV','BLOCKQUOTE'].includes(child.tagName) && attr.name === 'data-pages-custom-style' && /^custom-[a-z0-9]+(?:-[a-z0-9]+)*$/.test(attr.value);
           const isCustomCharacterStyle = child.tagName === 'SPAN' && attr.name === 'data-pages-custom-character-style' && /^char-custom-[a-z0-9]+(?:-[a-z0-9]+)*$/.test(attr.value);
-          if (!isSpan && !isPageBreak && !isDocxSourceParagraph && !isTitleStyle && !isNoSpacingStyle && !isSubtitleStyle && !isHeadingId && !isTocClass && !isTocTitle && !isTocLevel && !isInternalTocLink && !isInlineFormatStyle && !isBlockFormatStyle && !isCustomParagraphStyle && !isCustomCharacterStyle) child.removeAttribute(attr.name);
+          if (!isSpan && !isPageBreak && !isDocxSourceParagraph && !isTitleStyle && !isNoSpacingStyle && !isSubtitleStyle && !isHeadingId && !isTocClass && !isTocTitle && !isTocLevel && !isInternalTocLink && !isReusableSafeLink && !isReusableImageSource && !isReusableImageAlt && !isInlineFormatStyle && !isBlockFormatStyle && !isCustomParagraphStyle && !isCustomCharacterStyle) child.removeAttribute(attr.name);
         });
+        if (child.tagName === 'IMG' && (!isSafePagesReusableImageSource(child.getAttribute('src')) || !child.getAttribute('alt')?.trim() || child.getAttribute('alt').length > 200)) {
+          child.replaceWith(document.createTextNode(child.getAttribute('alt') || '[Image omitted]'));
+          return;
+        }
         walk(child);
       } else if (child.nodeType !== Node.TEXT_NODE) child.remove();
     });
@@ -1093,6 +1106,7 @@ const PAGES_LOCAL_COMMANDS = Object.freeze([
   { id: 'insert-horizontal-rule', label: 'Insert horizontal line', searchText: 'insert horizontal line rule divider', tab: 'insert' },
   { id: 'insert-date', label: 'Insert date', searchText: 'insert current date', tab: 'insert' },
   { id: 'page-break', label: 'Insert page break', searchText: 'insert page break new page', tab: 'insert' },
+  { id: 'reusable-content', label: 'Reusable Content', searchText: 'quick parts autotext saved reusable text content snippets', tab: 'insert' },
   { id: 'table-of-contents', label: 'Table of contents', searchText: 'references table contents headings toc', tab: 'references' },
   { id: 'read-aloud', label: 'Read Aloud', searchText: 'read aloud speak reading voice', tab: 'review' },
   { id: 'stop-read-aloud', label: 'Stop Read Aloud', searchText: 'stop speech reading aloud voice', tab: 'review' },
@@ -1227,6 +1241,9 @@ function executePagesCommand(commandId, options = {}) {
       editor.focus();
       restorePagesEditorSelection();
       insertPagesPageBreak();
+      return true;
+    case 'reusable-content':
+      openPagesReusableContentPanel();
       return true;
     case 'table-of-contents':
       insertOrUpdatePagesTableOfContents();
@@ -2595,6 +2612,439 @@ function applyPagesParagraphCommand(command) {
 }
 
 
+function loadPagesReusableContentEntries() {
+  try {
+    const saved = localStorage.getItem(PAGES_REUSABLE_CONTENT_STORAGE_KEY);
+    if (!saved) return [];
+    const collection = JSON.parse(saved);
+    if (!collection || collection.schemaVersion !== pagesReusableContent.SCHEMA_VERSION) return [];
+    return pagesReusableContent.normaliseEntries(collection.entries);
+  } catch {
+    return [];
+  }
+}
+
+function persistPagesReusableContentEntries(entries) {
+  try {
+    const normalised = pagesReusableContent.normaliseEntries(entries);
+    const encoded = pagesReusableContent.exportEntries(normalised);
+    localStorage.setItem(PAGES_REUSABLE_CONTENT_STORAGE_KEY, encoded);
+    pagesReusableEntries = normalised;
+    return true;
+  } catch (error) {
+    setPagesReusableContentStatus('Reusable Content could not be saved on this device: ' + (error?.message || 'storage is unavailable.'));
+    return false;
+  }
+}
+
+function setPagesReusableContentStatus(message) {
+  const status = $('pages-reusable-content-status');
+  if (status) status.textContent = String(message || '');
+}
+
+function escapePagesReusableHtml(value) {
+  return String(value ?? '').replace(/[&<>"']/g, character => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;'
+  })[character]);
+}
+
+function pagesReusableCssColour(value) {
+  if (typeof value !== 'string') return '';
+  const hex = value.trim().match(/^#[0-9a-f]{6}$/i);
+  if (hex) return hex[0].toLowerCase();
+  const rgb = value.trim().match(/^rgba?\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})(?:\s*,\s*[\d.]+)?\s*\)$/i);
+  if (!rgb) return '';
+  const channels = rgb.slice(1, 4).map(Number);
+  if (channels.some(channel => channel < 0 || channel > 255)) return '';
+  return '#' + channels.map(channel => channel.toString(16).padStart(2, '0')).join('');
+}
+
+function getPagesReusableSelectionBlocks() {
+  const selection = window.getSelection();
+  if (!selection || !selection.rangeCount) throw new Error('Select some document content first.');
+  const range = selection.getRangeAt(0);
+  if (!range || range.collapsed || !editor.contains(range.commonAncestorContainer)) {
+    throw new Error('Select some text or a supported local image in the document first.');
+  }
+
+  const holder = document.createElement('div');
+  holder.append(range.cloneContents());
+  const blocks = [];
+  let currentRuns = [];
+  let currentAlignment = 'left';
+  const blockTags = new Set(['ADDRESS','ARTICLE','BLOCKQUOTE','DIV','H1','H2','H3','LI','PRE','SECTION','TD','TH','P']);
+
+  const flushParagraph = () => {
+    if (currentRuns.length) blocks.push({ type: 'paragraph', alignment: currentAlignment, runs: currentRuns });
+    currentRuns = [];
+    currentAlignment = 'left';
+  };
+
+  const appendText = (text, marks, link) => {
+    if (!text) return;
+    const run = {
+      text,
+      ...(Object.keys(marks).length ? { marks: { ...marks } } : {}),
+      ...(link ? { link } : {})
+    };
+    const previous = currentRuns[currentRuns.length - 1];
+    if (previous && JSON.stringify(previous.marks || {}) === JSON.stringify(run.marks || {})
+      && (previous.link || '') === (run.link || '')) previous.text += text;
+    else currentRuns.push(run);
+  };
+
+  const collectMarks = (node, inherited) => {
+    const marks = { ...inherited };
+    const tag = node.tagName;
+    const style = node.style || {};
+    if (tag === 'B' || tag === 'STRONG' || style.fontWeight === 'bold' || Number.parseInt(style.fontWeight, 10) >= 600) marks.bold = true;
+    if (tag === 'I' || tag === 'EM' || style.fontStyle === 'italic') marks.italic = true;
+    if (tag === 'U' || /underline/i.test(style.textDecoration || '')) marks.underline = true;
+    const family = String(style.fontFamily || '').split(',')[0].replace(/["']/g, '').trim();
+    if (['Aptos','Arial','Calibri','Courier New','Georgia','Times New Roman','Verdana'].includes(family)) marks.fontFamily = family;
+    const sizeMatch = String(style.fontSize || '').trim().match(/^(\d+(?:\.\d+)?)(pt|px)$/i);
+    if (sizeMatch) {
+      const numeric = Number(sizeMatch[1]) * (sizeMatch[2].toLowerCase() === 'px' ? 0.75 : 1);
+      const size = Math.round(numeric);
+      if (Number.isInteger(size) && size >= 8 && size <= 72) marks.fontSize = size;
+    }
+    const color = pagesReusableCssColour(style.color);
+    if (color) marks.color = color;
+    const highlight = pagesReusableCssColour(style.backgroundColor);
+    if (highlight) marks.highlight = highlight;
+    return marks;
+  };
+
+  const walk = (node, inheritedMarks = {}, inheritedLink = null) => {
+    if (node.nodeType === Node.TEXT_NODE) {
+      appendText(node.nodeValue || '', inheritedMarks, inheritedLink);
+      return;
+    }
+    if (node.nodeType !== Node.ELEMENT_NODE) return;
+    if (node.tagName === 'IMG') {
+      flushParagraph();
+      const dataUrl = node.getAttribute('src') || '';
+      const alt = node.getAttribute('alt') || '';
+      if (!isSafePagesReusableImageSource(dataUrl)) {
+        throw new Error('Only small local PNG, JPEG, GIF or WebP images can be saved in Reusable Content.');
+      }
+      if (!alt.trim()) throw new Error('Add alternative text to the image before saving it as reusable content.');
+      blocks.push({ type: 'image', dataUrl, alt });
+      return;
+    }
+    const isBlock = blockTags.has(node.tagName);
+    if (isBlock) {
+      flushParagraph();
+      if (['left','center','right','justify'].includes(node.style?.textAlign)) currentAlignment = node.style.textAlign;
+    }
+    const marks = collectMarks(node, inheritedMarks);
+    const link = node.tagName === 'A' ? (node.getAttribute('href') || inheritedLink) : inheritedLink;
+    if (node.tagName === 'BR') appendText('\n', marks, link);
+    else [...node.childNodes].forEach(child => walk(child, marks, link));
+    if (isBlock) flushParagraph();
+  };
+
+  [...holder.childNodes].forEach(node => walk(node));
+  flushParagraph();
+  if (!blocks.length) throw new Error('The selected content does not contain reusable text or images.');
+  return blocks;
+}
+
+function buildPagesReusableContentHtml(entry) {
+  const validated = pagesReusableContent.importEntries(JSON.stringify({
+    schemaVersion: pagesReusableContent.SCHEMA_VERSION,
+    entries: [entry]
+  }))[0];
+  return validated.blocks.map(block => {
+    if (block.type === 'image') {
+      return '<p><img src="' + escapePagesReusableHtml(block.dataUrl) + '" alt="' + escapePagesReusableHtml(block.alt) + '"></p>';
+    }
+    const runs = block.runs.map(run => {
+      let value = escapePagesReusableHtml(run.text);
+      const marks = run.marks || {};
+      const styles = [];
+      if (marks.fontFamily && SAFE_PAGES_FONT_FAMILIES[marks.fontFamily]) styles.push('font-family:' + SAFE_PAGES_FONT_FAMILIES[marks.fontFamily]);
+      if (marks.fontSize) styles.push('font-size:' + marks.fontSize + 'pt');
+      if (marks.color) styles.push('color:' + marks.color);
+      if (marks.highlight) styles.push('background-color:' + marks.highlight);
+      if (styles.length) value = '<span style="' + escapePagesReusableHtml(styles.join(';')) + '">' + value + '</span>';
+      if (marks.bold) value = '<strong>' + value + '</strong>';
+      if (marks.italic) value = '<em>' + value + '</em>';
+      if (marks.underline) value = '<u>' + value + '</u>';
+      if (run.link) value = '<a href="' + escapePagesReusableHtml(run.link) + '">' + value + '</a>';
+      return value;
+    }).join('');
+    return '<p style="text-align:' + block.alignment + '">' + runs + '</p>';
+  }).join('');
+}
+
+function renderPagesReusableContentPreview(entry) {
+  const preview = $('pages-reusable-content-preview');
+  preview.replaceChildren();
+  if (!entry) {
+    const empty = document.createElement('p');
+    empty.textContent = 'Select a saved item to preview it, or save a selection from your document.';
+    preview.append(empty);
+    return;
+  }
+  if (entry.description) {
+    const description = document.createElement('p');
+    description.className = 'pages-reusable-content-preview-description';
+    description.textContent = entry.description;
+    preview.append(description);
+  }
+  for (const block of entry.blocks) {
+    if (block.type === 'image') {
+      const image = document.createElement('img');
+      image.src = block.dataUrl;
+      image.alt = block.alt;
+      preview.append(image);
+      continue;
+    }
+    const paragraph = document.createElement('p');
+    paragraph.style.textAlign = block.alignment;
+    for (const run of block.runs) {
+      let node = document.createTextNode(run.text);
+      const marks = run.marks || {};
+      const wrap = (tag, style = null) => {
+        const element = document.createElement(tag);
+        if (style) Object.assign(element.style, style);
+        element.append(node);
+        node = element;
+      };
+      if (marks.fontFamily && SAFE_PAGES_FONT_FAMILIES[marks.fontFamily]) wrap('span', { fontFamily: SAFE_PAGES_FONT_FAMILIES[marks.fontFamily] });
+      if (marks.fontSize) wrap('span', { fontSize: marks.fontSize + 'pt' });
+      if (marks.color) wrap('span', { color: marks.color });
+      if (marks.highlight) wrap('span', { backgroundColor: marks.highlight });
+      if (marks.bold) wrap('strong');
+      if (marks.italic) wrap('em');
+      if (marks.underline) wrap('u');
+      if (run.link) {
+        const link = document.createElement('a');
+        link.href = run.link;
+        link.rel = 'noopener noreferrer';
+        link.append(node);
+        node = link;
+      }
+      paragraph.append(node);
+    }
+    preview.append(paragraph);
+  }
+}
+
+function renderPagesReusableContentGallery() {
+  const results = $('pages-reusable-content-results');
+  const query = $('pages-reusable-content-search').value || '';
+  const category = $('pages-reusable-content-category').value || 'all';
+  const matches = pagesReusableContent.searchEntries(pagesReusableEntries, query, category);
+  if (!pagesReusableEntries.some(entry => entry.id === pagesReusableSelectedId)) {
+    pagesReusableSelectedId = matches[0]?.id || null;
+  }
+  results.replaceChildren();
+  if (!matches.length) {
+    const empty = document.createElement('p');
+    empty.className = 'pages-reusable-content-empty';
+    empty.textContent = pagesReusableEntries.length ? 'No saved content matches this search.' : 'Your saved content will appear here.';
+    results.append(empty);
+  } else {
+    for (const entry of matches) {
+      const item = document.createElement('div');
+      item.setAttribute('role', 'listitem');
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'pages-reusable-content-result' + (entry.id === pagesReusableSelectedId ? ' is-selected' : '');
+      button.setAttribute('aria-pressed', String(entry.id === pagesReusableSelectedId));
+      button.textContent = entry.name + ' · ' + entry.category;
+      button.addEventListener('click', () => {
+        pagesReusableSelectedId = entry.id;
+        renderPagesReusableContentGallery();
+      });
+      item.append(button);
+      results.append(item);
+    }
+  }
+  const selected = pagesReusableEntries.find(entry => entry.id === pagesReusableSelectedId) || null;
+  if (selected) {
+    $('pages-reusable-content-name').value = selected.name;
+    $('pages-reusable-content-entry-category').value = selected.category;
+    $('pages-reusable-content-description').value = selected.description;
+  } else {
+    $('pages-reusable-content-name').value = '';
+    $('pages-reusable-content-entry-category').value = 'General';
+    $('pages-reusable-content-description').value = '';
+  }
+  const hasSelection = Boolean(selected);
+  $('pages-reusable-content-update').disabled = !hasSelection;
+  $('pages-reusable-content-rename').disabled = !hasSelection;
+  $('pages-reusable-content-insert').disabled = !hasSelection;
+  $('pages-reusable-content-delete').disabled = !hasSelection;
+  renderPagesReusableContentPreview(selected);
+}
+
+function openPagesReusableContentPanel() {
+  if (state.app !== 'pages') return false;
+  const panel = $('pages-reusable-content-panel');
+  if (!panel) return false;
+  panel.hidden = false;
+  renderPagesReusableContentGallery();
+  $('pages-reusable-content-search').focus();
+  setPagesReusableContentStatus('Your reusable content is stored only on this device.');
+  return true;
+}
+
+function closePagesReusableContentPanel() {
+  $('pages-reusable-content-panel').hidden = true;
+  editor.focus();
+  restorePagesEditorSelection();
+}
+
+function savePagesSelectionAsReusableContent(replaceSelected = false) {
+  try {
+    if (!restorePagesEditorSelection()) throw new Error('Select content in the document before saving it.');
+    const blocks = getPagesReusableSelectionBlocks();
+    const definition = {
+      name: $('pages-reusable-content-name').value,
+      category: $('pages-reusable-content-entry-category').value || 'General',
+      description: $('pages-reusable-content-description').value,
+      blocks
+    };
+    let next;
+    if (replaceSelected) {
+      if (!pagesReusableSelectedId) throw new Error('Choose a saved item to replace.');
+      next = pagesReusableContent.updateEntry(pagesReusableEntries, pagesReusableSelectedId, definition);
+    } else {
+      next = pagesReusableContent.createEntry(pagesReusableEntries, definition);
+    }
+    if (!persistPagesReusableContentEntries(next)) return false;
+    pagesReusableSelectedId = next.find(entry => entry.name.toLocaleLowerCase('en-AU') === definition.name.trim().toLocaleLowerCase('en-AU'))?.id || next[next.length - 1]?.id || null;
+    renderPagesReusableContentGallery();
+    setPagesReusableContentStatus(replaceSelected ? 'Saved content updated on this device.' : 'Selection saved on this device.');
+    return true;
+  } catch (error) {
+    setPagesReusableContentStatus(error?.message || 'The selected content could not be saved.');
+    return false;
+  }
+}
+
+function renamePagesReusableContent() {
+  try {
+    if (!pagesReusableSelectedId) throw new Error('Choose a saved item to rename.');
+    const next = pagesReusableContent.updateEntry(pagesReusableEntries, pagesReusableSelectedId, {
+      name: $('pages-reusable-content-name').value
+    });
+    if (!persistPagesReusableContentEntries(next)) return false;
+    renderPagesReusableContentGallery();
+    setPagesReusableContentStatus('Saved item renamed.');
+    return true;
+  } catch (error) {
+    setPagesReusableContentStatus(error?.message || 'The saved item could not be renamed.');
+    return false;
+  }
+}
+
+function deletePagesReusableContent() {
+  if (!pagesReusableSelectedId) return false;
+  const entry = pagesReusableEntries.find(item => item.id === pagesReusableSelectedId);
+  if (!entry || !window.confirm('Delete "' + entry.name + '" from this device?')) return false;
+  const next = pagesReusableContent.deleteEntry(pagesReusableEntries, pagesReusableSelectedId);
+  if (!persistPagesReusableContentEntries(next)) return false;
+  pagesReusableSelectedId = next[0]?.id || null;
+  renderPagesReusableContentGallery();
+  setPagesReusableContentStatus('Saved item deleted from this device.');
+  return true;
+}
+
+function insertPagesReusableContent() {
+  const entries = pagesReusableContent.normaliseEntries(pagesReusableEntries);
+  const entry = entries.find(item => item.id === pagesReusableSelectedId);
+  if (!entry) {
+    setPagesReusableContentStatus('Choose a saved item to insert.');
+    return false;
+  }
+  editor.focus();
+  if (!restorePagesEditorSelection()) {
+    setPagesReusableContentStatus('Place the cursor in the document, then choose Insert into document again.');
+    return false;
+  }
+  const html = buildPagesReusableContentHtml(entry);
+  const inserted = document.execCommand('insertHTML', false, html);
+  if (!inserted) {
+    setPagesReusableContentStatus('Pages could not insert this saved content at the current cursor.');
+    return false;
+  }
+  finishPagesFormattingChange();
+  rememberPagesEditorSelection();
+  setPagesReusableContentStatus('Reusable content inserted into the document.');
+  setStatus('Reusable content inserted.');
+  return true;
+}
+
+function exportPagesReusableContent() {
+  try {
+    const json = pagesReusableContent.exportEntries(pagesReusableEntries);
+    const blob = new Blob([json], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'Brightdesk-Pages-Reusable-Content.json';
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 0);
+    setPagesReusableContentStatus('Reusable Content collection exported.');
+    return true;
+  } catch (error) {
+    setPagesReusableContentStatus(error?.message || 'The collection could not be exported.');
+    return false;
+  }
+}
+
+async function importPagesReusableContent(file) {
+  try {
+    if (!file) return false;
+    if (file.size > pagesReusableContent.MAX_IMPORT_BYTES) {
+      throw new Error('The import file is larger than the supported size limit.');
+    }
+    const imported = pagesReusableContent.importEntries(await file.text());
+    if (!window.confirm('Replace the reusable content saved on this device with the imported collection?')) return false;
+    if (!persistPagesReusableContentEntries(imported)) return false;
+    pagesReusableSelectedId = imported[0]?.id || null;
+    renderPagesReusableContentGallery();
+    setPagesReusableContentStatus('Reusable Content collection imported on this device.');
+    return true;
+  } catch (error) {
+    setPagesReusableContentStatus(error?.message || 'The collection could not be imported.');
+    return false;
+  }
+}
+
+function isSafePagesReusableLink(value) {
+  if (typeof value !== 'string' || !value || /[\u0000-\u0020\u007f]/.test(value)) return false;
+  try {
+    const url = new URL(value);
+    if (['http:','https:'].includes(url.protocol)) return Boolean(url.hostname) && !url.username && !url.password;
+    if (url.protocol === 'mailto:') return /^mailto:[^?]+(?:\?.*)?$/i.test(value);
+    if (url.protocol === 'tel:') return /^tel:\+?[0-9().-]+$/i.test(value);
+    return false;
+  } catch {
+    return false;
+  }
+}
+
+function isSafePagesReusableImageSource(value) {
+  if (typeof value !== 'string') return false;
+  const match = /^data:image\/(?:png|jpeg|gif|webp);base64,([A-Za-z0-9+/=]+)$/i.exec(value);
+  if (!match) return false;
+  const encoded = match[1];
+  if (!encoded || encoded.length % 4 !== 0
+    || !/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(encoded)) return false;
+  const padding = encoded.endsWith('==') ? 2 : encoded.endsWith('=') ? 1 : 0;
+  const bytes = (encoded.length / 4) * 3 - padding;
+  return bytes > 0 && bytes <= pagesReusableContent.MAX_IMAGE_BYTES;
+}
+
 function renderCustomPagesRibbonTab(toolbar, tab, addButton) {
   const groups = Array.isArray(tab.groups) ? tab.groups : [];
   if (!groups.length) {
@@ -2668,6 +3118,7 @@ function renderToolbar() {
       addButton(insert, label('horizontalLine'), () => { editor.focus(); document.execCommand('insertHorizontalRule'); persist(); });
       addButton(insert, label('date'), () => { editor.focus(); document.execCommand('insertText', false, new Date().toLocaleDateString()); persist(); });
       addButton(insert, 'Page break', insertPagesPageBreak, 'Start a new page at this point');
+      addButton(insert, 'Reusable Content', openPagesReusableContentPanel, 'Save, preview and insert reusable content');
     } else if (tab === 'design') {
       addPagesDesignGallery(toolbar);
       addPagesWatermarkControl(toolbar);
@@ -3741,6 +4192,7 @@ function render() {
     $('open-button').hidden = isTodo || isLists || isForms || isPlanner || isDatabase || isWorkspace; $('save-project').hidden = isTodo || isLists || isForms || isPlanner || isDatabase || isWorkspace; $('export-button').hidden = isTodo || isLists || isForms || isPlanner || isDatabase || isWorkspace;
     $('pages-ribbon-utility-bar').hidden = state.app !== 'pages';
     $('pages-status-bar').hidden = state.app !== 'pages';
+    $('pages-reusable-content-panel').hidden = state.app !== 'pages' || state.view !== 'workspace';
     $('pages-file-backstage').hidden = state.app !== 'pages' || !state.fileBackstageOpen;
     $('workspace').classList.toggle('pages-file-open', state.app === 'pages' && state.fileBackstageOpen);
     document.querySelector('.document-bar').hidden = isTodo || isLists || isForms || isPlanner || isDatabase || isWorkspace; $('ribbon-tabs').hidden = isTodo || isLists || isForms || isPlanner || isDatabase || isWorkspace; $('toolbar').hidden = isTodo || isLists || isForms || isPlanner || isDatabase || isWorkspace;
@@ -4882,6 +5334,27 @@ $('pages-shortcut-import-file').addEventListener('change', async event => {
   const file = event.target.files?.[0];
   try {
     await importPagesShortcutSettings(file);
+  } finally {
+    event.target.value = '';
+  }
+});
+$('pages-reusable-content-close').addEventListener('click', closePagesReusableContentPanel);
+$('pages-reusable-content-search').addEventListener('input', renderPagesReusableContentGallery);
+$('pages-reusable-content-category').addEventListener('change', renderPagesReusableContentGallery);
+$('pages-reusable-content-save').addEventListener('pointerdown', rememberPagesEditorSelection);
+$('pages-reusable-content-save').addEventListener('click', () => savePagesSelectionAsReusableContent(false));
+$('pages-reusable-content-update').addEventListener('pointerdown', rememberPagesEditorSelection);
+$('pages-reusable-content-update').addEventListener('click', () => savePagesSelectionAsReusableContent(true));
+$('pages-reusable-content-rename').addEventListener('click', renamePagesReusableContent);
+$('pages-reusable-content-insert').addEventListener('pointerdown', rememberPagesEditorSelection);
+$('pages-reusable-content-insert').addEventListener('click', insertPagesReusableContent);
+$('pages-reusable-content-delete').addEventListener('click', deletePagesReusableContent);
+$('pages-reusable-content-export').addEventListener('click', exportPagesReusableContent);
+$('pages-reusable-content-import-button').addEventListener('click', () => $('pages-reusable-content-import-file').click());
+$('pages-reusable-content-import-file').addEventListener('change', async event => {
+  const file = event.target.files?.[0];
+  try {
+    await importPagesReusableContent(file);
   } finally {
     event.target.value = '';
   }
