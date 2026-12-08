@@ -103,7 +103,13 @@ jobs:
           known_hosts="$ssh_dir/known_hosts"
           printf '%s\n' "$ARCHIVE_DEPLOY_KEY" > "$key_path"
           chmod 600 "$key_path"
-          ssh-keygen -y -f "$key_path" >/dev/null
+          fingerprint="$(ssh-keygen -y -P '' -f "$key_path" | ssh-keygen -lf - -E sha256 | awk '{print $2}')"
+          expected_fingerprint="SHA256:6y7Ivm/zXyrL5F/PPNuqSmgMmfAcuidpTErrqhTvoMA"
+          if [[ "$fingerprint" != "$expected_fingerprint" ]]; then
+            rm -f "$key_path"
+            echo "::error::Archive deploy-key fingerprint does not match the approved Archive-only key. No SSH connection or Archive write was attempted."
+            exit 1
+          fi
           cat > "$known_hosts" <<'KNOWN_HOSTS'
           github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl
           KNOWN_HOSTS
