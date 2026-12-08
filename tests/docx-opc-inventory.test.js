@@ -253,3 +253,39 @@ test('OPC inventory enforces an explicit package-part count limit', async () => 
   const zip = await makePackage();
   await assert.rejects(inspectDocxOpcPackage(zip, { maxParts: 1 }), /part count limit/i);
 });
+
+test('OPC inventory records an unreferenced Google Docs trash ZIP entry outside the package-part index', async () => {
+  const trashBytes = Buffer.from([0x00, 0x01, 0x02, 0x03]);
+  const zip = await makePackage({
+    parts: {
+      '_rels/.rels': makeRelationships([
+        { id: 'rId1', type: 'http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument', target: 'word/document.xml' }
+      ]),
+      'word/document.xml': '<w:document/>',
+      '[trash]/0000.dat': trashBytes
+    }
+  });
+
+  const inventory = await inspectDocxOpcPackage(zip);
+  assert.deepEqual(inventory.archiveExtras, [
+    { name: '[trash]/0000.dat', size: trashBytes.length }
+  ]);
+  assert.equal(inventory.parts.some(part => part.name === '[trash]/0000.dat'), false);
+  assert.equal(inventory.partCount, 2);
+});
+
+test('OPC inventory rejects relationships that target an untyped Google Docs trash ZIP entry', async () => {
+  const zip = await makePackage({
+    parts: {
+      '_rels/.rels': makeRelationships([
+        { id: 'rId1', type: 'http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument', target: 'word/document.xml' },
+        { id: 'rIdTrash', type: 'urn:brightdesk:test:trash-payload', target: '[trash]/0000.dat' }
+      ]),
+      'word/document.xml': '<w:document/>',
+      '[trash]/0000.dat': Buffer.from([0x00, 0x01, 0x02, 0x03])
+    }
+  });
+
+  await assert.rejects(inspectDocxOpcPackage(zip), /internal relationship target does not exist/i);
+});
+
