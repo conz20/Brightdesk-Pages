@@ -794,7 +794,7 @@ test('editing supported DOCX text preserves unrelated comments, styles, notes, h
     const outputBytes = await fs.readFile(outputPath);
     const outputZip = await JSZip.loadAsync(outputBytes);
     const mainXml = await outputZip.file('word/document.xml').async('string');
-    assert.match(mainXml, /<w:t>Updated body<\\/w:t>/);
+    assert.match(mainXml, /<w:t>Updated body<\/w:t>/);
 
     const preservedParts = [
       '[Content_Types].xml',
