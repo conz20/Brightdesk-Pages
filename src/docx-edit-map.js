@@ -137,7 +137,12 @@ function compareProjectionBlocks(sourceBlocks, projectionBlocks, options) {
     const projectedBlock = projectionBlocks[index];
     if (sourceBlock.kind === 'paragraph') {
       if (!isSimpleProjectionParagraph(projectedBlock)) {
-        return { error: 'An editor paragraph contains unsupported markup or text.' };
+        const kind = projectedBlock?.kind === undefined ? 'missing' : String(projectedBlock.kind);
+        const tag = projectedBlock?.tagName === undefined ? 'missing' : String(projectedBlock.tagName);
+        const simple = projectedBlock?.simpleText === true ? 'true' : 'false';
+        const textType = typeof projectedBlock?.text;
+        return { error: 'The editor paragraph projection at block ' + index +
+          ' is unsupported (kind=' + kind + ', tag=' + tag + ', simpleText=' + simple + ', text=' + textType + ').' };
       }
       if (projectedBlock.tagName.toLowerCase() !== sourceBlock.tagName) {
         return { error: 'An editor paragraph changed its original Word paragraph style.' };
