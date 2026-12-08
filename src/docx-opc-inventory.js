@@ -186,6 +186,12 @@ function contentTypeForPart(name, contentTypes) {
   return contentTypes.defaults.get(name.slice(separator + 1).toLowerCase()) || null;
 }
 
+function isKnownUnreferencedArchiveArtifact(name, contentType) {
+  // Google Docs-generated DOCX files can contain unreferenced [trash]/NNNN.dat
+  // ZIP residue. It is not an OPC part and must never become a relationship target.
+  return !contentType && /^\\[trash\\]\\/\\d{4,}\\.dat$/.test(name);
+}
+
 function entrySize(entry, label) {
   const size = entry?._data?.uncompressedSize;
   if (!Number.isSafeInteger(size) || size < 0) {
@@ -248,24 +254,32 @@ async function inspectDocxOpcPackage(zip, options = {}) {
   );
   const contentTypes = parseContentTypes(contentTypesXml);
 
-  const packageParts = Array.from(entries.values()).filter(item => item.name !== CONTENT_TYPES_PART);
-  if (packageParts.length > maxParts) {
+  const rawPackageParts = Array.from(entries.values()).filter(item => item.name !== CONTENT_TYPES_PART);
+  if (rawPackageParts.length > maxParts) {
     throw new Error(`The DOCX package exceeds the ${maxParts}-part count limit.`);
   }
-  const packagePartNames = new Set(packageParts.map(item => item.name));
+  const rawPackagePartNames = new Set(rawPackageParts.map(item => item.name));
 
   for (const partName of contentTypes.overrides.keys()) {
-    if (!packagePartNames.has(partName)) {
+    if (!rawPackagePartNames.has(partName)) {
       throw new Error('A DOCX content-type override references a missing package part.');
     }
   }
 
-  for (const part of packageParts) {
+  const packageParts = [];
+  const archiveExtras = [];
+  for (const part of rawPackageParts) {
     part.contentType = contentTypeForPart(part.name, contentTypes);
+    if (!part.contentType && isKnownUnreferencedArchiveArtifact(part.name, part.contentType)) {
+      archiveExtras.push({ name: part.name, size: part.size });
+      continue;
+    }
     if (!part.contentType) {
       throw new Error(`The DOCX package part has no declared content type: ${part.name}.`);
     }
+    packageParts.push(part);
   }
+  const packagePartNames = new Set(packageParts.map(item => item.name));
 
   const rootRelationships = entries.get(ROOT_RELATIONSHIPS_PART);
   if (!rootRelationships) {
@@ -367,6 +381,7 @@ async function inspectDocxOpcPackage(zip, options = {}) {
     partCount: parts.length,
     relationshipCount: relationships.length,
     parts,
+    archiveExtras: archiveExtras.sort((a, b) => a.name.localeCompare(b.name)),
     relationships,
     contentTypes: {
       defaults: Array.from(contentTypes.defaults, ([extension, contentType]) => ({ extension, contentType }))
