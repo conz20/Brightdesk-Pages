@@ -99,7 +99,7 @@ jobs:
           }
           fs.appendFileSync(process.env.GITHUB_OUTPUT, 'matrix=' + JSON.stringify({ include }) + '\n');
           fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,
-            '## Support PR validation request\n\n- Twelve approved repositories\n- Fourteen platform-specific jobs\n- Exact base and head SHAs required\n- Read-only repository access only\n');
+            '## Support PR validation request\n\n- Thirteen approved repositories\n- Fifteen platform-specific jobs\n- Exact base and head SHAs required\n- Read-only repository access only\n');
           NODE
 
   validate:
