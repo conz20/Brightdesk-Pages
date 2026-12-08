@@ -214,9 +214,9 @@ No row becomes “complete” based only on its appearance in a mock-up or a pas
 - Preview records before merge; sort/filter, choose record range, remove duplicates and validate missing fields.
 - Number/date/currency formatting and leading-zero preservation.
 - Personalized letters, directories/catalogues, envelopes and mailing labels.
-- Generate an editable merged document or print the result.
+- Generate an editable merged document, print the result, or send personalised email through the shared Brightdesk Email engine after explicit provider connection and send confirmation.
 - Print sample envelopes/labels before large batches.
-- Do not send email, connect to Outlook or upload mailing lists.
+- Keep recipient data local until the user confirms sending; do not connect an Outlook inbox or Microsoft 365 apps. Provider-neutral email delivery is defined in [PAGES_EMAIL_AND_MAIL_MERGE_INTEGRATION.md](PAGES_EMAIL_AND_MAIL_MERGE_INTEGRATION.md).
 - Retain a local link to the source data only when the user chooses to save the merge connection; missing sources are clearly reported.
 
 ## 9. Review, proofreading, accessibility and document protection
@@ -320,7 +320,7 @@ The Pages-specific logical contract, user journeys, product-by-product represent
 
 - Cloud document storage, cloud sync, co-authoring, share links and server-side version history.
 - Copilot/hosted AI, online rewrite, hosted grammar, online dictation/transcription and customer-document upload.
-- Outlook email/contact sending and external email delivery.
+- Outlook inbox/calendar/contact integration and Microsoft 365 app integration. User-initiated external email delivery is permitted only through the shared provider-neutral Brightdesk Email contract; no cloud document storage or background sync.
 - Microsoft Office Add-ins or online template stores.
 - Macro/VBA/ActiveX/script execution.
 - PDF-to-editable-document conversion.
