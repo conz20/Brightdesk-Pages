@@ -53,7 +53,7 @@ test('structured DOCX loss findings survive import and render as safe text nodes
   assert.match(app, /docxLossReport: normalisePagesDocxLossReport\(doc\.docxLossReport\)/);
   assert.match(app, /findingItem\.textContent = finding\.message/);
   assert.match(app, /actionItem\.textContent = finding\.safeNextAction/);
-  assert.match(app, /normalisePagesDocxLossReport\(state\.docs\.pages\?\.docxLossReport\)/);
+  assert.match(app, /normalisePagesDocxLossReport\(doc\.docxLossReport\)/);
   assert.doesNotMatch(app, /pages-import-loss-findings\.innerHTML/);
 });
 
@@ -79,7 +79,7 @@ test('strict DOCX preservation is visible for imported Word documents and flows 
   const app = read('app.js');
   assert.match(html, /id="pages-strict-docx-export"/);
   assert.match(html, /for="pages-strict-docx-export"/);
-  assert.match(app, /strictToggle\.checked = state\.docs\.pages\?\.strictDocxExport === true/);
+  assert.match(app, /strictToggle\.checked = doc\.strictDocxExport === true/);
   assert.match(app, /state\.docs\.pages\.strictDocxExport = strictToggle\.checked/);
   assert.match(app, /strictToggle\.onchange =/);
   assert.match(app, /strictDocxExport: doc\.strictDocxExport === true/);
