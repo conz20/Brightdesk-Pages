@@ -157,7 +157,7 @@ async function inspectDocxPackage(zip, options = {}) {
 
   if (stylesPart.tooLarge) {
     addWarning(warnings, 'styles-not-inspected');
-  } else if (stylesPart.exists && /<(?:[A-Za-z_][\\w.-]*:)?style\\b(?=[^>]*\\b(?:[A-Za-z_][\\w.-]*:)?customStyle\\s*=\\s*["'](?:1|true|on)["'])[^>]*>/i.test(stylesPart.content)) {
+  } else if (stylesPart.exists && /<(?:[\w.-]+:)?style\b[^>]*\b(?:[\w.-]+:)?customStyle\s*=\s*["'](?:1|true|on)["'][^>]*>/i.test(stylesPart.content)) {
     addWarning(warnings, 'custom-styles');
   }
 
