@@ -1,6 +1,7 @@
 'use strict';
 
 const MAX_INSPECTED_DOCUMENT_XML_BYTES = 10 * 1024 * 1024;
+const MAX_INSPECTED_STYLES_XML_BYTES = 4 * 1024 * 1024;
 const MAX_INSPECTED_RELATIONSHIP_XML_BYTES = 2 * 1024 * 1024;
 const MAX_TOTAL_RELATIONSHIP_XML_BYTES = 8 * 1024 * 1024;
 
@@ -26,6 +27,8 @@ const WARNING_MESSAGES = Object.freeze({
   'digital-signatures': 'This document contains digital signature parts. Editing or exporting it through Pages will not preserve the original package signature.',
   'content-controls': 'This document contains structured Word content controls. Their form behaviour is not currently preserved by Pages DOCX conversion.',
   'custom-xml': 'This document contains custom XML data. The current Pages DOCX conversion does not preserve custom XML data bindings.',
+  'custom-styles': 'This document contains custom Word style definitions. Style names, inheritance and linked style behaviour may change during Pages DOCX conversion.',
+  'styles-not-inspected': 'The Word styles part is too large or could not be sized safely for inspection. Custom style definitions may not be identified, so the DOCX loss report is incomplete.'
   'complex-sections': 'This document contains multiple or advanced section-layout settings. Section-specific page layout may change during Pages DOCX conversion.',
   'document-xml-not-inspected': 'The main DOCX document XML is too large for the additional feature scan. The import is still subject to the package size limits, but this feature report may be incomplete.',
   'relationships-not-fully-inspected': 'Some DOCX relationship files are too large for the additional feature scan. External linked content may not be fully identified.'
@@ -59,6 +62,8 @@ const FINDING_METADATA = Object.freeze({
   'digital-signatures': { category: 'digital-signatures', operations: ['edit', 'export'] },
   'content-controls': { category: 'content-controls', operations: ['edit', 'export'] },
   'custom-xml': { category: 'custom-xml', operations: ['edit', 'export'] },
+  'custom-styles': { category: 'styles', operations: ['edit', 'export'] },
+  'styles-not-inspected': { category: 'inspection-coverage', operations: ['inspect', 'edit', 'export'] },
   'complex-sections': { category: 'sections', operations: ['edit', 'export'] },
   'document-xml-not-inspected': { category: 'inspection-coverage', operations: ['inspect', 'edit', 'export'] },
   'relationships-not-fully-inspected': { category: 'relationship-inspection', operations: ['inspect', 'edit', 'export'] }
@@ -147,6 +152,23 @@ async function inspectDocxPackage(zip, options = {}) {
     : 'word/document.xml';
   const documentPart = await readXmlPart(zip, mainDocumentPart, MAX_INSPECTED_DOCUMENT_XML_BYTES);
 
+  const stylesPartName = names.find(name => /(?:^|\/)styles\.xml$/i.test(name));
+  if (stylesPartName) {
+    const stylesPart = await readXmlPart(zip, stylesPartName, MAX_INSPECTED_STYLES_XML_BYTES);
+    if (stylesPart.tooLarge || !stylesPart.exists) {
+      addWarning(warnings, 'styles-not-inspected');
+    } else {
+      // This is a bounded feature scan, not a full XML styles parser. Strip
+      // comments and CDATA first so tag-shaped text is not treated as markup.
+      const stylesXml = stylesPart.content
+        .replace(/<!--[\s\S]*?-->/g, '')
+        .replace(/<!\[CDATA\[[\s\S]*?\]\]>/g, '');
+      if (/<(?:[A-Za-z_][\w.-]*:)?style\b(?=[^>]*\bcustomStyle\s*=\s*["'](?:1|true|on)["'])[^>]*>/i.test(stylesXml)) {
+        addWarning(warnings, 'custom-styles');
+      }
+    }
+  }
+
   if (documentPart.tooLarge) {
     addWarning(warnings, 'document-xml-not-inspected');
   } else {
@@ -233,6 +255,7 @@ async function inspectDocxPackage(zip, options = {}) {
 
 module.exports = {
   MAX_INSPECTED_DOCUMENT_XML_BYTES,
+  MAX_INSPECTED_STYLES_XML_BYTES,
   MAX_INSPECTED_RELATIONSHIP_XML_BYTES,
   MAX_TOTAL_RELATIONSHIP_XML_BYTES,
   inspectDocxPackage
