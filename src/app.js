@@ -68,6 +68,14 @@ const pagesReadAloud = window.BrightdeskPagesReadAloud;
 const pagesTheme = window.BrightdeskPagesTheme;
 const pagesRibbonControls = window.BrightdeskPagesRibbonControls;
 const pagesKeyboardShortcuts = window.BrightdeskPagesKeyboardShortcuts;
+const pagesRibbonCustomisation = window.BrightdeskPagesRibbonCustomisation;
+const PAGES_RIBBON_SETTINGS_KEY = 'brightdesk-pages-ribbon-settings-v1';
+let pagesRibbonSettings = loadPagesRibbonSettings();
+let pagesRibbonPendingSettings = null;
+let pagesRibbonSelectedTabId = 'home';
+let pagesRibbonSelectedGroupId = null;
+let pagesRibbonSelectedCommandId = 'save';
+let pagesOptionsView = 'keyboard';
 const pagesShortcutPlatform = window.brightdesk.platform || 'win32';
 const PAGES_SHORTCUT_SETTINGS_KEY = 'brightdesk-pages-keyboard-shortcuts-v1';
 let pagesShortcutSettings = loadPagesShortcutSettings();
@@ -85,6 +93,7 @@ if (!pagesReadAloud) throw new Error('Brightdesk Pages Read Aloud helpers were n
 if (!pagesTheme) throw new Error('Brightdesk Pages theme helpers were not loaded.');
 if (!pagesRibbonControls) throw new Error('Brightdesk Pages ribbon controls were not loaded.');
 if (!pagesKeyboardShortcuts) throw new Error('Brightdesk Pages keyboard shortcuts were not loaded.');
+if (!pagesRibbonCustomisation) throw new Error('Brightdesk Pages ribbon customisation helpers were not loaded.');
 
 function loadPagesShortcutSettings() {
   try {
