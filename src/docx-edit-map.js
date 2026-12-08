@@ -86,6 +86,9 @@ function validateSimpleSourceBlocks(blocks, paragraphs, allowTable) {
         if (!cell || !Array.isArray(cell.blocks) || cell.blocks.length === 0) {
           return { error: 'This Word table contains an empty or unsupported cell.' };
         }
+        if (cell.properties?.verticalMerge !== undefined || cell.properties?.horizontalMerge !== undefined) {
+          return { error: 'Merged Word table cells are outside the safe text-edit mapping.' };
+        }
         const cellBlocks = validateSimpleSourceBlocks(cell.blocks, paragraphs, false);
         if (cellBlocks.error || cellBlocks.shape.some(item => item.kind !== 'paragraph')) {
           return { error: cellBlocks.error || 'Nested tables are outside the safe text-edit mapping.' };
