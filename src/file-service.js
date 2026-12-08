@@ -142,10 +142,12 @@ function validateProject(project) {
       throw new Error('The Brightdesk Pages document content is invalid or exceeds the 10 MB limit.');
     }
     if (appId === 'pages') {
-      if (doc.docxLossReport !== undefined) {
+      if (doc.docxLossReport !== undefined && doc.docxLossReport !== null) {
         const normalizedLossReport = normaliseDocxLossReport(doc.docxLossReport);
         if (!normalizedLossReport) throw new Error('The Brightdesk Pages document has an invalid structured DOCX loss report.');
         doc.docxLossReport = normalizedLossReport;
+      } else if (doc.docxLossReport === null) {
+        delete doc.docxLossReport;
       }
       if (doc.docxSourceModel !== undefined) validateWordprocessingModel(doc.docxSourceModel);
       const hasSourceId = doc.docxSourceId !== undefined;
