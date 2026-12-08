@@ -233,3 +233,11 @@ test('internal Review and DOCX paragraph IDs do not change the source fingerprin
   });
   assert.deepEqual(JSON.parse(JSON.stringify(instrumented)), JSON.parse(JSON.stringify(baseline)));
 });
+
+
+test('main process reports successful Word comment exports and counts to the renderer', () => {
+  const main = read('main.js');
+  assert.match(main, /appliedDocxReviewComments:\s*true/);
+  assert.match(main, /addedCommentCount:\s*exportResult\.addedCommentCount/);
+  assert.match(main, /updatedCommentCount:\s*exportResult\.updatedCommentCount/);
+});
