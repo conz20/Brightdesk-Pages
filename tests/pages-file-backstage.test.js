@@ -4,6 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const keyboardShortcuts = require('../src/pages-keyboard-shortcuts');
 
 const read = name => fs.readFileSync(path.join(__dirname, '..', 'src', name), 'utf8');
 
@@ -83,11 +84,20 @@ test('Returning from File restores the previous focus and keeps Escape support',
   assert.ok(app.includes('closePagesBackstage()'));
 });
 
-test('File uses familiar New, Print and File keyboard shortcuts', () => {
+test('File uses Word-familiar New, Print and File shortcuts through the shared registry', () => {
   const app = read('app.js');
-  assert.ok(app.includes("event.altKey && event.key.toLowerCase() === 'f'"));
-  assert.ok(app.includes("event.key.toLowerCase() === 'n'"));
-  assert.ok(app.includes("event.key.toLowerCase() === 'p'"));
+  const windows = keyboardShortcuts.getDefaultSettings('win32').assignments;
+  const mac = keyboardShortcuts.getDefaultSettings('darwin').assignments;
+  assert.deepEqual(windows['open-file-backstage'], ['Alt+KeyF']);
+  assert.deepEqual(windows['new-document'], ['Ctrl+KeyN']);
+  assert.deepEqual(windows.print, ['Ctrl+KeyP']);
+  assert.deepEqual(mac['open-file-backstage'], ['Meta+Alt+KeyF']);
+  assert.deepEqual(mac['new-document'], ['Meta+KeyN']);
+  assert.deepEqual(mac.print, ['Meta+KeyP']);
+  assert.ok(app.includes("case 'open-file-backstage':"));
+  assert.ok(app.includes("case 'new-document':"));
+  assert.ok(app.includes("case 'print':"));
+  assert.ok(app.includes('pagesKeyboardShortcuts.resolveShortcutCommand('));
   assert.ok(app.includes("executePagesFileAction('new')"));
   assert.ok(app.includes("executePagesFileAction('print')"));
 });
