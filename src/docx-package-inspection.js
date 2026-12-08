@@ -28,7 +28,7 @@ const WARNING_MESSAGES = Object.freeze({
   'content-controls': 'This document contains structured Word content controls. Their form behaviour is not currently preserved by Pages DOCX conversion.',
   'custom-xml': 'This document contains custom XML data. The current Pages DOCX conversion does not preserve custom XML data bindings.',
   'custom-styles': 'This document contains custom Word style definitions. Style names, inheritance and linked style behaviour may change during Pages DOCX conversion.',
-  'styles-not-inspected': 'The Word styles part is too large or could not be sized safely for inspection. Custom style definitions may not be identified, so the DOCX loss report is incomplete.'
+  'styles-not-inspected': 'The Word styles part is too large or could not be sized safely for inspection. Custom style definitions may not be identified, so the DOCX loss report is incomplete.',
   'complex-sections': 'This document contains multiple or advanced section-layout settings. Section-specific page layout may change during Pages DOCX conversion.',
   'document-xml-not-inspected': 'The main DOCX document XML is too large for the additional feature scan. The import is still subject to the package size limits, but this feature report may be incomplete.',
   'relationships-not-fully-inspected': 'Some DOCX relationship files are too large for the additional feature scan. External linked content may not be fully identified.'
