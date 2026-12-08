@@ -371,7 +371,7 @@ ipcMain.handle('file:export', async (event, payload) => {
       cancelId: lossWarning.cancelId,
       noLink: true
     });
-    if (confirmation.response !== 1) return { canceled: true };
+    if (lossWarning.blocked === true || confirmation.response !== 1) return { canceled: true, strictBlocked: lossWarning.blocked === true };
   }
   let exportResult;
   try {
@@ -398,7 +398,7 @@ ipcMain.handle('file:export', async (event, payload) => {
         cancelId: fallbackWarning.cancelId,
         noLink: true
       });
-      if (confirmation.response !== 1) return { canceled: true };
+      if (fallbackWarning.blocked === true || confirmation.response !== 1) return { canceled: true, strictBlocked: fallbackWarning.blocked === true };
     }
     applyingDocxTextTransaction = false;
     exportResult = await exportOfficeFile(fallbackPayload, filePath, { docxPackageStore });
