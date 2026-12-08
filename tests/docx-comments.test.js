@@ -71,6 +71,22 @@ test('imports a Word comment and its single-paragraph text-range anchor', async 
   });
 });
 
+test('does not flatten unsupported Word comment markup into plain text', async () => {
+  const documentXml = '<w:document xmlns:w="' + wordNamespace + '"><w:body><w:p>' +
+    '<w:commentRangeStart w:id="7"/><w:r><w:t>Hello</w:t></w:r>' +
+    '<w:commentRangeEnd w:id="7"/></w:p><w:sectPr/></w:body></w:document>';
+  const commentsXml = '<w:comments xmlns:w="' + wordNamespace + '">' +
+    '<w:comment w:id="7"><w:p><w:hyperlink><w:r><w:t>Review note</w:t></w:r></w:hyperlink></w:p></w:comment>' +
+    '</w:comments>';
+  const zip = await makeDocx({ documentXml, commentsXml });
+  const { inventory, model } = await inspect(zip);
+  const result = await readDocxReviewComments(zip, inventory, model);
+
+  assert.equal(result.comments.length, 0);
+  assert.deepEqual(result.unsupported, [{ id: '7', reason: 'unsupported-comment-content' }]);
+  assert.equal(result.complete, false);
+});
+
 test('does not guess anchors when a Word comment spans paragraphs', async () => {
   const documentXml = '<w:document xmlns:w="' + wordNamespace + '"><w:body><w:p><w:commentRangeStart w:id="7"/><w:r><w:t>First</w:t></w:r></w:p><w:p><w:r><w:t>Second</w:t></w:r><w:commentRangeEnd w:id="7"/></w:p><w:sectPr/></w:body></w:document>';
   const zip = await makeDocx({ documentXml, commentsXml: commentXml() });
