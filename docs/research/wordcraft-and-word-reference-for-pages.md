@@ -53,6 +53,8 @@ Brightdesk has moved beyond the original conversion-only path in a series of mer
 
 **Draft extension in PR #256:** Pages is adding a conservative mapping for plain one-run paragraphs in unchanged simple tables. It verifies row/cell/paragraph order and grid spans and uses the existing copy-on-write transaction, preserving original table properties and unrelated package parts. This PR is still a draft and is not part of main until exact-head checks pass and it is reviewed.
 
+**Draft PR #256 extension:** the schema-versioned loss report is now carried through Pages document/project state and its findings feed the cancel-first DOCX export warning. The report is bounded and sanitized before storage. This is still a draft branch change and must not be described as part of the released main-branch capability.
+
 **Important limitations:** this is not full DOCX round-trip parity. Multi-run paragraphs, direct character formatting, nested or merged tables, empty/complex cells, hyperlinks, tracked revisions, fields, drawings, numbering, page breaks, tabs/line breaks, structural edits and page/layout changes remain outside the supported text-edit path. Unsupported changes retain an explicit cancel-first conversion warning; if the user chooses the conversion fallback, the simplified Mammoth/HTML-to-DOCX path may not preserve unsupported content. Keep the original file and never describe this fallback as lossless.
 
 The active engineering parent remains issue [#163 — loss-aware OOXML and DOCX round-trip support](https://github.com/conz20/Brightdesk-Pages/issues/163). The architecture still needs to provide:
