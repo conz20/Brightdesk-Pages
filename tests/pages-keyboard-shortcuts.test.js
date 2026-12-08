@@ -15,6 +15,10 @@ test('shortcut catalogue uses stable command IDs and provides Word-familiar defa
   assert.ok(ids.includes('bold'));
   assert.ok(ids.includes('italic'));
   assert.ok(ids.includes('underline'));
+  assert.ok(ids.includes('copy'));
+  assert.ok(ids.includes('cut'));
+  assert.ok(ids.includes('paste'));
+  assert.ok(ids.includes('select-all'));
   assert.ok(ids.includes('undo'));
   assert.ok(ids.includes('redo'));
   assert.ok(ids.includes('insert-page-break'));
@@ -33,9 +37,16 @@ test('shortcut catalogue uses stable command IDs and provides Word-familiar defa
   assert.deepEqual(windows.assignments.bold, ['Ctrl+KeyB']);
   assert.deepEqual(windows.assignments.italic, ['Ctrl+KeyI']);
   assert.deepEqual(windows.assignments.underline, ['Ctrl+KeyU']);
+  assert.deepEqual(windows.assignments.copy, ['Ctrl+KeyC']);
+  assert.deepEqual(windows.assignments.cut, ['Ctrl+KeyX']);
+  assert.deepEqual(windows.assignments.paste, ['Ctrl+KeyV']);
+  assert.deepEqual(windows.assignments['select-all'], ['Ctrl+KeyA']);
   assert.deepEqual(windows.assignments.undo, ['Ctrl+KeyZ']);
   assert.deepEqual(windows.assignments.redo, ['Ctrl+KeyY']);
   assert.deepEqual(mac.assignments.save, ['Meta+KeyS']);
+  assert.deepEqual(mac.assignments.copy, ['Meta+KeyC']);
+  assert.deepEqual(mac.assignments.cut, ['Meta+KeyX']);
+  assert.deepEqual(mac.assignments.paste, ['Meta+KeyV']);
   assert.deepEqual(mac.assignments.redo, ['Meta+Shift+KeyZ']);
   assert.notDeepEqual(mac.assignments.replace, windows.assignments.replace);
 });
@@ -105,6 +116,14 @@ test('assigning an occupied shortcut requires explicit conflict replacement', ()
   assert.equal(shortcuts.resolveShortcutCommand(replaced.settings, {
     code: 'KeyS', key: 's', ctrlKey: true, metaKey: false, altKey: false, shiftKey: false
   }, 'win32'), 'bold');
+});
+
+test('essential clipboard shortcuts have named owners and require confirmation before reassignment', () => {
+  const current = shortcuts.getDefaultSettings('win32');
+  const blocked = shortcuts.assignShortcut(current, 'save', 'Ctrl+KeyC', { platform: 'win32' });
+  assert.equal(blocked.ok, false);
+  assert.equal(blocked.reason, 'conflict');
+  assert.deepEqual(blocked.conflicts, ['copy']);
 });
 
 test('reserved shortcuts are rejected even when the user requests conflict replacement', () => {
