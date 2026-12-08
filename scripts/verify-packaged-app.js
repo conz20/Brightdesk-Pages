@@ -39,9 +39,18 @@ function findAppArchives(root) {
   return found.sort();
 }
 
+function normalizeArchivePath(value) {
+  const relative = String(value).replace(/\\/g, '/').replace(/^\\/+/, '');
+  return '/' + relative;
+}
+
+function toPlatformArchivePath(relativePath) {
+  return path.join(...relativePath.split('/'));
+}
+
 function readArchiveFile(archivePath, relativePath) {
   try {
-    return asar.extractFile(archivePath, relativePath);
+    return asar.extractFile(archivePath, toPlatformArchivePath(relativePath));
   } catch {
     throw new Error('Packaged Electron archive is missing ' + relativePath + '.');
   }
@@ -62,7 +71,7 @@ function verifyPackagedApp({ appDirectory, productId = 'pages' }) {
   }
 
   const archivePath = archives[0];
-  const listed = new Set(asar.listPackage(archivePath, { isPack: false }));
+  const listed = new Set(asar.listPackage(archivePath, { isPack: false }).map(normalizeArchivePath));
   const missing = REQUIRED_PACKAGED_FILES.filter(file => !listed.has('/' + file));
   if (missing.length) {
     throw new Error('Packaged Brightdesk Pages app is missing required files: ' + missing.join(', '));
@@ -132,4 +141,4 @@ if (require.main === module) {
   }
 }
 
-module.exports = { REQUIRED_PACKAGED_FILES, findAppArchives, gitBlobSha, verifyPackagedApp };
+module.exports = { REQUIRED_PACKAGED_FILES, findAppArchives, gitBlobSha, normalizeArchivePath, toPlatformArchivePath, verifyPackagedApp };

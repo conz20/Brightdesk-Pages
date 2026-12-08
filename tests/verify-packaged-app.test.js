@@ -6,7 +6,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const asar = require('@electron/asar');
-const { gitBlobSha, verifyPackagedApp } = require('../scripts/verify-packaged-app');
+const { gitBlobSha, normalizeArchivePath, toPlatformArchivePath, verifyPackagedApp } = require('../scripts/verify-packaged-app');
 
 async function createFixture(options = {}) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'brightdesk-packaged-email-'));
@@ -54,6 +54,13 @@ async function createFixture(options = {}) {
   await asar.createPackage(source, archive);
   return { root, appDirectory, archive };
 }
+
+test('ASAR archive paths normalize consistently and extraction uses the host platform separator', () => {
+  assert.equal(normalizeArchivePath('\\src\\main.js'), '/src/main.js');
+  assert.equal(normalizeArchivePath('/src/main.js'), '/src/main.js');
+  assert.equal(normalizeArchivePath('src/main.js'), '/src/main.js');
+  assert.equal(toPlatformArchivePath('src/main.js'), path.join('src', 'main.js'));
+});
 
 test('packaged app verifier checks Pages Email IPC, UI and exact vendored composer hashes inside ASAR', async () => {
   const fixture = await createFixture();
