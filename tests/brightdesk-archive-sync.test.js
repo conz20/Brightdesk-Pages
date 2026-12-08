@@ -36,21 +36,22 @@ test('source allowlist matches the current 13-public / 15-private split', () => 
   assert.ok(privateRepositories.includes('Brightdesk-Resource-Delivery'));
 });
 
-test('mirror workflow mints short-lived GitHub App tokens with separate least-privilege scopes', () => {
+test('mirror workflow mints a short-lived GitHub App token for source reads only', () => {
   assert.match(workflow, /actions\/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3\.4\.0/);
   assert.match(workflow, /client-id: \$\{\{ vars\.BRIGHTDESK_APP_ID \}\}/);
   assert.match(workflow, /private-key: \$\{\{ secrets\.BRIGHTDESK_APP_PRIVATE_KEY \}\}/);
   assert.match(workflow, /repositories:\s*\|[\s\S]*Brightdesk-Notes[\s\S]*Brightdesk-Resource-Delivery/);
   assert.match(workflow, /permission-contents: read/);
-  assert.match(workflow, /repositories: Brightdesk-Archives/);
-  assert.match(workflow, /permission-contents: write/);
-  assert.doesNotMatch(workflow, /secrets\.BRIGHTDESK_ARCHIVE_(SOURCE_READ|WRITE)_TOKEN/);
+  assert.doesNotMatch(workflow, /repositories: Brightdesk-Archives[\s\S]*permission-contents: write/);
+  assert.match(workflow, /secrets\.BRIGHTDESK_ARCHIVE_DEPLOY_KEY/);
 });
 
-test('separate least-privilege credentials are used for source reads and archive writes', () => {
+test('separate least-privilege credentials are used for source reads and Archive SSH writes', () => {
   assert.match(script, /SOURCE_READ_TOKEN/);
-  assert.match(script, /ARCHIVE_WRITE_TOKEN/);
-  assert.match(script, /GIT_ASKPASS/);
+  assert.match(script, /ARCHIVE_SSH_KEY_PATH/);
+  assert.match(script, /GIT_SSH_COMMAND/);
+  assert.doesNotMatch(script, /ARCHIVE_WRITE_TOKEN/);
+  assert.doesNotMatch(script, /archive-askpass/);
   assert.doesNotMatch(script, /x-access-token:[^\s@]+@github\.com/);
 });
 
@@ -72,7 +73,7 @@ test('each repository is fetched into a fresh bare Archive read-back repository 
 
 test('the archive manifest is promoted only after a complete 28-repository full mirror', () => {
   const failureGate = script.indexOf('if (( failures > 0 )); then');
-  const manifestUpdate = script.indexOf('manifest_write_url=');
+  const manifestUpdate = script.indexOf('manifest_path=');
   assert.ok(failureGate >= 0 && manifestUpdate > failureGate, 'The failure gate must precede manifest updates');
   assert.match(script, /if \(\( succeeded > 0 \)\) && \[\[ "\$only_changed" != "true" \]\]/);
   assert.match(script, /source_repo_count="\$\{#repos\[@\]\}"/);
@@ -125,24 +126,20 @@ test('mirror secrets are available only to the main-branch mirror job', () => {
   assert.match(workflow, /github\.actor == 'conz20'/);
   assert.ok(workflow.includes("vars.BRIGHTDESK_ARCHIVE_BACKUP_ENABLED == 'true'"), 'Scheduled/manual mirror stays disabled until owner setup is complete');
   assert.match(workflow, /SOURCE_READ_TOKEN:/);
-  assert.match(workflow, /ARCHIVE_WRITE_TOKEN:/);
+  assert.match(workflow, /secrets\.BRIGHTDESK_ARCHIVE_DEPLOY_KEY/);
+  assert.match(workflow, /ARCHIVE_SSH_KEY_PATH/);
+  assert.doesNotMatch(workflow, /ARCHIVE_WRITE_TOKEN/);
   assert.match(workflow, /persist-credentials: false/);
 });
 
-test('portfolio backups are scheduled every six hours on GitHub-hosted runners', () => {
-  assert.ok(workflow.includes('cron: "17 */6 * * *"'), 'Expected a six-hour UTC schedule');
+test('portfolio backups run once daily at 08:37 Australia/Sydney on a standard public runner', () => {
+  assert.ok(workflow.includes('cron: "37 8 * * *"'));
+  assert.ok(workflow.includes('timezone: "Australia/Sydney"'));
   assert.match(workflow, /runs-on: ubuntu-latest/);
+  assert.doesNotMatch(workflow, /cron: "3\/5 \* \* \* \*"/);
+  assert.doesNotMatch(workflow, /cron: "17 \*\/6 \* \* \*"/);
 });
 
-
-test('scheduled archive checks poll for changes every five minutes and retain the six-hour reconciliation', () => {
-  assert.ok(workflow.includes('cron: "3/5 * * * *"'), 'Expected a five-minute change check');
-  assert.ok(workflow.includes('cron: "17 */6 * * *"'), 'Expected the six-hour safety reconciliation');
-  assert.match(workflow, /ONLY_CHANGED:/);
-  assert.match(workflow, /github\.event_name == 'schedule'/);
-  assert.ok(workflow.includes("vars.BRIGHTDESK_ARCHIVE_CHANGE_CHECKS_ENABLED == 'true'"), 'Five-minute checks stay disabled until owner setup is complete');
-  assert.ok(workflow.includes("github.event.schedule == '3/5 * * * *'"), 'Only the five-minute schedule uses changed-only mode');
-});
 
 test('change-aware archive mode checks source branch and tag SHAs before cloning', () => {
   assert.match(script, /ONLY_CHANGED/);
@@ -193,7 +190,7 @@ test('unchanged five-minute check exits before cloning any repository', () => {
       timeout: 30000,
       env: { ...process.env, PATH: bin + path.delimiter + process.env.PATH, RUNNER_TEMP: path.join(temp, 'runner'),
         GITHUB_STEP_SUMMARY: summary, GITHUB_RUN_ID: 'test-1', GITHUB_RUN_ATTEMPT: '1',
-        SOURCE_READ_TOKEN: 'placeholder-source', ARCHIVE_WRITE_TOKEN: 'placeholder-archive',
+        SOURCE_READ_TOKEN: 'placeholder-source', ARCHIVE_SSH_KEY_PATH: '/dev/null', GIT_SSH_COMMAND: 'ssh -i /dev/null',
         ONLY_CHANGED: 'true', GIT_TEST_SHA: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', GIT_CALL_LOG: callLog },
     });
     assert.equal(result.status, 0, result.stderr || result.stdout);
@@ -339,7 +336,7 @@ test('changed-only mode clones and snapshots only repositories whose refs change
       env: { ...process.env, PATH: bin + path.delimiter + process.env.PATH,
         RUNNER_TEMP: path.join(temp, 'runner'), GITHUB_STEP_SUMMARY: summary,
         GITHUB_RUN_ID: 'changed-test', GITHUB_RUN_ATTEMPT: '1',
-        SOURCE_READ_TOKEN: 'placeholder-source', ARCHIVE_WRITE_TOKEN: 'placeholder-archive',
+        SOURCE_READ_TOKEN: 'placeholder-source', ARCHIVE_SSH_KEY_PATH: '/dev/null', GIT_SSH_COMMAND: 'ssh -i /dev/null',
         ONLY_CHANGED: 'true', GIT_CALL_LOG: callLog },
     });
     assert.equal(result.status, 0, result.stderr || result.stdout);
@@ -395,7 +392,7 @@ test('changed-only mode fails closed before cloning when any source ref scan fai
       env: { ...process.env, PATH: bin + path.delimiter + process.env.PATH,
         RUNNER_TEMP: path.join(temp, 'runner'), GITHUB_STEP_SUMMARY: summary,
         GITHUB_RUN_ID: 'scan-failure-test', GITHUB_RUN_ATTEMPT: '1',
-        SOURCE_READ_TOKEN: 'placeholder-source', ARCHIVE_WRITE_TOKEN: 'placeholder-archive',
+        SOURCE_READ_TOKEN: 'placeholder-source', ARCHIVE_SSH_KEY_PATH: '/dev/null', GIT_SSH_COMMAND: 'ssh -i /dev/null',
         ONLY_CHANGED: 'true', GIT_CALL_LOG: callLog },
     });
     assert.notEqual(result.status, 0, 'A failed ref scan must fail the changed-only job');
