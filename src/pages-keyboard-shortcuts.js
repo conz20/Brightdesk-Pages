@@ -1,5 +1,10 @@
 'use strict';
 
+(function attachPagesKeyboardShortcuts(root, factory) {
+  const shortcuts = factory();
+  if (typeof module === 'object' && module.exports) module.exports = shortcuts;
+  if (root) root.BrightdeskPagesKeyboardShortcuts = shortcuts;
+})(typeof globalThis === 'object' ? globalThis : this, function createPagesKeyboardShortcuts() {
 const SCHEMA_VERSION = 1;
 const KEY_CODE_PATTERN = /^(?:Key[A-Z]|Digit[0-9]|F(?:[1-9]|1[0-2])|Enter|Space|Backspace|Delete|Insert|Home|End|PageUp|PageDown|ArrowUp|ArrowDown|ArrowLeft|ArrowRight|Backquote|Minus|Equal|BracketLeft|BracketRight|Backslash|Semicolon|Quote|Comma|Period|Slash|IntlBackslash)$/;
 const MODIFIER_ORDER = ['Ctrl', 'Meta', 'Alt', 'Shift'];
@@ -252,7 +257,7 @@ function formatShortcut(shortcutValue, platform) {
   }).join(' + ');
 }
 
-module.exports = Object.freeze({
+return Object.freeze({
   SCHEMA_VERSION,
   COMMANDS,
   canonicaliseShortcut,
@@ -268,4 +273,5 @@ module.exports = Object.freeze({
   resetAll,
   formatShortcut,
   getReservedReason
+});
 });
