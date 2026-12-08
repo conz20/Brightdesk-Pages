@@ -232,7 +232,20 @@ function removePagesShortcut() {
 }
 function resetPagesShortcutCommand() {
   const command = selectedPagesShortcutCommand();
-  const next = pagesKeyboardShortcuts.resetCommand(pagesShortcutSettings, command.id, pagesShortcutPlatform);
+  const defaults = pagesKeyboardShortcuts.getDefaultSettings(pagesShortcutPlatform).assignments[command.id] || [];
+  const conflicts = pagesKeyboardShortcuts.COMMANDS.filter(other => other.id !== command.id
+    && (pagesShortcutSettings.assignments[other.id] || []).some(shortcut => defaults.includes(shortcut)));
+  if (conflicts.length) {
+    const names = conflicts.map(other => other.label).join(', ');
+    if (!confirm('Restoring the default shortcut for ' + command.label + ' will remove the overlapping shortcut from ' + names + '. Continue?')) return false;
+  }
+  let base = pagesShortcutSettings;
+  for (const shortcut of defaults) {
+    for (const other of conflicts) {
+      base = pagesKeyboardShortcuts.removeShortcut(base, other.id, shortcut, pagesShortcutPlatform);
+    }
+  }
+  const next = pagesKeyboardShortcuts.resetCommand(base, command.id, pagesShortcutPlatform);
   if (!persistPagesShortcutSettings(next)) return false;
   pagesShortcutPending = null;
   renderPagesShortcutCommandDetails();
