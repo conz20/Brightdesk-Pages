@@ -128,7 +128,7 @@ Mailings > Select Recipients may offer **Brightdesk Lists**, **Brightdesk Databa
 - Preview of the current record and a small sample of the selected recipient set.
 - Clear record count and validation errors before generating.
 - A preview of merge fields in the document, with missing-field handling.
-- Generate separate local documents or print a batch. Do not send emails or connect to Outlook.
+- Generate separate local documents, print a batch, or send personalised email messages through the shared Email Delivery Service after explicit confirmation. Map the recipient email address explicitly and preview sender, recipient count, subject, message and attachments before sending.
 
 Do not let Pages silently modify the source table or list. A mail merge run should use a stable read snapshot so records changing during generation cannot mix two revisions.
 
