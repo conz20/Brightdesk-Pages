@@ -265,7 +265,7 @@ test('inspection identifies custom paragraph and character styles with a structu
   assert.equal(finding.category, 'styles');
   assert.deepEqual(finding.affectedOperations, ['edit', 'export']);
   assert.equal(finding.severity, 'warning');
-  assert.match(finding.message, /custom.*styles/i);
+  assert.match(finding.message, /custom Word style definitions/i);
   assert.match(finding.safeNextAction, /original DOCX/i);
 });
 
