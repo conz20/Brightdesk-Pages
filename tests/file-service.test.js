@@ -52,6 +52,43 @@ test('Brightdesk project file can be saved and reopened', async () => {
   } finally { await fs.rm(directory, { recursive: true, force: true }); }
 });
 
+test('Brightdesk project save and reopen retains the structured DOCX loss report', async () => {
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'brightdesk-docx-loss-report-project-'));
+  const filePath = path.join(directory, 'loss-report.bdesk');
+  const lossReport = {
+    schemaVersion: 1,
+    findings: [{
+      code: 'comments',
+      severity: 'warning',
+      affectedPart: 'word/comments.xml',
+      category: 'comments',
+      preservationStatus: 'not-guaranteed-by-conversion',
+      affectedOperations: ['edit', 'export'],
+      message: 'Word comments may not be preserved during conversion.',
+      safeNextAction: 'Keep the original DOCX unchanged as the authoritative copy.'
+    }]
+  };
+  const project = {
+    title: 'Loss report project',
+    docs: {
+      pages: {
+        title: 'Imported Word document',
+        html: '<p>Main content</p>',
+        importWarnings: ['Word comments may not be preserved during conversion.'],
+        docxLossReport: lossReport
+      }
+    }
+  };
+
+  try {
+    await exportOfficeFile({ project }, filePath);
+    const reopened = await openOfficeFile(filePath);
+    assert.deepEqual(reopened.docs.pages.docxLossReport, lossReport);
+  } finally {
+    await fs.rm(directory, { recursive: true, force: true });
+  }
+});
+
 test('CSV export writes valid quoted cells', async () => {
   const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'brightdesk-csv-'));
   const filePath = path.join(directory, 'test.csv');
