@@ -47,7 +47,7 @@ function normalizeMessageAuthor(value) {
 function normalizeSourceCommentId(value) {
   if (value === undefined || value === null) return null;
   const id = String(value);
-  return /^(0|[1-9]\\d{0,9})$/.test(id) ? id : undefined;
+  return /^(0|[1-9][0-9]{0,9})$/.test(id) ? id : undefined;
 }
 
 function normalizeAnchor(value) {
