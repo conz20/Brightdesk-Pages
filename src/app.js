@@ -4085,57 +4085,70 @@ $('pages-status-zoom-slider').addEventListener('input', event => {
 });
 document.querySelector('.pages-editor-column')?.addEventListener('scroll', schedulePagesStatusBarUpdate, { passive: true });
 window.addEventListener('resize', schedulePagesStatusBarUpdate);
+function executePagesKeyboardCommand(commandId, event) {
+  const editorHasFocus = event.target === editor || editor.contains(event.target);
+  switch (commandId) {
+    case 'save':
+      return executePagesQuickCommand('save');
+    case 'new-document':
+      void executePagesFileAction('new');
+      return true;
+    case 'open-document':
+      closePagesBackstage();
+      void openFile();
+      return true;
+    case 'print':
+      void executePagesFileAction('print');
+      return true;
+    case 'open-file-backstage':
+      openPagesBackstage();
+      return true;
+    case 'open-command-search':
+      rememberPagesEditorSelection();
+      $('pages-command-search').focus();
+      $('pages-command-search').select();
+      return true;
+    case 'find':
+      openPagesFindPanel(false);
+      return true;
+    case 'replace':
+      openPagesFindPanel(true);
+      return true;
+    case 'toggle-ribbon':
+      togglePagesRibbon();
+      return true;
+    case 'bold':
+    case 'italic':
+    case 'underline':
+      if (!editorHasFocus) return false;
+      editor.focus();
+      document.execCommand(commandId);
+      finishPagesFormattingChange();
+      return true;
+    case 'undo':
+    case 'redo':
+      if (!editorHasFocus) return false;
+      return executePagesQuickCommand(commandId);
+    case 'insert-page-break':
+      if (!editorHasFocus) return false;
+      insertPagesPageBreak();
+      return true;
+    default:
+      return false;
+  }
+}
 document.addEventListener('keydown', event => {
   if (state.app !== 'pages') return;
-  if (event.altKey && event.key.toLowerCase() === 'q') {
-    event.preventDefault();
-    rememberPagesEditorSelection();
-    $('pages-command-search').focus();
-    $('pages-command-search').select();
-    return;
-  }
   if (state.fileBackstageOpen && event.key === 'Escape') {
     event.preventDefault();
     closePagesBackstage();
     return;
   }
-  if (event.altKey && event.key.toLowerCase() === 'f') {
-    event.preventDefault();
-    openPagesBackstage();
-    return;
-  }
-  if (event.altKey) return;
-  if (event.ctrlKey && event.key === 'F1') {
-    event.preventDefault();
-    togglePagesRibbon();
-    return;
-  }
-  const modifier = event.ctrlKey || event.metaKey;
-  if (!modifier) return;
-  if (event.key.toLowerCase() === 'n') {
-    event.preventDefault();
-    void executePagesFileAction('new');
-    return;
-  }
-  if (event.key.toLowerCase() === 'p') {
-    event.preventDefault();
-    void executePagesFileAction('print');
-    return;
-  }
-  if (event.key.toLowerCase() === 's') {
-    event.preventDefault();
-    executePagesQuickCommand('save');
-    return;
-  }
-  if (event.key === 'Enter' && (event.target === editor || editor.contains(event.target))) {
-    event.preventDefault();
-    insertPagesPageBreak();
-    return;
-  }
-  if (!['f','h'].includes(event.key.toLowerCase())) return;
-  if (event.key.toLowerCase() === 'h' && (!event.ctrlKey || event.metaKey)) return;
-  event.preventDefault();
-  openPagesFindPanel(event.key.toLowerCase() === 'h');
+  const commandId = pagesKeyboardShortcuts.resolveShortcutCommand(
+    pagesShortcutSettings, event, pagesShortcutPlatform
+  );
+  if (!commandId) return;
+  if (executePagesKeyboardCommand(commandId, event)) event.preventDefault();
 });
 $('pages-command-search').addEventListener('pointerdown', rememberPagesEditorSelection);
 $('pages-command-search').addEventListener('focus', rememberPagesEditorSelection);
@@ -4228,6 +4241,58 @@ document.querySelectorAll('#pages-quick-access [data-pages-command]').forEach(bu
 document.querySelector('#pages-quick-access [data-pages-command="save"]').addEventListener('click', () => executePagesQuickCommand('save'));
 document.querySelector('#pages-quick-access [data-pages-command="undo"]').addEventListener('click', () => executePagesQuickCommand('undo'));
 document.querySelector('#pages-quick-access [data-pages-command="redo"]').addEventListener('click', () => executePagesQuickCommand('redo'));
+$('pages-shortcut-search').addEventListener('input', () => renderPagesShortcutCommandList());
+$('pages-shortcut-command').addEventListener('change', event => {
+  pagesShortcutSelectedCommand = event.target.value;
+  pagesShortcutPending = null;
+  renderPagesShortcutCommandDetails();
+  $('pages-shortcut-capture-status').textContent = 'Choose Record new shortcut, then press the key combination you want.';
+});
+$('pages-shortcut-capture').addEventListener('click', () => {
+  if (pagesShortcutCapturing) {
+    pagesShortcutPending = null;
+    endPagesShortcutCapture('Shortcut recording cancelled.');
+  } else {
+    beginPagesShortcutCapture();
+  }
+});
+$('pages-shortcut-capture').addEventListener('keydown', event => {
+  if (!pagesShortcutCapturing) return;
+  event.preventDefault();
+  event.stopPropagation();
+  if (event.key === 'Escape' || event.code === 'Escape') {
+    pagesShortcutPending = null;
+    endPagesShortcutCapture('Shortcut recording cancelled.');
+    return;
+  }
+  const shortcut = pagesKeyboardShortcuts.getShortcutFromEvent(event, pagesShortcutPlatform);
+  if (!shortcut) {
+    $('pages-shortcut-capture-status').textContent = 'That key is not supported alone. Use Ctrl, Command, Alt or Option with another key. Ctrl+Alt combinations are avoided for international AltGr input.';
+    return;
+  }
+  pagesShortcutPending = shortcut;
+  endPagesShortcutCapture('Recorded ' + pagesKeyboardShortcuts.formatShortcut(shortcut, pagesShortcutPlatform) + '. Choose Assign shortcut to save it.');
+});
+$('pages-shortcut-capture').addEventListener('blur', () => {
+  if (pagesShortcutCapturing) {
+    pagesShortcutPending = null;
+    endPagesShortcutCapture('Shortcut recording cancelled.');
+  }
+});
+$('pages-shortcut-assign').addEventListener('click', assignPagesShortcut);
+$('pages-shortcut-remove').addEventListener('click', removePagesShortcut);
+$('pages-shortcut-reset-command').addEventListener('click', resetPagesShortcutCommand);
+$('pages-shortcut-reset-all').addEventListener('click', resetAllPagesShortcuts);
+$('pages-shortcut-export').addEventListener('click', exportPagesShortcutSettings);
+$('pages-shortcut-import-button').addEventListener('click', () => $('pages-shortcut-import-file').click());
+$('pages-shortcut-import-file').addEventListener('change', async event => {
+  const file = event.target.files?.[0];
+  try {
+    await importPagesShortcutSettings(file);
+  } finally {
+    event.target.value = '';
+  }
+});
 $('pages-file-button').addEventListener('click', openPagesBackstage);
 $('pages-file-back').addEventListener('click', closePagesBackstage);
 document.querySelectorAll('[data-pages-file-action]').forEach(button => {
