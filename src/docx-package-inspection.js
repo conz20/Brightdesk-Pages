@@ -74,7 +74,7 @@ function sanitisePartName(value) {
   return value.replace(/[\u0000-\u001f\u007f]/g, '').slice(0, 256);
 }
 
-function affectedPartForFinding(code, names, mainDocumentPart, externalRelationshipParts, incompleteRelationshipPart) {
+function affectedPartForFinding(code, names, mainDocumentPart, externalRelationshipParts, incompleteRelationshipPart, stylesPartName) {
   const first = pattern => names.find(name => pattern.test(name)) || null;
   switch (code) {
     case 'comments': return first(/^word\/comments\.xml$/i) || mainDocumentPart;
@@ -97,7 +97,7 @@ function affectedPartForFinding(code, names, mainDocumentPart, externalRelations
   }
 }
 
-function buildStructuredLossReport(warnings, names, mainDocumentPart, externalRelationshipParts, incompleteRelationshipPart) {
+function buildStructuredLossReport(warnings, names, mainDocumentPart, externalRelationshipParts, incompleteRelationshipPart, stylesPartName) {
   const findings = warnings.map(item => {
     const metadata = FINDING_METADATA[item.code] || {
       category: 'unsupported-feature',
@@ -107,7 +107,7 @@ function buildStructuredLossReport(warnings, names, mainDocumentPart, externalRe
       code: item.code,
       severity: 'warning',
       affectedPart: sanitisePartName(affectedPartForFinding(
-        item.code, names, mainDocumentPart, externalRelationshipParts, incompleteRelationshipPart
+        item.code, names, mainDocumentPart, externalRelationshipParts, incompleteRelationshipPart, stylesPartName
       )),
       category: metadata.category,
       preservationStatus: 'not-guaranteed-by-conversion',
@@ -251,7 +251,7 @@ async function inspectDocxPackage(zip, options = {}) {
     partCount: names.length,
     warnings,
     lossReport: buildStructuredLossReport(
-      warnings, names, mainDocumentPart, externalRelationshipParts, incompleteRelationshipPart
+      warnings, names, mainDocumentPart, externalRelationshipParts, incompleteRelationshipPart, stylesPartName
     )
   };
 }
