@@ -70,3 +70,33 @@ test('desktop installer verification can check one Brightdesk product', () => {
     fs.rmSync(directory, { recursive: true, force: true });
   }
 });
+
+test('standalone Electron Builder artifact names match the canonical download and verification catalogue', () => {
+  const configPath = require.resolve('../electron-builder.app.config');
+  const previousAppId = process.env.BRIGHTDESK_APP_ID;
+  process.env.BRIGHTDESK_APP_ID = 'pages';
+  delete require.cache[configPath];
+  let config;
+  try {
+    config = require(configPath);
+  } finally {
+    delete require.cache[configPath];
+    if (previousAppId === undefined) delete process.env.BRIGHTDESK_APP_ID;
+    else process.env.BRIGHTDESK_APP_ID = previousAppId;
+  }
+
+  const { expectedFilename } = require('../scripts/verify-desktop-installers');
+  assert.equal(config.win.artifactName, 'Brightdesk-Pages-${version}-${arch}.${ext}');
+  assert.equal(config.mac.artifactName, 'Brightdesk-Pages-${version}-${arch}.${ext}');
+  assert.equal(config.linux.artifactName, 'brightdesk-pages-${version}-x64.${ext}');
+  assert.deepEqual(expectedFilename('pages', 'win', '0.1.0'), ['Brightdesk-Pages-0.1.0-x64.exe']);
+  assert.deepEqual(expectedFilename('pages', 'mac', '0.1.0'), [
+    'Brightdesk-Pages-0.1.0-universal.dmg',
+    'Brightdesk-Pages-0.1.0-universal.pkg',
+    'Brightdesk-Pages-0.1.0-universal.zip'
+  ]);
+  assert.deepEqual(expectedFilename('pages', 'linux', '0.1.0'), [
+    'brightdesk-pages-0.1.0-x64.AppImage',
+    'brightdesk-pages-0.1.0-x64.deb'
+  ]);
+});

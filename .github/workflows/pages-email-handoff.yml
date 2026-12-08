@@ -1,0 +1,98 @@
+name: Pages default mail handoff
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - 'src/pages-email-mailto.js'
+      - 'tests/pages-email-mailto.test.js'
+      - 'src/pages-email-main.js'
+      - 'tests/pages-email-main.test.js'
+      - 'src/main.js'
+      - 'src/preload.js'
+      - 'src/index.html'
+      - 'src/pages-email.mjs'
+      - 'src/pages-email.css'
+      - 'src/vendor/brightdesk-design-system/email.js'
+      - 'src/vendor/brightdesk-design-system/email.css'
+      - 'tests/pages-email-ipc.test.js'
+      - 'tests/pages-email-ui.test.js'
+      - 'tests/update-only-network-policy.test.js'
+      - '.github/workflows/pages-email-handoff.yml'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'electron-builder.app.config.js'
+      - 'scripts/build-app.js'
+      - 'scripts/verify-desktop-installers.js'
+      - 'scripts/verify-packaged-app.js'
+      - 'tests/verify-packaged-app.test.js'
+      - 'tests/desktop-downloads.test.js'
+      - 'tests/**'
+      - 'README.md'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages-email-handoff-${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  mailto-contract:
+    name: Verify local mailto handoff contract
+    runs-on: ubuntu-slim
+    timeout-minutes: 45
+    steps:
+      - name: Check out Pages
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Node.js 26.14.0
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # pinned setup-node action
+        with:
+          node-version: 26.14.0
+      - name: Verify the required Node.js runtime
+        run: node -e "if (process.version !== 'v26.14.0') process.exit(1)"
+      - name: Check mail handoff helper syntax
+        run: node --check src/pages-email-mailto.js && node --check src/pages-email-main.js && node --check src/main.js && node --check src/preload.js && node --check src/pages-email.mjs
+      - name: Install locked product dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Verify third-party licence notices
+        run: npm run verify:licenses
+      - name: Run the complete Brightdesk Pages test suite
+        run: npm test
+
+  build-standalone-installers:
+    name: Build and verify ${{ matrix.platform }} installer
+    needs: mailto-contract
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: win
+            runner: windows-latest
+          - platform: mac
+            runner: macos-latest
+          - platform: linux
+            runner: ubuntu-latest
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - name: Check out the exact PR head
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Node.js 26.14.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26.14.0
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - name: Install locked product dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Build the standalone Brightdesk Pages installer
+        run: npm run dist:desktop:${{ matrix.platform }}
+      - name: Verify installer structure and required artifacts
+        run: npm run verify:desktop:${{ matrix.platform }}
+      - name: Verify the packaged Email runtime inside ASAR
+        run: npm run verify:packaged:desktop
