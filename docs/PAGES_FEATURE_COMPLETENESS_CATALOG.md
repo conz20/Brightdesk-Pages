@@ -229,7 +229,7 @@ No row becomes “complete” based only on its appearance in a mock-up or a pas
 - Store tokens only in the operating system credential vault. Never expose credentials to renderer code, local settings exports, documents or logs.
 - Provide the operating system's default mail app as a user-controlled fallback and explain that local attachments may need to be added manually.
 - Every send requires a visible preview and explicit confirmation. Batch mail merge must show recipient count, sender, subject, attachments, provider limits and per-message outcomes.
-- No Brightdesk mail server/relay, mailbox, inbox application, background sending, telemetry, cloud document storage or customer-document upload.
+- No Brightdesk mail server/relay, mailbox, inbox application, background sending, idle polling, telemetry, cloud document storage or customer-document upload. Provider internet access occurs only for an explicit user-initiated connection or send action.
 - See [PAGES_EMAIL_INTEGRATION_AND_MAIL_MERGE_SPEC.md](PAGES_EMAIL_INTEGRATION_AND_MAIL_MERGE_SPEC.md) and [issue #241](https://github.com/conz20/Brightdesk-Pages/issues/241).
 
 ## 9. Review, proofreading, accessibility and document protection
@@ -333,7 +333,7 @@ The Pages-specific logical contract, user journeys, product-by-product represent
 
 - Cloud document storage, cloud sync, co-authoring, share links and server-side version history.
 - Copilot/hosted AI, online rewrite, hosted grammar, online dictation/transcription and customer-document upload.
-- Outlook email/contact sending and external email delivery.
+- Microsoft 365 application/service integration, Outlook desktop application integration, inbox/contact/calendar synchronisation and Brightdesk-hosted mail delivery. Provider-neutral email sending through existing user-connected sender accounts is explicitly included in the shared Email Delivery scope.
 - Microsoft Office Add-ins or online template stores.
 - Macro/VBA/ActiveX/script execution.
 - PDF-to-editable-document conversion.
