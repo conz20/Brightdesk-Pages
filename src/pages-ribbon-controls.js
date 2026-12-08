@@ -30,6 +30,30 @@
     return availableTabs[nextIndex];
   }
 
+  const WORD_RIBBON_ACCESS_KEYS = Object.freeze({
+    h: 'home',
+    n: 'insert',
+    g: 'design',
+    p: 'layout',
+    s: 'references',
+    m: 'mailings',
+    r: 'review',
+    w: 'view',
+    l: 'developer'
+  });
+
+  function getAccessKeyTab(availableTabs, key) {
+    if (!Array.isArray(availableTabs) || typeof key !== 'string') return null;
+    const tabKey = WORD_RIBBON_ACCESS_KEYS[key.toLowerCase()];
+    return tabKey && availableTabs.includes(tabKey) ? tabKey : null;
+  }
+
+  function getAccessKeyForTab(tabKey) {
+    if (typeof tabKey !== 'string') return null;
+    const entry = Object.entries(WORD_RIBBON_ACCESS_KEYS).find(([, value]) => value === tabKey);
+    return entry ? entry[0].toUpperCase() : null;
+  }
+
   function getPresentationState(appId, preferenceIsCollapsed) {
     const collapsed = appId === 'pages' && preferenceIsCollapsed === true;
     return Object.freeze({
@@ -66,5 +90,5 @@
     return saved;
   }
 
-  return Object.freeze({ getNextTabKey, getPresentationState, executeQuickCommand });
+  return Object.freeze({ getNextTabKey, getAccessKeyTab, getAccessKeyForTab, getPresentationState, executeQuickCommand });
 });

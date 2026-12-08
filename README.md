@@ -29,6 +29,12 @@ This product bundles the canonical Brightdesk motion stylesheet locally at `src/
 
 The stylesheet is packaged with the desktop product and does not load from GitHub or another network service at runtime. The `prefers-reduced-motion: reduce` setting disables the shared transitions and spinner animation. Motion does not replace keyboard focus, accessibility semantics or component-specific state handling.
 
+## Word-style ribbon keyboard access
+
+Brightdesk Pages supports familiar ribbon KeyTips for keyboard users. Press and release Alt to show the letter hints on the ribbon tabs, then press a displayed letter to select that tab; Esc dismisses the hints. Home uses H, Insert N, Design G, Layout P, References S, Review R and View W. Direct Alt+H/N/G/P/S/R/W shortcuts are also supported. Alt+F continues to open File Backstage and Alt+Q focuses the local command search. Access keys only activate tabs available in the active product. Ribbon tab focus remains managed by the existing accessible tab selector.
+
+These access keys are part of the Word-first interaction model; they do not add Microsoft branding, assets or external services.
+
 ## Product navigation
 
 Individual Pages windows use the canonical [Brightdesk Design System product-window shell](https://github.com/conz20/Brightdesk-Design-System/blob/main/css/product-window.css). Navigation expands to 232 px at 1008 px and wider, and starts compact at 76 px between 641 px and 1007 px. Compact labels remain available to assistive technology. Brightdesk is desktop-only for Windows, macOS and Linux; no mobile application, mobile edition or mobile navigation mode is built or supported. The Suite keeps its fixed 192 px labelled rail and does not receive the individual-product window class.

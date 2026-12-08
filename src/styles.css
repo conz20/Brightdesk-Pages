@@ -1069,3 +1069,7 @@ html.pages-dark-mode .pages-recent-action{color:#b2b9c7}
 html.pages-dark-mode .pages-recent-documents,html.pages-dark-mode .pages-recent-entry{border-color:#3a414e}
 html.pages-dark-mode .pages-recent-unavailable{color:#f4a29b}
 @media(max-width:640px){.pages-recent-entry{grid-template-columns:minmax(0,1fr) auto;gap:5px}.pages-recent-open{grid-column:1/-1}.pages-recent-action{justify-self:start}.pages-recent-unavailable{grid-column:1/-1;padding-left:8px}}
+
+
+/* Word-style ribbon KeyTips shown after pressing and releasing Alt. */
+.ribbon-tabs{position:relative}.ribbon-keytip{display:none;margin-left:7px;min-width:17px;height:17px;padding:1px 4px;border:1px solid #9b96dc;border-radius:4px;background:#fff8c9;color:#37315f;font-size:10px;font-weight:800;line-height:13px;text-align:center;vertical-align:middle;box-shadow:0 1px 3px #25264a24}.ribbon-tabs.show-keytips .ribbon-keytip{display:inline-block}.ribbon-keytip[hidden]{display:none}
