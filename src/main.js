@@ -342,7 +342,7 @@ ipcMain.handle('file:export', async (event, payload) => {
   }
   if (!preservingOriginalDocx && payload.kind === 'pages' && path.extname(filePath).toLowerCase() === '.docx' &&
       payload.docxSourceId && payload.docxSourceUnchanged === false && payload.docxSourceLayoutUnchanged === true &&
-      Array.isArray(payload.docxProjection)) {
+      payload.docxReviewCommentsUnavailable !== true && Array.isArray(payload.docxProjection)) {
     try {
       if (!docxPackageStore || typeof docxPackageStore.readModel !== 'function') throw new Error('The retained Word source model is unavailable.');
       const sourceModel = await docxPackageStore.readModel(payload.docxSourceId);
