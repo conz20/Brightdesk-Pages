@@ -322,6 +322,28 @@
           "name": "real CC0 DOCX from Open Preservation Foundation imports and no-op exports byte-for-byte"
         }
       ]
+    },
+    {
+      "id": "real-cc0-google-docs-source",
+      "title": "Open Preservation Foundation CC0 Google Docs source DOCX",
+      "coverage": "partial",
+      "expectedHandling": "Verify the source binary provenance, import and retain the package, no-op export byte-for-byte, and reopen. The source is documented as a Google Docs-created DOCX; this does not prove full Word visual compatibility or arbitrary editing support.",
+      "source": {
+        "repository": "openpreserve/format-corpus",
+        "path": "fully-featured-pdf/PDF-Sample-Document-Fully-Featured-Layout.docx",
+        "upstreamGitBlobSha": "a1e0688afcb1a50300946b772ef1a95e11f4a5ba",
+        "sizeBytes": 421335,
+        "license": "CC0: the source corpus README states all items are CC0 unless otherwise stated; no file-specific sidecar licence override was found",
+        "creatorNote": "The adjacent fully-featured-pdf/README.md says the PDF was built from a DOCX created in Google Docs.",
+        "localPath": "real/openpreserve-fully-featured-layout.docx",
+        "provenancePath": "real/openpreserve-fully-featured-layout.docx.md"
+      },
+      "tests": [
+        {
+          "path": "file-service.test.js",
+          "name": "second real CC0 Google Docs DOCX imports and no-op exports byte-for-byte"
+        }
+      ]
     }
   ]
 }
