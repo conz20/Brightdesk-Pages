@@ -128,11 +128,19 @@ Mailings > Select Recipients may offer **Brightdesk Lists**, **Brightdesk Databa
 - Preview of the current record and a small sample of the selected recipient set.
 - Clear record count and validation errors before generating.
 - A preview of merge fields in the document, with missing-field handling.
-- Generate separate local documents or print a batch. Do not send emails or connect to Outlook.
+- Generate separate local documents, print a batch, or send personalised email messages through the shared Email Delivery Service after explicit confirmation. Map the recipient email address explicitly and preview sender, recipient count, subject, message and attachments before sending.
 
 Do not let Pages silently modify the source table or list. A mail merge run should use a stable read snapshot so records changing during generation cannot mix two revisions.
 
-### 5.4 Local object details pane
+### 5.4 Shared email delivery entry points
+
+Email is a shared capability, not an eleventh product. Each of the ten products uses the same provider-neutral local Email Delivery Service and compose/send contract. The user connects an existing sender identity directly with its provider; no Brightdesk login or Microsoft 365 integration is required. The default mail application is available as a fallback when no sender is connected.
+
+Product-specific entry points are: Pages sends documents and supports email mail merge; Sheets sends a workbook or selected range; Decks sends a presentation; Notes sends a note/page; Database sends a selected query result; Forms sends local invitation/form content or a response summary; Lists sends selected records; Planner sends plan/task summaries; To Do sends task lists; Workspace sends selected pages or blocks. Each product owns content conversion; all products share authentication, secure credential storage, preview, confirmation, attachment validation and result reporting.
+
+Use send-only OAuth permissions where available. Gmail uses the Gmail send API or SMTP OAuth2; personal Outlook.com uses documented Modern Authentication/OAuth2 SMTP where available; other providers require a documented secure submission method. Any valid recipient address may be a destination. Provider acceptance must not be represented as guaranteed inbox delivery. No inbox, contact, calendar or address-book access is included. No Brightdesk mail relay, cloud document store, customer-document upload or background sending is permitted. See [PAGES_EMAIL_INTEGRATION_AND_MAIL_MERGE_SPEC.md](PAGES_EMAIL_INTEGRATION_AND_MAIL_MERGE_SPEC.md) and [issue #241](https://github.com/conz20/Brightdesk-Pages/issues/241).
+
+### 5.5 Local object details pane
 
 An optional task pane may show **Source details** for the current selection: source product, source object name, snapshot/link type, last refreshed date, source status, available actions and any conversion warning. It must close independently, preserve editor focus, and never obscure the document by default.
 
@@ -206,6 +214,6 @@ No integration is “complete” because its product card or command label exist
 
 ## 11. Explicit exclusions
 
-This contract does not add OneDrive, SharePoint, Outlook, Teams, Office Add-ins, cloud storage, collaboration, email sending, accounts, subscriptions, hosted AI, telemetry or customer-document uploads. It does not authorise PDF-to-editable conversion, VBA or arbitrary scripts. Optional Zotero remains a separate local external-app integration, not one of the ten Brightdesk products.
+This contract does not add OneDrive, SharePoint, Teams, Office Add-ins, cloud storage, collaboration, Brightdesk mailboxes/relays, inbox/contact/calendar synchronisation, accounts, subscriptions, hosted AI, telemetry or customer-document uploads. Provider-authorised outbound email is defined separately in [PAGES_EMAIL_INTEGRATION_AND_MAIL_MERGE_SPEC.md](PAGES_EMAIL_INTEGRATION_AND_MAIL_MERGE_SPEC.md); it is not a Microsoft 365 integration. It does not authorise PDF-to-editable conversion, VBA or arbitrary scripts. Optional Zotero remains a separate local external-app integration, not one of the ten Brightdesk products.
 
 **Implementation status:** design only. The Pages blueprint and feature catalogue define the user-facing target. Shared transport/API design, provider adapters and every product-to-Pages integration remain unimplemented until their own PR and platform evidence exist.
