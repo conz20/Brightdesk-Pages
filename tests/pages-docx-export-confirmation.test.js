@@ -69,3 +69,13 @@ test('safe text-only DOCX edits bypass conversion warning only after source and 
   assert.match(app, /fingerprintPagesDocxLayoutState\(doc\)/);
   assert.match(app, /data-bd-docx-source-paragraph/);
 });
+
+test('Pages binds text-edit markers to simple DOCX paragraphs inside table cells', () => {
+  const app = read('app.js');
+  assert.match(app, /function projectDocxSourceNode\(node\)/);
+  assert.match(app, /kind: 'table', rows/);
+  assert.match(app, /cells\.push\(\{ colSpan: Number\(cellNode\.colSpan\) \|\| 1, blocks \}\)/);
+  assert.match(app, /function collectDocxSourceParagraphNodes\(nodes\)/);
+  assert.match(app, /const paragraphNodes = collectDocxSourceParagraphNodes\(nodes\)/);
+  assert.match(app, /paragraphNodes\.forEach\(\(node, index\) => node\.setAttribute\('data-bd-docx-source-paragraph'/);
+});
