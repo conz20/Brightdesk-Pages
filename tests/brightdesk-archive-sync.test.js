@@ -86,6 +86,19 @@ test('the archive manifest is promoted only after a complete 28-repository full 
   assert.match(script, /cmp -s "\$work\/manifest-updated\.json"/);
 });
 
+
+test('Archive metadata is seeded and persisted only on the dedicated state branch', () => {
+  assert.match(script, /ARCHIVE_STATE_BRANCH=["']brightdesk-archive-state["']/);
+  assert.match(script, /checkout[^\n]*--orphan/);
+  assert.match(script, /HEAD:\$ARCHIVE_STATE_BRANCH/);
+  assert.match(script, /VERSION-REGISTER\.json/);
+  assert.match(script, /ARCHIVE-MANIFEST\.json/);
+  assert.match(script, /FETCH_HEAD:VERSION-REGISTER\.json/);
+  assert.match(script, /FETCH_HEAD:ARCHIVE-MANIFEST\.json/);
+  assert.doesNotMatch(script, /HEAD:main/);
+  assert.doesNotMatch(script, /fetch --quiet origin main/);
+});
+
 test('archive sync shell script passes Bash syntax validation', () => {
   const scriptPath = path.join(root, 'scripts', 'brightdesk-archive', 'sync.sh');
   const result = spawnSync('bash', ['-n', scriptPath], { encoding: 'utf8' });
@@ -214,7 +227,10 @@ test('Brightdesk-Archives is backed up as a private Git bundle in Brightdesk-Rel
   assert.ok(fs.existsSync(backupPath), 'A separate archive self-recovery script must exist');
   const backup = fs.readFileSync(backupPath, 'utf8');
   assert.match(backup, /ARCHIVE_READ_TOKEN/);
-  assert.match(backup, /ARCHIVE_MANIFEST_WRITE_TOKEN/);
+  assert.match(backup, /ARCHIVE_STATE_BRANCH=["']brightdesk-archive-state["']/);
+  assert.match(backup, /ARCHIVE_SSH_KEY_PATH/);
+  assert.match(backup, /GIT_SSH_COMMAND/);
+  assert.doesNotMatch(backup, /ARCHIVE_MANIFEST_WRITE_TOKEN/);
   assert.match(backup, /RECOVERY_WRITE_TOKEN/);
   assert.match(backup, /git clone --mirror/);
   assert.match(backup, /bundle create/);
@@ -228,6 +244,9 @@ test('Brightdesk-Archives is backed up as a private Git bundle in Brightdesk-Rel
   assert.match(backup, /cmp -s/);
   assert.match(backup, /archive_self_recovery/);
   assert.match(backup, /archive-manifest-readback/);
+  assert.match(backup, /HEAD:\$ARCHIVE_STATE_BRANCH/);
+  assert.doesNotMatch(backup, /branch:"main"/);
+  assert.doesNotMatch(backup, /\\?ref=main/);
   assert.match(backup, /git clone --mirror.*bundle|bundle.*git clone --mirror/s);
   assert.match(backup, /2147483647/);
   assert.doesNotMatch(backup, /Brightdesk-Pages\/releases|github\.com\/conz20\/Brightdesk-Pages/);
@@ -244,11 +263,13 @@ test('private archive self-recovery runs daily and manually on GitHub-hosted run
   assert.match(source, /vars\.BRIGHTDESK_ARCHIVE_SELF_RECOVERY_ENABLED == 'true'/, 'Daily/manual self-recovery must stay disabled until owner setup is complete');
   assert.match(source, /runs-on: ubuntu-latest/);
   assert.match(source, /ARCHIVE_READ_TOKEN:/);
-  assert.match(source, /ARCHIVE_MANIFEST_WRITE_TOKEN:/);
+  assert.match(source, /ARCHIVE_SSH_KEY_PATH/);
+  assert.match(source, /GIT_SSH_COMMAND/);
+  assert.match(source, /secrets\.BRIGHTDESK_ARCHIVE_DEPLOY_KEY/);
+  assert.doesNotMatch(source, /ARCHIVE_MANIFEST_WRITE_TOKEN/);
+  assert.doesNotMatch(source, /id: archive-manifest-token/);
   assert.match(source, /RECOVERY_WRITE_TOKEN:/);
-  assert.match(source, /id: archive-manifest-token/);
-  assert.match(source, /repositories: Brightdesk-Archives/);
-  assert.match(source, /permission-contents: write/);
+  assert.match(source, /repositories: Brightdesk-Release-Tools[\s\S]*permission-contents: write/);
   assert.doesNotMatch(source, /pull_request:/);
   assert.doesNotMatch(source, /self-hosted/);
 });
