@@ -114,3 +114,47 @@ test('Print Backstage explains unknown capabilities and leaves printer-specific 
   assert.ok(app.toLowerCase().includes('cannot be confirmed'));
   assert.ok(main.includes("if (typeof payload?.color === 'boolean') options.color = payload.color"));
 });
+
+
+test('print preview navigation clamps the selected page and reports boundary controls', () => {
+  const { getPageNavigation } = require('../src/pages-print-preview');
+
+  assert.deepEqual(getPageNavigation(-1, 3), {
+    pageIndex: 0,
+    pageNumber: 1,
+    pageCount: 3,
+    previousDisabled: true,
+    nextDisabled: false
+  });
+  assert.deepEqual(getPageNavigation(2, 3), {
+    pageIndex: 2,
+    pageNumber: 3,
+    pageCount: 3,
+    previousDisabled: false,
+    nextDisabled: true
+  });
+  assert.deepEqual(getPageNavigation(8, 0), {
+    pageIndex: 0,
+    pageNumber: 1,
+    pageCount: 1,
+    previousDisabled: true,
+    nextDisabled: true
+  });
+});
+
+test('Print preview provides accessible previous and next page navigation', () => {
+  const html = read('index.html');
+  const app = read('app.js');
+  const css = read('styles.css');
+
+  for (const id of ['pages-print-preview-navigation', 'pages-print-preview-previous', 'pages-print-preview-next']) {
+    assert.ok(html.includes('id="' + id + '"'), `Missing print preview control: ${id}`);
+  }
+  assert.match(html, /aria-label="Previous preview page"/);
+  assert.match(html, /aria-label="Next preview page"/);
+  assert.ok(app.includes('function navigatePagesPrintPreview'));
+  assert.ok(app.includes('pagesPrintPreview.getPageNavigation'));
+  assert.ok(app.includes("$('pages-print-preview-previous').addEventListener"));
+  assert.ok(app.includes("$('pages-print-preview-next').addEventListener"));
+  assert.ok(css.includes('.pages-print-preview-navigation'));
+});
