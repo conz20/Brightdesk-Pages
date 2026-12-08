@@ -149,8 +149,9 @@ test('reports an orphaned comments.xml part without a document relationship', as
     '<Override PartName="/word/comments.xml" ContentType="' + commentsContentType + '"/></Types>'
   ));
   zip.file('word/comments.xml', commentXml('Orphaned Word comment'));
-  const { inventory, model } = await inspect(zip);
-  const result = await readDocxReviewComments(zip, inventory, model);
+  const rebuilt = await JSZip.loadAsync(await zip.generateAsync({ type: 'nodebuffer' }));
+  const { inventory, model } = await inspect(rebuilt);
+  const result = await readDocxReviewComments(rebuilt, inventory, model);
 
   assert.equal(result.complete, false);
   assert.deepEqual(result.unsupported, [{
