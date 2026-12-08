@@ -90,6 +90,8 @@ function affectedPartForFinding(code, names, mainDocumentPart, externalRelations
     case 'activex': return first(/^word\/activeX\//i) || mainDocumentPart;
     case 'digital-signatures': return first(/^_xmlsignatures\//i);
     case 'custom-xml': return first(/^customXml\//i);
+    case 'custom-styles': return stylesPartName || first(/(?:^|\\/)styles\\.xml$/i) || mainDocumentPart;
+    case 'styles-not-inspected': return stylesPartName || first(/(?:^|\\/)styles\\.xml$/i) || null;
     case 'pictures': return first(/^word\/media\//i) || mainDocumentPart;
     case 'external-relationships': return externalRelationshipParts[0] || null;
     case 'relationships-not-fully-inspected': return incompleteRelationshipPart || null;
