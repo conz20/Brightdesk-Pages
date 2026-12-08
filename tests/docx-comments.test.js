@@ -80,6 +80,7 @@ test('does not guess anchors when a Word comment spans paragraphs', async () => 
 
   assert.equal(result.comments.length, 0);
   assert.deepEqual(result.unsupported, [{ id: '7', reason: 'multi-paragraph-range' }]);
+  assert.equal(result.complete, false);
 });
 
 test('reports comments without a valid start/end range instead of inventing an anchor', async () => {
@@ -91,6 +92,18 @@ test('reports comments without a valid start/end range instead of inventing an a
 
   assert.equal(result.comments.length, 0);
   assert.deepEqual(result.unsupported, [{ id: '7', reason: 'missing-range' }]);
+  assert.equal(result.complete, false);
+});
+
+test('reports orphaned comment range markers when the comments package part is missing', async () => {
+  const documentXml = '<w:document xmlns:w="' + wordNamespace + '"><w:body><w:p>' +
+    '<w:commentRangeStart w:id="9"/><w:r><w:t>Unanchored note</w:t></w:r>' +
+    '<w:commentRangeEnd w:id="9"/></w:p><w:sectPr/></w:body></w:document>';
+  const zip = await makeDocx({ documentXml });
+  const { inventory, model } = await inspect(zip);
+  const result = await readDocxReviewComments(zip, inventory, model);
+  assert.equal(result.complete, false);
+  assert.deepEqual(result.unsupported, [{ id: '9', reason: 'missing-comments-part' }]);
 });
 
 test('exports a new Word comment with valid package relationship, content type and range markers', async () => {
