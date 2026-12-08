@@ -128,11 +128,22 @@ Mailings > Select Recipients may offer **Brightdesk Lists**, **Brightdesk Databa
 - Preview of the current record and a small sample of the selected recipient set.
 - Clear record count and validation errors before generating.
 - A preview of merge fields in the document, with missing-field handling.
-- Generate separate local documents or print a batch. Do not send emails or connect to Outlook.
+- Generate separate local documents or print a batch. Email mail merge is a separate Finish & Merge destination through the shared provider-neutral Email Delivery Service; it requires explicit email-field mapping, preview and send confirmation.
 
 Do not let Pages silently modify the source table or list. A mail merge run should use a stable read snapshot so records changing during generation cannot mix two revisions.
 
-### 5.4 Local object details pane
+### 5.4 Shared email delivery entry points
+
+All ten Brightdesk products use the same local Email Delivery Service for sender setup, provider adapters, compose/preview, explicit send confirmation, attachment validation and delivery results. Pages may open the shared Email compose surface from File, Share/Send and Mailings, but it remains a Pages workflow and does not turn Pages into a mailbox application.
+
+- The user connects an existing sender account directly with its email provider; no Brightdesk login or Microsoft 365 account is required.
+- Sender-provider compatibility and recipient-address compatibility are separate. A recipient may use any valid email domain; the connected sender must use a provider authentication/submission method that has been approved and tested.
+- Pages Mail Merge can use CSV, supported XLSX, Lists or Database as local sources and can finish by generating documents, printing or sending individually addressed emails.
+- Each product supplies its own selected content and attachment conversion. Every product then uses the same shared compose, preview, credential boundary and explicit send action.
+- The email service must not read or synchronise inboxes, contacts or calendars. OAuth tokens remain in the OS credential vault and never enter the renderer, document, export or logs.
+- If no sender is connected, a default-mail-app handoff may be offered with a clear warning that attachments may need manual addition and bulk sending is not supported by that fallback.
+
+### 5.5 Local object details pane
 
 An optional task pane may show **Source details** for the current selection: source product, source object name, snapshot/link type, last refreshed date, source status, available actions and any conversion warning. It must close independently, preserve editor focus, and never obscure the document by default.
 
@@ -206,6 +217,6 @@ No integration is “complete” because its product card or command label exist
 
 ## 11. Explicit exclusions
 
-This contract does not add OneDrive, SharePoint, Outlook, Teams, Office Add-ins, cloud storage, collaboration, email sending, accounts, subscriptions, hosted AI, telemetry or customer-document uploads. It does not authorise PDF-to-editable conversion, VBA or arbitrary scripts. Optional Zotero remains a separate local external-app integration, not one of the ten Brightdesk products.
+This contract does not add OneDrive, SharePoint, Teams, Office Add-ins, Microsoft 365 storage, cloud storage, collaboration, mailbox/inbox synchronisation, accounts, subscriptions, hosted AI, telemetry or customer-document uploads. Provider-neutral email sending is a separate shared Brightdesk capability defined in [PAGES_EMAIL_INTEGRATION_AND_MAIL_MERGE_SPEC.md](PAGES_EMAIL_INTEGRATION_AND_MAIL_MERGE_SPEC.md); it does not require Microsoft 365 or a Brightdesk mailbox. It does not authorise PDF-to-editable conversion, VBA or arbitrary scripts. Optional Zotero remains a separate local external-app integration, not one of the ten Brightdesk products.
 
 **Implementation status:** design only. The Pages blueprint and feature catalogue define the user-facing target. Shared transport/API design, provider adapters and every product-to-Pages integration remain unimplemented until their own PR and platform evidence exist.
