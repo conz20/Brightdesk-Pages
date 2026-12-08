@@ -284,6 +284,27 @@ test('private Archive self-recovery includes, chunks and independently verifies 
     'The recovery manifest must no longer classify LFS payloads as excluded');
 });
 
+test('private recovery manifest and release publication wait for complete Git and LFS read-back restores', () => {
+  const backupPath = path.join(root, 'scripts', 'brightdesk-archive', 'backup-archive-repository.sh');
+  const backup = fs.readFileSync(backupPath, 'utf8');
+
+  const lfsRestore = backup.indexOf('verify_lfs_store "$remote_lfs_restore" "private release read-back restore"');
+  const bundleRestore = backup.indexOf('if ! git -C "$restore_dir" fsck --full --no-reflogs > "$work/remote-restore-fsck.log" 2>&1; then');
+  const exactRefs = backup.indexOf('diff -u "$work/expected-refs.txt" "$work/remote-restore-refs.txt"');
+  const manifestCreate = backup.indexOf('schema_version: 2');
+  const manifestUpload = backup.indexOf('manifest_upload="$(upload_asset "$manifest" "Brightdesk-Archives.recovery.json")"');
+  const manifestReadback = backup.indexOf('if ! cmp -s "$manifest" "$manifest_restore"; then');
+  const releasePublish = backup.indexOf("--data '{\"draft\":false,\"prerelease\":true}'");
+
+  assert.ok(lfsRestore >= 0, 'The uploaded LFS chunks must be restored and checked before publication');
+  assert.ok(bundleRestore >= 0, 'The uploaded Git bundle must be freshly restored and fsck-checked');
+  assert.ok(exactRefs > bundleRestore, 'The restored Git bundle must reproduce every exact ref SHA');
+  assert.ok(manifestCreate > exactRefs, 'The recovery manifest must be created after the Git restore');
+  assert.ok(manifestUpload > manifestCreate, 'The verified manifest must be uploaded after it is created');
+  assert.ok(manifestReadback > manifestUpload, 'The uploaded recovery manifest must be read back byte-for-byte');
+  assert.ok(releasePublish > manifestReadback, 'The private recovery release must be published only after the manifest read-back');
+});
+
 test('private archive self-recovery runs daily and manually on GitHub-hosted runners only', () => {
   const workflowPath = path.join(root, '.github', 'workflows', 'brightdesk-archive-self-recovery.yml');
   assert.ok(fs.existsSync(workflowPath), 'The private archive self-recovery workflow must exist');
