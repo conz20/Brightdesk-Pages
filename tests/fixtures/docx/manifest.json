@@ -56,6 +56,10 @@
         {
           "path": "docx-edit-map.test.js",
           "name": "DOCX edit map rejects unsupported paragraph properties and numbering"
+        },
+        {
+          "path": "file-service.test.js",
+          "name": "editing supported DOCX text preserves unrelated comments, styles, notes, headers, media and relationships"
         }
       ]
     },
@@ -116,6 +120,10 @@
         {
           "path": "docx-package-inspection.test.js",
           "name": "inspection identifies notes, headers, footers and field instructions"
+        },
+        {
+          "path": "file-service.test.js",
+          "name": "editing supported DOCX text preserves unrelated comments, styles, notes, headers, media and relationships"
         }
       ]
     },
@@ -156,6 +164,10 @@
         {
           "path": "file-service.test.js",
           "name": "unchanged DOCX round-trip preserves comments, custom XML and media package parts byte-for-byte"
+        },
+        {
+          "path": "file-service.test.js",
+          "name": "editing supported DOCX text preserves unrelated comments, styles, notes, headers, media and relationships"
         }
       ]
     },
@@ -176,6 +188,10 @@
         {
           "path": "docx-package-inspection.test.js",
           "name": "inspection identifies macros, ActiveX and digital signatures without executing them"
+        },
+        {
+          "path": "file-service.test.js",
+          "name": "editing supported DOCX text preserves unrelated comments, styles, notes, headers, media and relationships"
         }
       ]
     },
@@ -200,6 +216,10 @@
         {
           "path": "file-service.test.js",
           "name": "unchanged DOCX round-trip preserves comments, custom XML and media package parts byte-for-byte"
+        },
+        {
+          "path": "file-service.test.js",
+          "name": "editing supported DOCX text preserves unrelated comments, styles, notes, headers, media and relationships"
         }
       ]
     },
