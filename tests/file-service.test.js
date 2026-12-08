@@ -518,13 +518,13 @@ test('DOCX table-cell edit maps through retained source, writes a copy and reope
 
     const outputZip = await JSZip.loadAsync(await fs.readFile(outputPath));
     const outputXml = await outputZip.file('word/document.xml').async('string');
-    assert.match(outputXml, /<w:tblStyle w:val="TableGrid"\\s*\\/>/);
-    assert.match(outputXml, /<w:tblLayout w:type="fixed"\\s*\\/>/);
-    assert.match(outputXml, /<w:gridCol w:w="2400"\\s*\\/>/);
-    assert.match(outputXml, /<w:cantSplit\\s*\\/>/);
-    assert.match(outputXml, /<w:shd w:fill="FFFF00"\\s*\\/>/);
-    assert.match(outputXml, /<w:t>Updated B1<\\/w:t>/);
-    assert.match(outputXml, /<w:t>Cell A1<\\/w:t>/);
+    assert.match(outputXml, /<w:tblStyle w:val="TableGrid"\s*\/>/);
+    assert.match(outputXml, /<w:tblLayout w:type="fixed"\s*\/>/);
+    assert.match(outputXml, /<w:gridCol w:w="2400"\s*\/>/);
+    assert.match(outputXml, /<w:cantSplit\s*\/>/);
+    assert.match(outputXml, /<w:shd w:fill="FFFF00"\s*\/>/);
+    assert.match(outputXml, /<w:t>Updated B1<\/w:t>/);
+    assert.match(outputXml, /<w:t>Cell A1<\/w:t>/);
     assert.equal(await outputZip.file('customXml/item1.xml').async('string'), customXml);
 
     const reopened = await openOfficeFile(outputPath);
