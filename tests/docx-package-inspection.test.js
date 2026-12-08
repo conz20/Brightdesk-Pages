@@ -82,6 +82,52 @@ test('inspection identifies Word tables, list numbering, hyperlinks and page lay
   }
 });
 
+test('inspection identifies custom Word paragraph and character styles', async () => {
+  const stylesXml = '<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">' +
+    '<w:style w:type="paragraph" w:styleId="Normal"><w:name w:val="Normal"/></w:style>' +
+    '<w:style w:type="paragraph" w:styleId="ClientHeading" w:customStyle="1">' +
+      '<w:name w:val="Client Heading"/><w:basedOn w:val="Normal"/>' +
+    '</w:style>' +
+    '<w:style w:type="character" w:styleId="ClientEmphasis" w:customStyle="1">' +
+      '<w:name w:val="Client Emphasis"/>' +
+    '</w:style>' +
+    '</w:styles>';
+  const report = await inspectDocxPackage(await makePackage({
+    parts: { 'word/styles.xml': stylesXml }
+  }));
+  assert.ok(warningCodes(report).includes('custom-styles'));
+  const finding = report.lossReport.findings.find(item => item.code === 'custom-styles');
+  assert.equal(finding.affectedPart, 'word/styles.xml');
+  assert.equal(finding.category, 'styles');
+  assert.deepEqual(finding.affectedOperations, ['edit', 'export']);
+  assert.match(finding.message, /custom Word style definitions/i);
+});
+
+test('built-in Word styles do not trigger the custom styles warning', async () => {
+  const stylesXml = '<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">' +
+    '<w:style w:type="paragraph" w:styleId="Normal"><w:name w:val="Normal"/></w:style>' +
+    '<w:style w:type="paragraph" w:styleId="Heading1"><w:name w:val="heading 1"/></w:style>' +
+    '<w:style w:type="character" w:styleId="DefaultParagraphFont"/>' +
+    '</w:styles>';
+  const report = await inspectDocxPackage(await makePackage({
+    parts: { 'word/styles.xml': stylesXml }
+  }));
+  assert.equal(warningCodes(report).includes('custom-styles'), false);
+});
+
+test('styles XML inspection is bounded and reports incomplete style coverage', async () => {
+  const oversizedStyles = '<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">' +
+    '<w:style w:type="paragraph" w:styleId="ClientHeading" w:customStyle="1"/>' +
+    '<!--' + 'x'.repeat(4 * 1024 * 1024) + '--></w:styles>';
+  const report = await inspectDocxPackage(await makePackage({
+    parts: { 'word/styles.xml': oversizedStyles }
+  }));
+  assert.ok(warningCodes(report).includes('styles-not-inspected'));
+  const finding = report.lossReport.findings.find(item => item.code === 'styles-not-inspected');
+  assert.equal(finding.affectedPart, 'word/styles.xml');
+  assert.equal(finding.category, 'inspection-coverage');
+});
+
 test('inspection identifies media, drawings, charts, diagrams and embedded objects', async () => {
   const documentXml = MINIMAL_DOCUMENT.replace(
     '<w:p><w:r><w:t>Hello Pages</w:t></w:r></w:p>',
