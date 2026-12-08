@@ -102,6 +102,20 @@ test('ZIP preflight accepts a normal DOCX-sized archive', async () => {
   assert.equal(assertDocxZipEntryCount(await normalZip()), true);
 });
 
+test('ZIP preflight ignores EOCD signatures outside the legal end-record search window', async () => {
+  const zip = new JSZip();
+  const embedded = Buffer.alloc(70 * 1024, 0x41);
+  for (let index = 0; index < 17; index++) {
+    EOCD.copy(embedded, index * 8);
+  }
+  zip.file('[Content_Types].xml', '<Types/>');
+  zip.file('word/document.xml', '<w:document/>');
+  zip.file('word/media/embedded.bin', embedded, { binary: true });
+  const bytes = Buffer.from(await zip.generateAsync({ type: 'nodebuffer', compression: 'STORE' }));
+
+  assert.equal(assertDocxZipEntryCount(bytes), true);
+});
+
 test('ZIP preflight rejects an excessive classic ZIP entry count before indexing', async () => {
   const bytes = replaceClassicEntryCount(await normalZip(), MAX_DOCX_ZIP_ENTRIES + 1);
   assert.throws(() => assertDocxZipEntryCount(bytes), /entry count limit/i);
