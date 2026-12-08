@@ -237,11 +237,102 @@ function createSelectionTextAnchor(selection, editor, createId) {
   return createTextAnchor({ blockId, text: blockText, startOffset, endOffset });
 }
 
+
+function appendReviewReply(value, input) {
+  const comments = normaliseReviewComments(value);
+  if (!comments || !isPlainObject(input) || typeof input.threadId !== 'string' ||
+      typeof input.messageId !== 'string' || !MESSAGE_ID_PATTERN.test(input.messageId)) return null;
+  const thread = comments.threads.find(item => item.id === input.threadId);
+  const text = normalizeMessageText(input.text);
+  const createdAt = normalizeTimestamp(input.createdAt);
+  if (!thread || thread.resolved || !text || !createdAt ||
+      Date.parse(createdAt) < Date.parse(thread.updatedAt) ||
+      thread.messages.length >= MAX_MESSAGES_PER_THREAD) return null;
+  const updatedThread = {
+    ...thread,
+    updatedAt: createdAt,
+    messages: [...thread.messages, { id: input.messageId, text, createdAt }]
+  };
+  return normaliseReviewComments({
+    schemaVersion: 1,
+    threads: comments.threads.map(item => item.id === thread.id ? updatedThread : item)
+  });
+}
+
+function setReviewThreadResolved(value, input) {
+  const comments = normaliseReviewComments(value);
+  if (!comments || !isPlainObject(input) || typeof input.threadId !== 'string' ||
+      typeof input.resolved !== 'boolean') return null;
+  const thread = comments.threads.find(item => item.id === input.threadId);
+  if (!thread) return null;
+  if (thread.resolved === input.resolved) return comments;
+  const updatedAt = normalizeTimestamp(input.updatedAt);
+  if (!updatedAt || Date.parse(updatedAt) < Date.parse(thread.updatedAt)) return null;
+  return normaliseReviewComments({
+    schemaVersion: 1,
+    threads: comments.threads.map(item => item.id === thread.id
+      ? { ...item, resolved: input.resolved, updatedAt }
+      : item)
+  });
+}
+
+function refreshReviewCommentAnchors(value, blocks, updatedAtValue) {
+  const comments = normaliseReviewComments(value);
+  if (!comments || !Array.isArray(blocks)) return null;
+  const byId = new Map();
+  for (const block of blocks) {
+    if (!isPlainObject(block) || typeof block.blockId !== 'string' ||
+        typeof block.text !== 'string' || block.text.length > MAX_BLOCK_TEXT_LENGTH) continue;
+    if (!byId.has(block.blockId)) byId.set(block.blockId, []);
+    byId.get(block.blockId).push(block);
+  }
+
+  const updatedAt = normalizeTimestamp(updatedAtValue);
+  const statuses = [];
+  let changed = false;
+  const threads = comments.threads.map(thread => {
+    const matches = byId.get(thread.anchor.blockId) || [];
+    if (!matches.length) {
+      statuses.push({ threadId: thread.id, status: 'missing-block' });
+      return thread;
+    }
+    if (matches.length !== 1) {
+      statuses.push({ threadId: thread.id, status: 'ambiguous-block' });
+      return thread;
+    }
+    const block = matches[0];
+    const result = resolveTextAnchor(thread.anchor, block);
+    statuses.push({ threadId: thread.id, ...result });
+    if (result.status !== 'relocated') return thread;
+
+    const anchor = createTextAnchor({
+      blockId: block.blockId,
+      text: block.text,
+      startOffset: result.startOffset,
+      endOffset: result.endOffset
+    });
+    if (!anchor) return thread;
+    changed = true;
+    const nextUpdatedAt = updatedAt && Date.parse(updatedAt) >= Date.parse(thread.updatedAt)
+      ? updatedAt
+      : thread.updatedAt;
+    return { ...thread, anchor, updatedAt: nextUpdatedAt };
+  });
+
+  const refreshed = changed
+    ? normaliseReviewComments({ schemaVersion: 1, threads })
+    : comments;
+  return refreshed ? { comments: refreshed, statuses } : null;
+}
+
 const api = {
   EMPTY_REVIEW_COMMENTS,
   normaliseReviewComments,
   createTextAnchor,
   resolveTextAnchor,
+  appendReviewReply,
+  setReviewThreadResolved,
+  refreshReviewCommentAnchors,
   normalizeReviewBlockId,
   ensureReviewBlockId,
   createSelectionTextAnchor
