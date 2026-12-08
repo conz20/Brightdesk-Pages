@@ -62,3 +62,47 @@ test('an edited imported DOCX requires confirmation even without detected featur
   assert.match(warning.detail, /original package/);
   assert.deepEqual(warning.buttons, ['Cancel export', 'Export anyway']);
 });
+
+
+test('structured DOCX loss findings appear in the cancel-first export confirmation', () => {
+  const warning = getDocxExportWarning({
+    kind: 'pages',
+    docxLossReport: {
+      schemaVersion: 1,
+      findings: [{
+        code: 'comments',
+        severity: 'warning',
+        affectedPart: 'word/comments.xml',
+        category: 'comments',
+        preservationStatus: 'not-guaranteed-by-conversion',
+        affectedOperations: ['edit', 'export'],
+        message: 'Word comments and their anchors may not be preserved.',
+        safeNextAction: 'Keep the original DOCX unchanged until Pages confirms comment preservation.'
+      }]
+    }
+  }, '.docx');
+  assert.equal(warning.warningCount, 1);
+  assert.match(warning.detail, /word\\/comments\\.xml/);
+  assert.match(warning.detail, /Word comments and their anchors/);
+  assert.match(warning.detail, /Keep the original DOCX unchanged/);
+});
+
+test('invalid structured DOCX loss findings are ignored rather than trusted by export policy', () => {
+  const warning = getDocxExportWarning({
+    kind: 'pages',
+    docxLossReport: {
+      schemaVersion: 1,
+      findings: [{
+        code: 'external',
+        severity: 'warning',
+        affectedPart: 'https://example.invalid/private',
+        category: 'external-links',
+        preservationStatus: 'not-guaranteed-by-conversion',
+        affectedOperations: ['export'],
+        message: 'External content may change.',
+        safeNextAction: 'Keep original.'
+      }]
+    }
+  }, '.docx');
+  assert.equal(warning, null);
+});
