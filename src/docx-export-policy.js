@@ -1,5 +1,7 @@
 'use strict';
 
+const { normaliseDocxLossReport } = require('./docx-loss-report');
+
 const MAX_EXPORT_WARNING_COUNT = 10;
 const MAX_EXPORT_WARNING_LENGTH = 500;
 
@@ -20,25 +22,41 @@ function normaliseExportWarnings(value) {
 function getDocxExportWarning(payload, extension) {
   if (payload?.kind !== 'pages' || String(extension || '').toLowerCase() !== '.docx') return null;
   if (payload.docxSourceId && payload.docxSourceUnchanged === true) return null;
-  const warnings = normaliseExportWarnings(payload.importWarnings);
+
+  const lossReport = normaliseDocxLossReport(payload.docxLossReport);
+  const structuredFindings = lossReport?.findings || [];
+  const structuredMessages = new Set(structuredFindings.map(item => item.message));
+  const warnings = normaliseExportWarnings(payload.importWarnings)
+    .filter(message => !structuredMessages.has(message));
   if (payload.docxSourceId && payload.docxSourceUnchanged !== true) {
     warnings.unshift('This imported Word document has been edited. DOCX export will rebuild the package from Pages-supported content instead of retaining the untouched original package; unsupported Word content may be lost.');
     warnings.splice(MAX_EXPORT_WARNING_COUNT);
   }
-  if (!warnings.length) return null;
+  if (!warnings.length && !structuredFindings.length) return null;
 
-  const detail = [
+  const detailLines = [
     'This document contains Word features that Pages does not currently preserve when exporting to DOCX:',
-    ...warnings.map(message => '• ' + message),
+    ...warnings.map(message => '• ' + message)
+  ];
+  if (structuredFindings.length) {
+    detailLines.push('', 'Structured findings:');
+    for (const finding of structuredFindings) {
+      detailLines.push('• ' + finding.category + ': ' + finding.message);
+      if (finding.affectedPart) detailLines.push('  Affected package part: ' + finding.affectedPart);
+      detailLines.push('  Preservation: ' + finding.preservationStatus);
+      detailLines.push('  Safe next step: ' + finding.safeNextAction);
+    }
+  }
+  detailLines.push(
     '',
     'Keep the original DOCX if you need to retain these features. You can cancel this export and continue working on the Pages document.'
-  ].join('\n');
+  );
 
   return {
     title: 'Some Word content may be lost',
     message: 'This document contains Word features that Brightdesk Pages does not currently preserve when exporting to DOCX.',
-    detail,
-    warningCount: warnings.length,
+    detail: detailLines.join('\n'),
+    warningCount: warnings.length + structuredFindings.length,
     buttons: ['Cancel export', 'Export anyway'],
     defaultId: 0,
     cancelId: 0
