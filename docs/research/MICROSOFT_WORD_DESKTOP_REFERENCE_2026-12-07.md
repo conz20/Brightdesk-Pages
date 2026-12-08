@@ -116,6 +116,26 @@ Sources:
 - [Use mail merge for bulk email, letters, labels and envelopes](https://support.microsoft.com/en-us/word/use-mail-merge-for-bulk-email-letters-labels-and-envelopes)
 - [Mail merge with envelopes](https://support.microsoft.com/en-us/word/mail-merge-with-envelopes)
 
+### Provider-neutral email delivery
+
+Brightdesk now treats outbound email as a shared capability across all ten products, not as an Outlook or Microsoft 365 integration. Users connect an existing sender account directly with its provider; this does not create a Brightdesk account. The connected sender is the compatibility boundary, while any valid recipient email address may be used.
+
+- Gmail: use the Gmail send API with the narrow send permission where feasible, or SMTP with OAuth2/XOAUTH2.
+- Personal Outlook.com: use documented OAuth2/Modern Authentication SMTP submission where supported. This does not add OneDrive, SharePoint, Teams, Microsoft 365 storage or Office Add-ins.
+- Other providers: support only documented secure TLS submission with modern authentication. Provider compatibility must be tested rather than assumed.
+- All ten products share the same local compose/send service, secure OS credential storage, attachment checks, explicit preview and confirmation, and per-message result reporting.
+- No inbox, contacts, calendar, Brightdesk mailbox/relay, background sending or customer-document upload to Brightdesk.
+- Pages Mailings adds email as a Finish & Merge destination using local CSV/XLSX/Lists/Database sources, explicit recipient-field mapping, personalised subject/body fields, per-recipient preview and confirmed batches.
+
+Sources:
+- [Gmail API send](https://developers.google.com/workspace/gmail/api/reference/rest/v1/users.messages/send)
+- [Gmail SMTP and OAuth2](https://developers.google.com/workspace/gmail/imap/imap-smtp)
+- [Gmail XOAUTH2](https://developers.google.com/workspace/gmail/imap/xoauth2-protocol)
+- [Outlook.com SMTP settings](https://support.microsoft.com/en-au/outlook/pop-imap-and-smtp-settings-for-outlook-com)
+- [Microsoft OAuth for IMAP/POP/SMTP](https://learn.microsoft.com/en-us/exchange/client-developer/legacy-protocols/how-to-authenticate-an-imap-pop-smtp-application-by-using-oauth)
+
+The full Brightdesk-specific architecture, security boundaries and ten-product entry points are specified in [PAGES_EMAIL_INTEGRATION_AND_MAIL_MERGE_SPEC.md](../PAGES_EMAIL_INTEGRATION_AND_MAIL_MERGE_SPEC.md).
+
 ### Review and tracked changes
 
 Microsoft documents Track Changes, inline or balloon revisions, display modes, previous/next change, reviewing pane, accept/reject selected/all changes, comments as a distinct system, and the distinction between hiding markup and accepting/rejecting it.
