@@ -114,6 +114,8 @@ Brightdesk requirements:
 
 Sources:
 - [Use mail merge for bulk email, letters, labels and envelopes](https://support.microsoft.com/en-us/word/use-mail-merge-for-bulk-email-letters-labels-and-envelopes)
+
+Brightdesk decision update (8 December 2026): Pages will include provider-neutral email delivery through the shared Brightdesk Email engine. This is not Outlook inbox/contact integration or Microsoft 365 app integration. See [PAGES_EMAIL_AND_MAIL_MERGE_INTEGRATION.md](../PAGES_EMAIL_AND_MAIL_MERGE_INTEGRATION.md).
 - [Mail merge with envelopes](https://support.microsoft.com/en-us/word/mail-merge-with-envelopes)
 
 ### Review and tracked changes
@@ -271,7 +273,7 @@ An old successful exact-head workflow validates only that exact commit. Any reba
 |---|---|
 | Ribbon, Quick Access Toolbar, command search and keyboard access | Include with one original Brightdesk command registry |
 | Draw/ink and contextual tabs | Include when the corresponding object model and device input are implemented |
-| Mail merge, envelopes, labels and directories | Include using local CSV/XLSX/Lists/Database; no Outlook sending |
+| Mail merge, envelopes, labels and directories | Include using local CSV/XLSX/Lists/Database; user-confirmed provider-neutral email delivery via shared Brightdesk Email; no Outlook inbox or Microsoft 365 app integration |
 | Comments, revisions, compare and reviewing pane | Include as local document workflows; no co-authoring service |
 | Accessibility checker, screen-reader support, reading mode | Include; test application UI and document accessibility separately |
 | Spelling, grammar, thesaurus and language | Include local resources only; no cloud Editor |
