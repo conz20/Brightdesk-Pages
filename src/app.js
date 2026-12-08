@@ -69,7 +69,9 @@ if (!pagesTheme) throw new Error('Brightdesk Pages theme helpers were not loaded
 function clone(value) { return commonJsonStorage.cloneJsonValue(value); }
 function pagesDocxFingerprintInput(doc) {
   return {
-    html: String(doc.html || '').replace(/\sdata-bd-review-block-id="[^"]*"/g, ''),
+    html: String(doc.html || '')
+      .replace(/\sdata-bd-review-block-id="[^"]*"/g, '')
+      .replace(/\sdata-bd-docx-source-paragraph="(?:0|[1-9]\d{0,5})"/g, ''),
     pageSettings: pageLayout.normalizePageLayout(doc.pageSettings || {}),
     styleSet: pagesStyleSets.normalizeStyleSet(doc.styleSet),
     watermark: pagesStyleSets.normalizeWatermark(doc.watermark),
