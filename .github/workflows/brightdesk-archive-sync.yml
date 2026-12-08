@@ -89,7 +89,7 @@ jobs:
       - name: Configure the Archive-only SSH deploy key
         shell: bash
         env:
-          ARCHIVE_DEPLOY_KEY: \${{ secrets.BRIGHTDESK_ARCHIVE_DEPLOY_KEY }}
+          ARCHIVE_DEPLOY_KEY: ${{ secrets.BRIGHTDESK_ARCHIVE_DEPLOY_KEY }}
         run: |
           set -Eeuo pipefail
           if [[ -z "$ARCHIVE_DEPLOY_KEY" ]]; then
@@ -118,7 +118,7 @@ jobs:
         run: |
           set -Eeuo pipefail
           archive_url="git@github.com:conz20/Brightdesk-Archives.git"
-          probe_ref="refs/archive/__diagnostics__/deploy-key-\${GITHUB_RUN_ID}-\${GITHUB_RUN_ATTEMPT}"
+          probe_ref="refs/archive/__diagnostics__/deploy-key-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
           cleanup() {
             git push --quiet "$archive_url" ":$probe_ref" >/dev/null 2>&1 || true
           }
