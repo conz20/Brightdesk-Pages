@@ -409,6 +409,12 @@ test('unchanged DOCX round-trip preserves comments, custom XML and media package
 });
 
 
+test('Brightdesk Pages projects accept an absent optional DOCX loss report', () => {
+  const project = { docs: { pages: { html: '<p>Older project</p>', docxLossReport: null } } };
+  assert.doesNotThrow(() => validateProject(project));
+  assert.equal(Object.prototype.hasOwnProperty.call(project.docs.pages, 'docxLossReport'), false);
+});
+
 test('Brightdesk Pages projects validate and retain structured DOCX loss reports', () => {
   const report = {
     schemaVersion: 1,
