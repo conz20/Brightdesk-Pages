@@ -147,6 +147,14 @@ test('essential clipboard and select-all shortcuts cannot be reassigned', () => 
   }
 });
 
+test('reserved operating-system key combinations return clear explanations', () => {
+  assert.match(shortcuts.getReservedReason('Meta+KeyL', 'win32'), /operating system or desktop environment/);
+  assert.match(shortcuts.getReservedReason('Meta+Tab', 'linux'), /operating system or desktop environment/);
+  assert.match(shortcuts.getReservedReason('Alt+Space', 'win32'), /window menu/);
+  assert.match(shortcuts.getReservedReason('Meta+Alt+Escape', 'darwin'), /Force Quit/);
+  assert.match(shortcuts.getReservedReason('Meta+Shift+Digit5', 'darwin'), /screenshot and recording/);
+});
+
 test('reserved shortcuts are rejected even when the user requests conflict replacement', () => {
   const result = shortcuts.assignShortcut(shortcuts.getDefaultSettings('darwin'), 'save', 'Meta+KeyQ', {
     platform: 'darwin', replaceConflict: true
