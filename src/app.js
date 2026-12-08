@@ -4764,6 +4764,76 @@ function addPagesRibbonCommandToGroup() {
   setPagesRibbonStatus('Command added to the selected custom group.');
   return true;
 }
+document.querySelectorAll('[data-pages-options-view]').forEach(button => {
+  button.addEventListener('click', () => showPagesOptionsView(button.dataset.pagesOptionsView));
+  button.addEventListener('keydown', event => {
+    if (!['ArrowLeft','ArrowRight'].includes(event.key)) return;
+    event.preventDefault();
+    showPagesOptionsView(button.dataset.pagesOptionsView === 'keyboard' ? 'ribbon' : 'keyboard');
+    (pagesOptionsView === 'ribbon' ? $('pages-options-ribbon-tab') : $('pages-options-keyboard-tab')).focus();
+  });
+});
+$('pages-ribbon-tab-select').addEventListener('change', event => {
+  pagesRibbonSelectedTabId = event.target.value;
+  pagesRibbonSelectedGroupId = null;
+  renderPagesRibbonEditor();
+});
+$('pages-ribbon-tab-visible').addEventListener('change', event => {
+  const result = pagesRibbonCustomisation.setTabVisibility(pagesRibbonPendingSettings, pagesRibbonSelectedTabId, event.target.checked);
+  if (!result.ok) {
+    setPagesRibbonStatus('The Home tab must remain visible.');
+    renderPagesRibbonEditor();
+    return;
+  }
+  pagesRibbonPendingSettings = result.settings;
+  if (!event.target.checked && pagesRibbonSelectedTabId === state.ribbonTab) state.ribbonTab = 'home';
+  renderPagesRibbonEditor();
+});
+$('pages-ribbon-tab-up').addEventListener('click', () => {
+  pagesRibbonPendingSettings = pagesRibbonCustomisation.moveTab(pagesRibbonPendingSettings, pagesRibbonSelectedTabId, -1);
+  renderPagesRibbonEditor();
+});
+$('pages-ribbon-tab-down').addEventListener('click', () => {
+  pagesRibbonPendingSettings = pagesRibbonCustomisation.moveTab(pagesRibbonPendingSettings, pagesRibbonSelectedTabId, 1);
+  renderPagesRibbonEditor();
+});
+$('pages-ribbon-create-tab').addEventListener('click', addPagesRibbonCustomTab);
+$('pages-ribbon-rename-tab').addEventListener('click', renamePagesRibbonCustomTab);
+$('pages-ribbon-remove-tab').addEventListener('click', removePagesRibbonCustomTab);
+$('pages-ribbon-group-select').addEventListener('change', event => {
+  pagesRibbonSelectedGroupId = event.target.value || null;
+  renderPagesRibbonEditor();
+});
+$('pages-ribbon-create-group').addEventListener('click', createPagesRibbonCustomGroup);
+$('pages-ribbon-rename-group').addEventListener('click', renamePagesRibbonCustomGroup);
+$('pages-ribbon-remove-group').addEventListener('click', removePagesRibbonCustomGroup);
+$('pages-ribbon-group-up').addEventListener('click', () => {
+  pagesRibbonPendingSettings = pagesRibbonCustomisation.moveGroup(pagesRibbonPendingSettings, pagesRibbonSelectedTabId, pagesRibbonSelectedGroupId, -1);
+  renderPagesRibbonEditor();
+});
+$('pages-ribbon-group-down').addEventListener('click', () => {
+  pagesRibbonPendingSettings = pagesRibbonCustomisation.moveGroup(pagesRibbonPendingSettings, pagesRibbonSelectedTabId, pagesRibbonSelectedGroupId, 1);
+  renderPagesRibbonEditor();
+});
+$('pages-ribbon-command-search').addEventListener('input', () => renderPagesRibbonCommandCatalogue());
+$('pages-ribbon-command-catalogue').addEventListener('change', event => {
+  pagesRibbonSelectedCommandId = event.target.value;
+  renderPagesRibbonCommandDetails();
+});
+$('pages-ribbon-add-command').addEventListener('click', addPagesRibbonCommandToGroup);
+$('pages-ribbon-apply').addEventListener('click', applyPagesRibbonChanges);
+$('pages-ribbon-cancel').addEventListener('click', cancelPagesRibbonChanges);
+$('pages-ribbon-reset').addEventListener('click', resetPagesRibbonChanges);
+$('pages-ribbon-export').addEventListener('click', exportPagesRibbonSettings);
+$('pages-ribbon-import-button').addEventListener('click', () => $('pages-ribbon-import-file').click());
+$('pages-ribbon-import-file').addEventListener('change', async event => {
+  const file = event.target.files?.[0];
+  try {
+    await importPagesRibbonSettings(file);
+  } finally {
+    event.target.value = '';
+  }
+});
 $('pages-shortcut-search').addEventListener('input', () => renderPagesShortcutCommandList());
 $('pages-shortcut-command').addEventListener('change', event => {
   pagesShortcutSelectedCommand = event.target.value;
