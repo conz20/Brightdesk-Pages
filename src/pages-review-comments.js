@@ -78,6 +78,7 @@ function normaliseReviewComments(value) {
 
   const threadIds = new Set();
   const messageIds = new Set();
+  const sourceCommentIds = new Set();
   let totalMessages = 0;
   const threads = [];
 
@@ -118,7 +119,9 @@ function normaliseReviewComments(value) {
     if (Date.parse(updatedAt) < previousMessageAt) return null;
 
     const sourceCommentId = normalizeSourceCommentId(item.sourceCommentId);
-    if (sourceCommentId === undefined) return null;
+    if (sourceCommentId === undefined ||
+        (sourceCommentId !== null && sourceCommentIds.has(sourceCommentId))) return null;
+    if (sourceCommentId !== null) sourceCommentIds.add(sourceCommentId);
     threads.push({
       id: item.id,
       anchor,
