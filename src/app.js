@@ -4132,13 +4132,6 @@ function executePagesKeyboardCommand(commandId, event) {
       return true;
     case 'bold':
     case 'italic':
-    case 'copy':
-    case 'cut':
-    case 'paste':
-    case 'select-all':
-      // Leave clipboard and selection shortcuts to the native editing surface.
-      // Their stable command IDs remain registered so users see conflicts by owner.
-      return false;
     case 'underline':
       if (!editorHasFocus) return false;
       editor.focus();
