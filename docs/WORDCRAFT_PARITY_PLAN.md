@@ -329,7 +329,7 @@ The target Pages feature set is not limited to the current Home/Insert/Design/La
 - Full File backstage, start page, local templates, recent local files, document information and recovery.
 - Customisable Quick Access Toolbar and ribbon, stable command IDs, access keys, keyboard navigation, command search and contextual object tabs.
 - Draw/ink and object editing, with device-specific pressure support only where verified.
-- Mailings for local-source mail merge, letters, envelopes, labels and directories.
+- Mailings for local-source mail merge, letters, envelopes, labels, directories and personalised email merge through the shared Brightdesk Email Delivery Service.
 - Accessibility Checker for document content, separate from application UI accessibility.
 - Print Layout, Read, Web, Draft, Outline, Focus and immersive reading modes.
 - Full Reviews: comments/replies, Track Changes, reviewing pane, accept/reject, compare documents and print-markup choices.
@@ -344,7 +344,7 @@ The target Pages feature set is not limited to the current Home/Insert/Design/La
 
 Microsoft's Dictate documentation describes a signed-in Microsoft 365 workflow that requires a reliable internet connection and sends speech utterances to Microsoft for text results. Brightdesk must not copy that service model. The Pages requirement is an offline local recogniser, explicit microphone permission, local model installation, transcript preview and undoable insertion. Australian English remains unverified until an authorised en-AU test subset produces measured results and the packaged app passes on Windows, macOS and Linux.
 
-Cloud storage, co-authoring, share links, Outlook sending, Microsoft Office Add-ins, Copilot/hosted AI, telemetry, accounts, subscriptions, PDF-to-editable conversion and macro/ActiveX execution remain excluded. PDF output is supported. These exclusions are deliberate; they do not reduce the local desktop feature scope.
+Cloud storage, co-authoring, share links, Microsoft 365 product/service integration, Microsoft Office Add-ins, Copilot/hosted AI, telemetry, accounts, subscriptions, PDF-to-editable conversion and macro/ActiveX execution remain excluded. Provider-neutral email delivery through a user-connected existing email sender is allowed as a shared Brightdesk capability; it is not an Outlook application integration, Brightdesk mailbox or Microsoft 365 dependency. PDF output is supported.
 
 ### Evidence and implementation rule
 
@@ -355,7 +355,7 @@ The new catalogue includes a capability even when it is missing from main. Do no
 
 The current WordCraft upstream and release state is recorded in the [dated live assessment](WORDCRAFT_UPSTREAM_SNAPSHOT_2026-12-07.md). Use that snapshot as the authoritative source for the 7 December release/main SHAs, generated command checklist, older readiness estimate, open issue reports and exact scope of what is not yet independently verified. In particular, do not treat command registration coverage as feature parity, and do not treat the 28 November readiness report as a fresh measurement of the 7 December build.
 
-The Pages product direction remains Microsoft Word desktop first. The new Microsoft reference and feature register add more detailed requirements for ribbon/keyboard customisation, local reusable content, AutoCorrect/AutoFormat, offline-only translation, native print workflows and local Suite object integration. The user journeys and transport boundary for the nine other Brightdesk products are defined in [PAGES_SUITE_INTEGRATION_CONTRACTS.md](PAGES_SUITE_INTEGRATION_CONTRACTS.md); its transport and providers are design work, not runtime dependencies already present.
+The Pages product direction remains Microsoft Word desktop first. The new Microsoft reference and feature register add more detailed requirements for ribbon/keyboard customisation, local reusable content, AutoCorrect/AutoFormat, offline-only translation, native print workflows and local Suite object integration. The user journeys and transport boundary for the nine other Brightdesk products are defined in [PAGES_SUITE_INTEGRATION_CONTRACTS.md](PAGES_SUITE_INTEGRATION_CONTRACTS.md). The shared provider-neutral email contract, common Email compose/preview UI and trusted local delivery runtime are separately specified in [PAGES_EMAIL_INTEGRATION_AND_MAIL_MERGE_SPEC.md](PAGES_EMAIL_INTEGRATION_AND_MAIL_MERGE_SPEC.md); they are not runtime dependencies already present.
 
 Focused follow-ups under [umbrella issue #200](https://github.com/conz20/Brightdesk-Pages/issues/200): [#211 ribbon/keyboard customisation](https://github.com/conz20/Brightdesk-Pages/issues/211), [#212 reusable content/AutoCorrect](https://github.com/conz20/Brightdesk-Pages/issues/212), [#213 offline translation research](https://github.com/conz20/Brightdesk-Pages/issues/213) and [#214 shared local integration contract](https://github.com/conz20/Brightdesk-Pages/issues/214).
 
