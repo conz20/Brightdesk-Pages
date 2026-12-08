@@ -384,6 +384,9 @@ test('unchanged DOCX round-trip preserves comments, custom XML and media package
     assert.equal(imported.kind, 'pages');
     assert.match(imported.html, /Original content/);
     assert.match(imported.importWarnings.join(' '), /comments|custom XML/i);
+    assert.equal(imported.docxLossReport.schemaVersion, 1);
+    assert.ok(imported.docxLossReport.findings.some(item => item.code === 'comments' && item.affectedPart === 'word/comments.xml'));
+    assert.ok(imported.docxLossReport.findings.some(item => item.code === 'custom-xml' && item.affectedPart === 'customXml/item1.xml'));
     assert.match(imported.docxSourceId, /^[a-f0-9]{64}$/);
 
     const exported = await exportOfficeFile({
