@@ -288,7 +288,7 @@ function normalisePrintOptions(input, pageCount, availablePrinterNames, platform
     throw new RangeError('macOS direct printing supports one page range at a time. Use the System Print Dialog for separate page ranges.');
   }
   return {
-    silent: true,
+    silent: false,
     deviceName,
     copies,
     ...(pageRanges.length ? { pageRanges } : {}),
