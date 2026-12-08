@@ -10,6 +10,7 @@ const read = file => fs.readFileSync(path.join(root, file), 'utf8');
 const html = read('src/index.html');
 const moduleSource = read('src/pages-email.mjs');
 const emailComponent = read('src/vendor/brightdesk-design-system/email.js');
+const emailStyles = read('src/vendor/brightdesk-design-system/email.css');
 
 test('Pages exposes a labelled Email action and accessible composer dialog only from its own product window', () => {
   assert.match(html, /id="pages-email-open"/);
@@ -63,4 +64,10 @@ test('no-account mail fallback requires preview and explicit confirmation before
   assert.match(previewFlow, /confirmCheckbox\.checked === true/);
   assert.match(previewFlow, /!previewed \|\| !confirmed/);
   assert.match(previewFlow, /openDefaultMail\(current\)/);
+});
+test('Pages fallback explains no provider is connected and does not invent a To capability error', () => {
+  assert.match(emailComponent, /No email provider is connected inside Brightdesk/);
+  assert.match(emailComponent, /draft in your default mail app below/);
+  assert.doesNotMatch(emailComponent, /does not support To/);
+  assert.match(emailStyles, /\.bd-email-composer__preview/);
 });
