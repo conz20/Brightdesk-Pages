@@ -128,7 +128,7 @@ Mailings > Select Recipients may offer **Brightdesk Lists**, **Brightdesk Databa
 - Preview of the current record and a small sample of the selected recipient set.
 - Clear record count and validation errors before generating.
 - A preview of merge fields in the document, with missing-field handling.
-- Generate separate local documents or print a batch. Do not send emails or connect to Outlook.
+- Generate separate local documents, print a batch, or send personalised email through the shared Brightdesk Email engine. Email sending requires a separately connected provider account and explicit confirmation; do not connect to an Outlook inbox or Microsoft 365 apps. See [PAGES_EMAIL_AND_MAIL_MERGE_INTEGRATION.md](PAGES_EMAIL_AND_MAIL_MERGE_INTEGRATION.md).
 
 Do not let Pages silently modify the source table or list. A mail merge run should use a stable read snapshot so records changing during generation cannot mix two revisions.
 
@@ -199,13 +199,13 @@ Before claiming any integration complete, record:
 5. DOCX open/edit/save/reopen tests for each representation, including preservation warnings and portable export behaviour.
 6. Keyboard and screen-reader acceptance for the picker, object pane and Mailings source flow.
 7. Packaged Windows, macOS and Linux tests with the source product installed and absent.
-8. Evidence that no remote requests, cloud uploads or hidden background refresh occur.
+8. Evidence that no network requests occur before explicit user-initiated email authorisation or sending; no cloud document uploads, inbox polling or hidden background refresh occurs.
 9. README and customer Help updates for every workflow that is actually shipped.
 
 No integration is “complete” because its product card or command label exists. The feature is complete only when its source contract, Pages UI, data handling, failure states, file fidelity, accessibility and native desktop behaviour pass.
 
 ## 11. Explicit exclusions
 
-This contract does not add OneDrive, SharePoint, Outlook, Teams, Office Add-ins, cloud storage, collaboration, email sending, accounts, subscriptions, hosted AI, telemetry or customer-document uploads. It does not authorise PDF-to-editable conversion, VBA or arbitrary scripts. Optional Zotero remains a separate local external-app integration, not one of the ten Brightdesk products.
+This contract does not add OneDrive, SharePoint, Outlook inbox/calendar/contacts, Teams, Office Add-ins, cloud storage, collaboration, Brightdesk accounts, subscriptions, hosted AI, telemetry or customer-document storage. User-initiated provider-neutral email delivery is defined separately in [PAGES_EMAIL_AND_MAIL_MERGE_INTEGRATION.md](PAGES_EMAIL_AND_MAIL_MERGE_INTEGRATION.md); it is not a Microsoft 365 integration. This contract does not authorise PDF-to-editable conversion, VBA or arbitrary scripts. Optional Zotero remains a separate local external-app integration, not one of the ten Brightdesk products.
 
 **Implementation status:** design only. The Pages blueprint and feature catalogue define the user-facing target. Shared transport/API design, provider adapters and every product-to-Pages integration remain unimplemented until their own PR and platform evidence exist.
