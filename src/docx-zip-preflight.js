@@ -215,13 +215,17 @@ function assertDocxZipEntryCount(value) {
   // A valid EOCD comment terminates the archive. Count signatures separately
   // from end-record candidates so embedded signatures cannot make the scan
   // unbounded, then require exactly one candidate at the archive boundary.
+  // ZIP limits the EOCD comment to 65,535 bytes. The fixed EOCD record is
+  // 22 bytes, so a valid EOCD signature must start within the final 65,557 bytes.
+  // Bytes earlier in the archive (for example, embedded media) are not candidates.
+  const eocdSearchStart = Math.max(0, bytes.length - 22 - 0xffff);
   let searchEnd = bytes.length;
   let seenEndRecords = 0;
   const endRecordCandidates = [];
 
-  while (searchEnd > 0) {
+  while (searchEnd > eocdSearchStart) {
     const candidateOffset = bytes.lastIndexOf(EOCD_SIGNATURE, searchEnd - 1);
-    if (candidateOffset < 0) break;
+    if (candidateOffset < eocdSearchStart) break;
 
     searchEnd = candidateOffset;
     seenEndRecords++;
