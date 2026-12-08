@@ -3,6 +3,7 @@ const path = require('node:path');
 const { TextDecoder } = require('node:util');
 const appCatalog = require('./app-catalog');
 const { inspectDocxPackage } = require('./docx-package-inspection');
+const { normaliseDocxLossReport } = require('./docx-loss-report');
 const { inspectDocxOpcPackage } = require('./docx-opc-inventory');
 const { assertSafeDocxRelationships } = require('./docx-relationship-safety');
 const { readWordprocessingDocument, validateWordprocessingModel } = require('./docx-wordprocessing-model');
@@ -141,6 +142,11 @@ function validateProject(project) {
       throw new Error('The Brightdesk Pages document content is invalid or exceeds the 10 MB limit.');
     }
     if (appId === 'pages') {
+      if (doc.docxLossReport !== undefined) {
+        const normalizedLossReport = normaliseDocxLossReport(doc.docxLossReport);
+        if (!normalizedLossReport) throw new Error('The Brightdesk Pages document has an invalid structured DOCX loss report.');
+        doc.docxLossReport = normalizedLossReport;
+      }
       if (doc.docxSourceModel !== undefined) validateWordprocessingModel(doc.docxSourceModel);
       const hasSourceId = doc.docxSourceId !== undefined;
       const hasFingerprint = doc.docxSourceFingerprint !== undefined;
