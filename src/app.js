@@ -117,7 +117,8 @@ function pageHasRecoverableState(doc) {
     || pagesStyleSets.normalizeWatermark(doc.watermark) !== 'none'
     || pagesStyleSets.normalizePageColor(doc.pageColor) !== 'white'
     || pagesStyleSets.normalizePageBorder(doc.pageBorder) !== 'subtle'
-    || normalisePagesImportWarnings(doc.importWarnings).length > 0;
+    || normalisePagesImportWarnings(doc.importWarnings).length > 0
+    || (normalisePagesDocxLossReport(doc.docxLossReport)?.findings.length || 0) > 0;
 }
 function markPageRecoveryDirty() {
   const doc = state.docs.pages;
@@ -145,19 +146,54 @@ function normalisePagesImportWarnings(value) {
     .filter(item => item && !seen.has(item) && seen.add(item))
     .slice(0, 20);
 }
+function normalisePagesDocxLossReport(value) {
+  try {
+    return window.BrightdeskDocxLossReport?.normaliseDocxLossReport(value) || null;
+  } catch {
+    return null;
+  }
+}
 function renderPagesImportWarning() {
   const panel = $('pages-import-warning');
   const list = $('pages-import-warning-list');
+  const details = $('pages-import-loss-details');
+  const findingsList = $('pages-import-loss-findings');
   if (!panel || !list) return;
-  const warnings = normalisePagesImportWarnings(state.docs.pages?.importWarnings);
-  const visible = state.view === 'workspace' && state.app === 'pages' && warnings.length > 0;
+  const report = normalisePagesDocxLossReport(state.docs.pages?.docxLossReport);
+  const findings = report?.findings || [];
+  const findingMessages = new Set(findings.map(finding => finding.message));
+  const warnings = normalisePagesImportWarnings(state.docs.pages?.importWarnings)
+    .filter(warning => !findingMessages.has(warning));
+  const visible = state.view === 'workspace' && state.app === 'pages' &&
+    (warnings.length > 0 || findings.length > 0);
   panel.hidden = !visible;
   list.replaceChildren();
+  if (details) details.hidden = findings.length === 0;
+  if (findingsList) findingsList.replaceChildren();
   if (!visible) return;
+
   for (const warning of warnings) {
     const item = document.createElement('li');
     item.textContent = warning;
     list.append(item);
+  }
+  if (!findingsList) return;
+  for (const finding of findings) {
+    const item = document.createElement('li');
+    const heading = document.createElement('strong');
+    heading.textContent = finding.category + ' · ' + finding.severity;
+    const findingItem = document.createElement('p');
+    findingItem.textContent = finding.message;
+    const partItem = document.createElement('p');
+    partItem.textContent = finding.affectedPart
+      ? 'Affected package part: ' + finding.affectedPart
+      : 'Affected package part: not identified';
+    const operationItem = document.createElement('p');
+    operationItem.textContent = 'Affected operations: ' + finding.affectedOperations.join(', ');
+    const actionItem = document.createElement('p');
+    actionItem.textContent = finding.safeNextAction;
+    item.append(heading, findingItem, partItem, operationItem, actionItem);
+    findingsList.append(item);
   }
 }
 
@@ -200,6 +236,7 @@ async function flushPageRecovery() {
     pageColor: pagesStyleSets.normalizePageColor(doc.pageColor),
     pageBorder: pagesStyleSets.normalizePageBorder(doc.pageBorder),
     importWarnings: normalisePagesImportWarnings(doc.importWarnings),
+    ...(normalisePagesDocxLossReport(doc.docxLossReport) ? { docxLossReport: normalisePagesDocxLossReport(doc.docxLossReport) } : {}),
     ...(doc.docxSourceId && doc.docxSourceFingerprint ? {
       docxSourceId: doc.docxSourceId,
       docxSourceFingerprint: doc.docxSourceFingerprint,
@@ -255,6 +292,7 @@ function loadLocal() {
       fallbackValue: null
     });
     if (stored && typeof stored === 'object') state.docs = { ...clone(defaults), ...stored };
+    state.docs.pages.docxLossReport = normalisePagesDocxLossReport(state.docs.pages.docxLossReport);
     const appSetup = commonJsonStorage.readJsonValue(localStorage, 'brightdesk-app-setup-v1', { fallbackValue: null });
     if (appSetup && Array.isArray(appSetup.installedApps)) {
       state.installedApps = launchAppId ? [launchAppId] : appSetup.installedApps.filter(id => installableCatalog.some(item => item.id === id));
@@ -1983,6 +2021,7 @@ async function exportPayload(){
     return {
       kind:'pages',title,html,blocks:collectDocxBlocks(),
       importWarnings:normalisePagesImportWarnings(doc.importWarnings),
+      ...(normalisePagesDocxLossReport(doc.docxLossReport) ? { docxLossReport: normalisePagesDocxLossReport(doc.docxLossReport) } : {}),
       ...(doc.docxSourceId ? { docxSourceId:doc.docxSourceId, docxSourceUnchanged, docxSourceLayoutUnchanged, ...(docxProjection ? { docxProjection } : {}) } : {})
     };
   }
@@ -1998,6 +2037,7 @@ function importProject(data){
     state.docs={...clone(defaults),...data.docs};
     for (const id of Object.keys(configs)) if (!state.docs[id] || typeof state.docs[id] !== 'object') state.docs[id] = clone(defaults[id]);
     state.docs.pages.importWarnings = normalisePagesImportWarnings(state.docs.pages.importWarnings);
+    state.docs.pages.docxLossReport = normalisePagesDocxLossReport(state.docs.pages.docxLossReport);
     const preferred = configs[state.app] ? state.app : 'pages';
     const target = state.setupComplete && installedApp(preferred) ? preferred : 'pages';
     if (!state.setupComplete || !installedApp(target)) { state.installedApps = [target]; state.setupComplete = true; }
@@ -2010,6 +2050,7 @@ function importProject(data){
     title:data.title||'Imported document',
     html:data.html?safeHtml(data.html):`<p>${escapeHtml(data.text||'')}</p>`,
     importWarnings:normalisePagesImportWarnings(data.importWarnings),
+    docxLossReport:normalisePagesDocxLossReport(data.docxLossReport),
     ...(typeof data.docxSourceId==='string' && /^[a-f0-9]{64}$/.test(data.docxSourceId) ? { docxSourceId:data.docxSourceId } : {})
   };
   if(kind==='sheets')state.docs.sheets={title:data.title||'Imported spreadsheet',cells:(data.cells||[]).map(row=>row.map(v=>String(v??'')))};
@@ -2103,6 +2144,7 @@ $('recovery-open').addEventListener('click',async()=>{
       pageColor:pagesStyleSets.normalizePageColor(record.pageColor),
       pageBorder:pagesStyleSets.normalizePageBorder(record.pageBorder),
       importWarnings:normalisePagesImportWarnings(record.importWarnings),
+      docxLossReport: normalisePagesDocxLossReport(record.docxLossReport),
       ...(record.docxSourceId && record.docxSourceFingerprint ? {
         docxSourceId:record.docxSourceId,
         docxSourceFingerprint:record.docxSourceFingerprint,
