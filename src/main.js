@@ -1,5 +1,6 @@
 const { app, BrowserWindow, Menu, ipcMain, dialog } = require('electron');
 const packageConfig = require('../package.json');
+const { PRODUCT_SLUGS } = require('./desktop-downloads');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const fs = require('node:fs/promises');
@@ -7,8 +8,11 @@ const { openOfficeFile, exportOfficeFile, cleanFileName, ensureExtension } = req
 const { BUILTIN_LANGUAGES, validateLanguagePack, getBuiltinLanguage } = require('./language-service');
 const { DictionaryService } = require('./dictionary-service');
 const { RecoveryService } = require('./recovery-service');
+const { RecentDocumentsService } = require('./recent-documents');
 const { DocxPackageStore } = require('./docx-package-store');
 const { getDocxExportWarning } = require('./docx-export-policy');
+const { normalisePrintOptions, PAPER_SIZES, derivePrinterCapabilitySummary, getDirectPrintCapabilityBlockers } = require('./pages-print');
+const { queryNativePrinterCapabilities } = require('./native-printer-capability-provider');
 const { createDocxSourceParagraphBindings, buildDocxTextEditsFromProjection } = require('./docx-edit-map');
 let mainWindow;
 let agreementWindow;
@@ -19,6 +23,7 @@ let updateCheckInProgress = false;
 let lastUpdateCheckAt = 0;
 let dictionaryService;
 let recoveryService;
+let recentDocumentsService;
 let docxPackageStore;
 const productNames = {
   pages: 'Pages', sheets: 'Sheets', slides: 'Decks', notes: 'Notes',
@@ -44,6 +49,27 @@ function createWindow() {
   mainWindow.on('focus', () => { if (autoUpdater) checkForUpdates({ quiet: true }); });
 }
 function senderIsMain(event) { return mainWindow && event.sender === mainWindow.webContents; }
+
+async function rememberRecentDocument(filePath) {
+  if (!recentDocumentsService) return;
+  try { await recentDocumentsService.addRecent(filePath); }
+  catch { console.warn('Recent document history could not be updated.'); }
+}
+
+async function openLocalOfficeDocument(filePath) {
+  const document = await openOfficeFile(filePath, {
+    retainDocxPackage: bytes => {
+      if (!docxPackageStore) throw new Error('Local DOCX package storage is not ready.');
+      return docxPackageStore.store(bytes);
+    },
+    retainDocxModel: (sourceId, model) => {
+      if (!docxPackageStore) throw new Error('Local DOCX package storage is not ready.');
+      return docxPackageStore.storeModel(sourceId, model);
+    }
+  });
+  await rememberRecentDocument(filePath);
+  return document;
+}
 
 function termsFilePath() { return path.join(app.getAppPath(), 'TERMS_AND_CONDITIONS.txt'); }
 async function readTerms() { return fs.readFile(termsFilePath(), 'utf8'); }
@@ -274,16 +300,7 @@ ipcMain.handle('file:open', async event => {
     filters: [{ name: 'Office files', extensions: ['docx','xlsx','xlsm','csv','tsv','pptx','txt','md','html','bdesk'] }, { name: 'All files', extensions: ['*'] }]
   });
   if (result.canceled || !result.filePaths[0]) return null;
-  return openOfficeFile(result.filePaths[0], {
-    retainDocxPackage: bytes => {
-      if (!docxPackageStore) throw new Error('Local DOCX package storage is not ready.');
-      return docxPackageStore.store(bytes);
-    },
-    retainDocxModel: (sourceId, model) => {
-      if (!docxPackageStore) throw new Error('Local DOCX package storage is not ready.');
-      return docxPackageStore.storeModel(sourceId, model);
-    }
-  });
+  return openLocalOfficeDocument(result.filePaths[0]);
 });
 ipcMain.handle('docx:read-source-model', async (event, sourceId) => {
   if (!senderIsMain(event)) throw new Error('Invalid sender.');
@@ -410,13 +427,15 @@ ipcMain.handle('project:save', async (event, project) => {
   const result = await dialog.showSaveDialog(mainWindow, { defaultPath: cleanFileName(project?.title || 'Brightdesk project') + '.bdesk', filters: [{ name: 'Brightdesk project', extensions: ['bdesk'] }] });
   if (result.canceled || !result.filePath) return { canceled: true };
   const filePath = ensureExtension(result.filePath, 'bdesk');
-  await exportOfficeFile({ project }, filePath); return { canceled: false, filePath };
+  await exportOfficeFile({ project }, filePath);
+  await rememberRecentDocument(filePath);
+  return { canceled: false, filePath };
 });
 ipcMain.handle('project:open', async event => {
   if (!senderIsMain(event)) throw new Error('Invalid sender.');
   const result = await dialog.showOpenDialog(mainWindow, { properties: ['openFile'], filters: [{ name: 'Brightdesk project', extensions: ['bdesk'] }] });
   if (result.canceled || !result.filePaths[0]) return null;
-  const project = await openOfficeFile(result.filePaths[0]);
+  const project = await openLocalOfficeDocument(result.filePaths[0]);
   const pagesDocument = project?.docs?.pages;
   if (pagesDocument?.docxSourceId && docxPackageStore) {
     let sourceAvailable = false;
@@ -432,6 +451,97 @@ ipcMain.handle('project:open', async event => {
   }
   return project;
 });
+async function readNativePrinterCapabilities(printers) {
+  if (process.platform === 'linux') return new Map();
+  try {
+    return await queryNativePrinterCapabilities(
+      printers.map(printer => printer.name),
+      process.platform,
+      {
+        isPackaged: app.isPackaged,
+        resourcesPath: process.resourcesPath,
+        sourceRoot: path.resolve(__dirname, '..')
+      }
+    );
+  } catch {
+    return new Map();
+  }
+}
+
+function getPrinterCapabilitySummary(printer, nativeCapabilities) {
+  if (process.platform === 'linux') {
+    return derivePrinterCapabilitySummary(printer?.options, process.platform);
+  }
+  const evidence = nativeCapabilities?.get(printer?.name);
+  return derivePrinterCapabilitySummary(evidence?.options, process.platform, evidence?.source || null);
+}
+
+ipcMain.handle('printers:list', async event => {
+  if (!senderIsMain(event)) throw new Error('Invalid sender.');
+  const printers = await mainWindow.webContents.getPrintersAsync();
+  const nativeCapabilities = await readNativePrinterCapabilities(printers);
+  return printers.map(printer => ({
+    name: String(printer.name || '').slice(0, 256),
+    displayName: String(printer.displayName || printer.name || 'Printer').slice(0, 256),
+    isDefault: printer.isDefault === true,
+    status: Number.isFinite(printer.status) ? printer.status : null,
+    capabilities: getPrinterCapabilitySummary(printer, nativeCapabilities)
+  })).filter(printer => printer.name);
+});
+ipcMain.handle('file:print', async (event, payload) => {
+  if (!senderIsMain(event)) throw new Error('Invalid sender.');
+  if (!Number.isInteger(payload?.pageCount) || payload.pageCount < 1 || payload.pageCount > 100000) {
+    throw new RangeError('The document page count is invalid.');
+  }
+  const printers = await mainWindow.webContents.getPrintersAsync();
+  const options = normalisePrintOptions(payload, payload.pageCount, printers.map(printer => printer.name));
+  const selectedPrinter = printers.find(printer => printer.name === payload.deviceName);
+  const nativeCapabilities = selectedPrinter && process.platform !== 'linux'
+    ? await readNativePrinterCapabilities([selectedPrinter])
+    : new Map();
+  const capabilities = getPrinterCapabilitySummary(selectedPrinter, nativeCapabilities);
+  const blockers = getDirectPrintCapabilityBlockers(payload, capabilities);
+  if (blockers.length) {
+    throw new Error(`Direct printing cannot confirm support for ${blockers.join(', ')} on this printer. Use More printer options to continue in the operating system's print dialog.`);
+  }
+  return new Promise(resolve => {
+    try {
+      mainWindow.webContents.print(options, (success, failureReason) => {
+        resolve({
+          success: success === true,
+          failureReason: success === true ? null : String(failureReason || 'Print job failed').slice(0, 300)
+        });
+      });
+    } catch (error) {
+      resolve({ success: false, failureReason: String(error?.message || 'Print job failed').slice(0, 300) });
+    }
+  });
+});
+ipcMain.handle('file:print-dialog', async (event, payload) => {
+  if (!senderIsMain(event)) throw new Error('Invalid sender.');
+  const pageSize = PAPER_SIZES.has(payload?.pageSize) ? payload.pageSize : 'A4';
+  const options = {
+    silent: false,
+    printBackground: payload?.printBackground === true,
+    landscape: payload?.landscape === true,
+    pageSize,
+    margins: { marginType: 'none' }
+  };
+  if (typeof payload?.color === 'boolean') options.color = payload.color;
+  return new Promise(resolve => {
+    try {
+      mainWindow.webContents.print(options, (success, failureReason) => {
+        resolve({
+          success: success === true,
+          failureReason: success === true ? null : String(failureReason || 'Print job failed').slice(0, 300)
+        });
+      });
+    } catch (error) {
+      resolve({ success: false, failureReason: String(error?.message || 'Print dialog failed').slice(0, 300) });
+    }
+  });
+});
+
 ipcMain.handle('file:pdf', async (event, payload) => {
   if (!senderIsMain(event)) throw new Error('Invalid sender.');
   const result = await dialog.showSaveDialog(mainWindow, { defaultPath: cleanFileName(payload?.title || 'Brightdesk document') + '.pdf', filters: [{ name: 'PDF document', extensions: ['pdf'] }] });
@@ -467,9 +577,37 @@ ipcMain.handle('recovery:delete', async (event, id) => {
   return recoveryService.deleteSnapshot(id);
 });
 
+ipcMain.handle('recent-documents:list', async event => {
+  if (!senderIsMain(event)) throw new Error('Invalid sender.');
+  if (!recentDocumentsService) throw new Error('Recent document history is not ready.');
+  return recentDocumentsService.listRecent();
+});
+ipcMain.handle('recent-documents:open', async (event, id) => {
+  if (!senderIsMain(event)) throw new Error('Invalid sender.');
+  if (!recentDocumentsService) throw new Error('Recent document history is not ready.');
+  const filePath = await recentDocumentsService.resolvePath(id);
+  if (!filePath) throw new Error('This recent document is no longer available at its saved location.');
+  return openLocalOfficeDocument(filePath);
+});
+ipcMain.handle('recent-documents:pin', async (event, payload) => {
+  if (!senderIsMain(event)) throw new Error('Invalid sender.');
+  if (!recentDocumentsService) throw new Error('Recent document history is not ready.');
+  return recentDocumentsService.setPinned(payload?.id, payload?.pinned);
+});
+ipcMain.handle('recent-documents:remove', async (event, id) => {
+  if (!senderIsMain(event)) throw new Error('Invalid sender.');
+  if (!recentDocumentsService) throw new Error('Recent document history is not ready.');
+  return recentDocumentsService.removeRecent(id);
+});
+ipcMain.handle('recent-documents:clear', async event => {
+  if (!senderIsMain(event)) throw new Error('Invalid sender.');
+  if (!recentDocumentsService) throw new Error('Recent document history is not ready.');
+  return recentDocumentsService.clearRecent();
+});
+
 ipcMain.handle('updates:check', async event => { if (!senderIsMain(event)) throw new Error('Invalid sender.'); return checkForUpdates({ force: true }); });
 ipcMain.handle('updates:download', async event => { if (!senderIsMain(event)) throw new Error('Invalid sender.'); if (!autoUpdater) return { ok: false }; await autoUpdater.downloadUpdate(); return { ok: true }; });
 ipcMain.handle('updates:install', async event => { if (!senderIsMain(event)) throw new Error('Invalid sender.'); if (!autoUpdater) return { ok: false }; autoUpdater.quitAndInstall(); return { ok: true }; });
 
-app.whenReady().then(async () => { app.setName(packageConfig.productName || 'Brightdesk'); docxPackageStore = new DocxPackageStore(app.getPath('userData')); dictionaryService = new DictionaryService(app.getPath('userData')); recoveryService = new RecoveryService(app.getPath('userData')); Menu.setApplicationMenu(null); termsAccepted = await hasCurrentTermsAcceptance(); if (termsAccepted) { createWindow(); initUpdater(); } else { createAgreementWindow(); } app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) { if (termsAccepted) createWindow(); else createAgreementWindow(); } }); });
+app.whenReady().then(async () => { app.setName(packageConfig.productName || 'Brightdesk'); docxPackageStore = new DocxPackageStore(app.getPath('userData')); dictionaryService = new DictionaryService(app.getPath('userData')); recoveryService = new RecoveryService(app.getPath('userData')); recentDocumentsService = new RecentDocumentsService(app.getPath('userData')); Menu.setApplicationMenu(null); termsAccepted = await hasCurrentTermsAcceptance(); if (termsAccepted) { createWindow(); initUpdater(); } else { createAgreementWindow(); } app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) { if (termsAccepted) createWindow(); else createAgreementWindow(); } }); });
 app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
