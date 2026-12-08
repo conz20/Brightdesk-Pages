@@ -19,6 +19,9 @@ on:
       - 'tests/pages-email-ui.test.js'
       - 'tests/update-only-network-policy.test.js'
       - '.github/workflows/pages-email-handoff.yml'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'tests/**'
       - 'README.md'
 
 permissions:
