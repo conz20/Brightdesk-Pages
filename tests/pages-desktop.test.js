@@ -58,3 +58,13 @@ test('Pages retains structured Word source models only in its private main-proce
   assert.match(preload, /readDocxSourceModel:\s*\(sourceId\)\s*=>\s*ipcRenderer\.invoke\('docx:read-source-model', sourceId\)/);
   assert.doesNotMatch(preload, /readDocxSourceModel:\s*\(.*\)\s*=>\s*ipcRenderer\.send/);
 });
+
+
+test('standalone Pages validation runs on pull requests targeting stacked branches', () => {
+  const workflow = fs.readFileSync(path.join(__dirname, '..', '.github', 'workflows', 'desktop-installers.yml'), 'utf8');
+  const pullRequestEvent = workflow.split('  pull_request:')[1]?.split('  push:')[0] ?? '';
+  assert.ok(pullRequestEvent.length > 0, 'desktop installer workflow declares pull_request');
+  assert.doesNotMatch(pullRequestEvent, /^\s*branches:/m, 'test workflow must run for PRs targeting stacked branches');
+  assert.match(workflow, /build:\s*\n\s+name: Build .* desktop installer\s+if: github\.event_name == 'workflow_dispatch'/);
+  assert.match(workflow, /publish:\s*\n\s+name: Publish approved Brightdesk Pages release\s+if: github\.event_name == 'workflow_dispatch'/);
+});

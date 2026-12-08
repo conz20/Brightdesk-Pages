@@ -112,8 +112,9 @@ test('each current-run archive ref is checked by exact name and SHA, not total c
 });
 
 test('required archive validation status is present for every pull request', () => {
-  assert.match(workflow, /pull_request:\s*\n\s*branches: \[main\]/);
   const pullRequestEvent = workflow.split('  pull_request:')[1]?.split('  schedule:')[0] ?? '';
+  assert.ok(pullRequestEvent.length > 0, 'archive workflow declares pull_request');
+  assert.doesNotMatch(pullRequestEvent, /^\s*branches:/m, 'archive validation must run for PRs targeting stacked branches');
   assert.doesNotMatch(pullRequestEvent, /paths:/);
   assert.match(workflow, /name: Validate archive sync workflow and script/);
   assert.match(workflow, /if: github\.event_name == 'pull_request'/);
@@ -619,4 +620,13 @@ test('archive App-token diagnostic isolates each private source and continues af
   assert.ok(script.includes('Source repository App access: $source_passed/15 readable.'));
   assert.ok(script.includes('echo "- Brightdesk-Archives: Contents write and custom refs/archive write/read/delete passed"'));
   assert.ok(script.includes('echo "- Brightdesk-Release-Tools: Contents write probe passed"'));
+});
+
+
+test('archive pull-request validation runs for stacked pull-request base branches', () => {
+  const pullRequestEvent = workflow.split('  pull_request:')[1]?.split('  schedule:')[0] ?? '';
+  assert.ok(pullRequestEvent.length > 0, 'archive workflow declares pull_request');
+  assert.doesNotMatch(pullRequestEvent, /^\s*branches:/m, 'archive validation must run for PRs targeting stacked branches');
+  assert.match(workflow, /if: github\.event_name == 'pull_request'/);
+  assert.match(workflow, /github\.ref == 'refs\/heads\/main'/);
 });
