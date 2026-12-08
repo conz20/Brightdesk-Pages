@@ -14,6 +14,9 @@ test('Pages File backstage is part of the current accessible ribbon shell', () =
 
   assert.ok(html.includes('id="pages-file-button"'));
   assert.ok(html.includes('id="pages-file-backstage"'));
+  assert.ok(html.includes('data-pages-file-action="start"'));
+  assert.ok(html.includes('id="pages-recent-documents"'));
+  assert.ok(html.includes('id="pages-recent-clear"'));
   assert.ok(html.includes('id="pages-file-back"'));
   assert.ok(html.includes('aria-orientation="horizontal"'));
   assert.ok(html.includes('role="tabpanel"'));
@@ -25,7 +28,7 @@ test('Pages File backstage is part of the current accessible ribbon shell', () =
 test('File actions are connected to real local Pages operations', () => {
   const html = read('index.html');
   const app = read('app.js');
-  const actions = ['new', 'open', 'save', 'save-project', 'export', 'pdf', 'print'];
+  const actions = ['start', 'new', 'open', 'save', 'save-project', 'export', 'pdf', 'print'];
 
   for (const action of actions) {
     assert.ok(html.includes(`data-pages-file-action="${action}"`), `missing File action ${action}`);
@@ -65,7 +68,9 @@ test('File actions preserve cancellation and failure results', () => {
   assert.ok(action.includes('return await openFile()'));
   assert.ok(action.includes('return await exportCurrent()'));
   assert.ok(action.includes('return await exportPdf()'));
-  assert.ok(app.includes('if(!data)return false;'));
+  assert.ok(app.includes('if (!data) return false;'));
+  assert.ok(app.includes('async function importOpenedFile(data)'));
+  assert.ok(app.includes('async function openRecentPagesDocument(id)'));
   assert.ok(app.includes('catch(error){alert(`Export failed: ${error.message}`);return false;}'));
   assert.ok(app.includes('if(result?.canceled)return false;'));
 });
