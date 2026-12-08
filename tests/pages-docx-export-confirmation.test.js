@@ -198,3 +198,38 @@ test('Pages editor refuses table structures it cannot safely map', () => {
   assert.equal(nestedProjection[0].rows[0].cells[0].blocks[1].kind, 'table');
 });
 
+
+
+test('internal Review and DOCX paragraph IDs do not change the source fingerprint', () => {
+  const app = read('app.js');
+  const start = app.indexOf('function pagesDocxFingerprintInput(doc) {');
+  const end = app.indexOf('async function fingerprintPagesDocxState(doc) {', start);
+  assert.ok(start >= 0 && end > start);
+  const helperSource = app.slice(start, end) + '\nthis.pagesDocxFingerprintInput = pagesDocxFingerprintInput;';
+  const sandbox = {
+    pageLayout: { normalizePageLayout: value => value || {} },
+    pagesStyleSets: {
+      normalizeStyleSet: value => value || 'brightdesk',
+      normalizeWatermark: value => value || 'none',
+      normalizePageColor: value => value || 'white',
+      normalizePageBorder: value => value || 'subtle'
+    }
+  };
+  vm.runInNewContext(helperSource, sandbox);
+  const settings = {
+    pageSettings: { size: 'A4' },
+    styleSet: 'brightdesk',
+    watermark: 'none',
+    pageColor: 'white',
+    pageBorder: 'subtle'
+  };
+  const baseline = sandbox.pagesDocxFingerprintInput({
+    ...settings,
+    html: '<p>Hello Word</p>'
+  });
+  const instrumented = sandbox.pagesDocxFingerprintInput({
+    ...settings,
+    html: '<p data-bd-docx-source-paragraph="0" data-bd-review-block-id="pages-block-one">Hello Word</p>'
+  });
+  assert.deepEqual(JSON.parse(JSON.stringify(instrumented)), JSON.parse(JSON.stringify(baseline)));
+});
