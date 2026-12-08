@@ -1965,17 +1965,83 @@ function render() {
   $('manage-apps').classList.toggle('active', manager);
   $('manage-languages').classList.toggle('active', languages);
 }
-function projectDocxSourceNodes(nodes) {
-  return nodes.map(node => {
-    const tagName = node.nodeType === Node.ELEMENT_NODE ? node.tagName.toLowerCase() : '';
-    const rawIndex = node.nodeType === Node.ELEMENT_NODE ? node.getAttribute('data-bd-docx-source-paragraph') : null;
+function projectDocxSourceNode(node) {
+  if (node.nodeType === Node.TEXT_NODE) {
+    return (node.nodeValue || '').trim()
+      ? { projection: { kind: 'unsupported', tagName: '#text' }, paragraphNodes: [] }
+      : { projection: null, paragraphNodes: [] };
+  }
+  if (node.nodeType !== Node.ELEMENT_NODE) return { projection: null, paragraphNodes: [] };
+
+  const tagName = node.tagName.toLowerCase();
+  if (['p', 'h1', 'h2', 'h3'].includes(tagName)) {
+    const rawIndex = node.getAttribute('data-bd-docx-source-paragraph');
     const hasValidIndex = rawIndex !== null && /^(0|[1-9]\d{0,5})$/.test(rawIndex) && Number(rawIndex) <= 100000;
-    const allowedAttributes = node.nodeType === Node.ELEMENT_NODE && [...node.attributes].every(attribute =>
+    const allowedAttributes = [...node.attributes].every(attribute =>
       attribute.name === 'data-bd-docx-source-paragraph' && (rawIndex === null || hasValidIndex));
-    const plainChildren = node.nodeType === Node.ELEMENT_NODE && [...node.childNodes].every(child => child.nodeType === Node.TEXT_NODE);
-    const simpleText = ['p', 'h1', 'h2', 'h3'].includes(tagName) && allowedAttributes && plainChildren;
-    return { tagName, text: node.textContent || '', simpleText, ...(hasValidIndex ? { sourceParagraphIndex: Number(rawIndex) } : {}) };
-  });
+    const plainChildren = [...node.childNodes].every(child => child.nodeType === Node.TEXT_NODE);
+    return {
+      projection: {
+        kind: 'paragraph',
+        tagName,
+        text: node.textContent || '',
+        simpleText: allowedAttributes && plainChildren,
+        ...(hasValidIndex ? { sourceParagraphIndex: Number(rawIndex) } : {})
+      },
+      paragraphNodes: [node]
+    };
+  }
+
+  if (tagName !== 'table') {
+    return { projection: { kind: 'unsupported', tagName }, paragraphNodes: [] };
+  }
+  if (node.attributes.length !== 0) {
+    return { projection: { kind: 'unsupported', tagName }, paragraphNodes: [] };
+  }
+
+  const rows = [];
+  const paragraphNodes = [];
+  const projectRow = rowNode => {
+    if (rowNode.tagName.toLowerCase() !== 'tr' || rowNode.attributes.length !== 0) {
+      rows.push({ cells: [] });
+      return;
+    }
+    const cells = [];
+    for (const cellNode of [...rowNode.children]) {
+      if (cellNode.tagName.toLowerCase() !== 'td' ||
+          ![...cellNode.attributes].every(attribute =>
+            attribute.name === 'colspan' && /^(?:[1-9]\d{0,2})$/.test(attribute.value))) {
+        cells.push({ colSpan: -1, blocks: [] });
+        continue;
+      }
+      const blocks = [];
+      for (const child of [...cellNode.childNodes]) {
+        const item = projectDocxSourceNode(child);
+        if (item.projection) blocks.push(item.projection);
+        paragraphNodes.push(...item.paragraphNodes);
+      }
+      cells.push({ colSpan: Number(cellNode.colSpan) || 1, blocks });
+    }
+    rows.push({ cells });
+  };
+
+  for (const child of [...node.children]) {
+    const childTag = child.tagName.toLowerCase();
+    if (childTag === 'tr') {
+      projectRow(child);
+    } else if (['thead', 'tbody', 'tfoot'].includes(childTag) && child.attributes.length === 0) {
+      for (const row of [...child.children]) projectRow(row);
+    } else {
+      rows.push({ cells: [] });
+    }
+  }
+  return { projection: { kind: 'table', rows }, paragraphNodes };
+}
+function projectDocxSourceNodes(nodes) {
+  return nodes.map(node => projectDocxSourceNode(node).projection).filter(Boolean);
+}
+function collectDocxSourceParagraphNodes(nodes) {
+  return nodes.flatMap(node => projectDocxSourceNode(node).paragraphNodes);
 }
 function collectDocxSourceProjection() {
   return projectDocxSourceNodes(getPagesSourceNodes());
@@ -1984,9 +2050,10 @@ async function bindPagesDocxSourceParagraphs(doc) {
   const layoutFingerprint = await fingerprintPagesDocxLayoutState(doc);
   if (!layoutFingerprint || !window.brightdesk.bindDocxSourceParagraphs) return false;
   const nodes = getPagesSourceNodes();
+  const paragraphNodes = collectDocxSourceParagraphNodes(nodes);
   const projection = projectDocxSourceNodes(nodes);
   const result = await window.brightdesk.bindDocxSourceParagraphs(doc.docxSourceId, projection);
-  if (!result?.supported || !Array.isArray(result.bindings) || result.bindings.length !== nodes.length) {
+  if (!result?.supported || !Array.isArray(result.bindings) || result.bindings.length !== paragraphNodes.length) {
     doc.importWarnings = normalisePagesImportWarnings([...normalisePagesImportWarnings(doc.importWarnings), result?.reason || 'This Word document cannot use safe text-only DOCX editing. Edited export will require the existing loss-warning confirmation.']);
     return false;
   }
@@ -1997,10 +2064,10 @@ async function bindPagesDocxSourceParagraphs(doc) {
     doc.importWarnings = normalisePagesImportWarnings([...normalisePagesImportWarnings(doc.importWarnings), 'Pages could not verify the Word paragraph mapping. Edited DOCX export will require the existing loss-warning confirmation.']);
     return false;
   }
-  nodes.forEach((node, index) => node.setAttribute('data-bd-docx-source-paragraph', String(index)));
+  paragraphNodes.forEach((node, index) => node.setAttribute('data-bd-docx-source-paragraph', String(index)));
   const boundHtml = serializePagesDocument();
   if (new TextEncoder().encode(boundHtml).byteLength > 10 * 1024 * 1024) {
-    nodes.forEach(node => node.removeAttribute?.('data-bd-docx-source-paragraph'));
+    paragraphNodes.forEach(node => node.removeAttribute?.('data-bd-docx-source-paragraph'));
     doc.importWarnings = normalisePagesImportWarnings([...normalisePagesImportWarnings(doc.importWarnings), 'This Word document is too large for safe text-only source markers. Edited DOCX export will require the existing loss-warning confirmation.']);
     return false;
   }

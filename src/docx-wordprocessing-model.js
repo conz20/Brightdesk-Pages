@@ -16,7 +16,7 @@ const MAX_NESTED_TABLE_DEPTH = 12;
 const MAX_DOCUMENT_BLOCKS = 100_000;
 const MAX_DOCUMENT_RUNS = 250_000;
 
-const parser = new XMLParser({
+const parserOptions = {
   ignoreAttributes: false,
   attributeNamePrefix: '@_',
   textNodeName: '#text',
@@ -26,15 +26,74 @@ const parser = new XMLParser({
   removeNSPrefix: false,
   processEntities: true,
   allowBooleanAttributes: false
-});
+};
+const parser = new XMLParser(parserOptions);
+const orderedParser = new XMLParser({ ...parserOptions, preserveOrder: true });
 
 function localName(name) {
   return String(name).split(':').pop();
 }
 
-function findChildEntries(node, name) {
+function orderedElementName(node) {
+  if (!node || typeof node !== 'object' || Array.isArray(node)) return null;
+  return Object.keys(node).find(key => key !== ':@') || null;
+}
+
+function orderedChildNodes(node) {
+  const name = orderedElementName(node);
+  if (!name || name === '#text') return [];
+  const value = node[name];
+  return Array.isArray(value) ? value : value === undefined ? [] : [value];
+}
+
+function attachOrderedStructure(orderedNode, normalNode) {
+  if (!normalNode || typeof normalNode !== 'object' || Array.isArray(normalNode)) return;
+  const entries = [];
+  const positions = new Map();
+
+  for (const orderedChild of orderedChildNodes(orderedNode)) {
+    const name = orderedElementName(orderedChild);
+    if (!name) continue;
+    if (name === '#text') {
+      entries.push([name, normalNode[name]]);
+      continue;
+    }
+
+    const value = normalNode[name];
+    const instances = Array.isArray(value) ? value : value === undefined ? [] : [value];
+    const position = positions.get(name) || 0;
+    const instance = instances[position];
+    if (instance === undefined) {
+      throw new Error('The Word document XML parser could not reconcile ordered elements.');
+    }
+    positions.set(name, position + 1);
+    entries.push([name, instance]);
+    attachOrderedStructure(orderedChild, instance);
+  }
+
+  Object.defineProperty(normalNode, '__bdOrderedEntries', {
+    configurable: false,
+    enumerable: false,
+    writable: false,
+    value: entries
+  });
+}
+
+function nodeEntries(node) {
   if (!node || typeof node !== 'object' || Array.isArray(node)) return [];
-  return Object.entries(node).filter(([key]) =>
+  return Array.isArray(node.__bdOrderedEntries) ? node.__bdOrderedEntries : Object.entries(node);
+}
+
+function findOrderedElement(nodes, elementName) {
+  if (!Array.isArray(nodes)) return null;
+  return nodes.find(node => {
+    const name = orderedElementName(node);
+    return name && localName(name) === elementName;
+  }) || null;
+}
+
+function findChildEntries(node, name) {
+  return nodeEntries(node).filter(([key]) =>
     !key.startsWith('@_') && key !== '#text' && localName(key) === name
   );
 }
@@ -298,7 +357,7 @@ function relationshipIdForInline(node) {
 
 function parseRunItems(run, revisionType, counters) {
   const items = [];
-  for (const [key, value] of Object.entries(run || {})) {
+  for (const [key, value] of nodeEntries(run)) {
     if (key.startsWith('@_') || key === '#text' || localName(key) === 'rPr') continue;
     const element = localName(key);
     const instances = Array.isArray(value) ? value : [value];
@@ -367,7 +426,7 @@ function parseRun(run, revisionType, counters) {
 
 function parseInlineNode(node, counters, revisionType = null) {
   const inlines = [];
-  for (const [key, value] of Object.entries(node || {})) {
+  for (const [key, value] of nodeEntries(node)) {
     if (key.startsWith('@_') || key === '#text' || localName(key) === 'pPr') continue;
     const element = localName(key);
     const instances = Array.isArray(value) ? value : [value];
@@ -569,7 +628,7 @@ function parseSection(section) {
 
 function parseBlocks(container, counters, depth = 0) {
   const blocks = [];
-  for (const [key, value] of Object.entries(container || {})) {
+  for (const [key, value] of nodeEntries(container)) {
     if (key.startsWith('@_') || key === '#text') continue;
     const element = localName(key);
     if (['pPr', 'rPr', 'tblPr', 'tblPrEx', 'tblGrid', 'trPr', 'tcPr'].includes(element)) continue;
@@ -761,6 +820,10 @@ async function readWordprocessingDocument(zip, inventory) {
   const parsedDocument = parseXml(xml, 'document');
   const documentNamespace = rootNamespace(parsedDocument, 'document', 'document');
   const root = assertRootNamespace(parsedDocument, 'document', WORDPROCESSING_NAMESPACES, 'document');
+  const orderedDocument = orderedParser.parse(xml);
+  const orderedRoot = findOrderedElement(orderedDocument, 'document');
+  if (!orderedRoot) throw new Error('The Word document is missing its ordered root element.');
+  attachOrderedStructure(orderedRoot, root);
   const body = firstChild(root, 'body');
   if (!body) throw new Error('The Word document main part does not contain a document body.');
 

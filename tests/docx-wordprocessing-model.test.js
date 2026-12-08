@@ -119,6 +119,23 @@ test('WordprocessingML reader resolves style definitions and numbering levels th
   assert.equal(model.numbering.instances[0].abstractNumId, 7);
 });
 
+test('WordprocessingML reader preserves paragraph and table order when element names repeat', async () => {
+  const documentXml = '<w:document xmlns:w="' + WORD_NS + '"><w:body>' +
+    '<w:p><w:r><w:t>Before table</w:t></w:r></w:p>' +
+    '<w:tbl><w:tblGrid><w:gridCol w:w="2400"/></w:tblGrid>' +
+      '<w:tr><w:tc><w:p><w:r><w:t>Inside table</w:t></w:r></w:p></w:tc></w:tr>' +
+    '</w:tbl>' +
+    '<w:p><w:r><w:t>After table</w:t></w:r></w:p>' +
+    '<w:sectPr/>' +
+    '</w:body></w:document>';
+  const zip = await makeWordPackage({ documentXml });
+  const model = await readWordprocessingDocument(zip);
+  assert.deepEqual(model.body.blocks.map(block => block.kind), ['paragraph', 'table', 'paragraph']);
+  assert.deepEqual(model.body.blocks.map(block =>
+    block.kind === 'paragraph' ? block.plainText : block.rows[0].cells[0].blocks[0].plainText
+  ), ['Before table', 'Inside table', 'After table']);
+});
+
 test('WordprocessingML reader builds table row and cell structure and marks unsupported drawings', async () => {
   const documentXml = `<w:document xmlns:w="${WORD_NS}" xmlns:r="${OFFICE_REL_NS}" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"><w:body>
     <w:tbl><w:tblPr><w:tblStyle w:val="TableGrid"/></w:tblPr><w:tblGrid><w:gridCol w:w="2400"/><w:gridCol w:w="3600"/></w:tblGrid>
@@ -171,6 +188,24 @@ test('WordprocessingML reader retains hyperlink targets as relationship IDs and 
   assert.equal(model.body.blocks[0].hyperlinks[0].relationshipId, 'rIdExternal');
   assert.equal(model.relationships.find(item => item.id === 'rIdExternal').targetMode, 'External');
   assert.equal(model.relationships.find(item => item.id === 'rIdExternal').targetPart, null);
+});
+
+test('WordprocessingML reader preserves mixed run, tab and hyperlink order within a paragraph', async () => {
+  const documentXml = '<w:document xmlns:w="' + WORD_NS + '" xmlns:r="' + OFFICE_REL_NS + '"><w:body>' +
+    '<w:p>' +
+      '<w:r><w:t>Before </w:t><w:tab/><w:t>after</w:t></w:r>' +
+      '<w:hyperlink r:id="rIdExternal"><w:r><w:t>link</w:t></w:r></w:hyperlink>' +
+      '<w:r><w:t> tail</w:t></w:r>' +
+    '</w:p>' +
+    '</w:body></w:document>';
+  const zip = await makeWordPackage({ documentXml });
+  const model = await readWordprocessingDocument(zip);
+  const paragraph = model.body.blocks[0];
+
+  assert.deepEqual(paragraph.inlines.map(inline => inline.kind), ['run', 'hyperlink', 'run']);
+  assert.deepEqual(paragraph.runs.map(run => run.text), ['Before \tafter', 'link', ' tail']);
+  assert.deepEqual(paragraph.runs[0].items.map(item => item.kind), ['text', 'tab', 'text']);
+  assert.equal(paragraph.plainText, 'Before \tafterlink tail');
 });
 
 test('WordprocessingML reader marks revision and field elements instead of silently flattening them', async () => {

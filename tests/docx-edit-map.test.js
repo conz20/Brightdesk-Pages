@@ -116,7 +116,7 @@ test('DOCX edit map rejects custom paragraph styles whose visual changes cannot 
   const disguisedResult = createDocxSourceParagraphBindings(disguised, [projection('h1', 'Disguised heading')]);
   assert.equal(result.supported, false);
   assert.equal(disguisedResult.supported, false);
-  assert.match(result.reason, /simple Word paragraphs|original simple Word paragraphs/i);
+  assert.match(result.reason, /simple Word paragraphs|original simple Word paragraphs|paragraph style/i);
 });
 test('DOCX edit map rejects multiple runs, mixed formatting and non-text inline items', () => {
   const multipleRuns = paragraph('First');
@@ -195,3 +195,146 @@ test('DOCX edit map refuses empty or invalid projections instead of guessing', (
   assert.equal(buildDocxTextEditsFromProjection(source, null).supported, false);
   assert.equal(buildDocxTextEditsFromProjection(null, []).supported, false);
 });
+
+function projectedParagraph(tagName, text, extra = {}) {
+  return { kind: 'paragraph', tagName, text, simpleText: true, ...extra };
+}
+
+function projectedTable(rows) {
+  return {
+    kind: 'table',
+    rows: rows.map(cells => ({
+      cells: cells.map(blocks => ({ blocks }))
+    }))
+  };
+}
+
+function simpleTable(rows) {
+  return {
+    kind: 'table',
+    properties: { styleId: 'TableGrid' },
+    gridWidths: [2400, 3600],
+    rows: rows.map(cells => ({
+      properties: {},
+      cells: cells.map(blocks => ({
+        properties: {},
+        blocks: blocks.map(text => paragraph(text))
+      }))
+    }))
+  };
+}
+
+test('DOCX edit map binds and edits simple paragraphs inside unchanged table cells in document order', () => {
+  const source = model([
+    paragraph('Before table'),
+    simpleTable([
+      [['A1'], ['B1']],
+      [['A2'], ['B2']]
+    ]),
+    paragraph('After table')
+  ]);
+  const projection = [
+    projectedParagraph('p', 'Before table'),
+    projectedTable([
+      [[projectedParagraph('p', 'A1')], [projectedParagraph('p', 'B1')]],
+      [[projectedParagraph('p', 'A2')], [projectedParagraph('p', 'B2')]]
+    ]),
+    projectedParagraph('p', 'After table')
+  ];
+
+  const bindings = createDocxSourceParagraphBindings(source, projection);
+  assert.equal(bindings.supported, true);
+  assert.deepEqual(bindings.bindings, [
+    { sourceParagraphIndex: 0, sourceRunIndex: 0, tagName: 'p' },
+    { sourceParagraphIndex: 1, sourceRunIndex: 0, tagName: 'p' },
+    { sourceParagraphIndex: 2, sourceRunIndex: 0, tagName: 'p' },
+    { sourceParagraphIndex: 3, sourceRunIndex: 0, tagName: 'p' },
+    { sourceParagraphIndex: 4, sourceRunIndex: 0, tagName: 'p' },
+    { sourceParagraphIndex: 5, sourceRunIndex: 0, tagName: 'p' }
+  ]);
+
+  projection[1].rows[0].cells[0].blocks[0].sourceParagraphIndex = 1;
+  projection[1].rows[0].cells[1].blocks[0].text = 'Updated B1';
+  projection[1].rows[0].cells[1].blocks[0].sourceParagraphIndex = 2;
+  projection[1].rows[1].cells[0].blocks[0].sourceParagraphIndex = 3;
+  projection[1].rows[1].cells[1].blocks[0].sourceParagraphIndex = 4;
+  projection[0].sourceParagraphIndex = 0;
+  projection[2].sourceParagraphIndex = 5;
+
+  const edits = buildDocxTextEditsFromProjection(source, projection);
+  assert.equal(edits.supported, true);
+  assert.deepEqual(edits.edits, [{
+    paragraphIndex: 2,
+    runIndex: 0,
+    expectedText: 'B1',
+    text: 'Updated B1'
+  }]);
+});
+
+test('DOCX edit map rejects table row, cell and paragraph structure changes', () => {
+  const source = model([
+    simpleTable([
+      [['A1'], ['B1']],
+      [['A2'], ['B2']]
+    ])
+  ]);
+  const makeProjection = () => projectedTable([
+    [[projectedParagraph('p', 'A1', { sourceParagraphIndex: 0 })], [projectedParagraph('p', 'B1', { sourceParagraphIndex: 1 })]],
+    [[projectedParagraph('p', 'A2', { sourceParagraphIndex: 2 })], [projectedParagraph('p', 'B2', { sourceParagraphIndex: 3 })]]
+  ]);
+  const changedRowCount = makeProjection();
+  changedRowCount.rows.pop();
+  const changedCellCount = makeProjection();
+  changedCellCount.rows[0].cells.pop();
+  const movedParagraph = makeProjection();
+  [movedParagraph.rows[0].cells[0], movedParagraph.rows[0].cells[1]] =
+    [movedParagraph.rows[0].cells[1], movedParagraph.rows[0].cells[0]];
+  const insertedParagraph = makeProjection();
+  insertedParagraph.rows[0].cells[0].blocks.push(projectedParagraph('p', 'New', { sourceParagraphIndex: 4 }));
+
+  for (const projection of [changedRowCount, changedCellCount, movedParagraph, insertedParagraph]) {
+    const result = buildDocxTextEditsFromProjection(source, [projection]);
+    assert.equal(result.supported, false);
+  }
+});
+
+test('DOCX edit map matches table cell grid spans and refuses merged cells', () => {
+  const table = simpleTable([[['Wide'], ['Next']]]);
+  table.rows[0].cells[0].properties.gridSpan = 2;
+  const projection = projectedTable([[
+    [projectedParagraph('p', 'Wide')],
+    [projectedParagraph('p', 'Next')]
+  ]]);
+  projection.rows[0].cells[0].colSpan = 2;
+  projection.rows[0].cells[0].blocks[0].sourceParagraphIndex = 0;
+  projection.rows[0].cells[1].blocks[0].sourceParagraphIndex = 1;
+  const mapped = createDocxSourceParagraphBindings(model([table]), [projection]);
+  assert.equal(mapped.supported, true, mapped.reason || 'Expected a simple single-row grid-span table to map');
+  projection.rows[0].cells[0].colSpan = 1;
+  assert.equal(buildDocxTextEditsFromProjection(model([table]), [projection]).supported, false);
+
+  table.rows[0].cells[0].properties.verticalMerge = 'restart';
+  assert.equal(createDocxSourceParagraphBindings(model([table]), [projectedTable([[
+    [projectedParagraph('p', 'Wide')], [projectedParagraph('p', 'Next')]
+  ]])]).supported, false);
+});
+
+test('DOCX edit map rejects nested tables and non-simple paragraphs inside cells', () => {
+  const nested = simpleTable([[['Cell']]]);
+  nested.rows[0].cells[0].blocks = [nested];
+  const formatted = simpleTable([[['Cell']]]);
+  formatted.rows[0].cells[0].blocks[0].paragraphProperties.alignment = 'center';
+  const multipleRuns = simpleTable([[['Cell']]]);
+  multipleRuns.rows[0].cells[0].blocks[0].inlines.push({
+    kind: 'run', properties: {}, text: ' text', items: [{ kind: 'text', text: ' text' }]
+  });
+  multipleRuns.rows[0].cells[0].blocks[0].runs.push(multipleRuns.rows[0].cells[0].blocks[0].inlines[1]);
+
+  for (const table of [nested, formatted, multipleRuns]) {
+    const result = createDocxSourceParagraphBindings(model([table]), [
+      projectedTable([[ [projectedParagraph('p', 'Cell')] ]])
+    ]);
+    assert.equal(result.supported, false);
+  }
+});
+

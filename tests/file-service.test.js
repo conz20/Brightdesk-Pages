@@ -492,3 +492,490 @@ test('DOCX import follows its validated styles relationship and reports custom s
     await fs.rm(directory, { recursive: true, force: true });
   }
 });
+
+
+test('DOCX table-cell edit maps through retained source, writes a copy and reopens with the edited text', async () => {
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'brightdesk-docx-table-roundtrip-'));
+  const userData = path.join(directory, 'user-data');
+  const sourcePath = path.join(directory, 'source.docx');
+  const outputPath = path.join(directory, 'edited.docx');
+  const relationshipsNamespace = 'http://schemas.openxmlformats.org/package/2006/relationships';
+  const wordNamespace = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+  const officeRelationshipNamespace = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+  const zip = new JSZip();
+  zip.file('[Content_Types].xml',
+    '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
+    '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
+    '<Default Extension="xml" ContentType="application/xml"/>' +
+    '<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>' +
+    '<Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/>' +
+    '</Types>');
+  zip.file('_rels/.rels',
+    '<Relationships xmlns="' + relationshipsNamespace + '">' +
+    '<Relationship Id="rIdOffice" Type="' + officeRelationshipNamespace + '/officeDocument" Target="word/document.xml"/>' +
+    '</Relationships>');
+  zip.file('word/_rels/document.xml.rels',
+    '<Relationships xmlns="' + relationshipsNamespace + '">' +
+    '<Relationship Id="rIdStyles" Type="' + officeRelationshipNamespace + '/styles" Target="styles.xml"/>' +
+    '</Relationships>');
+  zip.file('word/styles.xml',
+    '<w:styles xmlns:w="' + wordNamespace + '">' +
+    '<w:style w:type="paragraph" w:styleId="Normal"/>' +
+    '</w:styles>');
+  zip.file('word/document.xml',
+    '<w:document xmlns:w="' + wordNamespace + '"><w:body>' +
+      '<w:p><w:r><w:t>Before table</w:t></w:r></w:p>' +
+      '<w:tbl>' +
+        '<w:tblPr><w:tblStyle w:val="TableGrid"/><w:tblLayout w:type="fixed"/></w:tblPr>' +
+        '<w:tblGrid><w:gridCol w:w="2400"/><w:gridCol w:w="3600"/></w:tblGrid>' +
+        '<w:tr><w:trPr><w:cantSplit/></w:trPr>' +
+          '<w:tc><w:tcPr><w:tcW w:w="2400" w:type="dxa"/><w:shd w:fill="FFFF00"/></w:tcPr>' +
+            '<w:p><w:r><w:t>Cell A1</w:t></w:r></w:p>' +
+          '</w:tc>' +
+          '<w:tc><w:tcPr><w:tcW w:w="3600" w:type="dxa"/></w:tcPr>' +
+            '<w:p><w:r><w:t>Cell B1</w:t></w:r></w:p>' +
+          '</w:tc>' +
+        '</w:tr>' +
+      '</w:tbl>' +
+      '<w:p><w:r><w:t>After table</w:t></w:r></w:p>' +
+      '<w:sectPr/>' +
+    '</w:body></w:document>');
+  const customXml = '<fixture><opaque>Keep this unrelated package part</opaque></fixture>';
+  zip.file('customXml/item1.xml', customXml);
+
+  try {
+    const original = await zip.generateAsync({ type: 'nodebuffer' });
+    await fs.writeFile(sourcePath, original);
+    const store = new DocxPackageStore(userData);
+    const imported = await openOfficeFile(sourcePath, {
+      retainDocxPackage: bytes => store.store(bytes),
+      retainDocxModel: (id, model) => store.storeModel(id, model)
+    });
+    assert.equal(imported.kind, 'pages');
+    assert.match(imported.html, /Cell B1/);
+    assert.match(imported.docxSourceId, /^[a-f0-9]{64}$/);
+    const sourceModel = await store.readModel(imported.docxSourceId);
+
+    const projection = [
+      { kind: 'paragraph', tagName: 'p', text: 'Before table', simpleText: true },
+      {
+        kind: 'table',
+        rows: [{
+          cells: [
+            { colSpan: 1, blocks: [{ kind: 'paragraph', tagName: 'p', text: 'Cell A1', simpleText: true }] },
+            { colSpan: 1, blocks: [{ kind: 'paragraph', tagName: 'p', text: 'Cell B1', simpleText: true }] }
+          ]
+        }]
+      },
+      { kind: 'paragraph', tagName: 'p', text: 'After table', simpleText: true }
+    ];
+    const bindings = createDocxSourceParagraphBindings(sourceModel, projection);
+    assert.equal(bindings.supported, true, bindings.reason || 'Expected simple imported table content to map');
+    const projectedParagraphs = [
+      projection[0],
+      projection[1].rows[0].cells[0].blocks[0],
+      projection[1].rows[0].cells[1].blocks[0],
+      projection[2]
+    ];
+    for (const binding of bindings.bindings) {
+      projectedParagraphs[binding.sourceParagraphIndex].sourceParagraphIndex = binding.sourceParagraphIndex;
+    }
+    projection[1].rows[0].cells[1].blocks[0].text = 'Updated B1';
+    const mapped = buildDocxTextEditsFromProjection(sourceModel, projection);
+    assert.equal(mapped.supported, true, mapped.reason || 'Expected a bounded table-cell edit');
+    assert.deepEqual(mapped.edits, [{
+      paragraphIndex: 2,
+      runIndex: 0,
+      expectedText: 'Cell B1',
+      text: 'Updated B1'
+    }]);
+
+    const exported = await exportOfficeFile({
+      kind: 'pages',
+      title: 'Edited table fixture',
+      docxSourceId: imported.docxSourceId,
+      docxSourceUnchanged: false,
+      docxSourceLayoutUnchanged: true,
+      docxTextEdits: mapped.edits
+    }, outputPath, { docxPackageStore: store });
+    assert.equal(exported.appliedDocxTextTransaction, true);
+    assert.equal(exported.changedRunCount, 1);
+    assert.equal(exported.changedParagraphCount, 1);
+    assert.deepEqual(await store.read(imported.docxSourceId), original);
+
+    const outputZip = await JSZip.loadAsync(await fs.readFile(outputPath));
+    const outputXml = await outputZip.file('word/document.xml').async('string');
+    assert.match(outputXml, /<w:tblStyle w:val="TableGrid"\s*\/>/);
+    assert.match(outputXml, /<w:tblLayout w:type="fixed"\s*\/>/);
+    assert.match(outputXml, /<w:gridCol w:w="2400"\s*\/>/);
+    assert.match(outputXml, /<w:cantSplit\s*\/>/);
+    assert.match(outputXml, /<w:shd w:fill="FFFF00"\s*\/>/);
+    assert.match(outputXml, /<w:t>Updated B1<\/w:t>/);
+    assert.match(outputXml, /<w:t>Cell A1<\/w:t>/);
+    assert.equal(await outputZip.file('customXml/item1.xml').async('string'), customXml);
+
+    const reopened = await openOfficeFile(outputPath);
+    assert.match(reopened.html, /Updated B1/);
+    assert.match(reopened.html, /Cell A1/);
+  } finally {
+    await fs.rm(directory, { recursive: true, force: true });
+  }
+});
+
+test('nested and merged DOCX tables remain inspectable and no-op export preserves the original package', async () => {
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'brightdesk-docx-nested-table-noop-'));
+  const userData = path.join(directory, 'user-data');
+  const sourcePath = path.join(directory, 'source.docx');
+  const outputPath = path.join(directory, 'unchanged.docx');
+  const relationshipsNamespace = 'http://schemas.openxmlformats.org/package/2006/relationships';
+  const wordNamespace = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+  const officeRelationshipNamespace = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+  const zip = new JSZip();
+  zip.file('[Content_Types].xml',
+    '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
+    '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
+    '<Default Extension="xml" ContentType="application/xml"/>' +
+    '<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>' +
+    '</Types>');
+  zip.file('_rels/.rels',
+    '<Relationships xmlns="' + relationshipsNamespace + '">' +
+    '<Relationship Id="rIdOffice" Type="' + officeRelationshipNamespace + '/officeDocument" Target="word/document.xml"/>' +
+    '</Relationships>');
+  zip.file('word/document.xml',
+    '<w:document xmlns:w="' + wordNamespace + '"><w:body>' +
+      '<w:p><w:r><w:t>Before complex table</w:t></w:r></w:p>' +
+      '<w:tbl><w:tblGrid><w:gridCol w:w="4800"/></w:tblGrid>' +
+        '<w:tr><w:tc>' +
+          '<w:tcPr><w:gridSpan w:val="2"/><w:vMerge w:val="restart"/></w:tcPr>' +
+          '<w:p><w:r><w:t>Outer merged cell</w:t></w:r></w:p>' +
+          '<w:tbl><w:tblGrid><w:gridCol w:w="2400"/></w:tblGrid>' +
+            '<w:tr><w:tc><w:p><w:r><w:t>Nested table value</w:t></w:r></w:p></w:tc></w:tr>' +
+          '</w:tbl>' +
+        '</w:tc></w:tr>' +
+      '</w:tbl>' +
+      '<w:p><w:r><w:t>After complex table</w:t></w:r></w:p>' +
+      '<w:sectPr/>' +
+    '</w:body></w:document>');
+
+  try {
+    const original = await zip.generateAsync({ type: 'nodebuffer' });
+    await fs.writeFile(sourcePath, original);
+    const store = new DocxPackageStore(userData);
+    const retain = async bytes => store.store(bytes);
+    const retainModel = async (id, model) => store.storeModel(id, model);
+    const imported = await openOfficeFile(sourcePath, {
+      retainDocxPackage: retain,
+      retainDocxModel: retainModel
+    });
+    assert.equal(imported.kind, 'pages');
+    assert.match(imported.importWarnings.join(' '), /tables/i);
+    assert.match(imported.docxSourceId, /^[a-f0-9]{64}$/);
+
+    const model = await store.readModel(imported.docxSourceId);
+    const outerTable = model.body.blocks.find(block => block.kind === 'table');
+    assert.ok(outerTable);
+    const outerCell = outerTable.rows[0].cells[0];
+    assert.equal(outerCell.properties.gridSpan, 2);
+    assert.equal(outerCell.properties.verticalMerge, 'restart');
+    const nestedTable = outerCell.blocks.find(block => block.kind === 'table');
+    assert.ok(nestedTable);
+    assert.equal(nestedTable.rows[0].cells[0].blocks[0].plainText, 'Nested table value');
+
+    const exported = await exportOfficeFile({
+      kind: 'pages',
+      title: 'Unchanged complex table',
+      html: imported.html,
+      docxSourceId: imported.docxSourceId,
+      docxSourceUnchanged: true
+    }, outputPath, { docxPackageStore: store });
+    assert.deepEqual(exported, { preservedSourcePackage: true });
+    assert.deepEqual(await fs.readFile(outputPath), original);
+
+    const reopened = await openOfficeFile(outputPath, {
+      retainDocxPackage: retain,
+      retainDocxModel: retainModel
+    });
+    assert.equal(reopened.docxSourceId, imported.docxSourceId);
+    const reopenedModel = await store.readModel(reopened.docxSourceId);
+    const reopenedOuterTable = reopenedModel.body.blocks.find(block => block.kind === 'table');
+    assert.equal(reopenedOuterTable.rows[0].cells[0].blocks.find(block => block.kind === 'table')
+      .rows[0].cells[0].blocks[0].plainText, 'Nested table value');
+  } finally {
+    await fs.rm(directory, { recursive: true, force: true });
+  }
+});
+
+test('editing supported DOCX text preserves unrelated comments, styles, notes, headers, media and relationships', async () => {
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'brightdesk-docx-opaque-edit-'));
+  const userData = path.join(directory, 'user-data');
+  const sourcePath = path.join(directory, 'source.docx');
+  const outputPath = path.join(directory, 'edited.docx');
+  const relationshipsNamespace = 'http://schemas.openxmlformats.org/package/2006/relationships';
+  const wordNamespace = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+  const officeRelationshipNamespace = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+  const externalLinkTarget = 'https://example.invalid/private?document=source';
+  const zip = new JSZip();
+
+  zip.file('[Content_Types].xml',
+    '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
+    '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
+    '<Default Extension="xml" ContentType="application/xml"/>' +
+    '<Default Extension="png" ContentType="image/png"/>' +
+    '<Default Extension="bin" ContentType="application/octet-stream"/>' +
+    '<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>' +
+    '<Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/>' +
+    '<Override PartName="/word/numbering.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.numbering+xml"/>' +
+    '<Override PartName="/word/comments.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.comments+xml"/>' +
+    '<Override PartName="/word/footnotes.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footnotes+xml"/>' +
+    '<Override PartName="/word/endnotes.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.endnotes+xml"/>' +
+    '<Override PartName="/word/header1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml"/>' +
+    '<Override PartName="/word/footer1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/>' +
+    '<Override PartName="/word/charts/chart1.xml" ContentType="application/vnd.openxmlformats-officedocument.drawingml.chart+xml"/>' +
+    '</Types>');
+
+  zip.file('_rels/.rels',
+    '<Relationships xmlns="' + relationshipsNamespace + '">' +
+    '<Relationship Id="rIdOffice" Type="' + officeRelationshipNamespace + '/officeDocument" Target="word/document.xml"/>' +
+    '</Relationships>');
+
+  zip.file('word/_rels/document.xml.rels',
+    '<Relationships xmlns="' + relationshipsNamespace + '">' +
+    '<Relationship Id="rIdStyles" Type="' + officeRelationshipNamespace + '/styles" Target="styles.xml"/>' +
+    '<Relationship Id="rIdNumbering" Type="' + officeRelationshipNamespace + '/numbering" Target="numbering.xml"/>' +
+    '<Relationship Id="rIdComments" Type="' + officeRelationshipNamespace + '/comments" Target="comments.xml"/>' +
+    '<Relationship Id="rIdFootnotes" Type="' + officeRelationshipNamespace + '/footnotes" Target="footnotes.xml"/>' +
+    '<Relationship Id="rIdEndnotes" Type="' + officeRelationshipNamespace + '/endnotes" Target="endnotes.xml"/>' +
+    '<Relationship Id="rIdHeader" Type="' + officeRelationshipNamespace + '/header" Target="header1.xml"/>' +
+    '<Relationship Id="rIdFooter" Type="' + officeRelationshipNamespace + '/footer" Target="footer1.xml"/>' +
+    '<Relationship Id="rIdImage" Type="' + officeRelationshipNamespace + '/image" Target="media/image1.png"/>' +
+    '<Relationship Id="rIdChart" Type="' + officeRelationshipNamespace + '/chart" Target="charts/chart1.xml"/>' +
+    '<Relationship Id="rIdObject" Type="' + officeRelationshipNamespace + '/oleObject" Target="embeddings/object1.bin"/>' +
+    '<Relationship Id="rIdCustom" Type="' + officeRelationshipNamespace + '/customXml" Target="../customXml/item1.xml"/>' +
+    '<Relationship Id="rIdExternal" Type="' + officeRelationshipNamespace + '/hyperlink" Target="' + externalLinkTarget + '" TargetMode="External"/>' +
+    '</Relationships>');
+
+  zip.file('word/document.xml',
+    '<w:document xmlns:w="' + wordNamespace + '"><w:body>' +
+      '<w:p><w:pPr><w:pStyle w:val="Normal"/></w:pPr><w:r><w:t>Original body</w:t></w:r></w:p>' +
+      '<w:sectPr><w:headerReference w:type="default" r:id="rIdHeader" xmlns:r="' + officeRelationshipNamespace + '"/>' +
+      '<w:footerReference w:type="default" r:id="rIdFooter" xmlns:r="' + officeRelationshipNamespace + '"/></w:sectPr>' +
+    '</w:body></w:document>');
+
+  zip.file('word/styles.xml',
+    '<w:styles xmlns:w="' + wordNamespace + '"><w:style w:type="paragraph" w:styleId="Normal">' +
+    '<w:name w:val="Normal"/><w:rPr><w:color w:val="112233"/></w:rPr></w:style></w:styles>');
+  zip.file('word/numbering.xml',
+    '<w:numbering xmlns:w="' + wordNamespace + '"><w:abstractNum w:abstractNumId="1">' +
+    '<w:lvl w:ilvl="0"><w:numFmt w:val="decimal"/><w:lvlText w:val="%1."/></w:lvl>' +
+    '</w:abstractNum><w:num w:numId="1"><w:abstractNumId w:val="1"/></w:num></w:numbering>');
+  zip.file('word/comments.xml',
+    '<w:comments xmlns:w="' + wordNamespace + '"><w:comment w:id="0" w:author="Fixture">' +
+    '<w:p><w:r><w:t>Keep this review comment</w:t></w:r></w:p></w:comment></w:comments>');
+  zip.file('word/footnotes.xml',
+    '<w:footnotes xmlns:w="' + wordNamespace + '"><w:footnote w:id="1">' +
+    '<w:p><w:r><w:t>Keep this footnote</w:t></w:r></w:p></w:footnote></w:footnotes>');
+  zip.file('word/endnotes.xml',
+    '<w:endnotes xmlns:w="' + wordNamespace + '"><w:endnote w:id="1">' +
+    '<w:p><w:r><w:t>Keep this endnote</w:t></w:r></w:p></w:endnote></w:endnotes>');
+  zip.file('word/header1.xml',
+    '<w:hdr xmlns:w="' + wordNamespace + '"><w:p><w:r><w:t>Keep this header</w:t></w:r></w:p></w:hdr>');
+  zip.file('word/footer1.xml',
+    '<w:ftr xmlns:w="' + wordNamespace + '"><w:p><w:r><w:t>Keep this footer</w:t></w:r></w:p></w:ftr>');
+  zip.file('word/media/image1.png', Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x01, 0x02]));
+  zip.file('word/charts/chart1.xml', '<c:chartSpace xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart"><c:chart/></c:chartSpace>');
+  zip.file('word/embeddings/object1.bin', Buffer.from([0, 1, 2, 3, 4, 5]));
+  zip.file('customXml/item1.xml', '<fixture><opaque>Keep this unrelated custom XML</opaque></fixture>');
+
+  try {
+    const original = await zip.generateAsync({ type: 'nodebuffer' });
+    await fs.writeFile(sourcePath, original);
+    const store = new DocxPackageStore(userData);
+    const imported = await openOfficeFile(sourcePath, {
+      retainDocxPackage: bytes => store.store(bytes),
+      retainDocxModel: (id, model) => store.storeModel(id, model)
+    });
+
+    assert.equal(imported.kind, 'pages');
+    assert.match(imported.html, /Original body/);
+    assert.ok(imported.docxLossReport.findings.some(item => item.code === 'comments'));
+    assert.ok(imported.docxLossReport.findings.some(item => item.code === 'headers-footers'));
+    assert.ok(imported.docxLossReport.findings.some(item => item.code === 'footnotes'));
+    assert.ok(imported.docxLossReport.findings.some(item => item.code === 'endnotes'));
+    assert.ok(imported.docxLossReport.findings.some(item => item.code === 'pictures'));
+    assert.ok(imported.docxLossReport.findings.some(item => item.code === 'charts'));
+    assert.ok(imported.docxLossReport.findings.some(item => item.code === 'embedded-objects'));
+    assert.ok(imported.docxLossReport.findings.some(item => item.code === 'external-relationships'));
+    assert.equal(JSON.stringify(imported.docxLossReport).includes(externalLinkTarget), false);
+
+    const model = await store.readModel(imported.docxSourceId);
+    const bindings = createDocxSourceParagraphBindings(model, [{
+      kind: 'paragraph',
+      tagName: 'p',
+      text: 'Original body',
+      simpleText: true
+    }]);
+    assert.equal(bindings.supported, true, bindings.reason || 'Expected a simple body paragraph mapping');
+    const projection = [{
+      kind: 'paragraph',
+      tagName: 'p',
+      text: 'Updated body',
+      simpleText: true,
+      sourceParagraphIndex: bindings.bindings[0].sourceParagraphIndex
+    }];
+    const mapped = buildDocxTextEditsFromProjection(model, projection);
+    assert.equal(mapped.supported, true, mapped.reason || 'Expected one supported body text edit');
+    assert.deepEqual(mapped.edits, [{
+      paragraphIndex: 0,
+      runIndex: 0,
+      expectedText: 'Original body',
+      text: 'Updated body'
+    }]);
+
+    const exported = await exportOfficeFile({
+      kind: 'pages',
+      title: 'Edited while preserving unsupported package parts',
+      docxSourceId: imported.docxSourceId,
+      docxSourceUnchanged: false,
+      docxSourceLayoutUnchanged: true,
+      docxTextEdits: mapped.edits
+    }, outputPath, { docxPackageStore: store });
+
+    assert.equal(exported.appliedDocxTextTransaction, true);
+    assert.equal(exported.changedRunCount, 1);
+    assert.deepEqual(await store.read(imported.docxSourceId), original);
+
+    const originalZip = await JSZip.loadAsync(original);
+    const outputBytes = await fs.readFile(outputPath);
+    const outputZip = await JSZip.loadAsync(outputBytes);
+    const mainXml = await outputZip.file('word/document.xml').async('string');
+    assert.match(mainXml, /<w:t>Updated body<\/w:t>/);
+
+    const preservedParts = [
+      '[Content_Types].xml',
+      '_rels/.rels',
+      'word/_rels/document.xml.rels',
+      'word/styles.xml',
+      'word/numbering.xml',
+      'word/comments.xml',
+      'word/footnotes.xml',
+      'word/endnotes.xml',
+      'word/header1.xml',
+      'word/footer1.xml',
+      'word/media/image1.png',
+      'word/charts/chart1.xml',
+      'word/embeddings/object1.bin',
+      'customXml/item1.xml'
+    ];
+    for (const name of preservedParts) {
+      assert.deepEqual(
+        await outputZip.file(name).async('nodebuffer'),
+        await originalZip.file(name).async('nodebuffer'),
+        name
+      );
+    }
+
+    const reopened = await openOfficeFile(outputPath);
+    assert.match(reopened.html, /Updated body/);
+    assert.ok(reopened.docxLossReport.findings.some(item => item.code === 'comments'));
+    assert.ok(reopened.docxLossReport.findings.some(item => item.code === 'headers-footers'));
+  } finally {
+    await fs.rm(directory, { recursive: true, force: true });
+  }
+});
+
+test('real CC0 DOCX from Open Preservation Foundation imports and no-op exports byte-for-byte', async () => {
+  const fixturePath = path.join(__dirname, 'fixtures', 'docx', 'real', 'openpreserve-lorem-ipsum.docx');
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'brightdesk-docx-real-cc0-'));
+  const userData = path.join(directory, 'user-data');
+  const outputPath = path.join(directory, 'preserved.docx');
+  const { createHash } = require('node:crypto');
+  const original = await fs.readFile(fixturePath);
+
+  try {
+    assert.equal(original.length, 163671);
+    const gitBlobSha = createHash('sha1')
+      .update(Buffer.from('blob ' + original.length + '\0', 'utf8'))
+      .update(original)
+      .digest('hex');
+    assert.equal(gitBlobSha, '9e0db70765a6e01677e30007f12f16a6ebaf35ba');
+
+    const zip = await JSZip.loadAsync(original);
+    assert.ok(zip.file('[Content_Types].xml'));
+    assert.ok(zip.file('_rels/.rels'));
+    assert.ok(zip.file('word/document.xml'));
+
+    const store = new DocxPackageStore(userData);
+    const imported = await openOfficeFile(fixturePath, {
+      retainDocxPackage: bytes => store.store(bytes)
+    });
+    assert.equal(imported.kind, 'pages');
+    assert.ok(typeof imported.html === 'string' && imported.html.trim().length > 0);
+    assert.match(imported.docxSourceId, /^[a-f0-9]{64}$/);
+    assert.equal(imported.docxLossReport.schemaVersion, 1);
+
+    const exported = await exportOfficeFile({
+      kind: 'pages',
+      title: 'Open Preservation CC0 fixture',
+      html: imported.html,
+      docxSourceId: imported.docxSourceId,
+      docxSourceUnchanged: true
+    }, outputPath, { docxPackageStore: store });
+    assert.deepEqual(exported, { preservedSourcePackage: true });
+    assert.deepEqual(await fs.readFile(outputPath), original);
+
+    const reopened = await openOfficeFile(outputPath);
+    assert.equal(reopened.kind, 'pages');
+    assert.ok(typeof reopened.html === 'string' && reopened.html.trim().length > 0);
+  } finally {
+    await fs.rm(directory, { recursive: true, force: true });
+  }
+});
+
+test('second real CC0 Google Docs DOCX imports and no-op exports byte-for-byte', async () => {
+  const fixturePath = path.join(__dirname, 'fixtures', 'docx', 'real', 'openpreserve-fully-featured-layout.docx');
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'brightdesk-docx-real-google-docs-'));
+  const userData = path.join(directory, 'user-data');
+  const outputPath = path.join(directory, 'preserved.docx');
+  const { createHash } = require('node:crypto');
+  const original = await fs.readFile(fixturePath);
+
+  try {
+    assert.equal(original.length, 421335);
+    const gitBlobSha = createHash('sha1')
+      .update(Buffer.from('blob ' + original.length + '\0', 'utf8'))
+      .update(original)
+      .digest('hex');
+    assert.equal(gitBlobSha, 'a1e0688afcb1a50300946b772ef1a95e11f4a5ba');
+
+    const zip = await JSZip.loadAsync(original);
+    assert.ok(zip.file('[Content_Types].xml'));
+    assert.ok(zip.file('_rels/.rels'));
+    assert.ok(zip.file('word/document.xml'));
+
+    const store = new DocxPackageStore(userData);
+    const imported = await openOfficeFile(fixturePath, {
+      retainDocxPackage: bytes => store.store(bytes)
+    });
+    assert.equal(imported.kind, 'pages');
+    assert.ok(typeof imported.html === 'string' && imported.html.trim().length > 0);
+    assert.match(imported.docxSourceId, /^[a-f0-9]{64}$/);
+    assert.equal(imported.docxLossReport.schemaVersion, 1);
+
+    const exported = await exportOfficeFile({
+      kind: 'pages',
+      title: 'Open Preservation Google Docs source fixture',
+      html: imported.html,
+      docxSourceId: imported.docxSourceId,
+      docxSourceUnchanged: true
+    }, outputPath, { docxPackageStore: store });
+    assert.deepEqual(exported, { preservedSourcePackage: true });
+    assert.deepEqual(await fs.readFile(outputPath), original);
+
+    const reopened = await openOfficeFile(outputPath);
+    assert.equal(reopened.kind, 'pages');
+    assert.ok(typeof reopened.html === 'string' && reopened.html.trim().length > 0);
+  } finally {
+    await fs.rm(directory, { recursive: true, force: true });
+  }
+});
+
