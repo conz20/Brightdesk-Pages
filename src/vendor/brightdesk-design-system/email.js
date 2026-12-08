@@ -251,7 +251,7 @@ export function createEmailComposer(options = {}) {
   accountActions.append(manageAccountsButton);
 
   const noAccountNotice = createElement(document, 'p', 'bd-email-composer__notice', 'no-account-notice');
-  noAccountNotice.textContent = 'Connect an existing email account to send from Brightdesk. This does not create a Brightdesk account.';
+  noAccountNotice.textContent = 'No email provider is connected inside Brightdesk. You can still create a draft in your default mail app below, then review and send it there.';
   noAccountNotice.hidden = senders.length > 0;
 
   const defaultMailNotice = createElement(document, 'p', 'bd-email-composer__notice');
@@ -377,7 +377,9 @@ export function createEmailComposer(options = {}) {
     list.setAttribute('aria-label', recipientGroupLabel(group) + ' recipients');
     const supported = recipientSupported[group];
     const notice = createElement(document, 'p', 'bd-email-composer__notice', 'recipient-capability-' + group);
-    notice.textContent = 'The connected sender does not support ' + recipientGroupLabel(group) + '. Remove these recipients before continuing.';
+    notice.textContent = group === 'to'
+      ? ''
+      : 'The connected sender does not support ' + recipientGroupLabel(group) + '. Remove these recipients before continuing.';
     notice.hidden = supported || draft[group].length === 0;
     input.disabled = !supported;
     addButton.disabled = !supported;
