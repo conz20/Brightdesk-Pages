@@ -60,7 +60,8 @@ test('DOCX fixture catalogue declares original synthetic provenance and honest c
     assert.ok(fixtureReadme.includes(expected.upstreamGitBlobSha), 'README missing checksum for ' + expected.localPath);
   }
   assert.match(manifest.provenance.license, /two bundled external DOCX binaries/i);
-  assert.ok(manifest.provenance.limitations.some(item => /two CC0 DOCX fixtures/i.test(item)));
+  assert.ok(manifest.provenance.limitations.some(item => /lorem-ipsum CC0 fixture/i.test(item)));
+  assert.ok(manifest.provenance.limitations.some(item => /Google Docs source sample is deliberately rejected because one package part has no declared content type/i.test(item)));
   assert.ok(manifest.provenance.limitations.some(item => /do not prove compatibility with real Microsoft Word/.test(item)));
 
   const allowedCoverage = new Set(['covered', 'partial', 'planned']);
