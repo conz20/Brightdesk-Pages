@@ -953,3 +953,74 @@ test('Brightdesk project rejects malformed anchored Pages review comments', () =
   };
   assert.throws(() => validateProject(project), /anchored review comments/i);
 });
+
+
+test('Word comments import as Pages Review threads and export back into the retained DOCX package', async () => {
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'brightdesk-docx-comments-roundtrip-'));
+  const userData = path.join(directory, 'user-data');
+  const sourcePath = path.join(directory, 'source.docx');
+  const outputPath = path.join(directory, 'updated.docx');
+  const rels = 'http://schemas.openxmlformats.org/package/2006/relationships';
+  const office = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+  const word = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+  const zip = new JSZip();
+  zip.file('[Content_Types].xml',
+    '<?xml version="1.0" encoding="UTF-8"?>' +
+    '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
+    '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
+    '<Default Extension="xml" ContentType="application/xml"/>' +
+    '<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>' +
+    '<Override PartName="/word/comments.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.comments+xml"/>' +
+    '</Types>');
+  zip.file('_rels/.rels',
+    '<Relationships xmlns="' + rels + '"><Relationship Id="rIdOffice" Type="' + office + '/officeDocument" Target="word/document.xml"/></Relationships>');
+  zip.file('word/document.xml',
+    '<w:document xmlns:w="' + word + '"><w:body><w:p>' +
+    '<w:commentRangeStart w:id="9"/><w:r><w:t>Original content</w:t></w:r>' +
+    '<w:commentRangeEnd w:id="9"/><w:r><w:commentReference w:id="9"/></w:r>' +
+    '</w:p><w:sectPr/></w:body></w:document>');
+  zip.file('word/_rels/document.xml.rels',
+    '<Relationships xmlns="' + rels + '"><Relationship Id="rIdComments" Type="' + office + '/comments" Target="comments.xml"/></Relationships>');
+  zip.file('word/comments.xml',
+    '<w:comments xmlns:w="' + word + '"><w:comment w:id="9" w:author="Alex" w:date="2026-12-08T03:30:00Z">' +
+    '<w:p><w:r><w:t>Check this paragraph.</w:t></w:r></w:p></w:comment></w:comments>');
+
+  try {
+    await fs.writeFile(sourcePath, await zip.generateAsync({ type: 'nodebuffer' }));
+    const packageStore = new DocxPackageStore(userData);
+    const imported = await openOfficeFile(sourcePath, {
+      retainDocxPackage: bytes => packageStore.store(bytes)
+    });
+    assert.equal(imported.docxImportedComments.length, 1);
+    assert.equal(imported.docxImportedComments[0].sourceCommentId, '9');
+    assert.equal(imported.docxImportedComments[0].quote, 'Original content');
+    assert.equal(imported.docxImportedComments[0].author, 'Alex');
+    assert.equal(imported.docxLossReport.findings.some(item => item.code === 'comments'), false);
+
+    const exported = await exportOfficeFile({
+      kind: 'pages',
+      title: 'Updated document',
+      docxSourceId: imported.docxSourceId,
+      docxSourceUnchanged: true,
+      docxReviewComments: [{
+        sourceCommentId: '9',
+        paragraphIndex: 0,
+        startOffset: 0,
+        endOffset: 16,
+        quote: 'Original content',
+        author: 'Alex',
+        text: 'Updated review note.\n\nBrightdesk: I have replied.',
+        createdAt: '2026-12-08T03:30:00.000Z'
+      }]
+    }, outputPath, { docxPackageStore: packageStore });
+
+    assert.equal(exported.appliedDocxReviewComments, true);
+    assert.equal(exported.updatedCommentCount, 1);
+    const resultZip = await JSZip.loadAsync(await fs.readFile(outputPath));
+    const resultComment = await resultZip.file('word/comments.xml').async('string');
+    assert.match(resultComment, /Updated review note\./);
+    assert.match(resultComment, /Brightdesk: I have replied\./);
+  } finally {
+    await fs.rm(directory, { recursive: true, force: true });
+  }
+});
