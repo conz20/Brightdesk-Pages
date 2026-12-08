@@ -202,6 +202,7 @@ test('updates an existing Word comment and replaces only its own range markers',
   const input = await zip.generateAsync({ type: 'nodebuffer' });
 
   const result = await applyDocxReviewComments(input, {
+    changedParagraphIndices: [0],
     comments: [{
       sourceCommentId: '7',
       paragraphIndex: 0,
