@@ -97,6 +97,22 @@
             </div>
             <p id="pages-find-status" class="pages-find-status" role="status" aria-live="polite">Enter text to find.</p>
           </section>
+          <section id="pages-review-comments-panel" class="pages-review-comments-panel" aria-label="Document comments">
+            <div class="pages-navigation-heading">Comments</div>
+            <div id="pages-review-comments-list" class="pages-review-comments-list" aria-live="polite">
+              <p class="pages-review-empty">No comments yet. Select text and choose New comment.</p>
+            </div>
+            <section id="pages-review-comment-composer" class="pages-review-comment-composer" aria-label="New document comment" hidden>
+              <p id="pages-review-comment-selection" class="pages-review-comment-selection"></p>
+              <label class="pages-outline-search-label" for="pages-review-comment-text">Comment</label>
+              <textarea id="pages-review-comment-text" class="pages-review-comment-text" rows="4" maxlength="5000" placeholder="Write a comment…"></textarea>
+              <div class="pages-review-comment-actions">
+                <button id="pages-review-comment-cancel" class="secondary" type="button">Cancel</button>
+                <button id="pages-review-comment-post" class="primary" type="button">Post comment</button>
+              </div>
+              <p id="pages-review-comment-status" class="pages-review-comment-status" role="status" aria-live="polite"></p>
+            </section>
+          </section>
         </aside>
         <div class="pages-editor-column">
           <div id="pages-ruler-wrap" class="pages-ruler-wrap" aria-label="Document ruler">

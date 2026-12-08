@@ -164,6 +164,120 @@ function normalisePagesReviewComments(value) {
     return { schemaVersion: 1, threads: [] };
   }
 }
+let pagesReviewIdCounter = 0;
+let pendingPagesReviewAnchor = null;
+
+function createPagesReviewId(kind) {
+  const token = typeof window.crypto?.randomUUID === 'function'
+    ? window.crypto.randomUUID().toLowerCase()
+    : \`${Date.now().toString(36)}-${(++pagesReviewIdCounter).toString(36)}\`;
+  return \`pages-${kind}-${token}\`;
+}
+
+function createPagesReviewBlockId() {
+  return createPagesReviewId('block');
+}
+
+function renderPagesReviewComments() {
+  const list = $('pages-review-comments-list');
+  if (!list) return;
+  const comments = normalisePagesReviewComments(state.docs.pages?.reviewComments);
+  list.replaceChildren();
+  if (!comments.threads.length) {
+    const empty = document.createElement('p');
+    empty.className = 'pages-review-empty';
+    empty.textContent = 'No comments yet. Select text and choose New comment.';
+    list.append(empty);
+    return;
+  }
+  for (const thread of comments.threads) {
+    const item = document.createElement('article');
+    item.className = 'pages-review-comment-item';
+    item.dataset.resolved = String(thread.resolved);
+    const quote = document.createElement('blockquote');
+    quote.className = 'pages-review-comment-quote';
+    quote.textContent = thread.anchor.quote;
+    const message = document.createElement('p');
+    message.className = 'pages-review-comment-message';
+    message.textContent = thread.messages[0].text;
+    const status = document.createElement('span');
+    status.className = 'pages-review-comment-state';
+    status.textContent = thread.resolved ? 'Resolved' : 'Open';
+    item.append(quote, message, status);
+    list.append(item);
+  }
+}
+
+function addPagesCommentFromSelection() {
+  const anchor = pagesReviewComments.createSelectionTextAnchor(
+    window.getSelection(),
+    editor,
+    createPagesReviewBlockId
+  );
+  if (!anchor) {
+    setStatus('Select text within one paragraph before adding a comment.');
+    return false;
+  }
+  pendingPagesReviewAnchor = anchor;
+  $('pages-review-comment-selection').textContent = \`Comment on: “${anchor.quote}”\`;
+  $('pages-review-comment-text').value = '';
+  $('pages-review-comment-composer').hidden = false;
+  $('pages-review-comment-status').textContent = '';
+  $('pages-review-comment-text').focus();
+  return true;
+}
+
+function cancelPagesReviewComment() {
+  pendingPagesReviewAnchor = null;
+  $('pages-review-comment-composer').hidden = true;
+  $('pages-review-comment-text').value = '';
+  $('pages-review-comment-status').textContent = '';
+}
+
+function postPagesReviewComment() {
+  const text = $('pages-review-comment-text').value;
+  const messageText = text.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '').trim();
+  if (!pendingPagesReviewAnchor) {
+    $('pages-review-comment-status').textContent = 'Select text in the document before posting a comment.';
+    return false;
+  }
+  if (!messageText || messageText.length > 5000) {
+    $('pages-review-comment-status').textContent = 'Enter a comment of up to 5,000 characters.';
+    $('pages-review-comment-text').focus();
+    return false;
+  }
+  const now = new Date().toISOString();
+  const thread = {
+    id: createPagesReviewId('thread'),
+    anchor: pendingPagesReviewAnchor,
+    resolved: false,
+    createdAt: now,
+    updatedAt: now,
+    messages: [{ id: createPagesReviewId('message'), text: messageText, createdAt: now }]
+  };
+  const current = normalisePagesReviewComments(state.docs.pages.reviewComments);
+  const updated = pagesReviewComments.normaliseReviewComments({
+    schemaVersion: 1,
+    threads: [...current.threads, thread]
+  });
+  if (!updated) {
+    $('pages-review-comment-status').textContent = 'The comment could not be saved. The document may contain too many comments.';
+    return false;
+  }
+  state.docs.pages.reviewComments = updated;
+  state.docs.pages.html = serializePagesDocument();
+  if (!persist()) {
+    $('pages-review-comment-status').textContent = 'The comment could not be saved on this device.';
+    return false;
+  }
+  pendingPagesReviewAnchor = null;
+  $('pages-review-comment-composer').hidden = true;
+  $('pages-review-comment-text').value = '';
+  $('pages-review-comment-status').textContent = 'Comment saved on this device.';
+  renderPagesReviewComments();
+  setStatus('Comment saved on this device');
+  return true;
+}
 function renderPagesImportWarning() {
   const panel = $('pages-import-warning');
   const title = $('pages-import-warning-title');
@@ -364,6 +478,7 @@ function safeHtml(html) {
           const isSpan = isCell && (attr.name === 'colspan' || attr.name === 'rowspan') && /^[1-9]\d{0,2}$/.test(attr.value) && Number(attr.value) <= 100;
           const isPageBreak = child.tagName === 'HR' && attr.name === 'data-pages-page-break' && attr.value === 'true';
           const isDocxSourceParagraph = ['P','H1','H2','H3'].includes(child.tagName) && attr.name === 'data-bd-docx-source-paragraph' && /^(0|[1-9]\d{0,5})$/.test(attr.value) && Number(attr.value) <= 100000;
+          const isReviewBlockId = ['P','H1','H2','H3','LI','BLOCKQUOTE','TD','TH'].includes(child.tagName) && attr.name === 'data-bd-review-block-id' && pagesReviewComments.normalizeReviewBlockId(attr.value);
           const isTitleStyle = child.tagName === 'P' && attr.name === 'class' && attr.value === 'pages-doc-title';
           const isNoSpacingStyle = child.tagName === 'P' && attr.name === 'class' && attr.value === 'pages-doc-no-spacing';
           const isSubtitleStyle = child.tagName === 'P' && attr.name === 'class' && attr.value === 'pages-doc-subtitle';
@@ -372,7 +487,7 @@ function safeHtml(html) {
           const isTocTitle = child.tagName === 'P' && attr.name === 'class' && attr.value === 'pages-toc-title';
           const isTocLevel = child.tagName === 'LI' && attr.name === 'class' && /^pages-toc-level-[23]$/.test(attr.value);
           const isInternalTocLink = child.tagName === 'A' && attr.name === 'href' && pagesReferences.normalizeHeadingHref(attr.value);
-          if (!isSpan && !isPageBreak && !isDocxSourceParagraph && !isTitleStyle && !isNoSpacingStyle && !isSubtitleStyle && !isHeadingId && !isTocClass && !isTocTitle && !isTocLevel && !isInternalTocLink) child.removeAttribute(attr.name);
+          if (!isSpan && !isPageBreak && !isDocxSourceParagraph && !isReviewBlockId && !isTitleStyle && !isNoSpacingStyle && !isSubtitleStyle && !isHeadingId && !isTocClass && !isTocTitle && !isTocLevel && !isInternalTocLink) child.removeAttribute(attr.name);
         });
         walk(child);
       } else if (child.nodeType !== Node.TEXT_NODE) child.remove();
@@ -965,6 +1080,9 @@ function renderToolbar() {
       const references = group('Document references');
       addButton(references, 'Table of contents', insertOrUpdatePagesTableOfContents, 'Insert or update a linked table of contents from document headings');
     } else if (tab === 'review') {
+      const comments = group('Comments');
+      const addCommentButton = addButton(comments, 'New comment', addPagesCommentFromSelection, 'Add a comment to the selected text');
+      addCommentButton.addEventListener('mousedown', event => event.preventDefault());
       const review = group('proofing');
       addButton(review, label('wordCount'), () => { const count = (editor.innerText.trim().match(/\S+/g) || []).length; setStatus(`${count} ${t('common.words')}`); });
       addButton(review, label('spellCheck'), () => { editor.spellcheck = !editor.spellcheck; setStatus(`Spell check ${editor.spellcheck ? 'on' : 'off'}`); });
@@ -1965,6 +2083,7 @@ function render() {
     else if (isWorkspace) window.BrightdeskWorkspaceUI.render();
     else if (!['pages','sheets','slides','notes'].includes(state.app)) renderGenericWorkspace();
     renderToolbar();
+    renderPagesReviewComments();
     $('workspace').classList.toggle('focus-mode', state.focusMode);
   }
   renderRecoveryBanner();
@@ -2210,6 +2329,9 @@ $('finish-app-setup').addEventListener('click',()=>{if(state.setupComplete){stat
 $('doc-title').addEventListener('change',()=>{activeDoc().title=$('doc-title').value;persist();});
 editor.addEventListener('input',()=>{if(state.app==='pages'){activeDoc().html=serializePagesDocument();schedulePagesPagination();}else{activeDoc().html=editor.innerHTML;}persist();refreshPagesOutline();if(!$('pages-find-panel').hidden)refreshPagesFindStatus();});
 $('pages-outline-search').addEventListener('input', refreshPagesOutline);
+$('pages-review-comment-post').addEventListener('click', postPagesReviewComment);
+$('pages-review-comment-cancel').addEventListener('click', cancelPagesReviewComment);
+
 document.addEventListener('keydown', event => {
   if (state.app !== 'pages' || event.altKey) return;
   const modifier = event.ctrlKey || event.metaKey;

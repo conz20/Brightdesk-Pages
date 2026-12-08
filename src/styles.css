@@ -532,3 +532,22 @@ html.pages-dark-mode .tool:focus-visible,html.pages-dark-mode .ribbon-tab:focus-
 }
 /* Keep the shared image placeholder aligned with App Centre preview slots. */
 .bd-placeholder.app-preview{height:116px;min-height:0;box-sizing:border-box;padding:2px;border:1px solid #e8eaf1;border-radius:7px;background:#f5f6fa}
+
+
+/* Pages Review comments */
+.pages-review-comments-panel{display:flex;flex-direction:column;gap:8px;margin-top:12px;padding:12px 4px 0;border-top:1px solid #eceef3;min-width:0}
+.pages-review-comments-list{display:flex;flex-direction:column;gap:8px;min-width:0}
+.pages-review-empty{margin:0;color:#888fa2;font-size:10px;line-height:1.5}
+.pages-review-comment-item{min-width:0;padding:9px;border:1px solid #e5e7ef;border-radius:6px;background:#fafbfe}
+.pages-review-comment-quote{margin:0 0 6px;padding:0 0 0 8px;border-left:2px solid #a6aedf;color:#6a7085;font-size:10px;line-height:1.45;overflow-wrap:anywhere}
+.pages-review-comment-message{margin:0 0 6px;color:#34394d;font-size:11px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere}
+.pages-review-comment-state{color:#7f8799;font-size:9px;font-weight:650}
+.pages-review-comment-item[data-resolved="true"]{opacity:.72}
+.pages-review-comment-composer{display:flex;flex-direction:column;gap:7px}
+.pages-review-comment-composer[hidden]{display:none}
+.pages-review-comment-selection{margin:0;padding:7px 8px;border-radius:4px;background:#f3f4fb;color:#596184;font-size:10px;line-height:1.45;overflow-wrap:anywhere}
+.pages-review-comment-text{width:100%;min-height:78px;resize:vertical;box-sizing:border-box;padding:8px;border:1px solid #dfe2eb;border-radius:5px;background:#fff;color:#30354a;font:inherit;font-size:11px;line-height:1.45}
+.pages-review-comment-text:focus{outline:2px solid #bfc5f4;outline-offset:1px;border-color:#858fe0}
+.pages-review-comment-actions{display:flex;justify-content:flex-end;gap:6px}
+.pages-review-comment-actions button{min-height:29px;padding:5px 8px;font-size:10px}
+.pages-review-comment-status{min-height:12px;margin:0;color:#737b91;font-size:9px;line-height:1.4}

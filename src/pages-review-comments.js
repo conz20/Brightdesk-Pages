@@ -168,11 +168,83 @@ function resolveTextAnchor(anchorValue, block) {
   };
 }
 
+const REVIEW_BLOCK_ID_PATTERN = /^pages-block-[a-z0-9][a-z0-9-]{0,63}$/;
+const REVIEW_TEXT_BLOCK_TAGS = new Set(['P', 'H1', 'H2', 'H3', 'LI', 'BLOCKQUOTE', 'TD', 'TH']);
+
+function normalizeReviewBlockId(value) {
+  return typeof value === 'string' && REVIEW_BLOCK_ID_PATTERN.test(value) ? value : null;
+}
+
+function ensureReviewBlockId(block, editor, createId) {
+  if (!block || !editor || typeof editor.contains !== 'function' || !editor.contains(block)) return null;
+  const existing = normalizeReviewBlockId(block.getAttribute?.('data-bd-review-block-id'));
+  const elements = typeof editor.querySelectorAll === 'function'
+    ? [...editor.querySelectorAll('[data-bd-review-block-id]')]
+    : [];
+  const isDuplicate = value => elements.some(element =>
+    element !== block && element.getAttribute?.('data-bd-review-block-id') === value
+  );
+  if (existing && !isDuplicate(existing)) return existing;
+  if (typeof createId !== 'function' || typeof block.setAttribute !== 'function') return null;
+
+  for (let attempt = 0; attempt < 10; attempt++) {
+    const candidate = normalizeReviewBlockId(createId());
+    if (!candidate || isDuplicate(candidate)) continue;
+    block.setAttribute('data-bd-review-block-id', candidate);
+    return candidate;
+  }
+  return null;
+}
+
+function findReviewTextBlock(node) {
+  let element = node?.nodeType === 1 ? node : (node?.parentElement || node?.parentNode);
+  while (element) {
+    if (REVIEW_TEXT_BLOCK_TAGS.has(String(element.tagName || '').toUpperCase())) return element;
+    element = element.parentElement || element.parentNode || null;
+  }
+  return null;
+}
+
+function createSelectionTextAnchor(selection, editor, createId) {
+  if (!selection || selection.rangeCount !== 1 || selection.isCollapsed === true) return null;
+  let range;
+  try { range = selection.getRangeAt(0); } catch { return null; }
+  if (!range || range.collapsed === true || typeof range.toString !== 'function' ||
+      typeof range.cloneRange !== 'function') return null;
+
+  const startBlock = findReviewTextBlock(range.startContainer);
+  const endBlock = findReviewTextBlock(range.endContainer);
+  if (!startBlock || startBlock !== endBlock ||
+      typeof editor?.contains !== 'function' || !editor.contains(startBlock)) return null;
+
+  const selectedText = range.toString();
+  if (!selectedText || !selectedText.trim()) return null;
+  let startOffset;
+  try {
+    const prefixRange = range.cloneRange();
+    prefixRange.setStart(startBlock, 0);
+    prefixRange.setEnd(range.startContainer, range.startOffset);
+    startOffset = prefixRange.toString().length;
+  } catch {
+    return null;
+  }
+
+  const blockText = String(startBlock.textContent || '');
+  const endOffset = startOffset + selectedText.length;
+  if (blockText.slice(startOffset, endOffset) !== selectedText) return null;
+  const blockId = ensureReviewBlockId(startBlock, editor, createId);
+  if (!blockId) return null;
+  return createTextAnchor({ blockId, text: blockText, startOffset, endOffset });
+}
+
 const api = {
   EMPTY_REVIEW_COMMENTS,
   normaliseReviewComments,
   createTextAnchor,
-  resolveTextAnchor
+  resolveTextAnchor,
+  normalizeReviewBlockId,
+  ensureReviewBlockId,
+  createSelectionTextAnchor
 };
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 if (typeof window !== 'undefined') window.BrightdeskPagesReviewComments = api;
