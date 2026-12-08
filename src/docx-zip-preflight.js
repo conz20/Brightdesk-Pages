@@ -236,7 +236,7 @@ function assertDocxZipEntryCount(value) {
   }
 
   if (endRecordCandidates.length === 0) {
-    throw new Error('The DOCX ZIP package has no valid end record at the archive boundary.');
+    throw new Error('This DOCX file is not a valid Office Open XML package: no valid ZIP end record at the archive boundary.');
   }
   if (endRecordCandidates.length !== 1) {
     throw new Error('The DOCX ZIP package contains ambiguous end records.');
