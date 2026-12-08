@@ -189,7 +189,7 @@ function contentTypeForPart(name, contentTypes) {
 function isKnownUnreferencedArchiveArtifact(name, contentType) {
   // Google Docs-generated DOCX files can contain unreferenced [trash]/NNNN.dat
   // ZIP residue. It is not an OPC part and must never become a relationship target.
-  return !contentType && /^\\[trash\\]\\/\\d{4,}\\.dat$/.test(name);
+  return !contentType && /^\[trash\]\/\d{4,}\.dat$/.test(name);
 }
 
 function entrySize(entry, label) {
