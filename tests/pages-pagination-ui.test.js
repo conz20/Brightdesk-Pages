@@ -4,6 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const keyboardShortcuts = require('../src/pages-keyboard-shortcuts');
 
 const read = (file, folder = 'src') => fs.readFileSync(path.join(__dirname, '..', folder, file), 'utf8');
 
@@ -38,7 +39,10 @@ test('Pages Insert ribbon includes an explicit page-break command', () => {
 
 test('Ctrl+Enter and Command+Enter insert page breaks only from the editor', () => {
   const app = read('app.js');
-  assert.ok(app.includes("if (event.key === 'Enter' && (event.target === editor || editor.contains(event.target)))"));
+  assert.deepEqual(keyboardShortcuts.getDefaultSettings('win32').assignments['insert-page-break'], ['Ctrl+Enter']);
+  assert.deepEqual(keyboardShortcuts.getDefaultSettings('darwin').assignments['insert-page-break'], ['Meta+Enter']);
+  assert.ok(app.includes("case 'insert-page-break':"));
+  assert.ok(app.includes('if (!editorHasFocus) return false;'));
   assert.ok(app.includes('insertPagesPageBreak();'));
 });
 
