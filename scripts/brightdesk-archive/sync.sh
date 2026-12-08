@@ -6,7 +6,7 @@ set -Eeuo pipefail
 : "${GITHUB_RUN_ID:?GITHUB_RUN_ID is required}"
 : "${GITHUB_RUN_ATTEMPT:?GITHUB_RUN_ATTEMPT is required}"
 
-if [[ -z "\${SOURCE_READ_TOKEN:-}" || -z "\${ARCHIVE_SSH_KEY_PATH:-}" || ! -f "\${ARCHIVE_SSH_KEY_PATH:-}" || -z "\${GIT_SSH_COMMAND:-}" ]]; then
+if [[ -z "${SOURCE_READ_TOKEN:-}" || -z "${ARCHIVE_SSH_KEY_PATH:-}" || ! -f "${ARCHIVE_SSH_KEY_PATH:-}" || -z "${GIT_SSH_COMMAND:-}" ]]; then
   echo "::error::The source-read App token or Archive-only SSH deploy key is unavailable. Check the Pages Actions secrets and the Archive deploy-key setup."
   exit 1
 fi
@@ -476,10 +476,10 @@ reset_archive_state_to_main() {
 
 # Commit only individually verified snapshot events. A partial mirror may add
 # history for repositories that passed, but it can never promote the baseline.
-if [[ "\${VERSION_HISTORY_ENABLED:-false}" == "true" ]]; then
+if [[ "${VERSION_HISTORY_ENABLED:-false}" == "true" ]]; then
   result_files=("$work/results/"*.json)
-  if [[ -f "\${result_files[0]}" ]]; then
-    jq -s '.' "\${result_files[@]}" > "$work/version-history-events.json"
+  if [[ -f "${result_files[0]}" ]]; then
+    jq -s '.' "${result_files[@]}" > "$work/version-history-events.json"
     if ! ensure_archive_state; then
       failures=$((failures + 1))
     else
@@ -632,7 +632,7 @@ if (( succeeded > 0 )) && [[ "$only_changed" != "true" ]]; then
   } >> "$GITHUB_STEP_SUMMARY"
 fi
 
-if [[ "$only_changed" == "true" ]]; thenif [[ "$only_changed" == "true" ]]; then
+if [[ "$only_changed" == "true" ]]; then
   echo "All $succeeded changed source repositories were mirrored and every current-run archive ref was verified by exact SHA; $unchanged unchanged repositories were skipped."
 else
   echo "All $source_repo_count source repositories ($public_source_repo_count public and $private_source_repo_count private) were mirrored and every current-run archive ref was verified by exact SHA."
