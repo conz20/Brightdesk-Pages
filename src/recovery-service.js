@@ -5,10 +5,11 @@ const fsConstants = require('node:fs').constants;
 const path = require('node:path');
 const crypto = require('node:crypto');
 const { normalizePageLayout } = require('./page-layout');
+const { normaliseDocxLossReport } = require('./docx-loss-report');
 const { normalizeStyleSet, normalizeWatermark, normalizePageColor, normalizePageBorder } = require('./pages-style-sets');
 
 const MAX_RECOVERY_HTML_BYTES = 10 * 1024 * 1024;
-const MAX_RECOVERY_FILE_BYTES = MAX_RECOVERY_HTML_BYTES * 6 + 16 * 1024;
+const MAX_RECOVERY_FILE_BYTES = MAX_RECOVERY_HTML_BYTES * 6 + 256 * 1024;
 const MAX_RECOVERY_TITLE_BYTES = 1000;
 const RECOVERY_ID_PATTERN = /^[a-z0-9][a-z0-9_-]{0,63}$/;
 const DOCX_SOURCE_ID_PATTERN = /^[a-f0-9]{64}$/;
@@ -47,6 +48,9 @@ function validateSnapshot(value) {
   if (typeof value.savedAt !== 'string' || Number.isNaN(Date.parse(value.savedAt))) {
     throw new Error('Recovery snapshot timestamp is invalid.');
   }
+  const hasDocxLossReport = value.docxLossReport !== undefined && value.docxLossReport !== null;
+  const docxLossReport = hasDocxLossReport ? normaliseDocxLossReport(value.docxLossReport) : null;
+  if (hasDocxLossReport && !docxLossReport) throw new Error('Recovery snapshot structured DOCX loss report is invalid.');
   const hasDocxSourceId = value.docxSourceId !== undefined;
   const hasDocxSourceFingerprint = value.docxSourceFingerprint !== undefined;
   const hasDocxSourceLayoutFingerprint = value.docxSourceLayoutFingerprint !== undefined;
@@ -65,6 +69,7 @@ function validateSnapshot(value) {
     title: value.title,
     html: value.html,
     importWarnings: normalizeImportWarnings(value.importWarnings),
+    ...(hasDocxLossReport ? { docxLossReport } : {}),
     ...(hasDocxSourceId ? {
       docxSourceId: value.docxSourceId,
       docxSourceFingerprint: value.docxSourceFingerprint,
@@ -136,6 +141,7 @@ class RecoveryService {
       title: payload?.title,
       html: payload?.html,
       importWarnings: payload?.importWarnings,
+      docxLossReport: payload?.docxLossReport,
       docxSourceId: payload?.docxSourceId,
       docxSourceFingerprint: payload?.docxSourceFingerprint,
       docxSourceLayoutFingerprint: payload?.docxSourceLayoutFingerprint,
