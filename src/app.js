@@ -447,6 +447,16 @@ function togglePagesRibbon() {
   }
   applyPagesRibbonCollapsed();
 }
+function setPagesRibbonKeyTipsVisible(visible) {
+  const tabs = $('ribbon-tabs');
+  if (!tabs) return;
+  tabs.classList.toggle('show-keytips', visible === true);
+  tabs.querySelectorAll('.ribbon-keytip').forEach(hint => { hint.hidden = visible !== true; });
+}
+document.addEventListener('keyup', event => {
+  if (state.app !== 'pages' || event.key !== 'Alt') return;
+  setPagesRibbonKeyTipsVisible(true);
+});
 function renderRibbonTabs() {
   const tabs = $('ribbon-tabs'); tabs.innerHTML = '';
   const toolbar = $('toolbar');
@@ -461,6 +471,17 @@ function renderRibbonTabs() {
     button.className = 'ribbon-tab';
     button.id = `ribbon-tab-${state.app}-${tabKey}`;
     button.textContent = tab;
+    if (state.app === 'pages') {
+      const accessKey = pagesRibbonControls.getAccessKeyForTab(tabKey);
+      if (accessKey) {
+        const hint = document.createElement('span');
+        hint.className = 'ribbon-keytip';
+        hint.textContent = accessKey;
+        hint.hidden = true;
+        hint.setAttribute('aria-hidden', 'true');
+        button.append(hint);
+      }
+    }
     button.dataset.ribbonTab = tabKey;
     button.tabIndex = state.ribbonTab === tabKey ? 0 : -1;
     button.setAttribute('role', 'tab');
@@ -468,7 +489,7 @@ function renderRibbonTabs() {
     button.setAttribute('aria-selected', String(state.ribbonTab === tabKey));
     if (state.ribbonTab === tabKey) toolbar.setAttribute('aria-labelledby', button.id);
     button.classList.toggle('active', state.ribbonTab === tabKey);
-    button.addEventListener('click', () => selectPagesRibbonTab(tabKey, true));
+    button.addEventListener('click', () => { setPagesRibbonKeyTipsVisible(false); selectPagesRibbonTab(tabKey, true); });
     button.addEventListener('dblclick', togglePagesRibbon);
     button.addEventListener('keydown', event => {
       const nextTabKey = pagesRibbonControls.getNextTabKey(availableTabs, tabKey, event.key);
@@ -3868,6 +3889,22 @@ document.querySelector('.pages-editor-column')?.addEventListener('scroll', sched
 window.addEventListener('resize', schedulePagesStatusBarUpdate);
 document.addEventListener('keydown', event => {
   if (state.app !== 'pages') return;
+  const ribbonTabList = $('ribbon-tabs');
+  const keyTipsVisible = ribbonTabList?.classList.contains('show-keytips') === true;
+  if (keyTipsVisible && event.key === 'Escape') {
+    event.preventDefault();
+    setPagesRibbonKeyTipsVisible(false);
+    return;
+  }
+  if (keyTipsVisible && !event.altKey && event.key.length === 1) {
+    const hintedTab = pagesRibbonControls.getAccessKeyTab(ribbonTabs[state.app] || ['home'], event.key);
+    setPagesRibbonKeyTipsVisible(false);
+    if (hintedTab) {
+      event.preventDefault();
+      selectPagesRibbonTab(hintedTab, true);
+      return;
+    }
+  }
   if (event.altKey && event.key.toLowerCase() === 'q') {
     event.preventDefault();
     rememberPagesEditorSelection();
@@ -3889,6 +3926,7 @@ document.addEventListener('keydown', event => {
     const accessKeyTab = pagesRibbonControls.getAccessKeyTab(ribbonTabs[state.app] || ['home'], event.key);
     if (accessKeyTab) {
       event.preventDefault();
+      setPagesRibbonKeyTipsVisible(false);
       selectPagesRibbonTab(accessKeyTab, true);
       return;
     }
