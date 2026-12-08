@@ -83,6 +83,6 @@ test('strict DOCX preservation is visible for imported Word documents and flows 
   assert.match(app, /state\.docs\.pages\.strictDocxExport = strictToggle\.checked/);
   assert.match(app, /strictToggle\.onchange =/);
   assert.match(app, /strictDocxExport: doc\.strictDocxExport === true/);
-  assert.match(app, /docxSourceId \|\| state\.docs\.pages\?\.strictDocxExport === true/);
+  assert.match(app, /hasWarnings \|\| Boolean\(doc\.docxSourceId\) \|\| doc\.strictDocxExport === true/);
 });
 
