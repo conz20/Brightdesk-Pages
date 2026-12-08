@@ -354,6 +354,7 @@ test('Pages Review ribbon exposes the comment composer and stores block IDs in s
   const root = path.join(__dirname, '..');
   const html = fs.readFileSync(path.join(root, 'src', 'index.html'), 'utf8');
   const app = fs.readFileSync(path.join(root, 'src', 'app.js'), 'utf8');
+  const main = fs.readFileSync(path.join(root, 'src', 'main.js'), 'utf8');
 
   assert.match(app, /pagesReviewComments\.createSelectionTextAnchor\(\s*window\.getSelection\(\),\s*editor/);
   assert.doesNotThrow(() => new vm.Script(app, { filename: 'src/app.js' }));
@@ -364,7 +365,8 @@ test('Pages Review ribbon exposes the comment composer and stores block IDs in s
   assert.match(app, /attribute\.name === 'data-bd-review-block-id'.*normalizeReviewBlockId/);
   assert.match(app, /addPagesCommentFromSelection/);
   assert.match(app, /sourceCommentId: String\(item\.sourceCommentId\)/);
-  assert.match(app, /Review comments were left out/);
+  assert.match(main, /docxReviewCommentsUnavailable/);
+  assert.match(main, /Review comments were left out/);
   assert.match(html, /id="pages-review-comments-panel"/);
   assert.match(html, /id="pages-review-comment-text"/);
   assert.match(html, /id="pages-review-comment-post"/);
