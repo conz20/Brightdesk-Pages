@@ -273,6 +273,18 @@
       "coverage": "planned",
       "expectedHandling": "Use legally reusable fixtures and compare open, edit, save, reopen and rendered pages in Microsoft Word on Windows, macOS and Linux-compatible environments.",
       "tests": []
+    },
+    {
+      "id": "word-themes",
+      "title": "Word theme definitions",
+      "coverage": "partial",
+      "expectedHandling": "Detect standard Word theme package parts and report that theme-based fonts, colours and effects are not currently rendered or guaranteed through conversion.",
+      "tests": [
+        {
+          "path": "docx-package-inspection.test.js",
+          "name": "every supported feature warning has a complete structured loss finding"
+        }
+      ]
     }
   ]
 }
