@@ -292,9 +292,11 @@ async function readDocxReviewComments(zip, inventory, model) {
   }
   const nodes = scanXml(xml, 'Word comments');
   const root = nodes.find(node => !node.parent);
-  const validNamespaces = [WORDPROCESSING_NAMESPACE, STRICT_WORDPROCESSING_NAMESPACE];
-  if (!root || root.localName !== 'comments' || !validNamespaces.includes(root.namespaceUri)) {
-    throw new Error('The Word comments XML uses an unsupported root element or namespace.');
+  const expectedNamespace = model.conformance === 'strict'
+    ? STRICT_WORDPROCESSING_NAMESPACE
+    : WORDPROCESSING_NAMESPACE;
+  if (!root || root.localName !== 'comments' || root.namespaceUri !== expectedNamespace) {
+    throw new Error('The Word comments XML does not match the document conformance namespace.');
   }
   const commentNodes = directChildren(root, 'comment', root.namespaceUri);
   if (commentNodes.length > MAX_COMMENTS) {
@@ -371,7 +373,9 @@ async function readDocxReviewComments(zip, inventory, model) {
       paragraphIndex: starts[0].paragraphIndex,
       startOffset,
       endOffset,
-      quote
+      quote,
+      prefix: starts[0].paragraphText.slice(Math.max(0, startOffset - 32), startOffset),
+      suffix: starts[0].paragraphText.slice(endOffset, endOffset + 32)
     });
   }
   return { comments, unsupported };
