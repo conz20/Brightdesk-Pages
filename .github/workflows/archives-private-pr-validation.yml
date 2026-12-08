@@ -1,5 +1,5 @@
 name: Brightdesk Archives private PR validation
-run-name: Brightdesk Archives exact-head regression validation
+run-name: Brightdesk Archives PR #46 and #47 exact-head validation
 
 on:
   push:
@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   validate-archives-pr:
-    name: Validate the exact Archives handoff PR on a public runner
+    name: Validate both Archives handoff PRs on a public runner
     if: github.actor == 'conz20'
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -37,6 +37,15 @@ jobs:
           ref: 0193303648be62aa843eada4b6a262d59a34971b
           token: ${{ steps.archive-read-token.outputs.token }}
           path: brightdesk-archives
+          persist-credentials: false
+
+      - name: Check out the exact Archives private-mirror retirement PR #46 commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: conz20/Brightdesk-Archives
+          ref: 8fcd10c080ab1ab546e1d4f71101f0d254ee5be1
+          token: ${{ steps.archive-read-token.outputs.token }}
+          path: brightdesk-archives-pr46
           persist-credentials: false
 
       - name: Set up Node.js 26.14.0
@@ -72,9 +81,11 @@ jobs:
         shell: bash
         run: |
           set -Eeuo pipefail
-          bash -n brightdesk-archives/scripts/brightdesk-archive/sync.sh
-          node --check brightdesk-archives/scripts/brightdesk-archive/append-version-history.js
-          node --check brightdesk-archives/scripts/brightdesk-archive/version-control.js
+          for archive_dir in brightdesk-archives brightdesk-archives-pr46; do
+            bash -n "$archive_dir/scripts/brightdesk-archive/sync.sh"
+            node --check "$archive_dir/scripts/brightdesk-archive/append-version-history.js"
+            node --check "$archive_dir/scripts/brightdesk-archive/version-control.js"
+          done
           git lfs version
 
       - name: Run Archives Node.js regression tests
@@ -86,8 +97,11 @@ jobs:
             brightdesk-archives/tests/brightdesk-archive-sync.test.js \
             brightdesk-archives/tests/brightdesk-archive-history.test.js \
             brightdesk-archives/tests/brightdesk-archive-version-control.test.js \
+            brightdesk-archives-pr46/tests/brightdesk-archive-sync.test.js \
+            brightdesk-archives-pr46/tests/brightdesk-archive-history.test.js \
+            brightdesk-archives-pr46/tests/brightdesk-archive-version-control.test.js \
             >"$log_file" 2>&1; then
-            echo "PASS: all Brightdesk Archives Node.js regression tests passed."
+            echo "PASS: Node.js regression tests passed for both exact Archives PR heads (#46 and #47)."
           else
             failures="$(grep -c '^not ok ' "$log_file" || true)"
             echo "::error::Brightdesk Archives Node.js regression tests failed ($failures failing test(s)); private test details are withheld from public logs."
@@ -104,8 +118,9 @@ jobs:
         run: |
           set -Eeuo pipefail
           log_file="$RUNNER_TEMP/brightdesk-archives-python-tests.log"
-          if python3 -m unittest discover -s brightdesk-archives/tests -p "test_*.py" -v >"$log_file" 2>&1; then
-            echo "PASS: all Brightdesk Archives Python artwork and portfolio tests passed."
+          if python3 -m unittest discover -s brightdesk-archives/tests -p "test_*.py" -v >"$log_file" 2>&1 &&
+             python3 -m unittest discover -s brightdesk-archives-pr46/tests -p "test_*.py" -v >>"$log_file" 2>&1; then
+            echo "PASS: Python artwork and portfolio tests passed for both exact Archives PR heads (#46 and #47)."
           else
             echo "::error::Brightdesk Archives Python artwork and portfolio tests failed; private test details are withheld from public logs."
             exit 1
