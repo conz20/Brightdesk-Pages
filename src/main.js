@@ -365,11 +365,17 @@ ipcMain.handle('file:export', async (event, payload) => {
           ]
         };
       }
-    } catch {
+    } catch (error) {
       applyingDocxTextTransaction = false;
+      const { docxReviewComments, ...withoutReviewComments } = payload;
       exportPayload = {
-        ...payload,
-        importWarnings: [...(Array.isArray(payload.importWarnings) ? payload.importWarnings : []), 'The retained Word source model could not be verified for safe text-only editing.']
+        ...withoutReviewComments,
+        docxReviewCommentsUnavailable: true,
+        importWarnings: [
+          ...(Array.isArray(payload.importWarnings) ? payload.importWarnings : []),
+          'The retained Word source model could not be verified for a safe update.',
+          ...(hasDocxReviewComments ? ['Review comments were left out because Pages could not safely reattach them to the original Word paragraphs.'] : [])
+        ]
       };
     }
   }
