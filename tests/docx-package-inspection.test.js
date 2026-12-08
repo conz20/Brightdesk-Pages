@@ -282,3 +282,19 @@ test('inspection does not classify standard built-in styles as custom styles', a
   assert.equal(warningCodes(report).includes('custom-styles'), false);
 });
 
+test('inspection reports when styles XML is too large for the bounded custom-style scan', async () => {
+  const oversizedStyles = '<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">' +
+    'x'.repeat(4 * 1024 * 1024 + 1) +
+    '</w:styles>';
+  const report = await inspectDocxPackage(await makePackage({
+    parts: { 'word/styles.xml': oversizedStyles }
+  }));
+
+  assert.ok(warningCodes(report).includes('styles-not-inspected'));
+  const finding = report.lossReport.findings.find(item => item.code === 'styles-not-inspected');
+  assert.ok(finding);
+  assert.equal(finding.affectedPart, 'word/styles.xml');
+  assert.equal(finding.category, 'inspection-coverage');
+  assert.ok(finding.affectedOperations.includes('inspect'));
+});
+
