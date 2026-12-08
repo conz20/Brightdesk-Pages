@@ -635,8 +635,15 @@ async function applyDocxReviewComments(input, payload) {
   if (!Buffer.isBuffer(input) && !(input instanceof Uint8Array)) {
     throw new Error('A DOCX package buffer is required to export Word comments.');
   }
-  const comments = validateExportComments(payload?.comments);
-  if (!comments.length) return { buffer: Buffer.from(input), addedCount: 0, updatedCount: 0, preservedPartCount: 0 };
+  const comments = validateExportComments(payload?.comments || []);
+  const changedParagraphIndices = payload?.changedParagraphIndices === undefined ? [] : payload.changedParagraphIndices;
+  if (!Array.isArray(changedParagraphIndices) || changedParagraphIndices.length > 100000 ||
+      changedParagraphIndices.some(index => !Number.isSafeInteger(index) || index < 0 || index > 100000)) {
+    throw new Error('The DOCX text-edit paragraph list is invalid.');
+  }
+  if (!comments.length && !changedParagraphIndices.length) {
+    return { buffer: Buffer.from(input), addedCount: 0, updatedCount: 0, preservedPartCount: 0 };
+  }
   const bytes = Buffer.from(input);
   let zip;
   try { zip = await JSZip.loadAsync(bytes); }
@@ -702,6 +709,17 @@ async function applyDocxReviewComments(input, payload) {
   }
 
   const sourceIds = new Set(assigned.filter(item => item.updateExisting).map(item => item.sourceCommentId));
+  const changedParagraphSet = new Set(changedParagraphIndices);
+  for (const paragraphIndex of changedParagraphSet) {
+    const paragraph = bodyParagraphs[paragraphIndex];
+    if (!paragraph) throw new Error('A DOCX text edit points to a Word paragraph that no longer exists.');
+    const untouchedMarkers = descendants(paragraph, 'commentRangeStart', wordNamespace)
+      .concat(descendants(paragraph, 'commentRangeEnd', wordNamespace))
+      .filter(marker => !sourceIds.has(attribute(marker, 'id')));
+    if (untouchedMarkers.length) {
+      throw new Error('A Word comment range in an edited paragraph cannot be safely re-anchored by Pages.');
+    }
+  }
   if (sourceIds.size) {
     const markerNodes = scanXml(documentXml, 'Word document').filter(node =>
       ['commentRangeStart', 'commentRangeEnd', 'commentReference'].includes(node.localName) &&
