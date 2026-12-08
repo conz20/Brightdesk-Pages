@@ -69,7 +69,15 @@ Support standards-based providers through secure SMTP submission when the provid
 
 ## 4. Shared technical architecture
 
-All ten products call one shared provider-neutral interface, preferably owned in Brightdesk Common-Libs with a thin product-specific UI adapter.
+All ten products use one shared provider-neutral contract and one trusted local delivery runtime. The intended repository responsibilities are:
+
+- **Brightdesk-Common-Libs:** versioned provider-neutral schemas, capability models, result states and pure validation helpers. No network clients, OAuth tokens, credentials, Electron APIs or file-system access.
+- **Brightdesk-Common-Actions:** the reusable Email action, menus, sender selector, compose, preview and explicit-confirmation surfaces shared by the ten products.
+- **Brightdesk-Design-System:** original Brightdesk visual components, typography, spacing, accessible fields, focus behaviour and platform-consistent states used by the shared Email UI.
+- **Brightdesk-Engine:** trusted local delivery orchestration behind the desktop main-process boundary, including provider adapters, OAuth/PKCE flows where available, OS credential-vault access, TLS transport and selected-file attachment handling. This is local application infrastructure, not a hosted mail service.
+- **Each product repository:** its own context-specific Send/Email entry point and content-to-attachment conversion. Products must not create their own provider adapters or bypass the shared send confirmation.
+
+This separation keeps the pure contract testable, the shared controls consistent and all provider secrets/network access outside renderer code.
 
     Brightdesk product action
             |
