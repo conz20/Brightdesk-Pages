@@ -34,6 +34,22 @@ function normalizeMessageText(value) {
   return text;
 }
 
+function normalizeMessageAuthor(value) {
+  if (value === undefined || value === null) return null;
+  if (typeof value !== 'string') return null;
+  const author = value
+    .replace(/[\u0000-\u001F\u007F]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return author && author.length <= 200 ? author : null;
+}
+
+function normalizeSourceCommentId(value) {
+  if (value === undefined || value === null) return null;
+  const id = String(value);
+  return /^(0|[1-9]\\d{0,9})$/.test(id) ? id : undefined;
+}
+
 function normalizeAnchor(value) {
   if (!isPlainObject(value) || value.kind !== 'text-range') return null;
   if (typeof value.blockId !== 'string' || !BLOCK_ID_PATTERN.test(value.blockId)) return null;
@@ -88,18 +104,28 @@ function normaliseReviewComments(value) {
       if (!text || !messageCreatedAt || Date.parse(messageCreatedAt) < previousMessageAt ||
           Date.parse(messageCreatedAt) > Date.parse(updatedAt)) return null;
       previousMessageAt = Date.parse(messageCreatedAt);
-      messages.push({ id: message.id, text, createdAt: messageCreatedAt });
+      const author = normalizeMessageAuthor(message.author);
+      if (message.author !== undefined && !author) return null;
+      messages.push({
+        id: message.id,
+        text,
+        createdAt: messageCreatedAt,
+        ...(author ? { author } : {})
+      });
       totalMessages++;
       if (totalMessages > MAX_TOTAL_MESSAGES) return null;
     }
     if (Date.parse(updatedAt) < previousMessageAt) return null;
 
+    const sourceCommentId = normalizeSourceCommentId(item.sourceCommentId);
+    if (sourceCommentId === undefined) return null;
     threads.push({
       id: item.id,
       anchor,
       resolved: item.resolved,
       createdAt,
       updatedAt,
+      ...(sourceCommentId ? { sourceCommentId } : {}),
       messages
     });
   }
