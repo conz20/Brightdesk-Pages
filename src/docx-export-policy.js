@@ -47,17 +47,23 @@ function getDocxExportWarning(payload, extension) {
       detailLines.push('  Safe next step: ' + finding.safeNextAction);
     }
   }
+  const strictDocxExport = payload.strictDocxExport === true;
   detailLines.push(
     '',
-    'Keep the original DOCX if you need to retain these features. You can cancel this export and continue working on the Pages document.'
+    strictDocxExport
+      ? 'Strict mode is enabled. Pages has blocked this conversion to avoid losing Word content. Keep the original DOCX, or turn off strict DOCX preservation only after reviewing these warnings.'
+      : 'Keep the original DOCX if you need to retain these features. You can cancel this export and continue working on the Pages document.'
   );
 
   return {
-    title: 'Some Word content may be lost',
-    message: 'This document contains Word features that Brightdesk Pages does not currently preserve when exporting to DOCX.',
+    blocked: strictDocxExport,
+    title: strictDocxExport ? 'DOCX export blocked by strict preservation' : 'Some Word content may be lost',
+    message: strictDocxExport
+      ? 'Strict DOCX preservation is enabled. This export would convert the document and may lose Word content.'
+      : 'This document contains Word features that Brightdesk Pages does not currently preserve when exporting to DOCX.',
     detail: detailLines.join('\n'),
     warningCount: warnings.length + structuredFindings.length,
-    buttons: ['Cancel export', 'Export anyway'],
+    buttons: strictDocxExport ? ['Cancel export'] : ['Cancel export', 'Export anyway'],
     defaultId: 0,
     cancelId: 0
   };
