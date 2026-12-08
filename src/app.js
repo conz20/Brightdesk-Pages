@@ -69,7 +69,7 @@ if (!pagesTheme) throw new Error('Brightdesk Pages theme helpers were not loaded
 function clone(value) { return commonJsonStorage.cloneJsonValue(value); }
 function pagesDocxFingerprintInput(doc) {
   return {
-    html: String(doc.html || ''),
+    html: String(doc.html || '').replace(/\\sdata-bd-review-block-id="[^"]*"/g, ''),
     pageSettings: pageLayout.normalizePageLayout(doc.pageSettings || {}),
     styleSet: pagesStyleSets.normalizeStyleSet(doc.styleSet),
     watermark: pagesStyleSets.normalizeWatermark(doc.watermark),
