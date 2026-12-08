@@ -15,10 +15,6 @@ const COMMANDS = Object.freeze([
   { id: 'bold', label: 'Bold', description: 'Apply or remove bold formatting from the current selection.', category: 'Formatting' },
   { id: 'italic', label: 'Italic', description: 'Apply or remove italic formatting from the current selection.', category: 'Formatting' },
   { id: 'underline', label: 'Underline', description: 'Apply or remove underline formatting from the current selection.', category: 'Formatting' },
-  { id: 'copy', label: 'Copy', description: 'Copy the current selection to the system clipboard.', category: 'Editing' },
-  { id: 'cut', label: 'Cut', description: 'Cut the current selection to the system clipboard.', category: 'Editing' },
-  { id: 'paste', label: 'Paste', description: 'Paste from the system clipboard.', category: 'Editing' },
-  { id: 'select-all', label: 'Select all', description: 'Select all content in the current editing surface.', category: 'Editing' },
   { id: 'undo', label: 'Undo', description: 'Undo the last document edit.', category: 'Editing' },
   { id: 'redo', label: 'Redo', description: 'Redo the last undone document edit.', category: 'Editing' },
   { id: 'insert-page-break', label: 'Insert page break', description: 'Insert a page break at the current document cursor.', category: 'Insert' },
@@ -62,6 +58,11 @@ function canonicaliseShortcut(value) {
 function getReservedReason(shortcut, platform) {
   const os = normalisePlatform(platform);
   const reserved = new Map();
+  const primary = os === 'darwin' ? 'Meta' : 'Ctrl';
+  reserved.set(primary + '+KeyC', 'Copy is an essential editing shortcut and cannot be reassigned.');
+  reserved.set(primary + '+KeyX', 'Cut is an essential editing shortcut and cannot be reassigned.');
+  reserved.set(primary + '+KeyV', 'Paste is an essential editing shortcut and cannot be reassigned.');
+  reserved.set(primary + '+KeyA', 'Select All is an essential editing shortcut and cannot be reassigned.');
   if (os === 'darwin') {
     reserved.set('Meta+KeyQ', 'Command-Q is reserved by macOS to quit the application.');
     reserved.set('Meta+KeyH', 'Command-H is reserved by macOS to hide the application.');
@@ -88,10 +89,6 @@ function getDefaultSettings(platform) {
     bold: [primary + '+KeyB'],
     italic: [primary + '+KeyI'],
     underline: [primary + '+KeyU'],
-    copy: [primary + '+KeyC'],
-    cut: [primary + '+KeyX'],
-    paste: [primary + '+KeyV'],
-    'select-all': [primary + '+KeyA'],
     undo: [primary + '+KeyZ'],
     redo: [os === 'darwin' ? 'Meta+Shift+KeyZ' : 'Ctrl+KeyY'],
     'insert-page-break': [primary + '+Enter'],
