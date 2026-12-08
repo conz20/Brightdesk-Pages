@@ -23,12 +23,16 @@ test('package manifest, dependency lock and CI use current stable Brightdesk too
   const packages = lock.packages || {};
 
   assert.equal(manifest.engines.node, '26.14.0');
-  assert.equal(manifest.devDependencies.electron, '45.6.0');
+  assert.equal(manifest.devDependencies.electron, '45.6.1');
   assert.equal(manifest.devDependencies['electron-builder'], '26.18.1');
   assert.equal(manifest.dependencies['fast-xml-parser'], '5.12.1');
   assert.equal(manifest.dependencies.mammoth, '1.13.0');
   assert.equal(manifest.overrides['cross-spawn'], '7.1.2');
   assert.equal(manifest.overrides.exceljs.uuid, '11.1.1');
+  assert.equal(manifest.overrides.exceljs.unzipper, '0.12.5');
+  assert.equal(packages['node_modules/exceljs/node_modules/unzipper'].version, '0.12.5');
+  assert.equal(packages['node_modules/exceljs/node_modules/unzipper/node_modules/bluebird'].version, '3.7.2');
+  assert.equal(packages['node_modules/exceljs/node_modules/unzipper/node_modules/fs-extra'].version, '11.3.1');
   assert.equal(manifest.overrides['minimatch@^10.2.5'], '11.0.10');
   assert.equal(manifest.overrides['minimatch@^9.0.3'], '11.0.10');
   assert.equal(manifest.overrides.tar, '8.0.4');
@@ -37,7 +41,7 @@ test('package manifest, dependency lock and CI use current stable Brightdesk too
   assert.equal(lockedRoot.engines.node, manifest.engines.node);
   assert.equal(lockedRoot.devDependencies.electron, manifest.devDependencies.electron);
   assert.equal(lockedRoot.devDependencies['electron-builder'], manifest.devDependencies['electron-builder']);
-  assert.equal(packages['node_modules/electron'].version, '45.6.0');
+  assert.equal(packages['node_modules/electron'].version, '45.6.1');
   assert.equal(packages['node_modules/electron-builder'].version, '26.18.1');
   assert.equal(packages['node_modules/cross-spawn'].version, '7.1.2');
   assert.equal(packages['node_modules/fast-xml-parser'].version, '5.12.1');
@@ -46,7 +50,15 @@ test('package manifest, dependency lock and CI use current stable Brightdesk too
   assert.equal(packages['node_modules/tar'].version, '8.0.4');
   assert.equal(packages['node_modules/mammoth'].version, '1.13.0');
   assert.equal(packages['node_modules/builder-util-runtime'].version, '9.7.1');
-  assert.equal(packages['node_modules/electron-updater/node_modules/builder-util-runtime'].version, '9.7.0');
+
+  const electronUpdater = packages['node_modules/electron-updater'];
+  assert.ok(electronUpdater, 'electron-updater must be present in the dependency lock');
+  const updaterRuntimeVersion = electronUpdater.dependencies && electronUpdater.dependencies['builder-util-runtime'];
+  assert.equal(updaterRuntimeVersion, '9.7.1');
+  const nestedUpdaterRuntime = packages['node_modules/electron-updater/node_modules/builder-util-runtime'];
+  const resolvedUpdaterRuntime = nestedUpdaterRuntime || packages['node_modules/builder-util-runtime'];
+  assert.ok(resolvedUpdaterRuntime, 'electron-updater builder-util-runtime dependency must be present');
+  assert.equal(resolvedUpdaterRuntime.version, updaterRuntimeVersion);
 
   const workflowDir = path.join(root, '.github', 'workflows');
   const workflows = fs.readdirSync(workflowDir)

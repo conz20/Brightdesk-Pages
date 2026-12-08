@@ -8,7 +8,7 @@
 
 Evaluate **sherpa-onnx 2.0.3** first for low-latency offline dictation, using its native Node addon and the English streaming Zipformer int8 model as a candidate—not as an approved redistributable model yet. Compare the native addon with its WebAssembly package and retain **whisper.cpp 1.9.6** as a separate offline transcription/accuracy comparator.
 
-Do not add either engine or model to `package.json`, the lockfile, an installer or Brightdesk language resources until the exact Electron 45.6.0 packaging, Windows/macOS/Linux runtime behaviour, model provenance/licence, Australian English accuracy and offline/privacy tests have passed.
+Do not add either engine or model to `package.json`, the lockfile, an installer or Brightdesk language resources until the exact Electron 45.6.1 packaging, Windows/macOS/Linux runtime behaviour, model provenance/licence, Australian English accuracy and offline/privacy tests have passed.
 
 **Australian English is not yet a verified capability.** The candidate streaming Zipformer model is documented as generic English and trained on LibriSpeech; there is no evidence yet that it reaches acceptable word error rates on Australian speech. The en-AU evaluation corpus must decide this.
 
@@ -36,8 +36,8 @@ Do not add either engine or model to `package.json`, the lockfile, an installer 
 - Current upstream release reviewed: `sherpa-onnx` v2.0.3. The npm native package `sherpa-onnx-node` is also v2.0.3 and uses `node-addon-api`; its documentation states Node.js 16 or later.
 - Published native package targets include Windows x64, macOS x64/arm64 and Linux x64/arm64. Pages' current product targets are Windows x64, macOS universal (x64 + arm64) and Linux x64, so the advertised architectures appear to cover the target set.
 - The upstream Node addon instructions require the sherpa native shared libraries to be discoverable at runtime. Their examples set `DYLD_LIBRARY_PATH` on macOS and `LD_LIBRARY_PATH` on Linux; Windows DLLs are bundled in the package. A user must not need to edit shell profiles or set environment variables to use Pages.
-- Electron documents that native Node modules can have a different ABI from standalone Node.js builds and may need to be rebuilt for the exact Electron version. `node-addon-api` is based on Node-API, but that does not remove the need to load-test the actual sherpa package in Electron 45.6.0 and the packaged app.
-- Pages currently pins Node.js 26.14.0 for development, Electron 45.6.0 for the desktop runtime and electron-builder 26.18.1. Do not change these pins to accommodate a candidate speech package. Test its binary compatibility against Electron's embedded Node.js 24.23.0.
+- Electron documents that native Node modules can have a different ABI from standalone Node.js builds and may need to be rebuilt for the exact Electron version. `node-addon-api` is based on Node-API, but that does not remove the need to load-test the actual sherpa package in Electron 45.6.1 and the packaged app.
+- Pages currently pins Node.js 26.14.0 for development, Electron 45.6.1 for the desktop runtime and electron-builder 26.18.1. Do not change these pins to accommodate a candidate speech package. Test its binary compatibility against Electron's embedded Node.js 24.23.0.
 - Compare `sherpa-onnx-node` with the `sherpa-onnx` WebAssembly package. The latter avoids a native addon but the upstream package describes the Node WASM wrapper as single-threaded. Measure latency and CPU before considering it suitable for real-time dictation.
 
 ### Streaming English model candidate
