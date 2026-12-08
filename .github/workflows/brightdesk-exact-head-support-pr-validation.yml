@@ -62,7 +62,8 @@ jobs:
             'Brightdesk-Services': ['linux'],
             'Brightdesk-Type-Preview': ['mac'],
             'Brightdesk-Printing': ['mac', 'win'],
-            'Brightdesk-Voice': ['mac']
+            'Brightdesk-Voice': ['mac'],
+            'Brightdesk-Resource-Delivery': ['linux']
           };
           const request = JSON.parse(fs.readFileSync('.github/requests/brightdesk-support-pr-validation.json', 'utf8'));
           if (request.schema !== 1 || !Array.isArray(request.projects)) {
@@ -89,12 +90,12 @@ jobs:
             return { ...item, runner };
           });
           if (projects.size !== Object.keys(allowed).length ||
-              include.length !== 14 ||
+              include.length !== 15 ||
               !include.some(x => x.project === 'Brightdesk-AI' && x.platform === 'linux') ||
               !include.some(x => x.project === 'Brightdesk-AI' && x.platform === 'mac') ||
               !include.some(x => x.project === 'Brightdesk-Printing' && x.platform === 'mac') ||
               !include.some(x => x.project === 'Brightdesk-Printing' && x.platform === 'win')) {
-            throw new Error('The request must include all twelve approved support projects and both Printing native platforms.');
+            throw new Error('The request must include all thirteen approved support projects and both Printing native platforms.');
           }
           fs.appendFileSync(process.env.GITHUB_OUTPUT, 'matrix=' + JSON.stringify({ include }) + '\n');
           fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,
