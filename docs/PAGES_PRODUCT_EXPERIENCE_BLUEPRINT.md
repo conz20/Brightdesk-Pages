@@ -23,7 +23,7 @@ Do not copy Microsoft or WordCraft screenshots, icons, fonts, artwork, wording, 
 
 1. **Real functionality:** every visible command works, is explicitly disabled with a reason, or is not shown yet.
 2. **Document safety:** never silently discard unsupported DOCX content or overwrite the only original copy.
-3. **Local-first:** documents, recent-file lists, recovery, templates, mail-merge data, settings and speech processing remain on the device.
+3. **Local-first:** documents, recent-file lists, recovery, templates, mail-merge data, settings and speech processing remain on the device. Email delivery is the user-approved network exception: only explicit provider connection and send actions may contact the chosen email provider.
 4. **Honest compatibility:** distinguish editable, preserved-but-not-editable, imported-with-warning and unsupported content.
 5. **One coherent editor:** the ribbon, keyboard shortcuts, command search, context menus, Quick Access Toolbar and automation all call the same tested command definitions.
 6. **Cross-platform completeness:** Windows, macOS and Linux share the same product workflows; native dialogs, key conventions, input permissions and print services may differ where the OS requires it.
