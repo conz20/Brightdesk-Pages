@@ -40,7 +40,8 @@ function findAppArchives(root) {
 }
 
 function normalizeArchivePath(value) {
-  const relative = String(value).replace(/\\/g, '/').replace(/^\\/+/, '');
+  let relative = String(value).split(String.fromCharCode(92)).join('/');
+  while (relative.startsWith('/')) relative = relative.slice(1);
   return '/' + relative;
 }
 
