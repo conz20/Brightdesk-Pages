@@ -86,6 +86,18 @@ test('Review comments retain Word comment source ids and message authors', () =>
   }), null);
   assert.equal(normaliseReviewComments({
     schemaVersion: 1,
+    threads: [
+      sampleThread({ sourceCommentId: '7' }),
+      sampleThread({
+        id: 'pages-thread-second',
+        anchor: { ...sampleThread().anchor, blockId: 'pages-block-second' },
+        sourceCommentId: '7',
+        messages: [{ id: 'pages-message-second', text: 'Second comment.', createdAt }]
+      })
+    ]
+  }), null);
+  assert.equal(normaliseReviewComments({
+    schemaVersion: 1,
     threads: [sampleThread({
       messages: [{ id: 'pages-message-first', text: 'Note', createdAt, author: 'x'.repeat(201) }]
     })]
