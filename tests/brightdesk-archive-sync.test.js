@@ -503,11 +503,11 @@ test('Archive self-recovery fails closed when live refs move during bundle creat
   const backupPath = path.join(root, 'scripts', 'brightdesk-archive', 'backup-archive-repository.sh');
   const backup = fs.readFileSync(backupPath, 'utf8');
   assert.match(backup, /verify_archive_refs_unchanged/);
-  assert.match(backup, /verify_archive_refs_unchanged "after source clone"/);
+  assert.match(backup, /verify_archive_refs_unchanged "after source and LFS object fetch"/);
   assert.match(backup, /verify_archive_refs_unchanged "after uploaded bundle verification"/);
   assert.ok(backup.includes('git ls-remote --refs "$ARCHIVE_URL"'));
   assert.match(backup, /Archive refs changed during self-recovery/);
-  const afterCloneCheck = backup.indexOf('verify_archive_refs_unchanged "after source clone"');
+  const afterCloneCheck = backup.indexOf('verify_archive_refs_unchanged "after source and LFS object fetch"');
   const bundleCreation = backup.indexOf('git -C "$archive_dir" bundle create');
   const afterReadBackCheck = backup.indexOf('verify_archive_refs_unchanged "after uploaded bundle verification"');
   const releasePublication = backup.indexOf('release_final="$(curl');
