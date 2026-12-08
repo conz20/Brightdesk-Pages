@@ -278,7 +278,20 @@ async function readDocxReviewComments(zip, inventory, model) {
     item.targetMode === 'Internal' &&
     item.type.endsWith(COMMENTS_RELATIONSHIP_SUFFIX)
   );
-  if (!relationship) return { comments: [], unsupported: [] };
+  if (!relationship) {
+    const paragraphs = collectParagraphsFromModel(model.body.blocks);
+    const markerIds = new Set();
+    for (const paragraph of paragraphs) {
+      for (const marker of readParagraphMarkers(paragraph, model.conformance === 'strict'
+        ? STRICT_WORDPROCESSING_NAMESPACE
+        : WORDPROCESSING_NAMESPACE).markers) markerIds.add(marker.id);
+    }
+    return {
+      comments: [],
+      unsupported: [...markerIds].map(id => ({ id, reason: 'missing-comments-part' })),
+      complete: markerIds.size === 0
+    };
+  }
   const part = relationship.targetPart;
   const entry = part && zip.file(part);
   if (!entry) throw new Error('The Word comments relationship points to a missing package part.');
@@ -378,7 +391,22 @@ async function readDocxReviewComments(zip, inventory, model) {
       suffix: starts[0].paragraphText.slice(endOffset, endOffset + 32)
     });
   }
-  return { comments, unsupported };
+  for (const [id] of ranges) {
+    if (!commentMap.has(id)) unsupported.push({ id, reason: 'missing-comment-record' });
+  }
+  const uniqueUnsupported = [];
+  const seenUnsupported = new Set();
+  for (const item of unsupported) {
+    const key = item.id + ':' + item.reason;
+    if (seenUnsupported.has(key)) continue;
+    seenUnsupported.add(key);
+    uniqueUnsupported.push(item);
+  }
+  return {
+    comments,
+    unsupported: uniqueUnsupported,
+    complete: uniqueUnsupported.length === 0
+  };
 }
 
 function collectBodyParagraphNodes(documentRoot, wordNamespace) {
