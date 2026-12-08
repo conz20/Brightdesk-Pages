@@ -2700,6 +2700,9 @@ async function openFile(){
         state.docs.pages.importWarnings = normalisePagesImportWarnings([...normalisePagesImportWarnings(state.docs.pages.importWarnings), 'Pages could not establish a safe Word text-edit mapping. The original remains available while unchanged; edited DOCX export will require the loss-warning confirmation.']);
         console.warn('The DOCX source paragraph map could not be established.', error);
       }
+      if (Array.isArray(data.docxImportedComments)) {
+        importPagesDocxReviewComments(data.docxImportedComments);
+      }
       state.docs.pages.html=serializePagesDocument();
       let fingerprint=null;
       try { fingerprint=await fingerprintPagesDocxState(state.docs.pages); } catch {}
