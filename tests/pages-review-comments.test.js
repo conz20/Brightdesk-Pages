@@ -10,6 +10,9 @@ const {
   normaliseReviewComments,
   createTextAnchor,
   resolveTextAnchor,
+  appendReviewReply,
+  setReviewThreadResolved,
+  refreshReviewCommentAnchors,
   ensureReviewBlockId,
   createSelectionTextAnchor
 } = require('../src/pages-review-comments');
