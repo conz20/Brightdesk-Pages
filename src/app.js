@@ -2239,9 +2239,14 @@ async function exportPayload(){
         if(docxSourceLayoutUnchanged && !docxSourceUnchanged) docxProjection=sourceProjection;
       } catch { docxSourceLayoutUnchanged=false; }
     }
+    const hasLocalReviewComments = normalisePagesReviewComments(doc.reviewComments).threads.length > 0;
+    const exportWarnings = normalisePagesImportWarnings([
+      ...(hasLocalReviewComments ? ['Brightdesk Pages comments are saved in this .bdesk project and recovery copy, but are not included in DOCX export yet.'] : []),
+      ...normalisePagesImportWarnings(doc.importWarnings)
+    ]);
     return {
       kind:'pages',title,html,blocks:collectDocxBlocks(),
-      importWarnings:normalisePagesImportWarnings(doc.importWarnings),
+      importWarnings:exportWarnings,
       strictDocxExport: doc.strictDocxExport === true,
       ...(normalisePagesDocxLossReport(doc.docxLossReport) ? { docxLossReport: normalisePagesDocxLossReport(doc.docxLossReport) } : {}),
       ...(doc.docxSourceId ? { docxSourceId:doc.docxSourceId, docxSourceUnchanged, docxSourceLayoutUnchanged, ...(docxProjection ? { docxProjection } : {}) } : {})
