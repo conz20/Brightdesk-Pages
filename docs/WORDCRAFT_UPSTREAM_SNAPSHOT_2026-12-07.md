@@ -1,6 +1,6 @@
 # WordCraft upstream snapshot and Brightdesk Pages continuation
 
-**Assessment date:** 7 December 2026, 17:15 Australia/Sydney  
+**Assessment baseline:** 7 December 2026, 17:15 Australia/Sydney; live-state correction checked 8 December 2026, 12:31 Australia/Sydney  
 **Purpose:** Record the latest verified WordCraft baseline and the current Brightdesk Pages continuation point.  
 **Scope:** Upstream research only; Brightdesk implementation work remains in the Pages pull requests below.
 
@@ -310,3 +310,38 @@ The fresh upstream scan reinforces three Brightdesk priorities:
 - [Where WordCraft falls short](https://github.com/storytold/wordcraft/blob/main/docs/gaps.md)
 
 This is a live source-document refresh, not an independent execution of WordCraft or a claim that its current release has passed the outstanding beta gates.
+
+
+## 9. Live-state correction — 8 December 2026
+
+This section supersedes earlier statements in this snapshot where a pull-request, branch, release or tracker state has since changed. The original 7 December notes are retained as the audit trail.
+
+### Current upstream WordCraft state
+
+- Current upstream `main` is [`244df003a1b7eda613cf47f4bfdcc3bcf9b7bbae`](https://github.com/storytold/wordcraft/commit/244df003a1b7eda613cf47f4bfdcc3bcf9b7bbae), merged through PR #10071 on 8 December 2026 at 06:30 Australia/Sydney.
+- The CI run for this exact main commit, workflow run [#16754](https://github.com/storytold/wordcraft/actions/runs/47929091758), completed successfully on 8 December. That is a code/CI result, not proof of six end-to-end desktop workflow acceptance.
+- The latest non-prerelease release checked remains [v0.20.2](https://github.com/storytold/wordcraft/releases/tag/v0.20.2), published 7 December. The current main commit is later than that release; do not treat the latest main commit as a released build.
+- The current upstream README still labels WordCraft **alpha**. Its headline command-registration percentage and its self-estimated readiness percentages are not independent measures of Microsoft Word parity.
+- The checked-in generated [parity checklist](https://github.com/storytold/wordcraft/blob/main/docs/parity-checklist.md) reports 512 of 524 catalog features with registered commands (97.7%). The separate [target-app parity report](https://github.com/storytold/wordcraft/blob/main/docs/target-app-parity.md) still carries the older 510/522 measurement and 28 November readiness review. These reports have different measurement dates and scopes; do not combine them or describe either as 97.7% of Word working.
+- The [roadmap](https://github.com/storytold/wordcraft/blob/main/docs/roadmap.md) still says its six core workflows passed before the craft-ui port and have not been re-run after it. It also records that real-world DOCX corpus/page-by-page comparison has not been completed. The readiness and beta-hour estimates in the November roadmap and gaps report are therefore historical estimates, not a fresh 8 December remeasurement.
+- The previous migration tracker [#8993](https://github.com/storytold/wordcraft/issues/8993) is now **closed**; GitHub records its closure on 8 December at 12:08:58 Australia/Sydney. This supersedes the 7 December statement that it was open.
+- The separate [#8994 post-release bug tracker](https://github.com/storytold/wordcraft/issues/8994) remains **open**. Its latest body update is 6 December; examples still listed there include keyboard focus/Tab behaviour, menus that do not close on outside click, Linux clipboard/Wayland issues, macOS Save As, ruler interactions, and other document/UI reports. Treat these as reports requiring upstream reproduction/status checks, not proof that every report reproduces on the current release.
+- WordCraft remains a useful read-only source for workflow and document-format research, but it is not a Brightdesk dependency, code source or asset library. Do not copy its code, artwork, branding, fonts or distinctive wording.
+
+### Current Brightdesk Pages state
+
+- The Pages `main` branch is still [`c437f59f517570edf0c9552e65ee5f54dfaf903a`](https://github.com/conz20/Brightdesk-Pages/commit/c437f59f517570edf0c9552e65ee5f54dfaf903a), dated 3 December. The more recent work below remains in pull requests and must not be described as shipped or present on `main`.
+- [PR #184](https://github.com/conz20/Brightdesk-Pages/pull/184) is the documentation and product-scope branch. It contains the full product experience blueprint, feature-completeness catalogue, print/output specification, suite integration contracts, customer Help plan, Word-style workspace specification, current Microsoft research and the WordCraft plan/snapshot.
+- [PRs #185–#190](https://github.com/conz20/Brightdesk-Pages/pulls) form the Quick Access → File Backstage → Home formatting → local command search → status bar → searchable Styles stack. Their recorded exact-head Pages checks, README checks and archive validation passed, but they remain unmerged and still need running-app visual, accessibility and native-platform acceptance.
+- The later feature stack continues from the custom Styles and Format Painter work into [PR #220](https://github.com/conz20/Brightdesk-Pages/pull/220), which combines Print Backstage, custom character Styles and platform printer-capability handling. Its Pages tests and the Windows/macOS printer-helper checks passed at the recorded exact head. This does not yet prove a real printer or packaged print workflow on all three operating systems.
+- [PR #234](https://github.com/conz20/Brightdesk-Pages/pull/234) adds local customisable keyboard shortcuts. [PR #236](https://github.com/conz20/Brightdesk-Pages/pull/236) adds safe customisable ribbon tabs/groups. [PR #238](https://github.com/conz20/Brightdesk-Pages/pull/238) adds Word-style ribbon KeyTips. These are stacked draft work, not independent main-based releases. The KeyTips feature's exact-head suite recorded 690 passed, 0 failed and 2 skipped; its dependency on PR #220 remains.
+- The first Customise Ribbon validation exposed stale test assertions. Test-only validation PR [#245](https://github.com/conz20/Brightdesk-Pages/pull/245) corrected the old command signature, Options function signature and ribbon visibility result assertion. Its exact-head Pages tests, README check, archive validation and Windows/macOS printer-helper checks passed. The corrections were then synced into the UI-test branch [PR #243](https://github.com/conz20/Brightdesk-Pages/pull/243). PR #245 is validation-only and should not be merged as a product change.
+- PR #243's Pages code checks passed, but a separate README policy job failed because the PR changed only test files and the root-README rule treats tests as requiring their own README change. The branch README has now been updated to document the draft feature scope and its remaining acceptance boundary; rerun exact-head CI before closing this policy failure.
+- [PR #233](https://github.com/conz20/Brightdesk-Pages/pull/233) provides default-deny, user-armed, audio-only microphone permission groundwork and passed its recorded exact-head test suite (537 passed, 0 failed, 2 skipped). It does not capture audio, recognise speech, bundle a model or implement dictation.
+- [PR #199](https://github.com/conz20/Brightdesk-Pages/pull/199) remains research only: sherpa-onnx is the first multilingual offline ASR proof-of-concept candidate, sherpa-ncnn is a fallback/comparator, and the separate en-AU accuracy, latency, licensing, packaging and network-blocked tests remain open.
+- [PR #242](https://github.com/conz20/Brightdesk-Pages/pull/242) contains the provider-neutral email integration and Pages Mail Merge design only. It requires no Brightdesk login or Microsoft 365 integration. The shared foundation is tracked by [Pages issue #241](https://github.com/conz20/Brightdesk-Pages/issues/241) and [Common-Libs issue #16](https://github.com/conz20/Brightdesk-Common-Libs/issues/16). No provider connection, OAuth registration, sending runtime or email UI is yet implemented.
+- The DOCX copy-on-write path on `main` remains restricted to eligible plain-text paragraph changes. Preserve the cancel-first warning and keep expanding structured OOXML and real-file open/edit/save/reopen tests; import ZIP safety is not document fidelity.
+
+### Continuation rules
+
+Keep Microsoft Word desktop as the primary workflow and interaction benchmark, with original Brightdesk UI and code. Use WordCraft as secondary research only. Update the snapshot whenever upstream main, release, issue or PR status changes. Keep the status of every Pages capability separate: on main, only in a PR, automated tests passed at an exact SHA, visually inspected in the real app, and accepted on each packaged OS. Never claim full Word compatibility, complete DOCX round-trip, offline dictation, or three-OS print acceptance without matching evidence.
