@@ -32,7 +32,7 @@ jobs:
   mailto-contract:
     name: Verify local mailto handoff contract
     runs-on: ubuntu-slim
-    timeout-minutes: 10
+    timeout-minutes: 45
     steps:
       - name: Check out Pages
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -46,5 +46,9 @@ jobs:
         run: node -e "if (process.version !== 'v26.14.0') process.exit(1)"
       - name: Check mail handoff helper syntax
         run: node --check src/pages-email-mailto.js && node --check src/pages-email-main.js && node --check src/main.js && node --check src/preload.js && node --check src/pages-email.mjs
-      - name: Run focused mail handoff contract tests
-        run: node --test tests/pages-email-mailto.test.js tests/pages-email-main.test.js tests/pages-email-ipc.test.js tests/pages-email-ui.test.js tests/update-only-network-policy.test.js
+      - name: Install locked product dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Verify third-party licence notices
+        run: npm run verify:licenses
+      - name: Run the complete Brightdesk Pages test suite
+        run: npm test
