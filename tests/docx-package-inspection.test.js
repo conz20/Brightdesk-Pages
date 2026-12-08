@@ -152,6 +152,47 @@ test('inspection follows the validated OPC styles relationship when it points to
   assert.equal(finding.affectedPart, 'custom/word-style-definitions.xml');
 });
 
+test('inspection reports theme parts only when document formatting references theme values', async () => {
+  const documentXml = MINIMAL_DOCUMENT.replace(
+    '<w:r><w:t>Hello Pages</w:t></w:r>',
+    '<w:r><w:rPr><w:rFonts w:asciiTheme="minorHAnsi"/><w:color w:themeColor="accent1"/></w:rPr><w:t>Hello Pages</w:t></w:r>'
+  );
+  const themeXml = '<a:theme xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">' +
+    '<a:themeElements><a:clrScheme name="Fixture"><a:accent1><a:srgbClr val="4472C4"/></a:accent1></a:clrScheme></a:themeElements>' +
+    '</a:theme>';
+  const report = await inspectDocxPackage(await makePackage({
+    documentXml,
+    parts: { 'word/theme/theme1.xml': themeXml }
+  }));
+  assert.ok(warningCodes(report).includes('themes'));
+  const finding = report.lossReport.find(item => item.code === 'themes');
+  assert.equal(finding.affectedPart, 'word/theme/theme1.xml');
+  assert.equal(finding.category, 'themes');
+  assert.deepEqual(finding.affectedOperations, ['preview', 'edit', 'export']);
+});
+
+test('theme parts without theme-based document formatting do not create noisy warnings', async () => {
+  const report = await inspectDocxPackage(await makePackage({
+    parts: {
+      'word/theme/theme1.xml': '<a:theme xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"/>'
+    }
+  }));
+  assert.equal(warningCodes(report).includes('themes'), false);
+});
+
+test('theme scan detects DrawingML scheme references as well as Word theme font and colour attributes', async () => {
+  const documentXml = MINIMAL_DOCUMENT.replace(
+    '<w:p><w:r><w:t>Hello Pages</w:t></w:r></w:p>',
+    '<w:p><w:r><w:drawing><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">' +
+      '<a:schemeClr val="accent2"/></a:graphic></w:drawing></w:r></w:p>'
+  );
+  const report = await inspectDocxPackage(await makePackage({
+    documentXml,
+    parts: { 'word/theme/theme1.xml': '<a:theme xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"/>' }
+  }));
+  assert.ok(warningCodes(report).includes('themes'));
+});
+
 test('inspection identifies media, drawings, charts, diagrams and embedded objects', async () => {
   const documentXml = MINIMAL_DOCUMENT.replace(
     '<w:p><w:r><w:t>Hello Pages</w:t></w:r></w:p>',
