@@ -1,12 +1,12 @@
 {
   "schema": 1,
-  "round": "brightdesk-current-support-prs-exact-head-refresh-2026-12-07",
-  "purpose": "Validate the current exact heads of twelve approved Brightdesk supporting repositories after an owner-approved merge of this controller to Pages main. The 7 December 2026 request contains fourteen platform jobs across twelve selected PRs. Every record pins the live PR head and base SHA; each head/base pair was checked against GitHub compare evidence and is zero commits behind its base. The private-source matrix remains owner-controlled and cannot run from this draft PR branch. The request does not mutate source PRs, change permissions, expose private source logs, or perform Project #4 writes.",
+  "round": "brightdesk-ai-pr39-2026-12-08-linux-only",
+  "purpose": "Refresh the existing owner-controlled validation request to the exact 8 December Brightdesk-AI PR #39 head. Brightdesk-AI is validated on GitHub-hosted Linux only, avoiding private-repository macOS runner usage. Other previously approved support entries remain unchanged. This request does not dispatch the private-source matrix, mutate target PRs, change permissions, expose private logs, or perform Project #4 writes.",
   "projects": [
     {
       "project": "Brightdesk-AI",
       "pr": 39,
-      "head_sha": "0c7c7a3c4736bd51cee984735c1505be0e94a081",
+      "head_sha": "7f472261990c0c334599a0ea85b6f10dcc1de32a",
       "base_sha": "62b6d55ccaf41610afd48ae6fa7b2e85ee220c32",
       "platform": "linux"
     },
@@ -92,13 +92,6 @@
       "pr": 34,
       "head_sha": "89bdb60599e033c10de40875acbbed9a945bb5e1",
       "base_sha": "dda58965faeb41e6340aa9fbdd345b181a86620a",
-      "platform": "mac"
-    },
-    {
-      "project": "Brightdesk-AI",
-      "pr": 39,
-      "head_sha": "0c7c7a3c4736bd51cee984735c1505be0e94a081",
-      "base_sha": "62b6d55ccaf41610afd48ae6fa7b2e85ee220c32",
       "platform": "mac"
     }
   ]
