@@ -151,3 +151,11 @@ The [offline speech engine evaluation](docs/PAGES_OFFLINE_SPEECH_ENGINE_EVALUATI
 ## Current desktop runtime
 
 Brightdesk Pages uses Electron **45.6.0** (stable) with electron-builder **26.18.1**. The development runtime is Node.js **26.14.0 LTS**. Electron bundles Node.js **24.23.0** internally; that embedded runtime is separate from the development runtime. Customers do not need Node.js installed to use the desktop application.
+
+## Local default-mail handoff (draft)
+
+Brightdesk Pages is developing a user-started handoff to the operating system's configured default mail application. The current source defines a bounded, pure `mailto:` payload builder; it does not connect to Gmail, Outlook, Microsoft 365, SMTP or another named provider, and does not send messages itself.
+
+The external mail application remains responsible for final review and sending. A `mailto:` handoff cannot attach a local document; selected attachments are not read or encoded by Pages and must be added manually by the user in the external mail application. Pages does not access file bytes, paths, mailbox contents, contacts or calendars for this feature. A successful handoff only means the operating system accepted the request to open a mail application; it does not mean that a message was sent or delivered.
+
+This work is in progress in [PR #248](https://github.com/conz20/Brightdesk-Pages/pull/248). It is separate from the shared provider-neutral contract in [Common-Libs PR #18](https://github.com/conz20/Brightdesk-Common-Libs/pull/18) and the proposed shared provider runtime in [Engine PR #19](https://github.com/conz20/Brightdesk-Engine/pull/19). It must not be described as working provider sending or Mail Merge until those separate dependencies are reviewed and integrated.
