@@ -152,6 +152,7 @@ class RecoveryService {
       html: payload?.html,
       importWarnings: payload?.importWarnings,
       docxLossReport: payload?.docxLossReport,
+      reviewComments: payload?.reviewComments,
       strictDocxExport: payload?.strictDocxExport,
       docxSourceId: payload?.docxSourceId,
       docxSourceFingerprint: payload?.docxSourceFingerprint,
