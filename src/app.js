@@ -3885,6 +3885,14 @@ document.addEventListener('keydown', event => {
     openPagesBackstage();
     return;
   }
+  if (event.altKey) {
+    const accessKeyTab = pagesRibbonControls.getAccessKeyTab(ribbonTabs[state.app] || ['home'], event.key);
+    if (accessKeyTab) {
+      event.preventDefault();
+      selectPagesRibbonTab(accessKeyTab, true);
+      return;
+    }
+  }
   if (event.altKey) return;
   if (event.ctrlKey && event.key === 'F1') {
     event.preventDefault();
