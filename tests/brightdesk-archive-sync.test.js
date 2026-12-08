@@ -288,7 +288,7 @@ test('private recovery manifest and release publication wait for complete Git an
   const backupPath = path.join(root, 'scripts', 'brightdesk-archive', 'backup-archive-repository.sh');
   const backup = fs.readFileSync(backupPath, 'utf8');
 
-  const lfsRestore = backup.indexOf('verify_lfs_store "$remote_lfs_restore" "private release read-back restore"');
+  const lfsRestore = backup.indexOf('The downloaded Git LFS archive restored an unexpected number of payloads.');
   const bundleRestore = backup.indexOf('if ! git -C "$restore_dir" fsck --full --no-reflogs > "$work/remote-restore-fsck.log" 2>&1; then');
   const exactRefs = backup.indexOf('diff -u "$work/expected-refs.txt" "$work/remote-restore-refs.txt"');
   const manifestCreate = backup.indexOf('schema_version: 2');
