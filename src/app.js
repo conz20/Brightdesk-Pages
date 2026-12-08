@@ -447,6 +447,10 @@ function togglePagesRibbon() {
   }
   applyPagesRibbonCollapsed();
 }
+let pagesAltAccessKeyUsed = false;
+document.addEventListener('keydown', event => {
+  if (event.altKey && event.key !== 'Alt') pagesAltAccessKeyUsed = true;
+}, true);
 function setPagesRibbonKeyTipsVisible(visible) {
   const tabs = $('ribbon-tabs');
   if (!tabs) return;
@@ -455,7 +459,9 @@ function setPagesRibbonKeyTipsVisible(visible) {
 }
 document.addEventListener('keyup', event => {
   if (state.app !== 'pages' || event.key !== 'Alt') return;
-  setPagesRibbonKeyTipsVisible(true);
+  const shouldShowHints = !pagesAltAccessKeyUsed;
+  pagesAltAccessKeyUsed = false;
+  setPagesRibbonKeyTipsVisible(shouldShowHints);
 });
 function renderRibbonTabs() {
   const tabs = $('ribbon-tabs'); tabs.innerHTML = '';
@@ -3906,6 +3912,7 @@ document.addEventListener('keydown', event => {
     }
   }
   if (event.altKey && event.key.toLowerCase() === 'q') {
+    setPagesRibbonKeyTipsVisible(false);
     event.preventDefault();
     rememberPagesEditorSelection();
     $('pages-command-search').focus();
@@ -3918,6 +3925,7 @@ document.addEventListener('keydown', event => {
     return;
   }
   if (event.altKey && event.key.toLowerCase() === 'f') {
+    setPagesRibbonKeyTipsVisible(false);
     event.preventDefault();
     openPagesBackstage();
     return;
