@@ -396,6 +396,7 @@ The Microsoft feature comparison pass identified additional Insert, Draw, Refere
 | Table of Authorities | P3 | Missing / unverified | Mark authorities, categories, jurisdiction-aware formats and regenerate index with round-trip tests |
 | Content controls / fillable document fields | P2 | Missing / unverified | Plain/rich text, date, checkbox, dropdown and repeating section where safely supported; keyboard/screen-reader and DOCX tests |
 | Comment reactions | P3 | Missing / unverified | Local reaction state, accessible labels and DOCX preservation or explicit export warning |
+| Comment links / comment permalink | P3 | Missing / unverified | Create a stable document-local reference to a specific comment thread; open the document and focus the correct thread; preserve or explicitly warn on unsupported DOCX round-trip; never create a cloud share link or expose an absolute local path |
 | Image attachments in comments | P3 | Missing / unverified | Local image attachment with size/type validation, alt text, preview and explicit unsupported-format warning |
 | DAISY / accessible publication export | P3 | Research only | Format/library licence, semantic navigation, reading order and assistive-technology acceptance before implementation |
 
