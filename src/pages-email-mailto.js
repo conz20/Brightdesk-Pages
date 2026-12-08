@@ -108,9 +108,14 @@ function buildDefaultMailto(payload) {
   }
 
   const rawBody = payload.textBody === undefined ? '' : payload.textBody;
-  if (typeof rawBody !== 'string' || rawBody.length > MAX_BODY_LENGTH
-    || /[\u0000-\u0008\u000b-\u001f\u007f-\u009f]/.test(rawBody)) {
-    return failure('EMAIL_INVALID_BODY', 'The message body is too long or contains unsupported control characters.');
+  if (typeof rawBody !== 'string') {
+    return failure('EMAIL_INVALID_BODY', 'The message body must be plain text.');
+  }
+  if (rawBody.length > MAX_BODY_LENGTH) {
+    return failure('EMAIL_MESSAGE_TOO_LONG', 'The message body is too long for a safe default-mail handoff.');
+  }
+  if (/[\u0000-\u0008\u000b-\u000c\u000e-\u001f\u007f-\u009f]/.test(rawBody)) {
+    return failure('EMAIL_INVALID_BODY', 'The message body contains unsupported control characters.');
   }
   const body = rawBody.replace(/\r\n|\r|\n/g, '\r\n');
 
