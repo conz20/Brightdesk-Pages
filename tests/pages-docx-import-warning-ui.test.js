@@ -73,3 +73,16 @@ test('structured DOCX loss report helper loads before the Pages editor and its d
   assert.match(css, /\.pages-import-loss-details\[hidden\]/);
   assert.match(css, /html\.pages-dark-mode \.pages-import-loss-details/);
 });
+
+test('strict DOCX preservation is visible for imported Word documents and flows into export payloads', () => {
+  const html = read('index.html');
+  const app = read('app.js');
+  assert.match(html, /id="pages-strict-docx-export"/);
+  assert.match(html, /for="pages-strict-docx-export"/);
+  assert.match(app, /strictToggle\.checked = state\.docs\.pages\?\.strictDocxExport === true/);
+  assert.match(app, /state\.docs\.pages\.strictDocxExport = strictToggle\.checked/);
+  assert.match(app, /strictToggle\.onchange =/);
+  assert.match(app, /strictDocxExport: doc\.strictDocxExport === true/);
+  assert.match(app, /docxSourceId \|\| state\.docs\.pages\?\.strictDocxExport === true/);
+});
+
