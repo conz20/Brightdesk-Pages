@@ -2226,6 +2226,7 @@ async function exportPayload(){
   if(state.app==='pages'){
     const sourceProjection = doc.docxSourceId && doc.docxSourceLayoutFingerprint ? collectDocxSourceProjection() : undefined;
     const html=serializePagesDocument();
+    const hasLocalReviewComments = normalisePagesReviewComments(doc.reviewComments).threads.length > 0;
     let docxSourceUnchanged=false;
     let docxSourceLayoutUnchanged=false;
     let docxProjection;
@@ -2233,13 +2234,13 @@ async function exportPayload(){
       try { docxSourceUnchanged=await fingerprintPagesDocxState({ ...doc, html })===doc.docxSourceFingerprint; }
       catch { docxSourceUnchanged=false; }
     }
+    if (hasLocalReviewComments) docxSourceUnchanged = false;
     if(doc.docxSourceId && doc.docxSourceLayoutFingerprint){
       try {
         docxSourceLayoutUnchanged=await fingerprintPagesDocxLayoutState(doc)===doc.docxSourceLayoutFingerprint;
         if(docxSourceLayoutUnchanged && !docxSourceUnchanged) docxProjection=sourceProjection;
       } catch { docxSourceLayoutUnchanged=false; }
     }
-    const hasLocalReviewComments = normalisePagesReviewComments(doc.reviewComments).threads.length > 0;
     const exportWarnings = normalisePagesImportWarnings([
       ...(hasLocalReviewComments ? ['Brightdesk Pages comments are saved in this .bdesk project and recovery copy, but are not included in DOCX export yet.'] : []),
       ...normalisePagesImportWarnings(doc.importWarnings)

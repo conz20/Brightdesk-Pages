@@ -313,9 +313,10 @@ test('Pages Review ribbon exposes the comment composer and stores block IDs in s
   const html = fs.readFileSync(path.join(root, 'src', 'index.html'), 'utf8');
   const app = fs.readFileSync(path.join(root, 'src', 'app.js'), 'utf8');
 
-  assert.match(app, /pagesReviewComments\.createSelectionTextAnchor\(window\.getSelection\(\),\s*editor/);
+  assert.match(app, /pagesReviewComments\.createSelectionTextAnchor\(\s*window\.getSelection\(\),\s*editor/);
   assert.doesNotThrow(() => new vm.Script(app, { filename: 'src/app.js' }));
   assert.match(app, /data-bd-review-block-id/);
+  assert.match(app, /if\s*\(hasLocalReviewComments\)\s*docxSourceUnchanged\s*=\s*false/);
   assert.match(app, /attribute\.name === 'data-bd-review-block-id'.*normalizeReviewBlockId/);
   assert.match(app, /addPagesCommentFromSelection/);
   assert.match(app, /Brightdesk Pages comments are saved in this \.bdesk project and recovery copy, but are not included in DOCX export yet\./);
