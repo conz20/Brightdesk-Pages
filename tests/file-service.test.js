@@ -404,3 +404,53 @@ test('unchanged DOCX round-trip preserves comments, custom XML and media package
     await fs.rm(directory, { recursive: true, force: true });
   }
 });
+
+test('DOCX import follows its validated styles relationship and reports custom style loss', async () => {
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'brightdesk-docx-custom-style-'));
+  const filePath = path.join(directory, 'custom-style.docx');
+  const packageRelationships = 'http://schemas.openxmlformats.org/package/2006/relationships';
+  const officeRelationships = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+  const contentTypes = 'http://schemas.openxmlformats.org/package/2006/content-types';
+  const wordNamespace = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+  const zip = new JSZip();
+  zip.file('[Content_Types].xml',
+    '<Types xmlns="' + contentTypes + '">' +
+      '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
+      '<Default Extension="xml" ContentType="application/xml"/>' +
+      '<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>' +
+      '<Override PartName="/word/styles/definitions.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/>' +
+    '</Types>');
+  zip.file('_rels/.rels',
+    '<Relationships xmlns="' + packageRelationships + '">' +
+      '<Relationship Id="rIdOffice" Type="' + officeRelationships + '/officeDocument" Target="word/document.xml"/>' +
+    '</Relationships>');
+  zip.file('word/document.xml',
+    '<w:document xmlns:w="' + wordNamespace + '"><w:body>' +
+      '<w:p><w:pPr><w:pStyle w:val="BrandTitle"/></w:pPr><w:r><w:t>Custom heading</w:t></w:r></w:p>' +
+      '<w:sectPr/>' +
+    '</w:body></w:document>');
+  zip.file('word/_rels/document.xml.rels',
+    '<Relationships xmlns="' + packageRelationships + '">' +
+      '<Relationship Id="rIdStyles" Type="' + officeRelationships + '/styles" Target="styles/definitions.xml"/>' +
+    '</Relationships>');
+  zip.file('word/styles/definitions.xml',
+    '<w:styles xmlns:w="' + wordNamespace + '">' +
+      '<w:style w:type="paragraph" w:styleId="BrandTitle" w:customStyle="1">' +
+        '<w:name w:val="Brand Title"/><w:basedOn w:val="Normal"/>' +
+      '</w:style>' +
+    '</w:styles>');
+
+  try {
+    await fs.writeFile(filePath, await zip.generateAsync({ type: 'nodebuffer' }));
+    const imported = await openOfficeFile(filePath);
+    const finding = imported.docxLossReport.findings.find(item => item.code === 'custom-styles');
+    assert.ok(finding);
+    assert.equal(finding.affectedPart, 'word/styles/definitions.xml');
+    assert.equal(finding.category, 'styles');
+    assert.ok(imported.importWarnings.some(message => /custom Word style definitions/i.test(message)));
+    assert.match(imported.html, /Custom heading/);
+  } finally {
+    await fs.rm(directory, { recursive: true, force: true });
+  }
+});
+
