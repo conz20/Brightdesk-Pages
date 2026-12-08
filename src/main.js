@@ -315,7 +315,9 @@ ipcMain.handle('file:export', async (event, payload) => {
   const result = await dialog.showSaveDialog(mainWindow, { defaultPath: cleanFileName(payload.title), filters });
   if (result.canceled || !result.filePath) return { canceled: true };
   const filePath = ensureExtension(result.filePath, filters[0]?.extensions?.[0]);
-  let preservingOriginalDocx = payload.kind === 'pages' && path.extname(filePath).toLowerCase() === '.docx' && payload.docxSourceId && payload.docxSourceUnchanged === true;
+  const hasDocxReviewComments = Array.isArray(payload.docxReviewComments) && payload.docxReviewComments.length > 0;
+  let preservingOriginalDocx = payload.kind === 'pages' && path.extname(filePath).toLowerCase() === '.docx' &&
+    payload.docxSourceId && payload.docxSourceUnchanged === true && !hasDocxReviewComments;
   let applyingDocxTextTransaction = false;
   let exportPayload = payload;
   if (preservingOriginalDocx) {
@@ -334,6 +336,11 @@ ipcMain.handle('file:export', async (event, payload) => {
     }
   }
   if (!preservingOriginalDocx && payload.kind === 'pages' && path.extname(filePath).toLowerCase() === '.docx' &&
+      payload.docxSourceId && payload.docxSourceUnchanged === true && hasDocxReviewComments) {
+    exportPayload = payload;
+    applyingDocxTextTransaction = true;
+  }
+  if (!preservingOriginalDocx && payload.kind === 'pages' && path.extname(filePath).toLowerCase() === '.docx' &&
       payload.docxSourceId && payload.docxSourceUnchanged === false && payload.docxSourceLayoutUnchanged === true &&
       Array.isArray(payload.docxProjection)) {
     try {
@@ -345,10 +352,17 @@ ipcMain.handle('file:export', async (event, payload) => {
         exportPayload = { ...withoutProjection, docxTextEdits: mapped.edits };
         applyingDocxTextTransaction = true;
       } else {
-        const reason = mapped.reason || 'Pages could not identify a supported text-only edit in the current document.';
+        const reason = mapped.reason || (hasDocxReviewComments
+          ? 'Pages could not safely apply the current document changes and Review comments to the original Word package.'
+          : 'Pages could not identify a supported text-only edit in the current document.');
+        const { docxReviewComments, ...withoutReviewComments } = payload;
         exportPayload = {
-          ...payload,
-          importWarnings: [...(Array.isArray(payload.importWarnings) ? payload.importWarnings : []), reason]
+          ...withoutReviewComments,
+          importWarnings: [
+            ...(Array.isArray(payload.importWarnings) ? payload.importWarnings : []),
+            reason,
+            ...(hasDocxReviewComments ? ['Review comments were left out because Pages could not safely map them to the updated Word package.'] : [])
+          ]
         };
       }
     } catch {
@@ -378,12 +392,14 @@ ipcMain.handle('file:export', async (event, payload) => {
     exportResult = await exportOfficeFile(exportPayload, filePath, { docxPackageStore });
   } catch (error) {
     if (!applyingDocxTextTransaction || error?.code !== 'DOCX_TEXT_TRANSACTION_REJECTED') throw error;
+    const { docxReviewComments, ...withoutReviewComments } = payload;
     const fallbackPayload = {
-      ...payload,
+      ...withoutReviewComments,
       docxSourceUnchanged: false,
       importWarnings: [
         ...(Array.isArray(payload.importWarnings) ? payload.importWarnings : []),
-        `The safe text-only DOCX transaction could not be applied: ${String(error.message || 'The source mapping was rejected.').slice(0, 500)}`
+        `The safe Word-package update could not be applied: ${String(error.message || 'The source mapping was rejected.').slice(0, 500)}`,
+        ...(hasDocxReviewComments ? ['Review comments were left out of the converted DOCX because their original Word anchors could not be preserved safely.'] : [])
       ]
     };
     const fallbackWarning = getDocxExportWarning(fallbackPayload, path.extname(filePath));
