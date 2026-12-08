@@ -96,6 +96,10 @@
         {
           "path": "docx-edit-map.test.js",
           "name": "DOCX edit map rejects nested tables and non-simple paragraphs inside cells"
+        },
+        {
+          "path": "file-service.test.js",
+          "name": "nested and merged DOCX tables remain inspectable and no-op export preserves the original package"
         }
       ]
     },
