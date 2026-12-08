@@ -110,7 +110,7 @@ Brightdesk requirements:
 - Use local CSV, supported XLSX ranges and local Brightdesk Lists/Database sources.
 - Provide field mapping, sorting/filtering, preview and generation to separate editable documents or print output.
 - Support envelope/label layouts and a small sample print before batch printing.
-- Do not integrate Outlook or send mail. Pages only generates local documents and print jobs.
+- Email is now in scope through the provider-neutral Email Delivery Service described in the following research section; this is not a Microsoft 365 integration.
 
 Sources:
 - [Use mail merge for bulk email, letters, labels and envelopes](https://support.microsoft.com/en-us/word/use-mail-merge-for-bulk-email-letters-labels-and-envelopes)
