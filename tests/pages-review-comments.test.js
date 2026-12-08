@@ -4,6 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const vm = require('node:vm');
 const fs = require('node:fs');
 const path = require('node:path');
 const {
@@ -314,6 +315,7 @@ test('Pages Review ribbon exposes the comment composer and stores block IDs in s
   const app = fs.readFileSync(path.join(root, 'src', 'app.js'), 'utf8');
 
   assert.match(app, /createSelectionTextAnchor\(window\.getSelection\(\),\s*editor/);
+  assert.doesNotThrow(() => new vm.Script(app, { filename: 'src/app.js' }));
   assert.match(app, /data-bd-review-block-id/);
   assert.match(app, /addPagesCommentFromSelection/);
   assert.match(html, /id="pages-review-comments-panel"/);

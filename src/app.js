@@ -170,8 +170,8 @@ let pendingPagesReviewAnchor = null;
 function createPagesReviewId(kind) {
   const token = typeof window.crypto?.randomUUID === 'function'
     ? window.crypto.randomUUID().toLowerCase()
-    : \`${Date.now().toString(36)}-${(++pagesReviewIdCounter).toString(36)}\`;
-  return \`pages-${kind}-${token}\`;
+    : String(Date.now().toString(36) + '-' + (++pagesReviewIdCounter).toString(36));
+  return 'pages-' + kind + '-' + token;
 }
 
 function createPagesReviewBlockId() {
@@ -219,7 +219,7 @@ function addPagesCommentFromSelection() {
     return false;
   }
   pendingPagesReviewAnchor = anchor;
-  $('pages-review-comment-selection').textContent = \`Comment on: “${anchor.quote}”\`;
+  $('pages-review-comment-selection').textContent = 'Comment on: “' + anchor.quote + '”';
   $('pages-review-comment-text').value = '';
   $('pages-review-comment-composer').hidden = false;
   $('pages-review-comment-status').textContent = '';
