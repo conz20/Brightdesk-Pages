@@ -298,6 +298,8 @@ test('private recovery manifest and release publication wait for complete Git an
 
   assert.ok(lfsRestore >= 0, 'The uploaded LFS chunks must be restored and checked before publication');
   assert.ok(bundleRestore >= 0, 'The uploaded Git bundle must be freshly restored and fsck-checked');
+  assert.ok(lfsRestore > bundleRestore, 'The uploaded LFS archive restore must be checked after the Git bundle restore begins');
+  assert.ok(exactRefs > lfsRestore, 'Exact Git ref/SHA comparison must finish after the LFS payload restore');
   assert.ok(exactRefs > bundleRestore, 'The restored Git bundle must reproduce every exact ref SHA');
   assert.ok(manifestCreate > exactRefs, 'The recovery manifest must be created after the Git restore');
   assert.ok(manifestUpload > manifestCreate, 'The verified manifest must be uploaded after it is created');
