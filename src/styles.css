@@ -1064,3 +1064,42 @@ html.pages-dark-mode .pages-recent-action{color:#b2b9c7}
 html.pages-dark-mode .pages-recent-documents,html.pages-dark-mode .pages-recent-entry{border-color:#3a414e}
 html.pages-dark-mode .pages-recent-unavailable{color:#f4a29b}
 @media(max-width:640px){.pages-recent-entry{grid-template-columns:minmax(0,1fr) auto;gap:5px}.pages-recent-open{grid-column:1/-1}.pages-recent-action{justify-self:start}.pages-recent-unavailable{grid-column:1/-1;padding-left:8px}}
+
+/* Brightdesk Pages — local keyboard shortcut customisation in File > Options. */
+.pages-options-panel{max-width:1000px;padding:0 4px 18px;color:var(--bd-ink)}
+.pages-options-heading{padding:2px 0 16px;border-bottom:1px solid var(--bd-line)}
+.pages-options-heading h3{margin:0 0 7px;font-size:20px}
+.pages-options-heading p,.pages-shortcut-help,.pages-shortcut-import-export p{margin:0;color:var(--bd-muted);font-size:12px;line-height:1.6}
+.pages-shortcut-settings{display:grid;grid-template-columns:minmax(220px,.82fr) minmax(260px,1.18fr);gap:22px;padding:20px 0;border-bottom:1px solid var(--bd-line)}
+.pages-shortcut-picker,.pages-shortcut-editor{display:flex;flex-direction:column;align-items:stretch;gap:9px;min-width:0}
+.pages-shortcut-picker h4,.pages-shortcut-editor h4{margin:0 0 3px;font-size:14px;color:var(--bd-ink)}
+.pages-shortcut-picker label{font-size:11px;font-weight:650;color:var(--bd-muted)}
+.pages-shortcut-picker input,.pages-shortcut-picker select{width:100%;box-sizing:border-box;border:1px solid var(--bd-line);border-radius:7px;background:#fff;color:var(--bd-ink);padding:9px 10px;font:inherit;font-size:12px}
+.pages-shortcut-picker select{min-height:245px;padding:5px}
+.pages-shortcut-picker option{padding:7px 8px}
+.pages-shortcut-picker input:focus-visible,.pages-shortcut-picker select:focus-visible,.pages-shortcut-editor button:focus-visible,.pages-shortcut-import-export button:focus-visible{outline:2px solid var(--bd-accent);outline-offset:2px}
+.pages-shortcut-editor{padding:17px;border:1px solid var(--bd-line);border-radius:9px;background:#fff}
+.pages-shortcut-editor h4{font-size:16px}
+.pages-shortcut-current{display:flex;flex-direction:column;gap:5px;padding:12px;border:1px solid var(--bd-line);border-radius:7px;background:#f8f9fc}
+.pages-shortcut-label{font-size:10px;color:var(--bd-muted)}
+.pages-shortcut-current strong{font-size:14px;color:var(--bd-ink);font-weight:750}
+.pages-shortcut-editor button,.pages-shortcut-import-export button{min-height:34px;padding:7px 11px;border:1px solid var(--bd-line);border-radius:6px;background:#fff;color:var(--bd-ink);font:inherit;font-size:11px;font-weight:650;cursor:pointer}
+.pages-shortcut-editor button:hover,.pages-shortcut-import-export button:hover{background:#f2f2ff;border-color:#cfccfb}
+.pages-shortcut-editor button:disabled{opacity:.45;cursor:not-allowed}
+#pages-shortcut-capture[aria-pressed="true"]{border-color:var(--bd-accent);background:#f2f1ff;color:var(--bd-accent-dark)}
+.pages-shortcut-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:3px}
+.pages-shortcut-editor #pages-shortcut-assign{background:var(--bd-accent);border-color:var(--bd-accent);color:#fff}
+.pages-shortcut-editor #pages-shortcut-assign:hover{filter:brightness(.96)}
+#pages-shortcut-capture-status,#pages-shortcut-settings-status{min-height:18px;margin:0;color:var(--bd-muted);font-size:11px;line-height:1.5}
+.pages-shortcut-import-export{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:17px 0}
+.pages-shortcut-import-export strong{display:block;margin-bottom:4px;font-size:12px}
+.pages-shortcut-import-export p{max-width:600px;font-size:11px}
+.pages-shortcut-settings-status{padding-top:8px;border-top:1px solid var(--bd-line)}
+html.pages-dark-mode .pages-options-panel{color:#e6e9f0}
+html.pages-dark-mode .pages-options-heading{border-color:#414855}
+html.pages-dark-mode .pages-options-heading h3,html.pages-dark-mode .pages-shortcut-picker h4,html.pages-dark-mode .pages-shortcut-editor h4{color:#f2f4f8}
+html.pages-dark-mode .pages-shortcut-picker input,html.pages-dark-mode .pages-shortcut-picker select,html.pages-dark-mode .pages-shortcut-editor,html.pages-dark-mode .pages-shortcut-editor button,html.pages-dark-mode .pages-shortcut-import-export button{background:#252a34;border-color:#444c59;color:#e6e9f0}
+html.pages-dark-mode .pages-shortcut-current{background:#1e232d;border-color:#414855}
+html.pages-dark-mode .pages-shortcut-editor button:hover,html.pages-dark-mode .pages-shortcut-import-export button:hover{background:#34394a}
+html.pages-dark-mode #pages-shortcut-capture[aria-pressed="true"]{background:#38345b;color:#dfddff;border-color:#7771e6}
+@media(max-width:760px){.pages-shortcut-settings{grid-template-columns:1fr}.pages-shortcut-import-export{align-items:flex-start;flex-direction:column}.pages-shortcut-import-export .pages-shortcut-actions{width:100%}.pages-shortcut-import-export button{flex:1}}

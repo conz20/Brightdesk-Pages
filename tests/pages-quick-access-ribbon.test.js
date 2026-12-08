@@ -7,6 +7,7 @@ const path = require('node:path');
 
 const read = name => fs.readFileSync(path.join(__dirname, '..', 'src', name), 'utf8');
 const ribbonControls = require('../src/pages-ribbon-controls');
+const keyboardShortcuts = require('../src/pages-keyboard-shortcuts');
 
 test('Pages exposes a Quick Access Toolbar with local save, undo and redo commands', () => {
   const html = read('index.html');
@@ -20,7 +21,9 @@ test('Pages exposes a Quick Access Toolbar with local save, undo and redo comman
   assert.ok(app.includes('pagesRibbonControls.executeQuickCommand(command'));
   assert.ok(app.includes('execCommand: name => document.execCommand(name)'));
   assert.ok(ribbonControls.executeQuickCommand);
-  assert.ok(app.includes("event.key.toLowerCase() === 's'"));
+  assert.deepEqual(keyboardShortcuts.getDefaultSettings('win32').assignments.save, ['Ctrl+KeyS']);
+  assert.deepEqual(keyboardShortcuts.getDefaultSettings('darwin').assignments.save, ['Meta+KeyS']);
+  assert.ok(app.includes("case 'save':"));
   assert.ok(app.includes("executePagesQuickCommand('save')"));
   assert.ok(app.includes("button.addEventListener('mousedown'"));
 });
@@ -32,7 +35,9 @@ test('Pages ribbon collapse state is remembered locally and applied only to Page
   assert.ok(app.includes('function togglePagesRibbon()'));
   assert.ok(app.includes('function applyPagesRibbonCollapsed()'));
   assert.ok(app.includes("localStorage.setItem('brightdesk-pages-ribbon-collapsed'"));
-  assert.ok(app.includes("event.key === 'F1'"));
+  assert.deepEqual(keyboardShortcuts.getDefaultSettings('win32').assignments['toggle-ribbon'], ['Ctrl+F1']);
+  assert.ok(app.includes("case 'toggle-ribbon':"));
+  assert.ok(app.includes('pagesKeyboardShortcuts.resolveShortcutCommand('));
   assert.ok(app.includes("button.addEventListener('dblclick', togglePagesRibbon)"));
   const collapsed = ribbonControls.getPresentationState('pages', true);
   assert.deepEqual({ collapsed: collapsed.collapsed, hidden: collapsed.toolbarHidden, expanded: collapsed.expanded },

@@ -67,6 +67,13 @@ const pagesReferences = window.BrightdeskPagesReferences;
 const pagesReadAloud = window.BrightdeskPagesReadAloud;
 const pagesTheme = window.BrightdeskPagesTheme;
 const pagesRibbonControls = window.BrightdeskPagesRibbonControls;
+const pagesKeyboardShortcuts = window.BrightdeskPagesKeyboardShortcuts;
+const pagesShortcutPlatform = window.brightdesk.platform || 'win32';
+const PAGES_SHORTCUT_SETTINGS_KEY = 'brightdesk-pages-keyboard-shortcuts-v1';
+let pagesShortcutSettings = loadPagesShortcutSettings();
+let pagesShortcutSelectedCommand = 'save';
+let pagesShortcutPending = null;
+let pagesShortcutCapturing = false;
 const commonJsonStorage = window.BrightdeskCommonLibs;
 if (!commonJsonStorage) throw new Error('Brightdesk common storage helper was not loaded.');
 if (!pagesStyleSets) throw new Error('Brightdesk Pages style-set definitions were not loaded.');
@@ -77,7 +84,225 @@ if (!pagesReferences) throw new Error('Brightdesk Pages references helpers were 
 if (!pagesReadAloud) throw new Error('Brightdesk Pages Read Aloud helpers were not loaded.');
 if (!pagesTheme) throw new Error('Brightdesk Pages theme helpers were not loaded.');
 if (!pagesRibbonControls) throw new Error('Brightdesk Pages ribbon controls were not loaded.');
+if (!pagesKeyboardShortcuts) throw new Error('Brightdesk Pages keyboard shortcuts were not loaded.');
 
+function loadPagesShortcutSettings() {
+  try {
+    const saved = localStorage.getItem(PAGES_SHORTCUT_SETTINGS_KEY);
+    return pagesKeyboardShortcuts.normaliseSettings(saved ? JSON.parse(saved) : null, pagesShortcutPlatform);
+  } catch {
+    return pagesKeyboardShortcuts.getDefaultSettings(pagesShortcutPlatform);
+  }
+}
+function persistPagesShortcutSettings(settings) {
+  try {
+    localStorage.setItem(PAGES_SHORTCUT_SETTINGS_KEY, JSON.stringify(settings));
+    pagesShortcutSettings = settings;
+    return true;
+  } catch {
+    setPagesShortcutStatus('Shortcut settings could not be saved on this device.');
+    return false;
+  }
+}
+function setPagesShortcutStatus(message) {
+  const status = $('pages-shortcut-settings-status');
+  if (status) status.textContent = String(message || '');
+}
+function selectedPagesShortcutCommand() {
+  return pagesKeyboardShortcuts.COMMANDS.find(command => command.id === pagesShortcutSelectedCommand)
+    || pagesKeyboardShortcuts.COMMANDS[0];
+}
+function renderPagesShortcutCommandList() {
+  const select = $('pages-shortcut-command');
+  const query = String($('pages-shortcut-search').value || '').trim().toLocaleLowerCase();
+  const commands = pagesKeyboardShortcuts.COMMANDS.filter(command =>
+    !query || (command.label + ' ' + command.description + ' ' + command.category).toLocaleLowerCase().includes(query));
+  if (!commands.some(command => command.id === pagesShortcutSelectedCommand)) {
+    pagesShortcutSelectedCommand = commands[0]?.id || 'save';
+  }
+  select.replaceChildren();
+  for (const command of commands) {
+    const option = document.createElement('option');
+    option.value = command.id;
+    option.textContent = command.label + ' · ' + command.category;
+    select.append(option);
+  }
+  select.value = pagesShortcutSelectedCommand;
+  renderPagesShortcutCommandDetails();
+}
+function renderPagesShortcutCommandDetails() {
+  const command = selectedPagesShortcutCommand();
+  const assignments = pagesShortcutSettings.assignments[command.id] || [];
+  $('pages-shortcut-command-title').textContent = command.label;
+  $('pages-shortcut-command-description').textContent = command.description;
+  $('pages-shortcut-current-value').textContent = assignments.length
+    ? assignments.map(value => pagesKeyboardShortcuts.formatShortcut(value, pagesShortcutPlatform)).join('  ·  ')
+    : 'No shortcut assigned';
+  $('pages-shortcut-remove').disabled = assignments.length === 0;
+  $('pages-shortcut-reset-command').disabled = JSON.stringify(assignments)
+    === JSON.stringify(pagesKeyboardShortcuts.getDefaultSettings(pagesShortcutPlatform).assignments[command.id]);
+  $('pages-shortcut-assign').disabled = !pagesShortcutPending;
+  if (!pagesShortcutCapturing && !pagesShortcutPending) {
+    $('pages-shortcut-capture').textContent = 'Record new shortcut';
+    $('pages-shortcut-capture').setAttribute('aria-pressed', 'false');
+  }
+}
+function renderPagesShortcutSettings() {
+  renderPagesShortcutCommandList();
+  setPagesShortcutStatus('Shortcut settings are stored only on this device.');
+}
+function openPagesOptionsBackstage() {
+  if (state.app !== 'pages') return;
+  if (!state.fileBackstageOpen) openPagesBackstage();
+  $('pages-file-content').hidden = true;
+  $('pages-print-panel').hidden = true;
+  $('pages-options-panel').hidden = false;
+  document.querySelectorAll('[data-pages-file-action]').forEach(button => {
+    if (button.dataset.pagesFileAction === 'options') button.setAttribute('aria-current', 'page');
+    else button.removeAttribute('aria-current');
+  });
+  $('pages-file-backstage').hidden = false;
+  $('workspace').classList.add('pages-file-open');
+  renderPagesShortcutSettings();
+  $('pages-shortcut-search').focus();
+}
+function beginPagesShortcutCapture() {
+  pagesShortcutPending = null;
+  pagesShortcutCapturing = true;
+  const button = $('pages-shortcut-capture');
+  button.textContent = 'Press a shortcut now…';
+  button.setAttribute('aria-pressed', 'true');
+  $('pages-shortcut-capture-status').textContent = 'Press a key combination using Ctrl, Command, Alt or Option. Press Escape to cancel.';
+  $('pages-shortcut-assign').disabled = true;
+  button.focus();
+}
+function endPagesShortcutCapture(message) {
+  pagesShortcutCapturing = false;
+  const button = $('pages-shortcut-capture');
+  button.textContent = pagesShortcutPending
+    ? pagesKeyboardShortcuts.formatShortcut(pagesShortcutPending, pagesShortcutPlatform)
+    : 'Record new shortcut';
+  button.setAttribute('aria-pressed', 'false');
+  $('pages-shortcut-capture-status').textContent = message || 'Choose Record new shortcut, then press the key combination you want.';
+  $('pages-shortcut-assign').disabled = !pagesShortcutPending;
+}
+function assignPagesShortcut() {
+  const command = selectedPagesShortcutCommand();
+  if (!pagesShortcutPending) return false;
+  let result = pagesKeyboardShortcuts.assignShortcut(pagesShortcutSettings, command.id, pagesShortcutPending, {
+    platform: pagesShortcutPlatform
+  });
+  if (result.reason === 'conflict') {
+    const labels = result.conflicts.map(id => pagesKeyboardShortcuts.COMMANDS.find(item => item.id === id)?.label || id);
+    const formatted = pagesKeyboardShortcuts.formatShortcut(pagesShortcutPending, pagesShortcutPlatform);
+    if (!confirm(formatted + ' is already assigned to ' + labels.join(', ') + '. Replace that assignment?')) {
+      setPagesShortcutStatus('The existing shortcut assignment was kept.');
+      return false;
+    }
+    result = pagesKeyboardShortcuts.assignShortcut(pagesShortcutSettings, command.id, pagesShortcutPending, {
+      platform: pagesShortcutPlatform, replaceConflict: true
+    });
+  }
+  if (!result.ok) {
+    const message = result.reason === 'reserved'
+      ? result.message
+      : result.reason === 'limit'
+        ? 'This command already has the maximum of three shortcuts. Remove one before adding another.'
+        : result.reason === 'invalid'
+          ? 'That key combination cannot be used as a shortcut. Choose a modifier and a supported key.'
+          : 'The shortcut could not be assigned.';
+    setPagesShortcutStatus(message);
+    return false;
+  }
+  if (!persistPagesShortcutSettings(result.settings)) return false;
+  pagesShortcutPending = null;
+  endPagesShortcutCapture('Shortcut assigned to ' + command.label + '.');
+  renderPagesShortcutCommandDetails();
+  setPagesShortcutStatus('Shortcut assigned to ' + command.label + '.');
+  return true;
+}
+function removePagesShortcut() {
+  const command = selectedPagesShortcutCommand();
+  const next = pagesKeyboardShortcuts.removeShortcut(pagesShortcutSettings, command.id, null, pagesShortcutPlatform);
+  if (!persistPagesShortcutSettings(next)) return false;
+  pagesShortcutPending = null;
+  renderPagesShortcutCommandDetails();
+  setPagesShortcutStatus('Shortcuts removed from ' + command.label + '.');
+  return true;
+}
+function resetPagesShortcutCommand() {
+  const command = selectedPagesShortcutCommand();
+  const defaults = pagesKeyboardShortcuts.getDefaultSettings(pagesShortcutPlatform).assignments[command.id] || [];
+  const conflicts = pagesKeyboardShortcuts.COMMANDS.filter(other => other.id !== command.id
+    && (pagesShortcutSettings.assignments[other.id] || []).some(shortcut => defaults.includes(shortcut)));
+  if (conflicts.length) {
+    const names = conflicts.map(other => other.label).join(', ');
+    if (!confirm('Restoring the default shortcut for ' + command.label + ' will remove the overlapping shortcut from ' + names + '. Continue?')) return false;
+  }
+  let base = pagesShortcutSettings;
+  for (const shortcut of defaults) {
+    for (const other of conflicts) {
+      base = pagesKeyboardShortcuts.removeShortcut(base, other.id, shortcut, pagesShortcutPlatform);
+    }
+  }
+  const next = pagesKeyboardShortcuts.resetCommand(base, command.id, pagesShortcutPlatform);
+  if (!persistPagesShortcutSettings(next)) return false;
+  pagesShortcutPending = null;
+  renderPagesShortcutCommandDetails();
+  setPagesShortcutStatus('Default shortcut restored for ' + command.label + '.');
+  return true;
+}
+function resetAllPagesShortcuts() {
+  if (!confirm('Reset all keyboard shortcuts to the Brightdesk defaults for this device?')) return false;
+  const next = pagesKeyboardShortcuts.resetAll(pagesShortcutSettings, pagesShortcutPlatform);
+  if (!persistPagesShortcutSettings(next)) return false;
+  pagesShortcutPending = null;
+  renderPagesShortcutCommandList();
+  endPagesShortcutCapture('All shortcuts reset to Brightdesk defaults.');
+  setPagesShortcutStatus('All shortcuts reset to Brightdesk defaults.');
+  return true;
+}
+function exportPagesShortcutSettings() {
+  const blob = new Blob([JSON.stringify(pagesShortcutSettings, null, 2) + '\n'], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'Brightdesk-Pages-Keyboard-Shortcuts.json';
+  link.hidden = true;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+  setPagesShortcutStatus('Shortcut settings exported to a local JSON file.');
+}
+async function importPagesShortcutSettings(file) {
+  if (!file || file.size > 65536) {
+    setPagesShortcutStatus('Choose a JSON settings file smaller than 64 KB.');
+    return false;
+  }
+  let candidate;
+  try {
+    candidate = JSON.parse(await file.text());
+  } catch {
+    setPagesShortcutStatus('The selected file is not valid JSON. Your current shortcuts were not changed.');
+    return false;
+  }
+  const validation = pagesKeyboardShortcuts.validateSettings(candidate, pagesShortcutPlatform);
+  if (!validation.ok) {
+    setPagesShortcutStatus('Settings were not imported: ' + validation.errors.join(' '));
+    return false;
+  }
+  const changedCount = pagesKeyboardShortcuts.COMMANDS.filter(command =>
+    JSON.stringify(validation.settings.assignments[command.id])
+    !== JSON.stringify(pagesShortcutSettings.assignments[command.id])).length;
+  if (!confirm('Import shortcut settings for ' + changedCount + ' commands? This replaces the current local shortcut assignments.')) return false;
+  if (!persistPagesShortcutSettings(validation.settings)) return false;
+  pagesShortcutPending = null;
+  renderPagesShortcutCommandList();
+  endPagesShortcutCapture('Imported shortcut settings.');
+  setPagesShortcutStatus('Shortcut settings imported on this device.');
+  return true;
+}
 function clone(value) { return commonJsonStorage.cloneJsonValue(value); }
 function pagesDocxFingerprintInput(doc) {
   return {
@@ -3468,6 +3693,7 @@ async function showPagesStartBackstage() {
   }
   $('pages-file-content').hidden = false;
   $('pages-print-panel').hidden = true;
+  $('pages-options-panel').hidden = true;
   document.querySelectorAll('[data-pages-file-action]').forEach(button => {
     if (button.dataset.pagesFileAction === 'start') button.setAttribute('aria-current', 'page');
     else button.removeAttribute('aria-current');
@@ -3493,6 +3719,7 @@ function openPagesBackstage() {
   renderPagesFileDetails();
   $('pages-file-content').hidden = false;
   $('pages-print-panel').hidden = true;
+  $('pages-options-panel').hidden = true;
   document.querySelectorAll('[data-pages-file-action]').forEach(button => {
     if (button.dataset.pagesFileAction === 'start') button.setAttribute('aria-current', 'page');
     else button.removeAttribute('aria-current');
@@ -3507,6 +3734,7 @@ function closePagesBackstage() {
   $('pages-file-backstage').hidden = true;
   $('pages-file-content').hidden = false;
   $('pages-print-panel').hidden = true;
+  $('pages-options-panel').hidden = true;
   $('workspace').classList.remove('pages-file-open');
   const target = pagesFileReturnFocus;
   pagesFileReturnFocus = null;
@@ -3700,6 +3928,7 @@ function openPagesPrintBackstage() {
   renderPagesPrintPreview();
   $('pages-file-content').hidden = true;
   $('pages-print-panel').hidden = false;
+  $('pages-options-panel').hidden = true;
   $('pages-file-backstage').hidden = false;
   document.querySelectorAll('[data-pages-file-action]').forEach(button => {
     if (button.dataset.pagesFileAction === 'print') button.setAttribute('aria-current', 'page');
@@ -3802,6 +4031,9 @@ async function executePagesFileAction(action) {
     case 'print':
       openPagesPrintBackstage();
       return true;
+    case 'options':
+      openPagesOptionsBackstage();
+      return true;
     default:
       return false;
   }
@@ -3866,57 +4098,70 @@ $('pages-status-zoom-slider').addEventListener('input', event => {
 });
 document.querySelector('.pages-editor-column')?.addEventListener('scroll', schedulePagesStatusBarUpdate, { passive: true });
 window.addEventListener('resize', schedulePagesStatusBarUpdate);
+function executePagesKeyboardCommand(commandId, event) {
+  const editorHasFocus = event.target === editor || editor.contains(event.target);
+  switch (commandId) {
+    case 'save':
+      return executePagesQuickCommand('save');
+    case 'new-document':
+      void executePagesFileAction('new');
+      return true;
+    case 'open-document':
+      closePagesBackstage();
+      void openFile();
+      return true;
+    case 'print':
+      void executePagesFileAction('print');
+      return true;
+    case 'open-file-backstage':
+      openPagesBackstage();
+      return true;
+    case 'open-command-search':
+      rememberPagesEditorSelection();
+      $('pages-command-search').focus();
+      $('pages-command-search').select();
+      return true;
+    case 'find':
+      openPagesFindPanel(false);
+      return true;
+    case 'replace':
+      openPagesFindPanel(true);
+      return true;
+    case 'toggle-ribbon':
+      togglePagesRibbon();
+      return true;
+    case 'bold':
+    case 'italic':
+    case 'underline':
+      if (!editorHasFocus) return false;
+      editor.focus();
+      document.execCommand(commandId);
+      finishPagesFormattingChange();
+      return true;
+    case 'undo':
+    case 'redo':
+      if (!editorHasFocus) return false;
+      return executePagesQuickCommand(commandId);
+    case 'insert-page-break':
+      if (!editorHasFocus) return false;
+      insertPagesPageBreak();
+      return true;
+    default:
+      return false;
+  }
+}
 document.addEventListener('keydown', event => {
   if (state.app !== 'pages') return;
-  if (event.altKey && event.key.toLowerCase() === 'q') {
-    event.preventDefault();
-    rememberPagesEditorSelection();
-    $('pages-command-search').focus();
-    $('pages-command-search').select();
-    return;
-  }
   if (state.fileBackstageOpen && event.key === 'Escape') {
     event.preventDefault();
     closePagesBackstage();
     return;
   }
-  if (event.altKey && event.key.toLowerCase() === 'f') {
-    event.preventDefault();
-    openPagesBackstage();
-    return;
-  }
-  if (event.altKey) return;
-  if (event.ctrlKey && event.key === 'F1') {
-    event.preventDefault();
-    togglePagesRibbon();
-    return;
-  }
-  const modifier = event.ctrlKey || event.metaKey;
-  if (!modifier) return;
-  if (event.key.toLowerCase() === 'n') {
-    event.preventDefault();
-    void executePagesFileAction('new');
-    return;
-  }
-  if (event.key.toLowerCase() === 'p') {
-    event.preventDefault();
-    void executePagesFileAction('print');
-    return;
-  }
-  if (event.key.toLowerCase() === 's') {
-    event.preventDefault();
-    executePagesQuickCommand('save');
-    return;
-  }
-  if (event.key === 'Enter' && (event.target === editor || editor.contains(event.target))) {
-    event.preventDefault();
-    insertPagesPageBreak();
-    return;
-  }
-  if (!['f','h'].includes(event.key.toLowerCase())) return;
-  if (event.key.toLowerCase() === 'h' && (!event.ctrlKey || event.metaKey)) return;
-  event.preventDefault();
-  openPagesFindPanel(event.key.toLowerCase() === 'h');
+  const commandId = pagesKeyboardShortcuts.resolveShortcutCommand(
+    pagesShortcutSettings, event, pagesShortcutPlatform
+  );
+  if (!commandId) return;
+  if (executePagesKeyboardCommand(commandId, event)) event.preventDefault();
 });
 $('pages-command-search').addEventListener('pointerdown', rememberPagesEditorSelection);
 $('pages-command-search').addEventListener('focus', rememberPagesEditorSelection);
@@ -4009,6 +4254,58 @@ document.querySelectorAll('#pages-quick-access [data-pages-command]').forEach(bu
 document.querySelector('#pages-quick-access [data-pages-command="save"]').addEventListener('click', () => executePagesQuickCommand('save'));
 document.querySelector('#pages-quick-access [data-pages-command="undo"]').addEventListener('click', () => executePagesQuickCommand('undo'));
 document.querySelector('#pages-quick-access [data-pages-command="redo"]').addEventListener('click', () => executePagesQuickCommand('redo'));
+$('pages-shortcut-search').addEventListener('input', () => renderPagesShortcutCommandList());
+$('pages-shortcut-command').addEventListener('change', event => {
+  pagesShortcutSelectedCommand = event.target.value;
+  pagesShortcutPending = null;
+  renderPagesShortcutCommandDetails();
+  $('pages-shortcut-capture-status').textContent = 'Choose Record new shortcut, then press the key combination you want.';
+});
+$('pages-shortcut-capture').addEventListener('click', () => {
+  if (pagesShortcutCapturing) {
+    pagesShortcutPending = null;
+    endPagesShortcutCapture('Shortcut recording cancelled.');
+  } else {
+    beginPagesShortcutCapture();
+  }
+});
+$('pages-shortcut-capture').addEventListener('keydown', event => {
+  if (!pagesShortcutCapturing) return;
+  event.preventDefault();
+  event.stopPropagation();
+  if (event.key === 'Escape' || event.code === 'Escape') {
+    pagesShortcutPending = null;
+    endPagesShortcutCapture('Shortcut recording cancelled.');
+    return;
+  }
+  const shortcut = pagesKeyboardShortcuts.getShortcutFromEvent(event, pagesShortcutPlatform);
+  if (!shortcut) {
+    $('pages-shortcut-capture-status').textContent = 'That key is not supported alone. Use Ctrl, Command, Alt or Option with another key. Ctrl+Alt combinations are avoided for international AltGr input.';
+    return;
+  }
+  pagesShortcutPending = shortcut;
+  endPagesShortcutCapture('Recorded ' + pagesKeyboardShortcuts.formatShortcut(shortcut, pagesShortcutPlatform) + '. Choose Assign shortcut to save it.');
+});
+$('pages-shortcut-capture').addEventListener('blur', () => {
+  if (pagesShortcutCapturing) {
+    pagesShortcutPending = null;
+    endPagesShortcutCapture('Shortcut recording cancelled.');
+  }
+});
+$('pages-shortcut-assign').addEventListener('click', assignPagesShortcut);
+$('pages-shortcut-remove').addEventListener('click', removePagesShortcut);
+$('pages-shortcut-reset-command').addEventListener('click', resetPagesShortcutCommand);
+$('pages-shortcut-reset-all').addEventListener('click', resetAllPagesShortcuts);
+$('pages-shortcut-export').addEventListener('click', exportPagesShortcutSettings);
+$('pages-shortcut-import-button').addEventListener('click', () => $('pages-shortcut-import-file').click());
+$('pages-shortcut-import-file').addEventListener('change', async event => {
+  const file = event.target.files?.[0];
+  try {
+    await importPagesShortcutSettings(file);
+  } finally {
+    event.target.value = '';
+  }
+});
 $('pages-file-button').addEventListener('click', openPagesBackstage);
 $('pages-file-back').addEventListener('click', closePagesBackstage);
 document.querySelectorAll('[data-pages-file-action]').forEach(button => {
