@@ -20,6 +20,7 @@ const WARNING_MESSAGES = Object.freeze({
   pictures: 'This document contains pictures or drawing objects. The current Pages editor may not retain their image data, positioning or text wrapping when exporting.',
   charts: 'This document contains embedded charts. Their editable chart data is not currently preserved by Pages DOCX conversion.',
   diagrams: 'This document contains diagram parts, such as SmartArt. Their structure is not currently preserved by Pages DOCX conversion.',
+  equations: 'This document contains Word equations (Office Math). Pages does not currently provide full equation editing or guarantee equation structure through DOCX conversion.',
   'embedded-objects': 'This document contains embedded objects. Pages does not currently edit or preserve these objects through DOCX conversion.',
   'external-relationships': 'This document contains links to external resources. Pages will not fetch linked resources; linked images or objects may be unavailable.',
   macros: 'This document contains macro code. Pages will not execute macros, and the current DOCX conversion does not preserve macro-enabled content.',
@@ -54,6 +55,7 @@ const FINDING_METADATA = Object.freeze({
   pictures: { category: 'images-and-drawings', operations: ['edit', 'export'] },
   charts: { category: 'charts', operations: ['edit', 'export'] },
   diagrams: { category: 'diagrams', operations: ['edit', 'export'] },
+  equations: { category: 'equations', operations: ['preview', 'edit', 'export'] },
   'embedded-objects': { category: 'embedded-objects', operations: ['edit', 'export'] },
   'external-relationships': { category: 'external-links', operations: ['preview', 'edit', 'export'] },
   macros: { category: 'macros', operations: ['edit', 'export'] },
@@ -169,6 +171,7 @@ async function inspectDocxPackage(zip, options = {}) {
     if (/<(?:[A-Za-z_][\w.-]*:)?(?:drawing|pict)\b/i.test(xml)) {
       addWarning(warnings, 'pictures');
     }
+    if (/<(?:[A-Za-z_][\\w.-]*:)?oMath(?:Para)?\\b/i.test(xml)) addWarning(warnings, 'equations');
     if (/<(?:[A-Za-z_][\w.-]*:)?tbl\b/i.test(xml)) addWarning(warnings, 'tables');
     if (/<(?:[A-Za-z_][\w.-]*:)?(?:hyperlink|bookmarkStart|bookmarkEnd)\b/i.test(xml)) addWarning(warnings, 'links-bookmarks');
     const sectionCount = (xml.match(/<(?:[A-Za-z_][\w.-]*:)?sectPr\b/gi) || []).length;
