@@ -10,6 +10,7 @@ const WARNING_MESSAGES = Object.freeze({
   'links-bookmarks': 'This document contains hyperlinks or bookmarks. The current Pages DOCX export does not preserve their targets and document navigation reliably.',
   'page-layout': 'This document contains landscape, multi-column or section-specific page layout. The current Pages conversion may change page size, orientation or section flow.',
   'embedded-fonts': 'This document contains embedded fonts. Pages does not currently preserve the original embedded font data during DOCX conversion.',
+  themes: 'This document contains Word theme definitions. The current Pages preview and DOCX conversion do not reliably apply or preserve theme-based fonts, colours and effects.',
   'tracked-changes': 'This document contains tracked insertions or deletions. The current Pages DOCX conversion does not retain revision history when exporting. Keep the original DOCX if you need to preserve its review history.',
   comments: 'This document contains Word comments. Comments and their anchors are not currently preserved by Pages DOCX conversion.',
   footnotes: 'This document contains footnotes. Their placement and numbering are not currently preserved by Pages DOCX conversion.',
@@ -43,6 +44,7 @@ const FINDING_METADATA = Object.freeze({
   'links-bookmarks': { category: 'hyperlinks-and-bookmarks', operations: ['edit', 'export'] },
   'page-layout': { category: 'page-layout', operations: ['edit', 'export'] },
   'embedded-fonts': { category: 'fonts', operations: ['edit', 'export'] },
+  themes: { category: 'document-themes', operations: ['preview', 'edit', 'export'] },
   'tracked-changes': { category: 'review-markup', operations: ['edit', 'export'] },
   comments: { category: 'comments', operations: ['edit', 'export'] },
   footnotes: { category: 'notes', operations: ['edit', 'export'] },
@@ -78,6 +80,7 @@ function affectedPartForFinding(code, names, mainDocumentPart, externalRelations
     case 'headers-footers': return first(/^word\/(?:header|footer)\d*\.xml$/i) || mainDocumentPart;
     case 'numbering': return first(/^word\/numbering\.xml$/i) || mainDocumentPart;
     case 'embedded-fonts': return first(/^word\/fonts\//i) || mainDocumentPart;
+    case 'themes': return first(/^word\/theme\/theme\d*\.xml$/i) || mainDocumentPart;
     case 'charts': return first(/^word\/charts\//i) || mainDocumentPart;
     case 'diagrams': return first(/^word\/diagrams\//i) || mainDocumentPart;
     case 'embedded-objects': return first(/^word\/embeddings\//i) || mainDocumentPart;
@@ -182,6 +185,7 @@ async function inspectDocxPackage(zip, options = {}) {
   if (names.some(name => /^word\/media\//i.test(name))) addWarning(warnings, 'pictures');
   if (nameSet.has('word/numbering.xml')) addWarning(warnings, 'numbering');
   if (names.some(name => /^word\/fonts\//i.test(name))) addWarning(warnings, 'embedded-fonts');
+  if (names.some(name => /^word\/theme\/theme\d*\.xml$/i.test(name))) addWarning(warnings, 'themes');
   if (names.some(name => /^word\/charts\//i.test(name))) addWarning(warnings, 'charts');
   if (names.some(name => /^word\/diagrams\//i.test(name))) addWarning(warnings, 'diagrams');
   if (names.some(name => /^word\/embeddings\//i.test(name))) addWarning(warnings, 'embedded-objects');
