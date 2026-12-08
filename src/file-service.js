@@ -347,7 +347,6 @@ async function openOfficeFile(filePath, options = {}) {
         importWarningsFromCommentError = String(error?.message || 'Word comments could not be read safely.').slice(0, 500);
       }
     }
-    const commentFindings = (inspection.lossReport?.findings || []).filter(item => item.code === 'comments');
     const importedAllWordComments = importedDocxComments.comments.length > 0 &&
       importedDocxComments.unsupported.length === 0 && !importWarningsFromCommentError;
     const filteredLossReport = importedAllWordComments
@@ -501,27 +500,62 @@ async function exportOfficeFile(payload, filePath, options = {}) {
     return;
   }
   if (kind === 'pages' && ext === '.docx') {
-    if (payload.docxTextEdits !== undefined) {
-      if (!Array.isArray(payload.docxTextEdits) || payload.docxTextEdits.length === 0 ||
+    const hasReviewComments = Array.isArray(payload.docxReviewComments) && payload.docxReviewComments.length > 0;
+    const hasTextEdits = payload.docxTextEdits !== undefined;
+    const updateRetainedPackage = hasTextEdits || (hasReviewComments &&
+      typeof payload.docxSourceId === 'string' && payload.docxSourceUnchanged === true);
+    if (updateRetainedPackage) {
+      if (hasTextEdits && (!Array.isArray(payload.docxTextEdits) || payload.docxTextEdits.length === 0 ||
           typeof payload.docxSourceId !== 'string' || payload.docxSourceUnchanged !== false ||
-          payload.docxSourceLayoutUnchanged !== true) {
+          payload.docxSourceLayoutUnchanged !== true)) {
         throw new Error('A DOCX text transaction requires a verified source package, one or more edits and an unchanged layout baseline.');
       }
-      if (!options.docxPackageStore || typeof options.docxPackageStore.read !== 'function') {
-        throw new Error('The retained original DOCX package is not available for safe text editing.');
+      if (!hasTextEdits && (typeof payload.docxSourceId !== 'string' || payload.docxSourceUnchanged !== true)) {
+        throw new Error('A Word comment update requires an unchanged retained source package.');
       }
-      let originalPackage;
-      try { originalPackage = await options.docxPackageStore.read(payload.docxSourceId); }
-      catch (error) { error.code = 'DOCX_TEXT_TRANSACTION_REJECTED'; throw error; }
-      let transaction;
-      try { transaction = await applyDocxTextTransaction(originalPackage, { edits: payload.docxTextEdits }); }
-      catch (error) { error.code = 'DOCX_TEXT_TRANSACTION_REJECTED'; throw error; }
-      await fs.writeFile(filePath, transaction.buffer);
+      if (!options.docxPackageStore || typeof options.docxPackageStore.read !== 'function') {
+        throw new Error('The retained original DOCX package is not available for safe Word updates.');
+      }
+      let outputBuffer;
+      try {
+        outputBuffer = await options.docxPackageStore.read(payload.docxSourceId);
+      } catch (error) {
+        if (hasTextEdits || hasReviewComments) error.code = 'DOCX_TEXT_TRANSACTION_REJECTED';
+        throw error;
+      }
+      let transaction = null;
+      if (hasTextEdits) {
+        try {
+          transaction = await applyDocxTextTransaction(outputBuffer, { edits: payload.docxTextEdits });
+          outputBuffer = transaction.buffer;
+        } catch (error) {
+          error.code = 'DOCX_TEXT_TRANSACTION_REJECTED';
+          throw error;
+        }
+      }
+      let commentResult = null;
+      if (hasReviewComments) {
+        try {
+          commentResult = await applyDocxReviewComments(outputBuffer, { comments: payload.docxReviewComments });
+          outputBuffer = commentResult.buffer;
+        } catch (error) {
+          error.code = 'DOCX_TEXT_TRANSACTION_REJECTED';
+          throw error;
+        }
+      }
+      await fs.writeFile(filePath, outputBuffer);
       return {
-        appliedDocxTextTransaction: true,
-        changedRunCount: transaction.changedRunCount,
-        changedParagraphCount: transaction.changedParagraphCount,
-        preservedPartCount: transaction.preservedPartCount
+        ...(transaction ? {
+          appliedDocxTextTransaction: true,
+          changedRunCount: transaction.changedRunCount,
+          changedParagraphCount: transaction.changedParagraphCount,
+          preservedPartCount: transaction.preservedPartCount
+        } : {}),
+        ...(commentResult ? {
+          appliedDocxReviewComments: true,
+          addedCommentCount: commentResult.addedCount,
+          updatedCommentCount: commentResult.updatedCount
+        } : {})
       };
     }
     if (payload.docxSourceUnchanged === true && payload.docxSourceId) {
@@ -540,7 +574,18 @@ async function exportOfficeFile(payload, filePath, options = {}) {
       children: [new TextRun({ text: block.text || '', bold: !!block.bold, italics: !!block.italic, underline: block.underline ? {} : undefined })]
     }));
     const doc = new Document({ sections: [{ children }] });
-    await fs.writeFile(filePath, await Packer.toBuffer(doc)); return;
+    let outputBuffer = await Packer.toBuffer(doc);
+    let commentResult = null;
+    if (hasReviewComments) {
+      commentResult = await applyDocxReviewComments(outputBuffer, { comments: payload.docxReviewComments });
+      outputBuffer = commentResult.buffer;
+    }
+    await fs.writeFile(filePath, outputBuffer);
+    return commentResult ? {
+      appliedDocxReviewComments: true,
+      addedCommentCount: commentResult.addedCount,
+      updatedCommentCount: commentResult.updatedCount
+    } : undefined;
   }
   if (kind === 'sheets' && (ext === '.xlsx' || ext === '.xlsm')) {
     const ExcelJS = require('exceljs');
