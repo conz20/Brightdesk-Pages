@@ -57,3 +57,10 @@ test('Pages ribbon renders hidden KeyTips and reveals them after Alt is released
   assert.ok(app.includes("tabs.classList.toggle('show-keytips', visible === true)"));
   assert.ok(app.includes("if (keyTipsVisible && event.key === 'Escape')"));
 });
+
+test('Alt shortcut use does not reopen KeyTips on Alt release', () => {
+  const app = read('app.js');
+  assert.ok(app.includes('let pagesAltAccessKeyUsed = false;'));
+  assert.ok(app.includes('const shouldShowHints = !pagesAltAccessKeyUsed;'));
+  assert.ok(app.includes('setPagesRibbonKeyTipsVisible(false);\n    event.preventDefault();\n    rememberPagesEditorSelection();'));
+});
