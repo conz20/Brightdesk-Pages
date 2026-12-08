@@ -243,24 +243,26 @@ test('DOCX text transaction resolves Word namespace aliases and a non-standard m
   assert.match(output, /<run:t>Namespace-aware edit<\/run:t>/);
 });
 
+
 test('DOCX text transaction safely edits text inside a table cell without flattening table structure', async () => {
-  const tableDocument = namespace => \`<w:document xmlns:w="\${namespace}"><w:body>
-    <w:tbl>
-      <w:tblPr><w:tblStyle w:val="TableGrid"/><w:tblLayout w:type="fixed"/></w:tblPr>
-      <w:tblGrid><w:gridCol w:w="2400"/><w:gridCol w:w="3600"/></w:tblGrid>
-      <w:tr><w:trPr><w:cantSplit/></w:trPr>
-        <w:tc>
-          <w:tcPr><w:tcW w:w="2400" w:type="dxa"/><w:shd w:fill="FFFF00"/></w:tcPr>
-          <w:p><w:r><w:rPr><w:b/></w:rPr><w:t>Editable cell</w:t></w:r></w:p>
-        </w:tc>
-        <w:tc>
-          <w:tcPr><w:tcW w:w="3600" w:type="dxa"/></w:tcPr>
-          <w:p><w:r><w:t>Keep this cell</w:t></w:r></w:p>
-        </w:tc>
-      </w:tr>
-    </w:tbl>
-    <w:sectPr/>
-  </w:body></w:document>\`;
+  const tableDocument = namespace =>
+    '<w:document xmlns:w="' + namespace + '"><w:body>' +
+    '<w:tbl>' +
+      '<w:tblPr><w:tblStyle w:val="TableGrid"/><w:tblLayout w:type="fixed"/></w:tblPr>' +
+      '<w:tblGrid><w:gridCol w:w="2400"/><w:gridCol w:w="3600"/></w:tblGrid>' +
+      '<w:tr><w:trPr><w:cantSplit/></w:trPr>' +
+        '<w:tc>' +
+          '<w:tcPr><w:tcW w:w="2400" w:type="dxa"/><w:shd w:fill="FFFF00"/></w:tcPr>' +
+          '<w:p><w:r><w:rPr><w:b/></w:rPr><w:t>Editable cell</w:t></w:r></w:p>' +
+        '</w:tc>' +
+        '<w:tc>' +
+          '<w:tcPr><w:tcW w:w="3600" w:type="dxa"/></w:tcPr>' +
+          '<w:p><w:r><w:t>Keep this cell</w:t></w:r></w:p>' +
+        '</w:tc>' +
+      '</w:tr>' +
+    '</w:tbl>' +
+    '<w:sectPr/>' +
+    '</w:body></w:document>';
   const customPart = '<fixture><opaque>Keep alongside table edits</opaque></fixture>';
   const { bytes } = await makePackage({
     documentXml: tableDocument,
@@ -279,13 +281,12 @@ test('DOCX text transaction safely edits text inside a table cell without flatte
   const outputXml = String(await readPackagePart(result.buffer, 'word/document.xml'));
   assert.equal(result.changedRunCount, 1);
   assert.equal(result.changedParagraphCount, 1);
-  assert.match(outputXml, /<w:tblStyle w:val="TableGrid"\\s*\\/>/);
-  assert.match(outputXml, /<w:tblLayout w:type="fixed"\\s*\\/>/);
-  assert.match(outputXml, /<w:gridCol w:w="2400"\\s*\\/>/);
-  assert.match(outputXml, /<w:cantSplit\\s*\\/>/);
-  assert.match(outputXml, /<w:shd w:fill="FFFF00"\\s*\\/>/);
-  assert.match(outputXml, /<w:t>Updated &amp; checked<\\/w:t>/);
-  assert.match(outputXml, /<w:t>Keep this cell<\\/w:t>/);
+  assert.match(outputXml, /<w:tblStyle w:val="TableGrid"\s*\/>/);
+  assert.match(outputXml, /<w:tblLayout w:type="fixed"\s*\/>/);
+  assert.match(outputXml, /<w:gridCol w:w="2400"\s*\/>/);
+  assert.match(outputXml, /<w:cantSplit\s*\/>/);
+  assert.match(outputXml, /<w:shd w:fill="FFFF00"\s*\/>/);
+  assert.match(outputXml, /<w:t>Updated &amp; checked<\/w:t>/);
+  assert.match(outputXml, /<w:t>Keep this cell<\/w:t>/);
   assert.deepEqual(await readPackagePart(result.buffer, 'customXml/item1.xml'), Buffer.from(customPart));
 });
-
