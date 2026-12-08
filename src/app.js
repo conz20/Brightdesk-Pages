@@ -494,7 +494,7 @@ async function importPagesRibbonSettings(file) {
   setPagesRibbonStatus('Imported ribbon settings are staged for preview. Choose Apply changes to use them.');
   return true;
 }
-function openPagesOptionsBackstage() {
+function openPagesOptionsBackstage(view = 'keyboard') {
   if (state.app !== 'pages') return;
   if (!state.fileBackstageOpen) openPagesBackstage();
   $('pages-file-content').hidden = true;
@@ -506,8 +506,7 @@ function openPagesOptionsBackstage() {
   });
   $('pages-file-backstage').hidden = false;
   $('workspace').classList.add('pages-file-open');
-  renderPagesShortcutSettings();
-  $('pages-shortcut-search').focus();
+  showPagesOptionsView(view);
 }
 function beginPagesShortcutCapture() {
   pagesShortcutPending = null;
@@ -987,8 +986,13 @@ function ribbonGroup(toolbar, label) {
   const caption = document.createElement('span'); caption.className = 'ribbon-group-label'; caption.textContent = label;
   group.append(commands, caption); toolbar.append(group); return commands;
 }
+function getAvailablePagesRibbonTabs() {
+  return state.app === 'pages'
+    ? pagesRibbonCustomisation.getVisibleTabs(pagesRibbonSettings)
+    : (ribbonTabs[state.app] || ['home']);
+}
 function selectPagesRibbonTab(tabKey, focus = false) {
-  const availableTabs = ribbonTabs[state.app] || ['home'];
+  const availableTabs = getAvailablePagesRibbonTabs();
   if (!availableTabs.includes(tabKey)) return;
   state.ribbonTab = tabKey;
   renderToolbar();
@@ -1020,10 +1024,11 @@ function renderRibbonTabs() {
   const toolbar = $('toolbar');
   toolbar.setAttribute('role', 'tabpanel');
   toolbar.setAttribute('aria-label', 'Ribbon commands');
-  const availableTabs = ribbonTabs[state.app] || ['home'];
+  const availableTabs = getAvailablePagesRibbonTabs();
   if (!availableTabs.includes(state.ribbonTab)) state.ribbonTab = availableTabs[0] || 'home';
   availableTabs.forEach(tabKey => {
-    const tab = t(`ribbon.${tabKey}`);
+    const ribbonTab = state.app === 'pages' ? pagesRibbonCustomisation.getTab(pagesRibbonSettings, tabKey) : null;
+    const tab = ribbonTab && !ribbonTab.builtIn ? ribbonTab.label : t(`ribbon.${tabKey}`);
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'ribbon-tab';
