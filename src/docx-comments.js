@@ -200,11 +200,26 @@ function nodeText(xml, node) {
 }
 
 function isSupportedCommentMarkup(comment, namespace) {
-  const allowed = new Set(['p', 'pPr', 'r', 'rPr', 't', 'tab', 'br', 'cr']);
-  const visit = node => {
+  const inlineElements = new Set(['p', 'pPr', 'r', 'rPr', 't', 'tab', 'br', 'cr', 'annotationRef', 'proofErr']);
+  const propertyElements = new Set([
+    'pStyle', 'keepNext', 'keepLines', 'pageBreakBefore', 'widowControl', 'numPr',
+    'suppressLineNumbers', 'pBdr', 'shd', 'tabs', 'suppressAutoHyphens', 'spacing',
+    'ind', 'contextualSpacing', 'jc', 'textDirection', 'textAlignment', 'outlineLvl',
+    'divId', 'cnfStyle', 'rStyle', 'rFonts', 'b', 'bCs', 'i', 'iCs', 'caps',
+    'smallCaps', 'strike', 'dstrike', 'outline', 'shadow', 'emboss', 'imprint',
+    'noProof', 'snapToGrid', 'vanish', 'webHidden', 'color', 'w', 'kern',
+    'position', 'sz', 'szCs', 'highlight', 'u', 'effect', 'bdr', 'fitText',
+    'vertAlign', 'rtl', 'cs', 'em', 'lang', 'eastAsianLayout', 'specVanish',
+    'oMath'
+  ]);
+  const visit = (node, inProperties = false) => {
     for (const child of node.children || []) {
-      if (child.namespaceUri !== namespace || !allowed.has(child.localName)) return false;
-      if (!visit(child)) return false;
+      if (child.namespaceUri !== namespace ||
+          (!inlineElements.has(child.localName) &&
+           !(inProperties && propertyElements.has(child.localName)))) return false;
+      if (child.localName === 'pPrChange' || child.localName === 'rPrChange') return false;
+      const propertyContext = inProperties || child.localName === 'pPr' || child.localName === 'rPr';
+      if (!visit(child, propertyContext)) return false;
     }
     return true;
   };
@@ -213,16 +228,18 @@ function isSupportedCommentMarkup(comment, namespace) {
 
 function collectCommentText(xml, comment, namespace) {
   const chunks = [];
-  const visit = node => {
+  const visit = (node, inProperties = false) => {
+    const propertyContext = inProperties || node.localName === 'pPr' || node.localName === 'rPr';
     for (const child of node.children || []) {
-      if (child.namespaceUri === namespace && (child.localName === 't' || child.localName === 'delText')) {
+      if (child.namespaceUri !== namespace) continue;
+      if (!propertyContext && child.localName === 't') {
         chunks.push(nodeText(xml, child));
-      } else if (child.namespaceUri === namespace && child.localName === 'tab') {
+      } else if (!propertyContext && child.localName === 'tab') {
         chunks.push('\t');
-      } else if (child.namespaceUri === namespace && (child.localName === 'br' || child.localName === 'cr')) {
+      } else if (!propertyContext && (child.localName === 'br' || child.localName === 'cr')) {
         chunks.push('\n');
       } else {
-        visit(child);
+        visit(child, propertyContext);
       }
     }
   };
