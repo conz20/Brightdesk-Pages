@@ -10,7 +10,13 @@ on:
       - 'tests/pages-email-main.test.js'
       - 'src/main.js'
       - 'src/preload.js'
+      - 'src/index.html'
+      - 'src/pages-email.mjs'
+      - 'src/pages-email.css'
+      - 'src/vendor/brightdesk-design-system/email.js'
+      - 'src/vendor/brightdesk-design-system/email.css'
       - 'tests/pages-email-ipc.test.js'
+      - 'tests/pages-email-ui.test.js'
       - 'tests/update-only-network-policy.test.js'
       - '.github/workflows/pages-email-handoff.yml'
       - 'README.md'
@@ -39,6 +45,6 @@ jobs:
       - name: Verify the required Node.js runtime
         run: node -e "if (process.version !== 'v26.14.0') process.exit(1)"
       - name: Check mail handoff helper syntax
-        run: node --check src/pages-email-mailto.js && node --check src/pages-email-main.js && node --check src/main.js && node --check src/preload.js
+        run: node --check src/pages-email-mailto.js && node --check src/pages-email-main.js && node --check src/main.js && node --check src/preload.js && node --check src/pages-email.mjs
       - name: Run focused mail handoff contract tests
-        run: node --test tests/pages-email-mailto.test.js tests/pages-email-main.test.js tests/pages-email-ipc.test.js tests/update-only-network-policy.test.js
+        run: node --test tests/pages-email-mailto.test.js tests/pages-email-main.test.js tests/pages-email-ipc.test.js tests/pages-email-ui.test.js tests/update-only-network-policy.test.js
