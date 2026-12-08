@@ -38,7 +38,9 @@ test('Pages Insert ribbon includes an explicit page-break command', () => {
 
 test('Ctrl+Enter and Command+Enter insert page breaks only from the editor', () => {
   const app = read('app.js');
-  assert.ok(app.includes("if (event.key === 'Enter' && (event.target === editor || editor.contains(event.target)))"));
+  assert.ok(app.includes('const key = event.key.toLowerCase()'));
+  assert.ok(app.includes('const inEditor = event.target === editor || editor.contains(event.target)'));
+  assert.ok(app.includes("if (key === 'enter' && inEditor)"));
   assert.ok(app.includes('insertPagesPageBreak();'));
 });
 

@@ -53,6 +53,7 @@ These are configured build targets, not confirmation that a package has passed i
 ## Current first-use workflows
 
 - Write and format documents with headings, lists, tables and the existing document editor.
+- Use Ctrl+B / Cmd+B for bold, Ctrl+I / Cmd+I for italic and Ctrl+U / Cmd+U for underline while focus is inside the document editor; formatting changes are saved locally. These shortcuts do not intercept typing in search fields or other controls.
 - Browse a document outline of Heading 1–3 paragraphs, search headings and jump to a selected section.
 - Find text locally and use Find next, Replace and Replace all, with match-case and whole-word options.
 - Use the Home style gallery for Normal, No Spacing, Heading 1, Title, Heading 2 and Subtitle paragraph styles.

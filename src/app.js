@@ -2067,15 +2067,26 @@ document.addEventListener('keydown', event => {
   if (state.app !== 'pages' || event.altKey) return;
   const modifier = event.ctrlKey || event.metaKey;
   if (!modifier) return;
-  if (event.key === 'Enter' && (event.target === editor || editor.contains(event.target))) {
+  const key = event.key.toLowerCase();
+  const inEditor = event.target === editor || editor.contains(event.target);
+  if (key === 'enter' && inEditor) {
     event.preventDefault();
     insertPagesPageBreak();
     return;
   }
-  if (!['f','h'].includes(event.key.toLowerCase())) return;
-  if (event.key.toLowerCase() === 'h' && (!event.ctrlKey || event.metaKey)) return;
+  const formattingShortcuts = { b: 'bold', i: 'italic', u: 'underline' };
+  const formattingCommand = formattingShortcuts[key];
+  if (formattingCommand && inEditor) {
+    event.preventDefault();
+    editor.focus();
+    document.execCommand(formattingCommand);
+    persist();
+    return;
+  }
+  if (!['f','h'].includes(key)) return;
+  if (key === 'h' && (!event.ctrlKey || event.metaKey)) return;
   event.preventDefault();
-  openPagesFindPanel(event.key.toLowerCase() === 'h');
+  openPagesFindPanel(key === 'h');
 });
 $('pages-find-toggle').addEventListener('click', () => {
   const panel = $('pages-find-panel');
