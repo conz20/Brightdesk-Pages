@@ -155,7 +155,7 @@ test('verified Version History events are persisted to the private Archive check
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'brightdesk-version-register-'));
   const registerPath = path.join(directory, 'VERSION-REGISTER.json');
   try {
-    fs.writeFileSync(registerPath, JSON.stringify(emptyRegister(), null, 2) + '\\n');
+    fs.writeFileSync(registerPath, JSON.stringify(emptyRegister(), null, 2) + '\n');
     const result = persistSnapshotEvents({ registerPath, events: [event()] });
     const readback = JSON.parse(fs.readFileSync(registerPath, 'utf8'));
     const pages = readback.repositories.find(item => item.name === 'Brightdesk-Pages');
@@ -176,7 +176,7 @@ test('local Version History persistence is idempotent and preserves concurrent S
   const register = emptyRegister();
   register.repositories.find(item => item.name === 'Brightdesk-Pages').safe_version = safe;
   try {
-    fs.writeFileSync(registerPath, JSON.stringify(register, null, 2) + '\\n');
+    fs.writeFileSync(registerPath, JSON.stringify(register, null, 2) + '\n');
     const first = persistSnapshotEvents({ registerPath, events: [event()] });
     const second = persistSnapshotEvents({ registerPath, events: [event()] });
     const readback = JSON.parse(fs.readFileSync(registerPath, 'utf8'));
