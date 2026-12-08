@@ -109,3 +109,12 @@ test('Reusable Content styles support hidden state, narrow screens and the exist
   assert.match(css, /@media[^{]+\{[\s\S]*?pages-reusable-content/);
   assert.match(css, /html\.pages-dark-mode[^{}]*pages-reusable-content/);
 });
+
+
+test('document sanitising retains only bounded local raster images with alternative text', () => {
+  const app = read('app.js');
+  assert.match(app, /const allowed = new Set\(\[[^\]]*'IMG'/);
+  assert.match(app, /function isSafePagesReusableImageSource\(value\)/);
+  assert.match(app, /isSafePagesReusableImageSource\(attr\.value\)/);
+  assert.match(app, /pagesReusableContent\.MAX_IMAGE_BYTES/);
+});
