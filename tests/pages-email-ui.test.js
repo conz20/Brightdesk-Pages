@@ -15,7 +15,7 @@ test('Pages exposes a labelled Email action and accessible composer dialog only 
   assert.match(html, /aria-haspopup="dialog"/);
   assert.match(html, /id="pages-email-dialog"/);
   assert.match(html, /aria-labelledby="pages-email-title"/);
-  assert.match(moduleSource, /window\.brightdesk\.launchAppId\s*!==\s*'pages'/);
+  assert.match(moduleSource, /window\.brightdesk\?\.launchAppId\s*===\s*'pages'/);
   assert.match(moduleSource, /pagesEmailButton\.hidden\s*=\s*false/);
 });
 
