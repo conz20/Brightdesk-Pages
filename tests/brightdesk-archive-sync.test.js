@@ -307,6 +307,26 @@ test('private recovery manifest and release publication wait for complete Git an
   assert.ok(releasePublish > manifestReadback, 'The private recovery release must be published only after the manifest read-back');
 });
 
+test('failed private self-recovery attempts delete unfinished draft releases and temporary tags', () => {
+  const backupPath = path.join(root, 'scripts', 'brightdesk-archive', 'backup-archive-repository.sh');
+  const backup = fs.readFileSync(backupPath, 'utf8');
+
+  assert.match(backup, /release_published=false/,
+    'The recovery release must start in an unpublished state');
+  assert.match(backup, /cleanup\(\) \{/,
+    'Self-recovery must install a dedicated failure cleanup handler');
+  assert.match(backup, /trap cleanup EXIT/,
+    'Failure cleanup must run on every normal shell exit path');
+  assert.match(backup, /release_published.*!=.*true/,
+    'Cleanup must preserve a release after verification and publication succeed');
+  assert.match(backup, /--request DELETE \\\n\s*"$API_BASE\/repos\/\$RECOVERY_REPOSITORY\/releases\/\$release_id"/,
+    'An unpublished recovery draft must be deleted after a failure');
+  assert.match(backup, /--request DELETE \\\n\s*"$API_BASE\/repos\/\$RECOVERY_REPOSITORY\/git\/refs\/tags\/\$encoded_release_tag"/,
+    'The tag created for a deleted draft recovery release must also be removed');
+  assert.match(backup, /release_published=true/,
+    'The cleanup handler must be disarmed from deleting a fully verified release');
+});
+
 test('private archive self-recovery runs daily and manually on GitHub-hosted runners only', () => {
   const workflowPath = path.join(root, '.github', 'workflows', 'brightdesk-archive-self-recovery.yml');
   assert.ok(fs.existsSync(workflowPath), 'The private archive self-recovery workflow must exist');
