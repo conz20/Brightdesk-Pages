@@ -110,14 +110,14 @@ test('text anchor creation captures a bounded quote and nearby context', () => {
   const anchor = createTextAnchor({
     blockId: 'pages-block-introduction',
     text,
-    startOffset: 18,
-    endOffset: 24
+    startOffset: 14,
+    endOffset: 20
   });
   assert.deepEqual(anchor, {
     kind: 'text-range',
     blockId: 'pages-block-introduction',
-    startOffset: 18,
-    endOffset: 24,
+    startOffset: 14,
+    endOffset: 20,
     quote: 'report',
     prefix: 'The quarterly ',
     suffix: ' is ready for review.'
