@@ -111,6 +111,12 @@ This plan defines the ordinary-user Help experience. It is not a claim that all 
 - Insert or link supported local content from Sheets.
 - Insert a slide or supported object from Decks.
 - Use local data from Lists or Database for a mail merge.
+- Connect an existing email sender through its provider; understand that this is not a Brightdesk login or Microsoft 365 connection.
+- Choose the sender, compose and preview a message, inspect selected attachments and confirm before sending.
+- Understand provider-specific support, permission requests, attachment limits, accepted/rejected/unknown results and how to disconnect an account.
+- Use Pages Mailings email merge: map the recipient email field, preview individual messages, confirm the batch, pause/cancel unsent messages and review per-message results.
+- Use the default mail application fallback when no sender is connected, including its attachment and bulk-send limitations.
+- Understand that Brightdesk does not read inboxes or sync contacts/calendars and does not upload documents to Brightdesk.
 - Insert supported Notes or Workspace content.
 - Add task/plan references from Planner or To Do.
 - Understand how linked content is refreshed, relinked or disconnected.
@@ -196,7 +202,7 @@ When the corresponding features are released, add short task-based guides for:
 - Use pen, highlighter, eraser and stylus tools; convert ink only when an approved offline conversion feature is available.
 - Reuse selected content from another local document without replacing the source file.
 - Add, edit and update local citation sources; create a bibliography and (when supported) a Table of Authorities.
-- Create a mail merge from a local CSV, XLSX, Lists or Database source; preview recipients and create a new merged document.
+- Create a mail merge from a local CSV, XLSX, Lists or Database source; preview recipients and create a new merged document or send individually addressed email through the shared provider-neutral service after explicit confirmation.
 - Add and fill accessible content controls; understand the difference between a fillable document and a Brightdesk Forms workflow.
 - Inspect a protected document copy for hidden information and approve or cancel each removal.
 - Compare two documents or combine revisions into a new document while keeping both originals unchanged.
