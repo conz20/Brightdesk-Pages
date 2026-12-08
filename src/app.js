@@ -178,16 +178,213 @@ function createPagesReviewBlockId() {
   return createPagesReviewId('block');
 }
 
+
+function getPagesReviewBlocks() {
+  return [...editor.querySelectorAll('[data-bd-review-block-id]')].map(block => ({
+    blockId: block.getAttribute('data-bd-review-block-id'),
+    text: String(block.textContent || '')
+  }));
+}
+
+function refreshPagesReviewAnchorState(persistChanges = false) {
+  const doc = state.docs.pages;
+  const current = normalisePagesReviewComments(doc?.reviewComments);
+  const refreshed = pagesReviewComments.refreshReviewCommentAnchors(
+    current,
+    getPagesReviewBlocks(),
+    new Date().toISOString()
+  );
+  if (!refreshed) return { comments: current, statuses: [], changed: false };
+  const changed = JSON.stringify(current) !== JSON.stringify(refreshed.comments);
+  doc.reviewComments = refreshed.comments;
+  if (persistChanges && changed) {
+    doc.html = serializePagesDocument();
+    if (!persist()) setStatus('A moved comment could not be saved on this device.');
+  }
+  return { ...refreshed, changed };
+}
+
+function createPagesReviewDomRange(block, startOffset, endOffset) {
+  if (!block || !Number.isSafeInteger(startOffset) || !Number.isSafeInteger(endOffset) ||
+      startOffset < 0 || endOffset <= startOffset) return null;
+  const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT);
+  let total = 0;
+  let startNode = null;
+  let endNode = null;
+  let localStart = 0;
+  let localEnd = 0;
+  while (walker.nextNode()) {
+    const node = walker.currentNode;
+    const length = String(node.nodeValue || '').length;
+    if (!startNode && startOffset <= total + length) {
+      startNode = node;
+      localStart = Math.max(0, startOffset - total);
+    }
+    if (!endNode && endOffset <= total + length) {
+      endNode = node;
+      localEnd = Math.max(0, endOffset - total);
+      break;
+    }
+    total += length;
+  }
+  if (!startNode || !endNode) return null;
+  try {
+    const range = document.createRange();
+    range.setStart(startNode, localStart);
+    range.setEnd(endNode, localEnd);
+    return range;
+  } catch {
+    return null;
+  }
+}
+
+function showPagesReviewComment(threadId) {
+  const refreshed = refreshPagesReviewAnchorState(true);
+  const thread = refreshed.comments.threads.find(item => item.id === threadId);
+  if (!thread) return false;
+  const matches = [...editor.querySelectorAll('[data-bd-review-block-id]')].filter(block =>
+    block.getAttribute('data-bd-review-block-id') === thread.anchor.blockId
+  );
+  if (matches.length !== 1) {
+    setStatus(matches.length ? 'This comment has more than one possible text location. It has not been moved.' : 'The text for this comment could not be found.');
+    return false;
+  }
+  const block = matches[0];
+  const resolved = pagesReviewComments.resolveTextAnchor(thread.anchor, {
+    blockId: thread.anchor.blockId,
+    text: String(block.textContent || '')
+  });
+  if (!['exact', 'relocated'].includes(resolved.status)) {
+    setStatus(resolved.status === 'ambiguous'
+      ? 'This comment matches more than one place. It has not been moved.'
+      : 'The selected text could not be found. The comment has been kept.');
+    return false;
+  }
+  const range = createPagesReviewDomRange(block, resolved.startOffset, resolved.endOffset);
+  if (!range) {
+    setStatus('The selected text could not be highlighted safely.');
+    return false;
+  }
+  const selection = window.getSelection();
+  selection?.removeAllRanges();
+  selection?.addRange(range);
+  editor.focus({ preventScroll: true });
+  block.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  block.classList.add('pages-review-anchor-target');
+  window.setTimeout(() => block.classList.remove('pages-review-anchor-target'), 2200);
+  setStatus('Showing the text linked to this comment.');
+  return true;
+}
+
+function replyToPagesReviewThread(threadId, messageText) {
+  const now = new Date().toISOString();
+  const current = normalisePagesReviewComments(state.docs.pages.reviewComments);
+  const updated = pagesReviewComments.appendReviewReply(current, {
+    threadId,
+    messageId: createPagesReviewId('message'),
+    text: messageText,
+    createdAt: now
+  });
+  if (!updated) {
+    setStatus('The reply could not be saved. Check that the thread is open and the reply is within the comment limits.');
+    return false;
+  }
+  state.docs.pages.reviewComments = updated;
+  state.docs.pages.html = serializePagesDocument();
+  if (!persist()) {
+    setStatus('The reply could not be saved on this device.');
+    return false;
+  }
+  renderPagesReviewComments();
+  setStatus('Reply saved on this device.');
+  return true;
+}
+
+function setPagesReviewThreadResolved(threadId, resolved) {
+  const current = normalisePagesReviewComments(state.docs.pages.reviewComments);
+  const updated = pagesReviewComments.setReviewThreadResolved(current, {
+    threadId,
+    resolved,
+    updatedAt: new Date().toISOString()
+  });
+  if (!updated) {
+    setStatus('The comment status could not be changed.');
+    return false;
+  }
+  state.docs.pages.reviewComments = updated;
+  state.docs.pages.html = serializePagesDocument();
+  if (!persist()) {
+    setStatus('The comment status could not be saved on this device.');
+    return false;
+  }
+  renderPagesReviewComments();
+  setStatus(resolved ? 'Comment resolved.' : 'Comment reopened.');
+  return true;
+}
+
+function renderPagesReviewBalloons(comments, statuses) {
+  const layer = $('pages-review-balloons');
+  const column = editor.closest('.pages-editor-column');
+  if (!layer || !column) return;
+  layer.replaceChildren();
+  if (state.app !== 'pages') return;
+  const statusById = new Map(statuses.map(item => [item.threadId, item.status]));
+  const blockCounts = new Map();
+  const blocks = [...editor.querySelectorAll('[data-bd-review-block-id]')];
+  for (const block of blocks) {
+    const id = block.getAttribute('data-bd-review-block-id');
+    blockCounts.set(id, (blockCounts.get(id) || 0) + 1);
+  }
+  const columnRect = column.getBoundingClientRect();
+  const candidates = comments.threads
+    .filter(thread => !thread.resolved && statusById.get(thread.id) === 'exact' &&
+      blockCounts.get(thread.anchor.blockId) === 1)
+    .map(thread => {
+      const block = blocks.find(item => item.getAttribute('data-bd-review-block-id') === thread.anchor.blockId);
+      const rect = block?.getBoundingClientRect();
+      if (!block || !rect) return null;
+      const page = block.closest('.pages-document-page') || block;
+      const pageRect = page.getBoundingClientRect();
+      return {
+        thread,
+        block,
+        top: rect.top - columnRect.top + column.scrollTop - 7,
+        left: pageRect.right - columnRect.left + column.scrollLeft + 9
+      };
+    })
+    .filter(Boolean)
+    .sort((a, b) => a.top - b.top);
+  let previousTop = -100;
+  for (const candidate of candidates) {
+    const balloon = document.createElement('button');
+    balloon.type = 'button';
+    balloon.className = 'pages-review-balloon';
+    balloon.dataset.threadId = candidate.thread.id;
+    balloon.style.top = Math.max(candidate.top, previousTop + 68) + 'px';
+    balloon.style.left = Math.max(8, Math.min(candidate.left, Math.max(8, column.clientWidth - 194))) + 'px';
+    const quote = candidate.thread.anchor.quote;
+    balloon.textContent = '“' + (quote.length > 44 ? quote.slice(0, 41) + '…' : quote) + '”';
+    balloon.title = candidate.thread.messages[0].text;
+    balloon.setAttribute('aria-label', 'Show comment on selected text: ' + quote);
+    balloon.addEventListener('click', () => showPagesReviewComment(candidate.thread.id));
+    layer.append(balloon);
+    previousTop = Number.parseFloat(balloon.style.top) || candidate.top;
+  }
+}
+
 function renderPagesReviewComments() {
   const list = $('pages-review-comments-list');
   if (!list) return;
-  const comments = normalisePagesReviewComments(state.docs.pages?.reviewComments);
+  const refreshed = refreshPagesReviewAnchorState(false);
+  const comments = refreshed.comments;
+  const statusById = new Map(refreshed.statuses.map(item => [item.threadId, item.status]));
   list.replaceChildren();
   if (!comments.threads.length) {
     const empty = document.createElement('p');
     empty.className = 'pages-review-empty';
     empty.textContent = 'No comments yet. Select text and choose New comment.';
     list.append(empty);
+    renderPagesReviewBalloons(comments, refreshed.statuses);
     return;
   }
   for (const thread of comments.threads) {
@@ -197,15 +394,80 @@ function renderPagesReviewComments() {
     const quote = document.createElement('blockquote');
     quote.className = 'pages-review-comment-quote';
     quote.textContent = thread.anchor.quote;
-    const message = document.createElement('p');
-    message.className = 'pages-review-comment-message';
-    message.textContent = thread.messages[0].text;
+
+    const messages = document.createElement('div');
+    messages.className = 'pages-review-comment-messages';
+    for (const message of thread.messages) {
+      const messageItem = document.createElement('div');
+      messageItem.className = 'pages-review-comment-message-item';
+      const messageText = document.createElement('p');
+      messageText.className = 'pages-review-comment-message';
+      messageText.textContent = message.text;
+      const time = document.createElement('time');
+      time.className = 'pages-review-comment-time';
+      time.dateTime = message.createdAt;
+      time.textContent = new Date(message.createdAt).toLocaleString();
+      messageItem.append(messageText, time);
+      messages.append(messageItem);
+    }
+
+    const meta = document.createElement('div');
+    meta.className = 'pages-review-comment-meta';
     const status = document.createElement('span');
     status.className = 'pages-review-comment-state';
     status.textContent = thread.resolved ? 'Resolved' : 'Open';
-    item.append(quote, message, status);
+    const anchorStatus = document.createElement('span');
+    anchorStatus.className = 'pages-review-comment-anchor-state';
+    const anchorResult = statusById.get(thread.id) || 'missing-block';
+    anchorStatus.textContent = anchorResult === 'exact'
+      ? 'Text linked'
+      : anchorResult === 'relocated'
+        ? 'Text moved and relinked'
+        : anchorResult === 'ambiguous-block' || anchorResult === 'ambiguous'
+          ? 'Text location is unclear'
+          : anchorResult === 'orphaned'
+            ? 'Selected text was changed'
+            : 'Selected text is missing';
+    meta.append(status, anchorStatus);
+
+    const actions = document.createElement('div');
+    actions.className = 'pages-review-comment-thread-actions';
+    const show = document.createElement('button');
+    show.type = 'button';
+    show.className = 'secondary';
+    show.textContent = 'Show text';
+    show.addEventListener('click', () => showPagesReviewComment(thread.id));
+    const toggle = document.createElement('button');
+    toggle.type = 'button';
+    toggle.className = 'secondary';
+    toggle.textContent = thread.resolved ? 'Reopen' : 'Resolve';
+    toggle.addEventListener('click', () => setPagesReviewThreadResolved(thread.id, !thread.resolved));
+    actions.append(show, toggle);
+
+    item.append(quote, messages, meta, actions);
+    if (!thread.resolved) {
+      const replyForm = document.createElement('form');
+      replyForm.className = 'pages-review-comment-reply';
+      const replyInput = document.createElement('textarea');
+      replyInput.className = 'pages-review-comment-reply-text';
+      replyInput.rows = 2;
+      replyInput.maxLength = 5000;
+      replyInput.placeholder = 'Write a reply…';
+      replyInput.setAttribute('aria-label', 'Reply to comment');
+      const replyButton = document.createElement('button');
+      replyButton.type = 'submit';
+      replyButton.className = 'primary';
+      replyButton.textContent = 'Reply';
+      replyForm.append(replyInput, replyButton);
+      replyForm.addEventListener('submit', event => {
+        event.preventDefault();
+        if (replyToPagesReviewThread(thread.id, replyInput.value)) replyInput.value = '';
+      });
+      item.append(replyForm);
+    }
     list.append(item);
   }
+  renderPagesReviewBalloons(comments, refreshed.statuses);
 }
 
 function addPagesCommentFromSelection() {
@@ -2334,7 +2596,7 @@ $('check-current-document').addEventListener('click',checkCurrentDocumentSpellin
 $('back-to-apps').addEventListener('click',()=>{state.view=state.setupComplete?'workspace':'manager';render();});
 $('finish-app-setup').addEventListener('click',()=>{if(state.setupComplete){state.view='workspace';render();}else completeAppSetup();});
 $('doc-title').addEventListener('change',()=>{activeDoc().title=$('doc-title').value;persist();});
-editor.addEventListener('input',()=>{if(state.app==='pages'){activeDoc().html=serializePagesDocument();schedulePagesPagination();}else{activeDoc().html=editor.innerHTML;}persist();refreshPagesOutline();if(!$('pages-find-panel').hidden)refreshPagesFindStatus();});
+editor.addEventListener('input',()=>{if(state.app==='pages'){refreshPagesReviewAnchorState(false);activeDoc().html=serializePagesDocument();schedulePagesPagination();renderPagesReviewComments();}else{activeDoc().html=editor.innerHTML;}persist();refreshPagesOutline();if(!$('pages-find-panel').hidden)refreshPagesFindStatus();});
 $('pages-outline-search').addEventListener('input', refreshPagesOutline);
 $('pages-review-comment-post').addEventListener('click', postPagesReviewComment);
 $('pages-review-comment-cancel').addEventListener('click', cancelPagesReviewComment);
