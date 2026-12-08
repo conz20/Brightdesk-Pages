@@ -156,7 +156,8 @@ function normaliseSettings(candidate, platform) {
 }
 
 function getShortcutFromEvent(event, platform) {
-  if (!event || event.isComposing === true || event.keyCode === 229 || event.altGraphKey === true) return null;
+  if (!event || event.isComposing === true || event.keyCode === 229 || event.altGraphKey === true
+    || (typeof event.getModifierState === 'function' && event.getModifierState('AltGraph'))) return null;
   const code = String(event.code || '');
   if (!KEY_CODE_PATTERN.test(code)) return null;
   const modifiers = [];
