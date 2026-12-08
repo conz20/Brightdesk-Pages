@@ -404,3 +404,40 @@ test('unchanged DOCX round-trip preserves comments, custom XML and media package
     await fs.rm(directory, { recursive: true, force: true });
   }
 });
+
+
+test('plain text opens as a Pages document in the standalone Pages application', async () => {
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'brightdesk-pages-text-import-'));
+  const filePath = path.join(directory, 'letter.txt');
+  try {
+    await fs.writeFile(filePath, 'A plain text letter', 'utf8');
+    const imported = await openOfficeFile(filePath, { productId: 'pages' });
+    assert.equal(imported.kind, 'pages');
+    assert.equal(imported.text, 'A plain text letter');
+    const genericImport = await openOfficeFile(filePath);
+    assert.equal(genericImport.kind, 'notes');
+  } finally {
+    await fs.rm(directory, { recursive: true, force: true });
+  }
+});
+
+
+test('Pages text and Markdown imports preserve line breaks and escape markup', async () => {
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'brightdesk-pages-text-breaks-'));
+  const textPath = path.join(directory, 'letter.txt');
+  const markdownPath = path.join(directory, 'notes.md');
+  try {
+    await fs.writeFile(textPath, 'First & second <word>\r\n\r\nThird line', 'utf8');
+    const textImport = await openOfficeFile(textPath, { productId: 'pages' });
+    assert.equal(textImport.kind, 'pages');
+    assert.equal(textImport.html, '<p>First &amp; second &lt;word&gt;</p><p><br></p><p>Third line</p>');
+
+    await fs.writeFile(markdownPath, '# Heading\n\n- list item', 'utf8');
+    const markdownImport = await openOfficeFile(markdownPath, { productId: 'pages' });
+    assert.equal(markdownImport.kind, 'pages');
+    assert.equal(markdownImport.html, '<p># Heading</p><p><br></p><p>- list item</p>');
+    assert.ok(markdownImport.importWarnings.some(message => /Markdown syntax is imported as text/i.test(message)));
+  } finally {
+    await fs.rm(directory, { recursive: true, force: true });
+  }
+});

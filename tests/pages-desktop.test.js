@@ -58,3 +58,30 @@ test('Pages retains structured Word source models only in its private main-proce
   assert.match(preload, /readDocxSourceModel:\s*\(sourceId\)\s*=>\s*ipcRenderer\.invoke\('docx:read-source-model', sourceId\)/);
   assert.doesNotMatch(preload, /readDocxSourceModel:\s*\(.*\)\s*=>\s*ipcRenderer\.send/);
 });
+
+
+test('standalone Pages file picker offers only Pages document formats and project files', () => {
+  const root = path.resolve(__dirname, '..');
+  const main = fs.readFileSync(path.join(root, 'src', 'main.js'), 'utf8');
+  assert.match(main, /selectedProductId === 'pages'\s*\?\s*\['docx', 'txt', 'md', 'html', 'bdesk'\]/);
+  assert.match(main, /productId:\s*selectedProductId/);
+});
+
+
+test('Pages main process imports the canonical product catalogue before validating its app identity', () => {
+  const root = path.resolve(__dirname, '..');
+  const main = fs.readFileSync(path.join(root, 'src', 'main.js'), 'utf8');
+  const productCatalogueImport = main.match(/^const \{ PRODUCT_SLUGS \} = require\(['"]\.\/desktop-downloads['"]\);$/m);
+  assert.ok(productCatalogueImport, 'main.js must import PRODUCT_SLUGS from the canonical desktop-downloads module');
+  assert.ok(
+    main.indexOf(productCatalogueImport[0]) < main.indexOf('const supportedProducts = new Set(Object.keys(PRODUCT_SLUGS));'),
+    'the canonical product catalogue must be available before app identity validation'
+  );
+});
+
+
+test('standalone Pages import cannot switch the product window to another app', () => {
+  const root = path.resolve(__dirname, '..');
+  const app = fs.readFileSync(path.join(root, 'src', 'app.js'), 'utf8');
+  assert.match(app, /if \(launchAppId && data\?\.kind && data\.kind !== launchAppId\) throw new Error\(/);
+});

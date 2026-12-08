@@ -33,6 +33,22 @@ function decodeUtf8(buffer, errorMessage) {
   }
 }
 
+function escapeHtmlText(value) {
+  return String(value).replace(/[&<>"']/g, character => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;'
+  })[character]);
+}
+
+function plainTextToPagesHtml(value) {
+  return String(value).replace(/\r\n?/g, '\n').split('\n')
+    .map(line => line.length ? `<p>${escapeHtmlText(line)}</p>` : '<p><br></p>')
+    .join('');
+}
+
 function assertDocumentTextLimit(byteLength) {
   if (byteLength > MAX_DOCUMENT_TEXT_BYTES) {
     throw new Error('The imported document exceeds the 10 MB text limit.');
@@ -416,7 +432,22 @@ async function openOfficeFile(filePath, options = {}) {
   if (ext === '.txt' || ext === '.md' || ext === '.html') {
     assertDocumentTextLimit(buffer.byteLength);
     const text = decodeUtf8(buffer, 'This imported file is not valid UTF-8 text.');
-    return { kind: ext === '.txt' ? 'notes' : 'pages', title: path.basename(filePath, ext), text, html: ext === '.html' ? text : undefined };
+    const kind = ext === '.txt' && options.productId !== 'pages' ? 'notes' : 'pages';
+    const html = ext === '.html'
+      ? text
+      : kind === 'pages'
+        ? plainTextToPagesHtml(text)
+        : undefined;
+    const importWarnings = ext === '.md'
+      ? ['Markdown syntax is imported as text; Pages does not convert Markdown headings, lists or formatting yet.']
+      : undefined;
+    return {
+      kind,
+      title: path.basename(filePath, ext),
+      text,
+      html,
+      ...(importWarnings ? { importWarnings } : {})
+    };
   }
   if (ext === '.bdesk') {
     const jsonText = decodeUtf8(buffer, 'This Brightdesk project file is not valid UTF-8 JSON.');
