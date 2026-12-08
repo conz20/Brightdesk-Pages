@@ -24,6 +24,8 @@ on:
       - 'electron-builder.app.config.js'
       - 'scripts/build-app.js'
       - 'scripts/verify-desktop-installers.js'
+      - 'scripts/verify-packaged-app.js'
+      - 'tests/verify-packaged-app.test.js'
       - 'tests/desktop-downloads.test.js'
       - 'tests/**'
       - 'README.md'
@@ -92,3 +94,5 @@ jobs:
         run: npm run dist:desktop:${{ matrix.platform }}
       - name: Verify installer structure and required artifacts
         run: npm run verify:desktop:${{ matrix.platform }}
+      - name: Verify the packaged Email runtime inside ASAR
+        run: npm run verify:packaged:desktop
