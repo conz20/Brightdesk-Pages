@@ -274,3 +274,39 @@ The initial Print Backstage feature in [PR #209](https://github.com/conz20/Brigh
 The Print Backstage currently provides printer selection, copies, validated multi-range input, colour/grayscale, duplex, pages per sheet, background, collation, page overview and OS-dialog handoff. It inherits page size/orientation from document layout. This must not be described as complete print parity: printer capability discovery, print-only page size/orientation, margin/scale, page selection variants, settings-aware preview navigation/zoom and independent print markup remain open in [issue #215](https://github.com/conz20/Brightdesk-Pages/issues/215).
 
 The Pages-side print specification now distinguishes this initial implementation from the full Word target and records the Electron macOS one-range limitation. The OS print dialog remains the current route for separate macOS page ranges; the Pages range field is not claimed to be forwarded into that dialog.
+
+
+## 9. Live upstream refresh — 8 December 2026
+
+A fresh read of the current `storytold/wordcraft` `main` README, workspace manifest, generated parity checklist, roadmap and gaps document was completed on 8 December. This refresh supersedes the 7 December parity-count figures above where the live generated report differs.
+
+### Current facts verified from upstream files
+
+- The current workspace manifest still reports version **0.20.2** and declares **MIT OR Apache-2.0**. No later version was found in the current manifest during this check.
+- The current README explicitly says WordCraft is **in alpha**. It estimates roughly 60% readiness for real work, 55% for a typical professional's weekly work and 63% for everyday essentials. These are WordCraft's own estimates, not independent measurements.
+- The README describes 422 engine commands and broad workflows across File, Home, Insert, Draw, Design, Layout, References, Mailings, Review, View and specialist contextual tabs.
+- The current generated `docs/parity-checklist.md` reports **512 of 524 catalogue features with commands (97.7%)**. This supersedes the earlier 510/522 report dated 28 November. The generated table includes 25 tab/workflow groups, including Mailings (23/23), References (25/25), Layout (23/23), Review (31/33), Home (105/106) and Insert (47/53).
+- The generated checklist explicitly identifies Dictate as a missing catalogue command requiring an OS speech-recognition service. It also lists online picture/video search, online add-in store, online translation, screen capture, ink recognition and author blocking as missing because they require services or OS capabilities. Those gaps matter to Brightdesk's offline-first decisions.
+- The current README and roadmap continue to identify real-world DOCX validation, chart/SmartArt round-trip, pagination fidelity, stability and native printing as beta gates. The roadmap's latest reviewed/updated entry is 7 December, and the gaps document's latest reviewed/updated entry is 27 November; neither should be mistaken for a fresh independent test report.
+- The upstream feature catalogue and command count are different measurements. Do not describe 422 commands as 422 of 524 features; keep the 422 command figure and 512/524 feature coverage separate.
+- WordCraft's own README lists many relevant workflows that should remain on the Brightdesk feature register: tables that split across pages, repeated header rows, text-to-table/table-to-text, citations and bibliography, footnotes/endnotes, table of figures, index and table of authorities, compare documents, document inspector, accessibility checker, mail merge, envelopes/labels, contextual tabs, Developer tools and content controls.
+
+### Brightdesk interpretation
+
+Microsoft Word desktop remains the primary user experience and functional benchmark. WordCraft remains a secondary engineering/reference project. Use its document-model separation, command registry, pagination and OOXML test ideas as research; do not import its code or assets into Brightdesk merely because the repository is open source.
+
+The fresh upstream scan reinforces three Brightdesk priorities:
+
+1. Continue DOCX compatibility with a legally usable fixture corpus and Word open/edit/save/reopen comparisons. WordCraft's own lack of a legally usable real-world comparison corpus shows why synthetic tests alone are insufficient.
+2. Continue full document pagination and native printing as independent acceptance gates. Passing source tests or helper builds is not native printer acceptance.
+3. Keep dictation independent from WordCraft's online/service-dependent features. Brightdesk's candidate remains a local sherpa-onnx proof of concept, with Australian-English accuracy, packaging, licence and privacy gates.
+
+### Sources checked
+
+- [WordCraft current README](https://github.com/storytold/wordcraft/blob/main/README.md)
+- [WordCraft workspace manifest](https://github.com/storytold/wordcraft/blob/main/Cargo.toml)
+- [Generated parity checklist](https://github.com/storytold/wordcraft/blob/main/docs/parity-checklist.md)
+- [WordCraft roadmap](https://github.com/storytold/wordcraft/blob/main/ROADMAP.md)
+- [Where WordCraft falls short](https://github.com/storytold/wordcraft/blob/main/docs/gaps.md)
+
+This is a live source-document refresh, not an independent execution of WordCraft or a claim that its current release has passed the outstanding beta gates.
