@@ -210,7 +210,7 @@ The complete target includes the following feature groups even where the inspect
 | Customisable Quick Access Toolbar and ribbon | Stable command IDs, local tab/group/QAT customisation, reset, access keys, keyboard traversal, responsive overflow | Quick Access/ribbon slice is open PR #185, not on main; broader customisation is missing |
 | Draw and ink | Pen, pencil, highlighter, eraser, lasso and editable ink objects; hardware-specific pressure only when verified | Missing / unverified |
 | Contextual object tabs | Table Design/Layout, Picture Format, Shape/Chart Format, Header/Footer and Equation tools tied to actual selection | Missing / unverified |
-| Mailings | Local recipients, fields, sort/filter, preview, letters, labels, envelopes, directory merge and batch generation | Missing / unverified; no Outlook sending |
+| Mailings and email | Local recipients, fields, sort/filter, preview, letters, labels, envelopes, directory merge and personalised email merge through the shared ten-product Email Delivery Service | Missing / unverified; email-provider connection, delivery, preview and sender confirmation are not implemented on main |
 | Accessibility checker | In-document findings for heading structure, alt text, table headers, link text, reading order and document language | Missing / unverified; application UI accessibility is a separate acceptance gate |
 | Reading modes | Print Layout, Read, Web, Draft, Outline, Focus and adjustable immersive reading | Partial; main has a starting editor/navigation/ruler/zoom foundation, not all views |
 | Comments and Track Changes | Separate comment/reply and revision models, reviewing pane, display modes, previous/next, accept/reject and print-markup options | Missing / unverified |
