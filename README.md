@@ -124,7 +124,7 @@ The public Pages controller includes an owner-approved GitHub-hosted exact-head 
 
 The [Brightdesk Pages maintainer operations guide](docs/MAINTAINER-OPERATIONS.md) records exact-head validation, source-pinned runtimes, dependency-free package handling and automatic native Windows toolchain setup.
 
-The private-maintenance controller follows the exact `engines.node` value declared by each private product and verifies that the active runtime matches before running tests or packaging. It does not hardcode an older Node.js major. The controller itself runs on Node.js 26.14.0.
+The private-maintenance controller requires every private product manifest to declare exactly Node.js **26.14.0**, installs that value, and verifies that the active runtime matches before running tests or packaging. The daily private foundation checks accept any exact three-part `engines.node` value declared by the foundation project. The controller itself runs on Node.js 26.14.0.
 
 The portfolio archive mirror is designed to cover **28 working repositories** (13 public and 15 private), excluding Brightdesk-Archives itself. This includes the private [Brightdesk-Resource-Delivery repository](https://github.com/conz20/Brightdesk-Resource-Delivery), which provides shared secure resource downloading and installation infrastructure. The source-read token must have read access to all 15 private source repositories before an activated mirror can include them. Configuration and test coverage do not prove that a backup has run or completed.
 
