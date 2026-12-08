@@ -190,6 +190,24 @@ test('WordprocessingML reader retains hyperlink targets as relationship IDs and 
   assert.equal(model.relationships.find(item => item.id === 'rIdExternal').targetPart, null);
 });
 
+test('WordprocessingML reader preserves mixed run, tab and hyperlink order within a paragraph', async () => {
+  const documentXml = '<w:document xmlns:w="' + WORD_NS + '" xmlns:r="' + OFFICE_REL_NS + '"><w:body>' +
+    '<w:p>' +
+      '<w:r><w:t>Before </w:t><w:tab/><w:t>after</w:t></w:r>' +
+      '<w:hyperlink r:id="rIdExternal"><w:r><w:t>link</w:t></w:r></w:hyperlink>' +
+      '<w:r><w:t> tail</w:t></w:r>' +
+    '</w:p>' +
+    '</w:body></w:document>';
+  const zip = await makeWordPackage({ documentXml });
+  const model = await readWordprocessingDocument(zip);
+  const paragraph = model.body.blocks[0];
+
+  assert.deepEqual(paragraph.inlines.map(inline => inline.kind), ['run', 'hyperlink', 'run']);
+  assert.deepEqual(paragraph.runs.map(run => run.text), ['Before \\tafter', 'link', ' tail']);
+  assert.deepEqual(paragraph.runs[0].items.map(item => item.kind), ['text', 'tab', 'text']);
+  assert.equal(paragraph.plainText, 'Before \\tafterlink tail');
+});
+
 test('WordprocessingML reader marks revision and field elements instead of silently flattening them', async () => {
   const documentXml = `<w:document xmlns:w="${WORD_NS}"><w:body>
     <w:p><w:ins w:id="1"><w:r><w:t>Added</w:t></w:r></w:ins><w:del w:id="2"><w:r><w:delText>Removed</w:delText></w:r></w:del>
