@@ -21,7 +21,7 @@ test('Pages exposes a labelled Email action and accessible composer dialog only 
 
 test('Email dialog clearly says the current document is not attached', () => {
   assert.match(html, /The current document is not attached/i);
-  assert.match(html, /Export.*save it.*attach.*manually/i);
+  assert.match(html, /Export.*save a copy.*attach.*manually/i);
 });
 
 test('Pages imports the locally vendored Email component and local styles only', () => {
