@@ -250,11 +250,11 @@ test('DOCX import returns its structured loss report without removing existing u
 });
 
 test('every supported feature warning has a complete structured loss finding', async () => {
-  const documentXml = '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><w:body>' +
+  const documentXml = '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math"><w:body>' +
     '<w:p><w:commentRangeStart w:id="0"/><w:ins w:id="1"><w:r><w:t>Added text</w:t></w:r></w:ins>' +
     '<w:fldSimple w:instr="PAGE"><w:r><w:t>1</w:t></w:r></w:fldSimple>' +
     '<w:sdt><w:sdtContent><w:r><w:t>Controlled</w:t></w:r></w:sdtContent></w:sdt>' +
-    '<w:drawing/><w:hyperlink r:id="rIdExternal"><w:r><w:t>Link</w:t></w:r></w:hyperlink>' +
+    '<w:drawing/><m:oMath><m:r><m:t>x</m:t></m:r></m:oMath><w:hyperlink r:id="rIdExternal"><w:r><w:t>Link</w:t></w:r></w:hyperlink>' +
     '<w:bookmarkStart w:id="2" w:name="target"/></w:p>' +
     '<w:tbl><w:tr><w:tc><w:p/></w:tc></w:tr></w:tbl>' +
     '<w:sectPr><w:pgSz w:orient="landscape"/><w:cols w:num="2"/></w:sectPr>' +
@@ -288,7 +288,7 @@ test('every supported feature warning has a complete structured loss finding', a
     'tables', 'numbering', 'links-bookmarks', 'page-layout', 'embedded-fonts', 'themes',
     'tracked-changes', 'comments', 'footnotes', 'endnotes', 'headers-footers',
     'fields', 'pictures', 'charts', 'diagrams', 'embedded-objects',
-    'external-relationships', 'macros', 'activex', 'digital-signatures',
+    'external-relationships', 'equations', 'macros', 'activex', 'digital-signatures',
     'content-controls', 'custom-xml', 'complex-sections'
   ].sort();
   const legacyCodes = warningCodes(report).sort();
