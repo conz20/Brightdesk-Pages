@@ -369,7 +369,6 @@ async function openOfficeFile(filePath, options = {}) {
       title: path.basename(filePath, ext),
       html,
       importWarnings: importWarnings.slice(0, 20),
-      docxLossReport: inspection.lossReport,
       ...(docxSourceId ? { docxSourceId } : {})
     };
   }
