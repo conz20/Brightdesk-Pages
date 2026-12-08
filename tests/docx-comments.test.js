@@ -1,0 +1,164 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const JSZip = require('jszip');
+const { XMLValidator } = require('fast-xml-parser');
+const {
+  readDocxReviewComments,
+  applyDocxReviewComments
+} = require('../src/docx-comments');
+const { inspectDocxOpcPackage } = require('../src/docx-opc-inventory');
+const { readWordprocessingDocument } = require('../src/docx-wordprocessing-model');
+
+const packageRelationships = 'http://schemas.openxmlformats.org/package/2006/relationships';
+const officeRelationships = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+const wordNamespace = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+const commentsContentType = 'application/vnd.openxmlformats-officedocument.wordprocessingml.comments+xml';
+
+async function makeDocx({ documentXml, commentsXml = null } = {}) {
+  const zip = new JSZip();
+  zip.file('[Content_Types].xml',
+    '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
+      '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
+      '<Default Extension="xml" ContentType="application/xml"/>' +
+      '<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>' +
+      (commentsXml ? '<Override PartName="/word/comments.xml" ContentType="' + commentsContentType + '"/>' : '') +
+    '</Types>');
+  zip.file('_rels/.rels',
+    '<Relationships xmlns="' + packageRelationships + '"><Relationship Id="rIdOffice" Type="' + officeRelationships + '/officeDocument" Target="word/document.xml"/></Relationships>');
+  zip.file('word/document.xml', documentXml ||
+    '<w:document xmlns:w="' + wordNamespace + '"><w:body><w:p><w:r><w:t>Hello</w:t></w:r></w:p><w:sectPr/></w:body></w:document>');
+  zip.file('word/_rels/document.xml.rels',
+    '<Relationships xmlns="' + packageRelationships + '">' +
+      (commentsXml ? '<Relationship Id="rIdComments" Type="' + officeRelationships + '/comments" Target="comments.xml"/>' : '') +
+    '</Relationships>');
+  if (commentsXml) zip.file('word/comments.xml', commentsXml);
+  return JSZip.loadAsync(await zip.generateAsync({ type: 'nodebuffer' }));
+}
+
+async function inspect(zip) {
+  const inventory = await inspectDocxOpcPackage(zip);
+  const model = await readWordprocessingDocument(zip, inventory);
+  return { inventory, model };
+}
+
+function commentXml(text = 'Review note') {
+  return '<w:comments xmlns:w="' + wordNamespace + '"><w:comment w:id="7" w:author="Alex" w:initials="AL" w:date="2026-12-08T02:30:00Z"><w:p><w:r><w:t>' + text + '</w:t></w:r></w:p></w:comment></w:comments>';
+}
+
+test('imports a Word comment and its single-paragraph text-range anchor', async () => {
+  const documentXml = '<w:document xmlns:w="' + wordNamespace + '"><w:body><w:p><w:r><w:t>H</w:t></w:r><w:commentRangeStart w:id="7"/><w:r><w:t>ello</w:t></w:r><w:commentRangeEnd w:id="7"/><w:r><w:commentReference w:id="7"/></w:r></w:p><w:sectPr/></w:body></w:document>';
+  const zip = await makeDocx({ documentXml, commentsXml: commentXml() });
+  const { inventory, model } = await inspect(zip);
+
+  const result = await readDocxReviewComments(zip, inventory, model);
+
+  assert.equal(result.comments.length, 1);
+  assert.deepEqual(result.unsupported, []);
+  assert.deepEqual(result.comments[0], {
+    sourceCommentId: '7',
+    author: 'Alex',
+    initials: 'AL',
+    text: 'Review note',
+    createdAt: '2026-12-08T02:30:00.000Z',
+    paragraphIndex: 0,
+    startOffset: 1,
+    endOffset: 5,
+    quote: 'ello'
+  });
+});
+
+test('does not guess anchors when a Word comment spans paragraphs', async () => {
+  const documentXml = '<w:document xmlns:w="' + wordNamespace + '"><w:body><w:p><w:commentRangeStart w:id="7"/><w:r><w:t>First</w:t></w:r></w:p><w:p><w:r><w:t>Second</w:t></w:r><w:commentRangeEnd w:id="7"/></w:p><w:sectPr/></w:body></w:document>';
+  const zip = await makeDocx({ documentXml, commentsXml: commentXml() });
+  const { inventory, model } = await inspect(zip);
+
+  const result = await readDocxReviewComments(zip, inventory, model);
+
+  assert.equal(result.comments.length, 0);
+  assert.deepEqual(result.unsupported, [{ id: '7', reason: 'multi-paragraph-range' }]);
+});
+
+test('reports comments without a valid start/end range instead of inventing an anchor', async () => {
+  const documentXml = '<w:document xmlns:w="' + wordNamespace + '"><w:body><w:p><w:r><w:t>Hello</w:t></w:r><w:r><w:commentReference w:id="7"/></w:r></w:p><w:sectPr/></w:body></w:document>';
+  const zip = await makeDocx({ documentXml, commentsXml: commentXml() });
+  const { inventory, model } = await inspect(zip);
+
+  const result = await readDocxReviewComments(zip, inventory, model);
+
+  assert.equal(result.comments.length, 0);
+  assert.deepEqual(result.unsupported, [{ id: '7', reason: 'missing-range' }]);
+});
+
+test('exports a new Word comment with valid package relationship, content type and range markers', async () => {
+  const documentXml = '<w:document xmlns:w="' + wordNamespace + '"><w:body><w:p><w:r><w:t>Hello world</w:t></w:r></w:p><w:sectPr/></w:body></w:document>';
+  const zip = await makeDocx({ documentXml });
+  const input = await zip.generateAsync({ type: 'nodebuffer' });
+
+  const result = await applyDocxReviewComments(input, {
+    comments: [{
+      paragraphIndex: 0,
+      startOffset: 1,
+      endOffset: 5,
+      quote: 'ello',
+      author: 'Alex',
+      text: 'Please review this wording.',
+      createdAt: '2026-12-08T03:00:00.000Z'
+    }]
+  });
+
+  const output = await JSZip.loadAsync(result.buffer);
+  const updatedDocument = await output.file('word/document.xml').async('string');
+  const updatedComments = await output.file('word/comments.xml').async('string');
+  const contentTypes = await output.file('[Content_Types].xml').async('string');
+  const relationships = await output.file('word/_rels/document.xml.rels').async('string');
+
+  assert.equal(result.addedCount, 1);
+  assert.equal(XMLValidator.validate(updatedDocument), true);
+  assert.match(updatedDocument, /<w:commentRangeStart w:id="0"\s*\/>/);
+  assert.match(updatedDocument, /<w:commentRangeEnd w:id="0"\s*\/>/);
+  assert.match(updatedDocument, /<w:commentReference w:id="0"\s*\/>/);
+  assert.match(updatedComments, /Please review this wording\./);
+  assert.match(updatedComments, /w:author="Alex"/);
+  assert.match(contentTypes, new RegExp(commentsContentType));
+  assert.match(relationships, new RegExp(officeRelationships + '/comments'));
+});
+
+test('rejects an export anchor when its quote no longer matches the paragraph text', async () => {
+  const zip = await makeDocx();
+  const input = await zip.generateAsync({ type: 'nodebuffer' });
+
+  await assert.rejects(() => applyDocxReviewComments(input, {
+    comments: [{
+      paragraphIndex: 0,
+      startOffset: 1,
+      endOffset: 5,
+      quote: 'wrong',
+      author: 'Alex',
+      text: 'Review note',
+      createdAt: '2026-12-08T03:00:00.000Z'
+    }]
+  }), /quote does not match/i);
+});
+
+test('rejects malformed comments XML and oversized comment collections', async () => {
+  const zip = await makeDocx({
+    commentsXml: '<w:comments xmlns:w="' + wordNamespace + '"><w:comment w:id="7"></w:comments>'
+  });
+  const { inventory, model } = await inspect(zip);
+  await assert.rejects(() => readDocxReviewComments(zip, inventory, model), /malformed|XML/i);
+
+  const clean = await makeDocx();
+  const input = await clean.generateAsync({ type: 'nodebuffer' });
+  const tooMany = Array.from({ length: 501 }, (_, index) => ({
+    paragraphIndex: 0,
+    startOffset: 0,
+    endOffset: 1,
+    quote: 'H',
+    author: 'Alex',
+    text: 'Comment ' + index,
+    createdAt: '2026-12-08T03:00:00.000Z'
+  }));
+  await assert.rejects(() => applyDocxReviewComments(input, { comments: tooMany }), /limit/i);
+});
