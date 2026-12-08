@@ -404,3 +404,24 @@ test('unchanged DOCX round-trip preserves comments, custom XML and media package
     await fs.rm(directory, { recursive: true, force: true });
   }
 });
+
+
+test('Brightdesk Pages projects validate and retain structured DOCX loss reports', () => {
+  const report = {
+    schemaVersion: 1,
+    findings: [{
+      code: 'comments',
+      severity: 'warning',
+      affectedPart: 'word/comments.xml',
+      category: 'comments',
+      preservationStatus: 'not-guaranteed-by-conversion',
+      affectedOperations: ['edit', 'export'],
+      message: 'Word comments may not be preserved.',
+      safeNextAction: 'Keep the original DOCX.'
+    }]
+  };
+  const project = { docs: { pages: { html: '<p>Report</p>', docxLossReport: report } } };
+  assert.equal(validateProject(project).docs.pages.docxLossReport.findings[0].affectedPart, 'word/comments.xml');
+  project.docs.pages.docxLossReport.findings[0].affectedPart = '../outside.xml';
+  assert.throws(() => validateProject(project), /invalid structured DOCX loss report/i);
+});
