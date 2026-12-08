@@ -291,7 +291,8 @@ test('primary mirror and self-recovery validate the Archive deploy-key fingerpri
   for (const [name, source] of [['primary mirror', syncWorkflow], ['self-recovery', recoveryWorkflow]]) {
     assert.ok(source.includes("printf '%s\\n' \"$ARCHIVE_DEPLOY_KEY\""), name + ' must write the private key with a real newline');
     assert.ok(source.includes("expected_fingerprint=\"" + expectedFingerprint + "\""), name + ' must pin the approved Archive deploy-key fingerprint');
-    assert.match(source, /ssh-keygen -y -f "\$key_path"/, name + ' must parse the supplied private key before use');
+    assert.match(source, /ssh-keygen -y -P '' -f "\$key_path"/,
+      name + ' must parse the unencrypted private key non-interactively before use');
   }
 });
 
