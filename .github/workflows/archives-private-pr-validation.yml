@@ -82,7 +82,7 @@ jobs:
         run: |
           set -Eeuo pipefail
           log_file="$RUNNER_TEMP/brightdesk-archives-node-tests.log"
-          if node --test \
+          if node --test --test-reporter=tap \
             brightdesk-archives/tests/brightdesk-archive-sync.test.js \
             brightdesk-archives/tests/brightdesk-archive-history.test.js \
             brightdesk-archives/tests/brightdesk-archive-version-control.test.js \
