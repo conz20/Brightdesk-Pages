@@ -256,6 +256,34 @@ test('Brightdesk-Archives is backed up as a private Git bundle in Brightdesk-Rel
   assert.doesNotMatch(backup, /Brightdesk-Pages\/releases|github\.com\/conz20\/Brightdesk-Pages/);
 });
 
+test('private Archive self-recovery includes, chunks and independently verifies every Git LFS payload', () => {
+  const backupPath = path.join(root, 'scripts', 'brightdesk-archive', 'backup-archive-repository.sh');
+  const backup = fs.readFileSync(backupPath, 'utf8');
+
+  assert.match(backup, /git -C "\$archive_dir" lfs fetch --all origin/,
+    'Self-recovery must fetch the payloads referenced by every Archive ref');
+  assert.match(backup, /git -C "\$archive_dir" lfs ls-files --all --long/,
+    'Self-recovery must inventory LFS pointers across every Archive ref');
+  assert.match(backup, /sha256sum "\$object_path"/,
+    'Each fetched payload must match its content-addressed SHA-256');
+  assert.match(backup, /tar --sort=name --mtime='@0'/,
+    'The separate LFS payload archive must have deterministic contents');
+  assert.match(backup, /split --bytes="\$LFS_CHUNK_BYTES"/,
+    'The LFS archive must be split below GitHub release-asset size limits');
+  assert.match(backup, /all_uploaded_git_lfs_parts_read_back_and_sha256_checked/,
+    'The recovery manifest must record completed remote LFS-part verification');
+  assert.match(backup, /local-lfs-restore/,
+    'The local LFS payload archive must be extracted and checked before upload');
+  assert.match(backup, /remote-lfs-restore/,
+    'The uploaded LFS parts must be reassembled and restored after download');
+  assert.match(backup, /The local Git LFS payload archive did not restore an exact object/,
+    'The local round-trip must verify every restored object ID and size');
+  assert.match(backup, /The downloaded Git LFS archive restored an unexpected number of payloads/,
+    'The remote round-trip must verify the exact restored object count');
+  assert.doesNotMatch(backup, /Git LFS objects are not contained in a Git bundle and require separate handling/,
+    'The recovery manifest must no longer classify LFS payloads as excluded');
+});
+
 test('private archive self-recovery runs daily and manually on GitHub-hosted runners only', () => {
   const workflowPath = path.join(root, '.github', 'workflows', 'brightdesk-archive-self-recovery.yml');
   assert.ok(fs.existsSync(workflowPath), 'The private archive self-recovery workflow must exist');
