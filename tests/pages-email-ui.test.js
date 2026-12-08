@@ -9,6 +9,7 @@ const root = path.join(__dirname, '..');
 const read = file => fs.readFileSync(path.join(root, file), 'utf8');
 const html = read('src/index.html');
 const moduleSource = read('src/pages-email.mjs');
+const emailComponent = read('src/vendor/brightdesk-design-system/email.js');
 
 test('Pages exposes a labelled Email action and accessible composer dialog only from its own product window', () => {
   assert.match(html, /id="pages-email-open"/);
@@ -48,4 +49,18 @@ test('composer opens only after an explicit button click and does not send autom
   assert.match(moduleSource, /pagesEmailDialog\.showModal\(\)/);
   assert.match(moduleSource, /openDefaultMailApp/);
   assert.doesNotMatch(moduleSource, /\.send\(\)|sendMail|shell\.openExternal/);
+});
+test('no-account mail fallback requires preview and explicit confirmation before OS handoff', () => {
+  const fallbackClick = emailComponent.slice(
+    emailComponent.indexOf("defaultMailButton.addEventListener"),
+    emailComponent.indexOf("function renderSenders")
+  );
+  const previewFlow = emailComponent.slice(
+    emailComponent.indexOf("function showPreview"),
+    emailComponent.indexOf("function composedTextBody")
+  );
+  assert.match(fallbackClick, /showPreview\(\)/);
+  assert.match(previewFlow, /confirmCheckbox\.checked === true/);
+  assert.match(previewFlow, /!previewed \|\| !confirmed/);
+  assert.match(previewFlow, /openDefaultMail\(current\)/);
 });
