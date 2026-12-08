@@ -116,7 +116,7 @@ This plan defines the ordinary-user Help experience. It is not a claim that all 
 - Understand provider-specific support, permission requests, attachment limits, accepted/rejected/unknown results and how to disconnect an account.
 - Use Pages Mailings email merge: map the recipient email field, preview individual messages, confirm the batch, pause/cancel unsent messages and review per-message results.
 - Use the default mail application fallback when no sender is connected, including its attachment and bulk-send limitations.
-- Understand that Brightdesk does not read inboxes or sync contacts/calendars and does not upload documents to Brightdesk.
+- Understand that Brightdesk does not read inboxes or sync contacts/calendars and does not upload documents to Brightdesk. Provider network access occurs only during the user's explicit account-connection or send action; there is no background mail polling.
 - Insert supported Notes or Workspace content.
 - Add task/plan references from Planner or To Do.
 - Understand how linked content is refreshed, relinked or disconnected.
