@@ -39,8 +39,290 @@
     <section class="welcome" id="welcome"><div><div class="eyebrow" data-i18n="welcome.eyebrow">YOUR WORK. ONE DESKTOP SUITE.</div><h2 id="welcome-title">Make room for your ideas.</h2><p id="welcome-desc">Create, edit and keep your work together in one place.</p></div><div class="welcome-orb">✳</div></section>
     <section class="workspace" id="workspace">
       <div class="document-bar"><input id="doc-title" value="Untitled document" aria-label="Document title" /><span class="local-tag" data-i18n="top.storedLocally">● Stored locally</span></div>
-      <div id="ribbon-tabs" class="ribbon-tabs" role="tablist" aria-label="Ribbon tabs"></div>
-      <div id="toolbar" class="toolbar" aria-label="Ribbon commands"></div>
+      <div id="pages-ribbon-utility-bar" class="pages-ribbon-utility-bar" hidden>
+        <button type="button" id="pages-file-button" class="pages-file-button" aria-label="Open File backstage">File</button>
+        <div id="pages-quick-access" class="pages-quick-access" role="toolbar" aria-label="Quick Access Toolbar">
+          <button type="button" class="pages-quick-command" data-pages-command="save" aria-label="Save document" title="Save document">Save</button>
+          <button type="button" class="pages-quick-command" data-pages-command="undo" aria-label="Undo" title="Undo">Undo</button>
+          <button type="button" class="pages-quick-command" data-pages-command="redo" aria-label="Redo" title="Redo">Redo</button>
+        </div>
+        <div class="pages-command-search-wrap">
+          <input type="search" id="pages-command-search" class="pages-command-search" placeholder="Search commands" aria-label="Search Pages commands" role="combobox" aria-autocomplete="list" aria-haspopup="listbox" aria-controls="pages-command-results" aria-expanded="false" autocomplete="off">
+          <div id="pages-command-results" class="pages-command-results" role="listbox" aria-label="Command search results" hidden></div>
+        </div>
+        <button type="button" id="pages-ribbon-toggle" class="pages-ribbon-toggle" aria-controls="toolbar" aria-expanded="true" title="Collapse ribbon">Collapse ribbon</button>
+      </div>
+      <section id="pages-file-backstage" class="pages-file-backstage" aria-label="File workspace" hidden>
+        <header class="pages-file-header">
+          <button type="button" id="pages-file-back" class="secondary">Back to document</button>
+          <div><div class="eyebrow">BRIGHTDESK PAGES</div><h2>File</h2><p>Manage this document on your device.</p></div>
+        </header>
+        <div class="pages-file-layout">
+          <nav class="pages-file-navigation" aria-label="File actions">
+            <button type="button" data-pages-file-action="start" aria-current="page">Start</button>
+            <button type="button" data-pages-file-action="new">New document</button>
+            <button type="button" data-pages-file-action="open">Open</button>
+            <button type="button" data-pages-file-action="save">Save</button>
+            <button type="button" data-pages-file-action="save-project">Save project as</button>
+            <div class="pages-file-divider" aria-hidden="true"></div>
+            <button type="button" data-pages-file-action="export">Export</button>
+            <button type="button" data-pages-file-action="pdf">Export PDF</button>
+            <button type="button" data-pages-file-action="print">Print</button>
+            <button type="button" data-pages-file-action="options">Options</button>
+          </nav>
+          <section id="pages-file-content" class="pages-file-content" aria-labelledby="pages-file-content-title">
+            <h3 id="pages-file-content-title">Start</h3>
+            <p>Open a recent document or choose a File action. Your recent list stays on this device.</p>
+            <section class="pages-file-recent" aria-labelledby="pages-recent-title">
+              <header class="pages-file-recent-heading">
+                <h4 id="pages-recent-title">Recent</h4>
+                <button type="button" id="pages-recent-clear" class="text-button">Clear list</button>
+              </header>
+              <div id="pages-recent-documents" class="pages-recent-documents" role="list" aria-label="Recent documents" aria-live="polite">
+                <p class="pages-recent-empty">Documents you open will appear here.</p>
+              </div>
+            </section>
+            <h4 class="pages-file-current-heading">Current document</h4>
+            <dl class="pages-file-details">
+              <div><dt>Document</dt><dd id="pages-file-title">Untitled document</dd></div>
+              <div><dt>Words</dt><dd id="pages-file-word-count">0</dd></div>
+              <div><dt>Pages</dt><dd id="pages-file-page-count">Not available</dd></div>
+              <div><dt>Storage</dt><dd>On this device</dd></div>
+            </dl>
+            <p class="pages-file-note">Save stores the current document locally. Save project as creates a separate Brightdesk project file. Export creates a document in the format and location you choose.</p>
+          </section>
+          <section id="pages-print-panel" class="pages-print-panel" aria-labelledby="pages-print-title" hidden>
+            <div class="pages-print-heading">
+              <div>
+                <h3 id="pages-print-title">Print</h3>
+                <p>Choose a printer and settings. The page overview is based on your current document layout.</p>
+              </div>
+              <span id="pages-print-layout-summary" class="pages-print-layout-summary">A4 · Portrait</span>
+            </div>
+            <div class="pages-print-workspace">
+              <div class="pages-print-settings">
+                <label for="pages-print-printer">Printer</label>
+                <select id="pages-print-printer" required><option value="">Finding printers…</option></select>
+                <label for="pages-print-copies">Copies</label>
+                <input id="pages-print-copies" type="number" min="1" max="99" step="1" value="1">
+                <label for="pages-print-range">Pages</label>
+                <input id="pages-print-range" type="text" inputmode="numeric" maxlength="10000" placeholder="All pages or 1-3, 5, 8-10" aria-describedby="pages-print-range-help">
+                <p class="pages-print-field-help" id="pages-print-range-help">Leave blank for all pages. Enter comma-separated page numbers and ranges, such as 1-3, 5, 8-10. Duplicate or overlapping ranges are not allowed. On macOS, open More printer options and re-enter separate page ranges in the system dialog; Pages does not forward its range list to the direct-print path.</p>
+                <p id="pages-print-capability-note" class="pages-print-field-help" role="status" aria-live="polite">Printer-specific options are checked when you choose a printer.</p>
+                <label for="pages-print-colour">Colour</label>
+                <select id="pages-print-colour"><option value="colour">Colour</option><option value="grayscale">Grayscale</option></select>
+                <label for="pages-print-duplex">Two-sided printing</label>
+                <select id="pages-print-duplex"><option value="simplex">Single-sided</option><option value="longEdge">Flip on long edge</option><option value="shortEdge">Flip on short edge</option></select>
+                <label for="pages-print-pages-per-sheet">Pages per sheet</label>
+                <select id="pages-print-pages-per-sheet"><option value="1">1 page</option><option value="2">2 pages</option><option value="4">4 pages</option><option value="6">6 pages</option><option value="9">9 pages</option><option value="16">16 pages</option></select>
+                <label class="pages-print-checkbox" for="pages-print-background"><input id="pages-print-background" type="checkbox" checked> Print background colours</label>
+                <label class="pages-print-checkbox" for="pages-print-collate"><input id="pages-print-collate" type="checkbox" checked> Collate copies</label>
+                <div class="pages-print-actions">
+                  <button id="pages-print-submit" type="button">Print</button>
+                  <button id="pages-print-system-dialog" class="secondary" type="button">More printer options</button>
+                </div>
+                <p id="pages-print-status" role="status" aria-live="polite">Choose an installed printer.</p>
+                <p class="pages-print-field-help">More printer options opens the operating system's print dialog for driver-specific settings.</p>
+              </div>
+              <div class="pages-print-preview-area">
+                <div class="pages-print-preview-heading"><strong>Page overview</strong><span id="pages-print-page-count">1 page</span></div>
+                <div id="pages-print-preview" class="pages-print-preview" aria-label="Print page overview"></div>
+                <p class="pages-print-field-help">This overview reflects the current Pages layout. Printer drivers and finishing settings may change the final output.</p>
+              </div>
+            </div>
+          </section>
+          <section id="pages-options-panel" class="pages-options-panel" aria-labelledby="pages-options-title" hidden>
+            <header class="pages-options-heading">
+              <div>
+                <h3 id="pages-options-title">Options</h3>
+                <p>Customise Brightdesk Pages. Your choices stay on this device.</p>
+              </div>
+            </header>
+            <div class="pages-options-navigation" role="tablist" aria-label="Pages options">
+              <button id="pages-options-keyboard-tab" class="pages-options-tab active" type="button" role="tab" aria-selected="true" aria-controls="pages-shortcut-options-view" data-pages-options-view="keyboard">Keyboard shortcuts</button>
+              <button id="pages-options-ribbon-tab" class="pages-options-tab" type="button" role="tab" aria-selected="false" aria-controls="pages-ribbon-options-view" data-pages-options-view="ribbon" tabindex="-1">Customise Ribbon</button>
+            </div>
+            <section id="pages-shortcut-options-view" role="tabpanel" aria-labelledby="pages-options-keyboard-tab">
+              <div class="pages-shortcut-settings">
+                <section class="pages-shortcut-picker" aria-labelledby="pages-shortcut-picker-title">
+                  <h4 id="pages-shortcut-picker-title">Choose a command</h4>
+                  <label for="pages-shortcut-search">Search commands</label>
+                  <input id="pages-shortcut-search" type="search" placeholder="Search commands" autocomplete="off">
+                  <label for="pages-shortcut-command">Command</label>
+                  <select id="pages-shortcut-command" size="12" aria-describedby="pages-shortcut-list-help"></select>
+                  <p class="pages-shortcut-help" id="pages-shortcut-list-help">Select a command to view and change its shortcut.</p>
+                </section>
+                <section class="pages-shortcut-editor" aria-labelledby="pages-shortcut-command-title">
+                  <h4 id="pages-shortcut-command-title">Save</h4>
+                  <p id="pages-shortcut-command-description">Save the current document on this device.</p>
+                  <div class="pages-shortcut-current">
+                    <span class="pages-shortcut-label">Current shortcut</span>
+                    <strong id="pages-shortcut-current-value">Ctrl + S</strong>
+                  </div>
+                  <button id="pages-shortcut-capture" class="secondary" type="button" aria-pressed="false">Record new shortcut</button>
+                  <p id="pages-shortcut-capture-status" role="status" aria-live="polite">Choose Record new shortcut, then press the key combination you want.</p>
+                  <div class="pages-shortcut-actions">
+                    <button id="pages-shortcut-assign" type="button" disabled>Assign shortcut</button>
+                    <button id="pages-shortcut-remove" class="secondary" type="button">Remove shortcut</button>
+                    <button id="pages-shortcut-reset-command" class="secondary" type="button">Reset this command</button>
+                  </div>
+                </section>
+              </div>
+              <div class="pages-shortcut-import-export">
+                <div>
+                  <strong>Transfer shortcut settings</strong>
+                  <p>Export or import a versioned JSON settings file. Imports are checked before they replace your current shortcuts.</p>
+                </div>
+                <div class="pages-shortcut-actions">
+                  <button id="pages-shortcut-export" class="secondary" type="button">Export settings</button>
+                  <button id="pages-shortcut-import-button" class="secondary" type="button">Import settings</button>
+                  <input id="pages-shortcut-import-file" type="file" accept="application/json,.json" hidden>
+                  <button id="pages-shortcut-reset-all" class="secondary" type="button">Reset all shortcuts</button>
+                </div>
+              </div>
+              <p id="pages-shortcut-settings-status" class="pages-shortcut-settings-status" role="status" aria-live="polite"></p>
+            </section>
+            <section id="pages-ribbon-options-view" role="tabpanel" aria-labelledby="pages-options-ribbon-tab" hidden>
+              <div class="pages-ribbon-settings-intro">
+                <div>
+                  <h4>Customise Ribbon</h4>
+                  <p>Reorder tabs, show or hide built-in tabs, and build your own tabs and groups from supported Pages commands.</p>
+                </div>
+                <div id="pages-ribbon-preview" class="pages-ribbon-preview" aria-label="Live ribbon preview"></div>
+              </div>
+              <div class="pages-ribbon-settings-layout">
+                <section class="pages-ribbon-command-picker" aria-labelledby="pages-ribbon-command-picker-title">
+                  <h5 id="pages-ribbon-command-picker-title">Available commands</h5>
+                  <label for="pages-ribbon-command-search">Search commands</label>
+                  <input id="pages-ribbon-command-search" type="search" placeholder="Search commands" autocomplete="off">
+                  <label for="pages-ribbon-command-catalogue">Command</label>
+                  <select id="pages-ribbon-command-catalogue" size="12" aria-describedby="pages-ribbon-command-description"></select>
+                  <p id="pages-ribbon-command-description" class="pages-ribbon-help">Choose a command to see what it does.</p>
+                  <button id="pages-ribbon-add-command" class="secondary" type="button" disabled>Add command to selected group</button>
+                </section>
+                <section class="pages-ribbon-editor" aria-labelledby="pages-ribbon-editor-title">
+                  <h5 id="pages-ribbon-editor-title">Current ribbon</h5>
+                  <div class="pages-ribbon-tree-wrap">
+                    <ul id="pages-ribbon-tree" class="pages-ribbon-tree" aria-label="Ribbon tabs and groups"></ul>
+                  </div>
+                  <div class="pages-ribbon-editors">
+                    <section class="pages-ribbon-edit-block" aria-labelledby="pages-ribbon-tab-editor-title">
+                      <h6 id="pages-ribbon-tab-editor-title">Tab</h6>
+                      <label for="pages-ribbon-tab-select">Select tab</label>
+                      <select id="pages-ribbon-tab-select"></select>
+                      <label for="pages-ribbon-tab-name">Tab name</label>
+                      <input id="pages-ribbon-tab-name" type="text" maxlength="40" autocomplete="off">
+                      <label class="pages-ribbon-checkbox" for="pages-ribbon-tab-visible"><input id="pages-ribbon-tab-visible" type="checkbox"> Show this tab</label>
+                      <div class="pages-ribbon-actions">
+                        <button id="pages-ribbon-create-tab" class="secondary" type="button">New tab</button>
+                        <button id="pages-ribbon-rename-tab" class="secondary" type="button">Rename</button>
+                        <button id="pages-ribbon-remove-tab" class="secondary" type="button">Remove</button>
+                        <button id="pages-ribbon-tab-up" class="secondary" type="button" aria-label="Move tab up">Move up</button>
+                        <button id="pages-ribbon-tab-down" class="secondary" type="button" aria-label="Move tab down">Move down</button>
+                      </div>
+                    </section>
+                    <section class="pages-ribbon-edit-block" aria-labelledby="pages-ribbon-group-editor-title">
+                      <h6 id="pages-ribbon-group-editor-title">Group</h6>
+                      <label for="pages-ribbon-group-select">Select group</label>
+                      <select id="pages-ribbon-group-select"></select>
+                      <label for="pages-ribbon-group-name">Group name</label>
+                      <input id="pages-ribbon-group-name" type="text" maxlength="40" autocomplete="off">
+                      <div class="pages-ribbon-actions">
+                        <button id="pages-ribbon-create-group" class="secondary" type="button">New group</button>
+                        <button id="pages-ribbon-rename-group" class="secondary" type="button">Rename</button>
+                        <button id="pages-ribbon-remove-group" class="secondary" type="button">Remove</button>
+                        <button id="pages-ribbon-group-up" class="secondary" type="button" aria-label="Move group up">Move up</button>
+                        <button id="pages-ribbon-group-down" class="secondary" type="button" aria-label="Move group down">Move down</button>
+                      </div>
+                      <ul id="pages-ribbon-group-commands" class="pages-ribbon-group-commands" aria-label="Commands in selected group"></ul>
+                    </section>
+                  </div>
+                </section>
+              </div>
+              <div class="pages-shortcut-import-export pages-ribbon-import-export">
+                <div>
+                  <strong>Transfer ribbon settings</strong>
+                  <p>Export or import a versioned JSON settings file. Unknown commands and unsafe settings are rejected before changes are applied.</p>
+                </div>
+                <div class="pages-shortcut-actions">
+                  <button id="pages-ribbon-export" class="secondary" type="button">Export settings</button>
+                  <button id="pages-ribbon-import-button" class="secondary" type="button">Import settings</button>
+                  <input id="pages-ribbon-import-file" type="file" accept="application/json,.json" hidden>
+                  <button id="pages-ribbon-reset" class="secondary" type="button">Reset to defaults</button>
+                  <button id="pages-ribbon-cancel" class="secondary" type="button">Cancel</button>
+                  <button id="pages-ribbon-apply" type="button">Apply changes</button>
+                </div>
+              </div>
+              <p id="pages-ribbon-settings-status" class="pages-shortcut-settings-status" role="status" aria-live="polite"></p>
+            </section>
+          </section>
+        </div>
+      </section>
+      <div id="ribbon-tabs" class="ribbon-tabs" role="tablist" aria-orientation="horizontal" aria-label="Ribbon tabs"></div>
+      <div id="toolbar" class="toolbar" role="tabpanel" aria-label="Ribbon commands"></div>
+      <section id="pages-reusable-content-panel" class="pages-reusable-content-panel" aria-labelledby="pages-reusable-content-title" hidden>
+        <header class="pages-reusable-content-heading">
+          <div>
+            <div class="eyebrow">INSERT</div>
+            <h2 id="pages-reusable-content-title">Reusable Content</h2>
+            <p>Save and reuse useful text or local images. Your collection stays on this device.</p>
+          </div>
+          <button id="pages-reusable-content-close" class="secondary" type="button">Close</button>
+        </header>
+        <div class="pages-reusable-content-layout">
+          <section class="pages-reusable-content-library" aria-labelledby="pages-reusable-content-library-title">
+            <h3 id="pages-reusable-content-library-title">Your saved content</h3>
+            <label for="pages-reusable-content-search">Search saved content</label>
+            <input id="pages-reusable-content-search" type="search" placeholder="Search names, descriptions or content" autocomplete="off">
+            <label for="pages-reusable-content-category">Category</label>
+            <select id="pages-reusable-content-category">
+              <option value="all">All categories</option>
+              <option value="General">General</option>
+              <option value="Business">Business</option>
+              <option value="Letters">Letters</option>
+              <option value="Reports">Reports</option>
+              <option value="Personal">Personal</option>
+            </select>
+            <div id="pages-reusable-content-results" class="pages-reusable-content-results" role="list" aria-label="Saved reusable content">
+              <p class="pages-reusable-content-empty">Your saved content will appear here.</p>
+            </div>
+          </section>
+          <section class="pages-reusable-content-detail" aria-labelledby="pages-reusable-content-detail-title">
+            <h3 id="pages-reusable-content-detail-title">Preview and manage</h3>
+            <div id="pages-reusable-content-preview" class="pages-reusable-content-preview" aria-label="Reusable content preview">
+              <p>Select a saved item to preview it, or save a selection from your document.</p>
+            </div>
+            <div class="pages-reusable-content-fields">
+              <label for="pages-reusable-content-name">Name</label>
+              <input id="pages-reusable-content-name" type="text" maxlength="60" placeholder="Name this content" autocomplete="off">
+              <label for="pages-reusable-content-entry-category">Category</label>
+              <select id="pages-reusable-content-entry-category">
+                <option value="all">All categories</option>
+                <option value="General">General</option>
+                <option value="Business">Business</option>
+                <option value="Letters">Letters</option>
+                <option value="Reports">Reports</option>
+                <option value="Personal">Personal</option>
+              </select>
+              <label for="pages-reusable-content-description">Description (optional)</label>
+              <textarea id="pages-reusable-content-description" rows="2" maxlength="300" placeholder="Add a short description"></textarea>
+            </div>
+            <div class="pages-reusable-content-actions">
+              <button id="pages-reusable-content-save" class="primary" type="button">Save selection</button>
+              <button id="pages-reusable-content-update" class="secondary" type="button">Replace saved content</button>
+              <button id="pages-reusable-content-rename" class="secondary" type="button">Rename saved item</button>
+              <button id="pages-reusable-content-insert" class="secondary" type="button">Insert into document</button>
+              <button id="pages-reusable-content-delete" class="secondary" type="button">Delete saved item</button>
+            </div>
+            <div class="pages-reusable-content-transfer">
+              <button id="pages-reusable-content-export" class="secondary" type="button">Export collection</button>
+              <button id="pages-reusable-content-import-button" class="secondary" type="button">Import collection</button>
+              <input id="pages-reusable-content-import-file" type="file" accept="application/json,.json" hidden>
+            </div>
+          </section>
+        </div>
+        <p id="pages-reusable-content-status" class="pages-reusable-content-status" role="status" aria-live="polite">Saved content is stored only on this device.</p>
+      </section>
       <section id="recovery-banner" class="recovery-banner" aria-label="Recovered document" role="status" aria-live="polite" hidden>
         <div class="recovery-copy">
           <strong>We found a recovered Pages document.</strong>
@@ -67,6 +349,87 @@
           <div id="pages-outline" class="pages-outline" aria-label="Document headings">
             <p class="pages-outline-empty">Add headings to build your document outline.</p>
           </div>
+          <details id="pages-styles-manager" class="pages-styles-manager">
+            <summary>Styles</summary>
+            <div class="pages-styles-manager-body">
+              <p class="pages-styles-manager-intro">Built-in paragraph styles</p>
+              <label class="pages-outline-search-label" for="pages-styles-search">Find a style</label>
+              <input id="pages-styles-search" class="pages-outline-search" type="search" placeholder="Search styles" autocomplete="off">
+              <p id="pages-styles-current" class="pages-styles-current" role="status">Current style: not detected</p>
+              <div id="pages-styles-manager-list" class="pages-styles-manager-list" aria-label="Built-in paragraph styles"></div>
+              <div class="pages-custom-styles-section">
+                <p class="pages-styles-manager-intro">My custom paragraph styles</p>
+                <div id="pages-custom-styles-list" class="pages-styles-manager-list" aria-label="Custom paragraph styles"></div>
+                <form id="pages-custom-style-form" class="pages-custom-style-form">
+                  <label for="pages-custom-style-name">Style name</label>
+                  <input id="pages-custom-style-name" type="text" maxlength="40" required autocomplete="off">
+                  <label for="pages-custom-style-base">Based on</label>
+                  <select id="pages-custom-style-base">
+                    <option value="normal">Normal</option><option value="noSpacing">No Spacing</option><option value="title">Title</option><option value="subtitle">Subtitle</option><option value="heading1">Heading 1</option><option value="heading2">Heading 2</option><option value="heading3">Heading 3</option>
+                  </select>
+                  <div class="pages-custom-style-properties">
+                    <label for="pages-custom-style-font">Font</label>
+                    <select id="pages-custom-style-font"><option value="">Use base</option><option>Aptos</option><option>Arial</option><option>Calibri</option><option>Georgia</option><option>Times New Roman</option><option>Verdana</option><option>Courier New</option></select>
+                    <label for="pages-custom-style-size">Size</label>
+                    <select id="pages-custom-style-size"><option value="">Use base</option><option>8</option><option>9</option><option>10</option><option>11</option><option>12</option><option>14</option><option>16</option><option>18</option><option>20</option><option>24</option><option>28</option><option>36</option><option>48</option><option>72</option></select>
+                    <label for="pages-custom-style-color">Text colour</label>
+                    <input id="pages-custom-style-color" type="color" value="#333333">
+                    <label for="pages-custom-style-background-enabled">Use background colour</label>
+                    <div class="pages-custom-style-background-control">
+                      <input id="pages-custom-style-background-enabled" type="checkbox">
+                      <input id="pages-custom-style-background" type="color" value="#ffffff" aria-label="Paragraph background colour">
+                    </div>
+                    <label for="pages-custom-style-align">Alignment</label>
+                    <select id="pages-custom-style-align"><option value="">Use base</option><option value="left">Left</option><option value="center">Centre</option><option value="right">Right</option><option value="justify">Justify</option></select>
+                    <label for="pages-custom-style-margin-top">Space before (pt)</label>
+                    <input id="pages-custom-style-margin-top" type="number" min="0" max="96" step="1" placeholder="Use base">
+                    <label for="pages-custom-style-margin-bottom">Space after (pt)</label>
+                    <input id="pages-custom-style-margin-bottom" type="number" min="0" max="96" step="1" placeholder="Use base">
+                    <label for="pages-custom-style-line-spacing">Line spacing</label>
+                    <select id="pages-custom-style-line-spacing"><option value="">Use base</option><option value="1">Single</option><option value="1.15">1.15</option><option value="1.5">1.5</option><option value="2">Double</option><option value="2.5">2.5</option><option value="3">Triple</option></select>
+                  </div>
+                  <button id="pages-custom-style-create-from-selection" class="secondary" type="button">New style from selection</button>
+                  <div class="pages-custom-style-actions">
+                    <button id="pages-custom-style-save" type="submit">Create style</button>
+                    <button id="pages-custom-style-cancel" class="secondary" type="button" hidden>Cancel edit</button>
+                  </div>
+                  <p id="pages-custom-style-status" role="status" aria-live="polite"></p>
+                </form>
+              </div>
+
+              <div class="pages-custom-character-styles-section">
+                <p class="pages-styles-manager-intro">My custom character styles</p>
+                <div id="pages-character-styles-list" class="pages-styles-manager-list" aria-label="Custom character styles"></div>
+                <form id="pages-character-style-form" class="pages-custom-character-style-form">
+                  <label for="pages-character-style-name">Style name</label>
+                  <input id="pages-character-style-name" type="text" maxlength="40" required autocomplete="off">
+                  <label for="pages-character-style-base">Based on</label>
+                  <select id="pages-character-style-base"><option value="defaultCharacter">Default Character</option></select>
+                  <div class="pages-custom-character-style-properties">
+                    <label for="pages-character-style-font">Font</label>
+                    <select id="pages-character-style-font"><option value="">Use base</option><option>Aptos</option><option>Arial</option><option>Calibri</option><option>Georgia</option><option>Times New Roman</option><option>Verdana</option><option>Courier New</option></select>
+                    <label for="pages-character-style-size">Size</label>
+                    <select id="pages-character-style-size"><option value="">Use base</option><option>8</option><option>9</option><option>10</option><option>11</option><option>12</option><option>14</option><option>16</option><option>18</option><option>20</option><option>24</option><option>28</option><option>36</option><option>48</option><option>72</option></select>
+                    <label for="pages-character-style-color">Text colour</label>
+                    <input id="pages-character-style-color" type="text" maxlength="7" pattern="#[0-9A-Fa-f]{6}" placeholder="Use base or #RRGGBB">
+                    <label for="pages-character-style-highlight">Highlight colour</label>
+                    <input id="pages-character-style-highlight" type="text" maxlength="7" pattern="#[0-9A-Fa-f]{6}" placeholder="Use base or #RRGGBB">
+                    <label for="pages-character-style-bold">Bold</label>
+                    <select id="pages-character-style-bold"><option value="">Use base</option><option value="true">Bold</option><option value="false">Not bold</option></select>
+                    <label for="pages-character-style-italic">Italic</label>
+                    <select id="pages-character-style-italic"><option value="">Use base</option><option value="true">Italic</option><option value="false">Not italic</option></select>
+                    <label for="pages-character-style-underline">Underline</label>
+                    <select id="pages-character-style-underline"><option value="">Use base</option><option value="true">Underline</option><option value="false">No underline</option></select>
+                  </div>
+                  <div class="pages-custom-character-style-actions">
+                    <button id="pages-character-style-save" type="submit">Create style</button>
+                    <button id="pages-character-style-cancel" class="secondary" type="button" hidden>Cancel edit</button>
+                  </div>
+                  <p id="pages-character-style-status" role="status" aria-live="polite"></p>
+                </form>
+              </div>
+            </div>
+          </details>
           <div class="pages-find-entry">
             <button id="pages-find-toggle" class="pages-find-toggle" type="button" aria-expanded="false" aria-controls="pages-find-panel">Find &amp; Replace</button>
           </div>
@@ -96,6 +459,19 @@
           <div id="editor" class="editor" contenteditable="true" spellcheck="true" aria-label="Document editor"></div>
         </div>
       </div>
+      <footer id="pages-status-bar" class="pages-status-bar" aria-label="Document status" hidden>
+        <div class="pages-status-summary">
+          <span id="pages-status-page-count">Page 1 of 1</span>
+          <span class="pages-status-divider" aria-hidden="true"></span>
+          <span id="pages-status-word-count">0 words</span>
+        </div>
+        <div class="pages-status-zoom" aria-label="Document zoom controls">
+          <button type="button" class="pages-status-zoom-button" data-pages-zoom="-10" aria-label="Zoom out" title="Zoom out">−</button>
+          <button type="button" id="pages-status-zoom" class="pages-status-zoom-value" data-pages-zoom="reset" aria-label="Reset zoom to 100 percent" title="Reset zoom">100%</button>
+          <input type="range" id="pages-status-zoom-slider" class="pages-status-zoom-slider" min="70" max="160" step="5" value="100" aria-label="Adjust document zoom">
+          <button type="button" class="pages-status-zoom-button" data-pages-zoom="10" aria-label="Zoom in" title="Zoom in">+</button>
+        </div>
+      </footer>
       <div id="sheet-wrap" class="sheet-wrap" hidden></div>
       <div id="slide-wrap" class="slide-wrap" hidden></div>
       <div id="notes-wrap" class="notes-wrap" hidden><textarea id="notes-editor" aria-label="Notes editor" placeholder="Type a note, idea or reminder…" data-i18n-placeholder="common.notesPlaceholder"></textarea><div class="notes-hint" data-i18n="common.notesHint">Your notes save automatically on this device.</div></div>
@@ -169,6 +545,9 @@
   <script src="page-layout.js"></script>
   <script src="page-pagination.js"></script>
   <script src="pages-style-sets.js"></script>
+  <script src="pages-custom-styles.js"></script>
+  <script src="pages-character-styles.js"></script>
+  <script src="pages-format-painter.js"></script>
   <script src="pages-references.js"></script>
   <script src="pages-read-aloud.js"></script>
   <script src="pages-theme.js"></script>
@@ -187,6 +566,10 @@
   <script src="i18n.js"></script>
   <script src="vendor/brightdesk-common-libs/json-storage.js"></script>
   <script src="vendor/brightdesk-design-system/placeholder.browser.js"></script>
+  <script src="pages-ribbon-controls.js"></script>
+  <script src="pages-keyboard-shortcuts.js"></script>
+  <script src="pages-ribbon-customisation.js"></script>
+  <script src="pages-reusable-content.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

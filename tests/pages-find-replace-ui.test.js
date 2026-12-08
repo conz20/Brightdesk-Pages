@@ -4,6 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const keyboardShortcuts = require('../src/pages-keyboard-shortcuts');
 
 const read = name => fs.readFileSync(path.join(__dirname, '..', 'src', name), 'utf8');
 
@@ -46,9 +47,18 @@ test('the text-search helper is exported to the context-isolated renderer withou
 });
 
 
-test('Pages maps Ctrl+F and Ctrl+H to Find and Replace without overriding macOS Cmd+H', () => {
+test('Pages uses platform-specific Word-familiar Find and Replace defaults without assigning macOS Cmd+H', () => {
   const app = read('app.js');
-  assert.match(app, /event\.ctrlKey \|\| event\.metaKey/);
-  assert.match(app, /openPagesFindPanel\(event\.key\.toLowerCase\(\) === 'h'\)/);
-  assert.match(app, /!event\.ctrlKey \|\| event\.metaKey/);
+  const windows = keyboardShortcuts.getDefaultSettings('win32').assignments;
+  const mac = keyboardShortcuts.getDefaultSettings('darwin').assignments;
+  assert.deepEqual(windows.find, ['Ctrl+KeyF']);
+  assert.deepEqual(windows.replace, ['Ctrl+KeyH']);
+  assert.deepEqual(mac.find, ['Meta+KeyF']);
+  assert.deepEqual(mac.replace, ['Meta+Shift+KeyF']);
+  assert.ok(!mac.replace.includes('Meta+KeyH'));
+  assert.match(app, /pagesKeyboardShortcuts\.resolveShortcutCommand\(/);
+  assert.match(app, /case 'find':/);
+  assert.match(app, /case 'replace':/);
+  assert.match(app, /openPagesFindPanel\(false\)/);
+  assert.match(app, /openPagesFindPanel\(true\)/);
 });

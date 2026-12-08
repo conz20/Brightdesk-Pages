@@ -39,21 +39,16 @@ Potential Brightdesk ribbon groups, subject to implementation and design review:
 
 The most valuable engineering lesson is WordCraft's separation of the document model, layout, DOCX/format adapters, editing engine and UI. Its DOCX tests include passthrough checks for parts the editor does not model: unknown package parts, relationships and content types can survive a save.
 
-Brightdesk has moved beyond the original conversion-only path in a series of merged milestones:
+Brightdesk's current DOCX path is still conversion-based:
 
-1. PR #171 hardens ZIP part names and relationship handling. Raw ZIP central-directory preflight before JSZip indexes package entries remains open in issue #173; do not describe that protection as implemented.
-2. PR #174 retains the validated original DOCX locally and reuses it byte-for-byte for unchanged documents.
-3. PR #176 adds a bounded OPC inventory of content types, relationships, main document part and opaque package parts.
-4. PR #177 adds a bounded WordprocessingML source model for paragraphs/runs, styles, numbering, tables, sections, hyperlinks, revisions and fields.
-5. PR #178 adds a copy-on-write transaction for existing direct Word text runs, preserving run properties and unrelated package parts.
-6. PR #179 adds a strict source paragraph edit map.
-7. PR #181 connects the map and transaction to the Pages editor/export path.
+1. JSZip loads and inspects the DOCX package.
+2. Mammoth converts the source document to HTML.
+3. Pages edits the HTML-derived representation.
+4. The `docx` package creates a new DOCX from a limited set of blocks.
 
-**Current verified capability on main:** eligible plain-text edits in simple, single-run paragraphs using Normal or built-in Heading 1–3 styles can be written back by patching the retained source package. The mapping and exact expected source text are revalidated in the main process. Page/design settings must remain unchanged. The original retained DOCX remains the preservation source; unrelated package parts are not rebuilt by this supported text-only operation.
+The existing safety checks and loss warnings are useful, but they do not provide package preservation. A newly generated DOCX cannot be assumed to retain unsupported source parts, relationships, revision markup, comments, fields, embedded media or Word-specific formatting.
 
-**Important limitations:** this is not full DOCX round-trip parity. Multi-run paragraphs, direct character formatting, tables, hyperlinks, tracked revisions, fields, drawings, numbering, page breaks, tabs/line breaks, structural edits and page/layout changes are outside the first supported text-edit path. Unsupported changes retain an explicit cancel-first conversion warning; if the user chooses the conversion fallback, the simplified Mammoth/HTML-to-DOCX path may not preserve unsupported content. Keep the original file and never describe this fallback as lossless.
-
-The active engineering parent remains issue [#163 — loss-aware OOXML and DOCX round-trip support](https://github.com/conz20/Brightdesk-Pages/issues/163). The architecture still needs to provide:
+The active engineering target is issue [#163 — loss-aware OOXML and DOCX round-trip support](https://github.com/conz20/Brightdesk-Pages/issues/163). The architecture should provide:
 
 - A package inventory for every part, content type and relationship.
 - Safe, bounded ZIP and XML parsing.
@@ -61,11 +56,11 @@ The active engineering parent remains issue [#163 — loss-aware OOXML and DOCX 
 - No execution of macros, ActiveX or embedded code.
 - Opaque preservation of parts Pages cannot yet interpret.
 - A canonical document model separate from the editor's HTML projection.
-- Copy-on-write saves for every deliberately supported edit type.
+- Copy-on-write saves that replace only parts Pages deliberately edits.
 - A structured loss report and a strict mode for operations that would discard content.
-- A legally usable fixture corpus with open → edit → save → reopen comparisons, including real Word interoperability checks.
+- Fixture-based open, edit, save and reopen tests.
 
-The exact-head test suites for PR #178, #179 and #181 passed, but native Windows/macOS/Linux runtime and installer acceptance, broad real-world DOCX fixture coverage and Word interoperability remain outstanding. WordCraft's own roadmap still calls for real-world DOCX corpus testing and work to preserve unsupported content. This is a difficult compatibility problem even for a dedicated word processor; Brightdesk must not claim full Word fidelity based on a handful of synthetic files.
+WordCraft's own roadmap still calls for real-world DOCX corpus testing and work to preserve unsupported content. This is a difficult compatibility problem even for a dedicated word processor; Brightdesk must not claim full Word fidelity based on a handful of synthetic files.
 
 ### 2.3 Writing, formatting and layout
 
@@ -260,12 +255,3 @@ Keep the product free, offline-first and account-free. Do not add collaboration,
 - [DOCX preservation engineering issue #163](https://github.com/conz20/Brightdesk-Pages/issues/163)
 - [DOCX package preservation architecture PR #169](https://github.com/conz20/Brightdesk-Pages/pull/169)
 - [Unsafe DOCX package path guard PR #171](https://github.com/conz20/Brightdesk-Pages/pull/171)
-
-
-## Current assessment handover — 7 December 2026
-
-Use [the current WordCraft upstream assessment and continuation order](../WORDCRAFT_UPSTREAM_SNAPSHOT_2026-12-07.md) for release, main-branch, alpha-readiness and open-issue evidence. This reference analysis is the background comparison; it is not the live status record. Microsoft Word desktop remains the primary user-experience benchmark, while WordCraft remains a secondary technical and workflow reference.
-
-The updated Microsoft desktop feature inventory and Brightdesk decisions are in [MICROSOFT_WORD_DESKTOP_REFERENCE_2026-12-07.md](MICROSOFT_WORD_DESKTOP_REFERENCE_2026-12-07.md), the [Pages product experience blueprint](../PAGES_PRODUCT_EXPERIENCE_BLUEPRINT.md), the [feature completeness catalogue](../PAGES_FEATURE_COMPLETENESS_CATALOG.md), and the [local Office Suite integration contract](../PAGES_SUITE_INTEGRATION_CONTRACTS.md). The latter distinguishes proposed logical contract design from transport/provider implementation; do not assume a cross-product IPC/API exists until a reviewed shared-foundation contract is merged and tested.
-
-The four current follow-up work items are [#211 ribbon and keyboard shortcut customisation](https://github.com/conz20/Brightdesk-Pages/issues/211), [#212 reusable content and AutoCorrect](https://github.com/conz20/Brightdesk-Pages/issues/212), [#213 offline translation evaluation](https://github.com/conz20/Brightdesk-Pages/issues/213) and [#214 local integration contract](https://github.com/conz20/Brightdesk-Pages/issues/214). Each remains planned/research-only until implemented and accepted. The current main branch remains the product baseline; draft/open PR work is not main-branch functionality.

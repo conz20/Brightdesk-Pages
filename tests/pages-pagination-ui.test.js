@@ -4,6 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const keyboardShortcuts = require('../src/pages-keyboard-shortcuts');
 
 const read = (file, folder = 'src') => fs.readFileSync(path.join(__dirname, '..', folder, file), 'utf8');
 
@@ -38,7 +39,10 @@ test('Pages Insert ribbon includes an explicit page-break command', () => {
 
 test('Ctrl+Enter and Command+Enter insert page breaks only from the editor', () => {
   const app = read('app.js');
-  assert.ok(app.includes("if (event.key === 'Enter' && (event.target === editor || editor.contains(event.target)))"));
+  assert.deepEqual(keyboardShortcuts.getDefaultSettings('win32').assignments['insert-page-break'], ['Ctrl+Enter']);
+  assert.deepEqual(keyboardShortcuts.getDefaultSettings('darwin').assignments['insert-page-break'], ['Meta+Enter']);
+  assert.ok(app.includes("case 'insert-page-break':"));
+  assert.ok(app.includes('if (!editorHasFocus) return false;'));
   assert.ok(app.includes('insertPagesPageBreak();'));
 });
 
@@ -73,4 +77,10 @@ test('print CSS isolates Pages and preserves page boundaries', () => {
 test('DOCX extraction walks through visual page wrappers without merging a page into one paragraph', () => {
   const app = read('app.js');
   assert.ok(app.includes("if (el.classList?.contains('pages-document-page')) { el.childNodes.forEach(n=>walk(n,type)); return; }"));
+});
+
+test('marks Heading 1–3 blocks as keep-with-next in document pagination', () => {
+  const app = read('app.js');
+  assert.ok(app.includes("keepWithNext: ['H1', 'H2', 'H3'].includes(node.tagName)"));
+  assert.ok(app.includes('pagePagination.paginateBlocks(measured, availableHeight)'));
 });
