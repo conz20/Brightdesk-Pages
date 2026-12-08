@@ -21,7 +21,35 @@ readonly LFS_CHUNK_BYTES=1900000000
 work="$RUNNER_TEMP/brightdesk-archive-self-recovery"
 rm -rf "$work"
 mkdir -p "$work"
-trap 'rm -rf "$work"' EXIT
+release_id=""
+release_tag=""
+release_published=false
+
+cleanup() {
+  local exit_code=$?
+  trap - EXIT
+
+  # Remove an unfinished private draft release and its generated tag on any
+  # failure before publication. A fully verified published recovery is kept.
+  if [[ "$release_published" != "true" && -n "$release_id" ]]; then
+    if curl --fail --silent --show-error --request DELETE \
+      "$API_BASE/repos/$RECOVERY_REPOSITORY/releases/$release_id" >/dev/null; then
+      if [[ -n "$release_tag" ]]; then
+        encoded_release_tag="$(jq -rn --arg tag "$release_tag" '$tag | @uri')"
+        if ! curl --fail --silent --show-error --request DELETE \
+          "$API_BASE/repos/$RECOVERY_REPOSITORY/git/refs/tags/$encoded_release_tag" >/dev/null; then
+          echo "::warning::The failed recovery draft was deleted, but its temporary tag could not be removed. Review the private Release-Tools repository."
+        fi
+      fi
+    else
+      echo "::warning::The incomplete private recovery draft could not be deleted automatically. Review the private Release-Tools repository."
+    fi
+  fi
+
+  rm -rf "$work"
+  exit "$exit_code"
+}
+trap cleanup EXIT
 
 # The archive token is only used to read Brightdesk-Archives. The second
 # credential only creates a private recovery release in Brightdesk-Release-Tools.
@@ -458,6 +486,7 @@ if [[ "$(jq -r '.draft' <<< "$release_final")" != "false" ]]; then
   echo "::error::The verified private recovery release could not be published."
   exit 1
 fi
+release_published=true
 echo "::endgroup::"
 
 # Record the successful second-copy round trip in the canonical Archive state
