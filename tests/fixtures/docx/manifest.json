@@ -1,0 +1,254 @@
+{
+  "schemaVersion": 1,
+  "name": "Brightdesk Pages synthetic OOXML fixture catalogue",
+  "corpusType": "synthetic-hand-authored-ooxml",
+  "provenance": {
+    "owner": "Brightdesk",
+    "license": "Original Brightdesk-authored test code and synthetic fixture data.",
+    "sourcePolicy": [
+      "Package XML and part payloads are authored specifically for Brightdesk tests.",
+      "No third-party DOCX binaries or proprietary documents are included.",
+      "No WordCraft code, assets or fixture files are copied.",
+      "Tests generate packages locally with the repository's declared JSZip dependency."
+    ],
+    "limitations": [
+      "Synthetic fixtures verify bounded parser and package behaviour; they do not prove compatibility with real Microsoft Word documents.",
+      "The catalogue records test coverage, not a claim that every listed feature is editable or preserved after arbitrary edits.",
+      "Real-world documents with legal reuse terms and Word-rendered comparison remain planned."
+    ]
+  },
+  "coverageLevels": {
+    "covered": "A focused automated test exercises this scenario or invariant.",
+    "partial": "Some inspection, parsing or rejection behaviour is tested, but an end-to-end round trip is not yet proven.",
+    "planned": "No adequate automated fixture or interoperability acceptance test exists yet."
+  },
+  "fixtures": [
+    {
+      "id": "document-order-and-inline-sequence",
+      "title": "Paragraph, table and inline order",
+      "coverage": "covered",
+      "expectedHandling": "Preserve source order for document blocks, paragraphs, runs, tabs and hyperlinks.",
+      "tests": [
+        {
+          "path": "docx-wordprocessing-model.test.js",
+          "name": "WordprocessingML reader preserves paragraph and table order when element names repeat"
+        },
+        {
+          "path": "docx-wordprocessing-model.test.js",
+          "name": "WordprocessingML reader preserves mixed run, tab and hyperlink order within a paragraph"
+        }
+      ]
+    },
+    {
+      "id": "styles-and-numbering",
+      "title": "Styles and list numbering",
+      "coverage": "partial",
+      "expectedHandling": "Resolve supported style and numbering definitions for the read-only model; reject unsupported paragraph properties in the current text-only edit map.",
+      "tests": [
+        {
+          "path": "docx-wordprocessing-model.test.js",
+          "name": "WordprocessingML reader maps paragraph and character formatting without flattening the run structure"
+        },
+        {
+          "path": "docx-wordprocessing-model.test.js",
+          "name": "WordprocessingML reader resolves style definitions and numbering levels through package relationships"
+        },
+        {
+          "path": "docx-edit-map.test.js",
+          "name": "DOCX edit map rejects unsupported paragraph properties and numbering"
+        }
+      ]
+    },
+    {
+      "id": "simple-tables",
+      "title": "Simple tables and retained-source cell text edit",
+      "coverage": "covered",
+      "expectedHandling": "Map simple single-run paragraphs in unchanged table cells and patch only the original run text while retaining table markup and unrelated parts.",
+      "tests": [
+        {
+          "path": "docx-wordprocessing-model.test.js",
+          "name": "WordprocessingML reader builds table row and cell structure and marks unsupported drawings"
+        },
+        {
+          "path": "docx-text-transaction.test.js",
+          "name": "DOCX text transaction safely edits text inside a table cell without flattening table structure"
+        },
+        {
+          "path": "file-service.test.js",
+          "name": "DOCX table-cell edit maps through retained source, writes a copy and reopens with the edited text"
+        }
+      ]
+    },
+    {
+      "id": "complex-tables",
+      "title": "Nested, merged and complex tables",
+      "coverage": "partial",
+      "expectedHandling": "Reject table edits when nested/merged cells, complex formatting or changed row/cell structure cannot be proven safe.",
+      "tests": [
+        {
+          "path": "docx-edit-map.test.js",
+          "name": "DOCX edit map rejects table row, cell and paragraph structure changes"
+        },
+        {
+          "path": "docx-edit-map.test.js",
+          "name": "DOCX edit map matches table cell grid spans and refuses merged cells"
+        },
+        {
+          "path": "docx-edit-map.test.js",
+          "name": "DOCX edit map rejects nested tables and non-simple paragraphs inside cells"
+        }
+      ]
+    },
+    {
+      "id": "sections-headers-footers",
+      "title": "Sections, page layout, headers and footers",
+      "coverage": "partial",
+      "expectedHandling": "Retain section settings and references in the source model, and warn when conversion cannot preserve page-level layout.",
+      "tests": [
+        {
+          "path": "docx-wordprocessing-model.test.js",
+          "name": "WordprocessingML reader records section page settings, columns and header/footer references"
+        },
+        {
+          "path": "docx-package-inspection.test.js",
+          "name": "inspection identifies notes, headers, footers and field instructions"
+        }
+      ]
+    },
+    {
+      "id": "fields-links-bookmarks",
+      "title": "Fields, hyperlinks and bookmarks",
+      "coverage": "partial",
+      "expectedHandling": "Keep relationship targets inert and represent unsupported field behaviour as explicit findings.",
+      "tests": [
+        {
+          "path": "docx-wordprocessing-model.test.js",
+          "name": "WordprocessingML reader retains hyperlink targets as relationship IDs and keeps external targets inert"
+        },
+        {
+          "path": "docx-wordprocessing-model.test.js",
+          "name": "WordprocessingML reader marks revision and field elements instead of silently flattening them"
+        },
+        {
+          "path": "docx-package-inspection.test.js",
+          "name": "inspection identifies Word tables, list numbering, hyperlinks and page layout"
+        }
+      ]
+    },
+    {
+      "id": "review-and-notes",
+      "title": "Comments, tracked changes, footnotes and endnotes",
+      "coverage": "partial",
+      "expectedHandling": "Detect unsupported review and note parts and retain opaque parts on no-op export; editing and visual placement remain unsupported.",
+      "tests": [
+        {
+          "path": "docx-package-inspection.test.js",
+          "name": "inspection identifies tracked changes and comment markup"
+        },
+        {
+          "path": "docx-package-inspection.test.js",
+          "name": "inspection identifies notes, headers, footers and field instructions"
+        },
+        {
+          "path": "file-service.test.js",
+          "name": "unchanged DOCX round-trip preserves comments, custom XML and media package parts byte-for-byte"
+        }
+      ]
+    },
+    {
+      "id": "media-charts-and-objects",
+      "title": "Pictures, drawings, charts, diagrams and embedded objects",
+      "coverage": "partial",
+      "expectedHandling": "Detect unsupported media and embedded objects without executing them; no general visual editing or round-trip editing claim.",
+      "tests": [
+        {
+          "path": "docx-wordprocessing-model.test.js",
+          "name": "WordprocessingML reader builds table row and cell structure and marks unsupported drawings"
+        },
+        {
+          "path": "docx-package-inspection.test.js",
+          "name": "inspection identifies media, drawings, charts, diagrams and embedded objects"
+        },
+        {
+          "path": "docx-package-inspection.test.js",
+          "name": "inspection identifies macros, ActiveX and digital signatures without executing them"
+        }
+      ]
+    },
+    {
+      "id": "unknown-parts-and-relationships",
+      "title": "Unknown package parts and inert relationships",
+      "coverage": "covered",
+      "expectedHandling": "Keep unknown parts and relationship types in the OPC inventory; external targets are never fetched or included in the loss report.",
+      "tests": [
+        {
+          "path": "docx-opc-inventory.test.js",
+          "name": "OPC inventory keeps unknown parts and unknown relationship types in its manifest"
+        },
+        {
+          "path": "docx-opc-inventory.test.js",
+          "name": "OPC inventory records external relationships without resolving or fetching them"
+        },
+        {
+          "path": "docx-package-inspection.test.js",
+          "name": "structured loss report does not expose external relationship targets"
+        },
+        {
+          "path": "file-service.test.js",
+          "name": "unchanged DOCX round-trip preserves comments, custom XML and media package parts byte-for-byte"
+        }
+      ]
+    },
+    {
+      "id": "strict-and-nonstandard-packages",
+      "title": "Strict OOXML and non-standard main-document part",
+      "coverage": "covered",
+      "expectedHandling": "Resolve the main document through package relationships and recognise Strict namespaces without assuming word/document.xml.",
+      "tests": [
+        {
+          "path": "docx-wordprocessing-model.test.js",
+          "name": "WordprocessingML reader accepts the Strict ISO 29500 namespace and records conformance"
+        },
+        {
+          "path": "docx-wordprocessing-model.test.js",
+          "name": "DOCX import previews a non-standard main document part without assuming word/document.xml"
+        },
+        {
+          "path": "docx-text-transaction.test.js",
+          "name": "DOCX text transaction supports Strict OOXML and resolves the main document through package relationships"
+        }
+      ]
+    },
+    {
+      "id": "hostile-and-oversized-packages",
+      "title": "Malformed, unsafe and oversized packages",
+      "coverage": "covered",
+      "expectedHandling": "Reject malformed ZIPs, path traversal, invalid relationships, DTD-bearing XML and unbounded parsing work with clear errors.",
+      "tests": [
+        {
+          "path": "docx-zip-preflight.test.js",
+          "name": "ZIP preflight rejects an ambiguous end record embedded in the archive comment"
+        },
+        {
+          "path": "docx-package-safety.test.js",
+          "name": "DOCX import rejects internal relationship traversal before document conversion"
+        },
+        {
+          "path": "docx-wordprocessing-model.test.js",
+          "name": "WordprocessingML XML reader rejects excessive nesting before parser traversal"
+        },
+        {
+          "path": "docx-wordprocessing-model.test.js",
+          "name": "WordprocessingML reader rejects oversized document XML before parsing"
+        }
+      ]
+    },
+    {
+      "id": "microsoft-word-interoperability",
+      "title": "Real Word documents and rendered-page comparison",
+      "coverage": "planned",
+      "expectedHandling": "Use legally reusable fixtures and compare open, edit, save, reopen and rendered pages in Microsoft Word on Windows, macOS and Linux-compatible environments.",
+      "tests": []
+    }
+  ]
+}
