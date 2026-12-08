@@ -101,9 +101,12 @@ test('bounds recipients, subject, message size and final mailto URL length', () 
   assert.equal(tooLong.ok, false);
   assert.equal(tooLong.code, 'EMAIL_MESSAGE_TOO_LONG');
 
+  const longDomain = ['a'.repeat(63), 'b'.repeat(63), 'c'.repeat(61)].join('.');
   const tooManyRecipients = buildDefaultMailto({
     to: [{ address: 'reader@example.com' }],
-    cc: Array.from({ length: 8 }, (_, index) => ({ address: 'copy' + index + '@example.com' })),
+    cc: Array.from({ length: 9 }, (_, index) => ({
+      address: 'a'.repeat(63) + String(index) + '@' + longDomain
+    })),
     subject: 'Report',
     textBody: 'Hello'
   });
