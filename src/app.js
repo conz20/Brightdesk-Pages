@@ -1,7 +1,7 @@
 const $ = (id) => document.getElementById(id);
 const t = (key) => window.BrightdeskI18n.t(key);
 const defaults = {
-  pages: { title: 'Untitled document', html: '', styleSet: 'brightdesk', watermark: 'none', pageColor: 'white', pageBorder: 'subtle' },
+  pages: { title: 'Untitled document', html: '', styleSet: 'brightdesk', watermark: 'none', pageColor: 'white', pageBorder: 'subtle', strictDocxExport: false, reviewComments: { schemaVersion: 1, threads: [] } },
   sheets: { title: 'Untitled spreadsheet', cells: Array.from({ length: 20 }, () => Array(12).fill('')) },
   slides: { title: 'Untitled presentation', slides: [{ title: 'Your presentation title', body: 'Add a subtitle or a few words to introduce your idea.' }], current: 0 },
   notes: { title: 'Untitled note', text: '' },
@@ -55,19 +55,23 @@ const pageLayout = window.BrightdeskPageLayout;
 const pagePagination = window.BrightdeskPagePagination;
 const pagesStyleSets = window.BrightdeskPagesStyleSets;
 const pagesReferences = window.BrightdeskPagesReferences;
+const pagesReviewComments = window.BrightdeskPagesReviewComments;
 const pagesReadAloud = window.BrightdeskPagesReadAloud;
 const pagesTheme = window.BrightdeskPagesTheme;
 const commonJsonStorage = window.BrightdeskCommonLibs;
 if (!commonJsonStorage) throw new Error('Brightdesk common storage helper was not loaded.');
 if (!pagesStyleSets) throw new Error('Brightdesk Pages style-set definitions were not loaded.');
 if (!pagesReferences) throw new Error('Brightdesk Pages references helpers were not loaded.');
+if (!pagesReviewComments) throw new Error('Brightdesk Pages review-comment helpers were not loaded.');
 if (!pagesReadAloud) throw new Error('Brightdesk Pages Read Aloud helpers were not loaded.');
 if (!pagesTheme) throw new Error('Brightdesk Pages theme helpers were not loaded.');
 
 function clone(value) { return commonJsonStorage.cloneJsonValue(value); }
 function pagesDocxFingerprintInput(doc) {
   return {
-    html: String(doc.html || ''),
+    html: String(doc.html || '')
+      .replace(/\sdata-bd-review-block-id="[^"]*"/g, '')
+      .replace(/\sdata-bd-docx-source-paragraph="(?:0|[1-9]\d{0,5})"/g, ''),
     pageSettings: pageLayout.normalizePageLayout(doc.pageSettings || {}),
     styleSet: pagesStyleSets.normalizeStyleSet(doc.styleSet),
     watermark: pagesStyleSets.normalizeWatermark(doc.watermark),
@@ -117,7 +121,10 @@ function pageHasRecoverableState(doc) {
     || pagesStyleSets.normalizeWatermark(doc.watermark) !== 'none'
     || pagesStyleSets.normalizePageColor(doc.pageColor) !== 'white'
     || pagesStyleSets.normalizePageBorder(doc.pageBorder) !== 'subtle'
-    || normalisePagesImportWarnings(doc.importWarnings).length > 0;
+    || normalisePagesImportWarnings(doc.importWarnings).length > 0
+    || (normalisePagesDocxLossReport(doc.docxLossReport)?.findings.length || 0) > 0
+    || doc.strictDocxExport === true
+    || normalisePagesReviewComments(doc.reviewComments).threads.length > 0;
 }
 function markPageRecoveryDirty() {
   const doc = state.docs.pages;
@@ -145,19 +152,591 @@ function normalisePagesImportWarnings(value) {
     .filter(item => item && !seen.has(item) && seen.add(item))
     .slice(0, 20);
 }
+function normalisePagesDocxLossReport(value) {
+  try {
+    return window.BrightdeskDocxLossReport?.normaliseDocxLossReport(value) || null;
+  } catch {
+    return null;
+  }
+}
+function normalisePagesReviewComments(value) {
+  try {
+    return pagesReviewComments.normaliseReviewComments(value) || { schemaVersion: 1, threads: [] };
+  } catch {
+    return { schemaVersion: 1, threads: [] };
+  }
+}
+let pagesReviewIdCounter = 0;
+let pendingPagesReviewAnchor = null;
+
+function createPagesReviewId(kind) {
+  const token = typeof window.crypto?.randomUUID === 'function'
+    ? window.crypto.randomUUID().toLowerCase()
+    : String(Date.now().toString(36) + '-' + (++pagesReviewIdCounter).toString(36));
+  return 'pages-' + kind + '-' + token;
+}
+
+function createPagesReviewBlockId() {
+  return createPagesReviewId('block');
+}
+
+
+function getPagesReviewBlocks() {
+  return [...editor.querySelectorAll('[data-bd-review-block-id]')].map(block => ({
+    blockId: block.getAttribute('data-bd-review-block-id'),
+    text: String(block.textContent || '')
+  }));
+}
+
+function refreshPagesReviewAnchorState(persistChanges = false) {
+  const doc = state.docs.pages;
+  const current = normalisePagesReviewComments(doc?.reviewComments);
+  const refreshed = pagesReviewComments.refreshReviewCommentAnchors(
+    current,
+    getPagesReviewBlocks(),
+    new Date().toISOString()
+  );
+  if (!refreshed) return { comments: current, statuses: [], changed: false };
+  const changed = JSON.stringify(current) !== JSON.stringify(refreshed.comments);
+  doc.reviewComments = refreshed.comments;
+  if (persistChanges && changed) {
+    doc.html = serializePagesDocument();
+    if (!persist()) setStatus('A moved comment could not be saved on this device.');
+  }
+  return { ...refreshed, changed };
+}
+
+function createPagesReviewDomRange(block, startOffset, endOffset) {
+  if (!block || !Number.isSafeInteger(startOffset) || !Number.isSafeInteger(endOffset) ||
+      startOffset < 0 || endOffset <= startOffset) return null;
+  const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT);
+  let total = 0;
+  let startNode = null;
+  let endNode = null;
+  let localStart = 0;
+  let localEnd = 0;
+  while (walker.nextNode()) {
+    const node = walker.currentNode;
+    const length = String(node.nodeValue || '').length;
+    if (!startNode && startOffset <= total + length) {
+      startNode = node;
+      localStart = Math.max(0, startOffset - total);
+    }
+    if (!endNode && endOffset <= total + length) {
+      endNode = node;
+      localEnd = Math.max(0, endOffset - total);
+      break;
+    }
+    total += length;
+  }
+  if (!startNode || !endNode) return null;
+  try {
+    const range = document.createRange();
+    range.setStart(startNode, localStart);
+    range.setEnd(endNode, localEnd);
+    return range;
+  } catch {
+    return null;
+  }
+}
+
+function showPagesReviewComment(threadId) {
+  const refreshed = refreshPagesReviewAnchorState(true);
+  const thread = refreshed.comments.threads.find(item => item.id === threadId);
+  if (!thread) return false;
+  const matches = [...editor.querySelectorAll('[data-bd-review-block-id]')].filter(block =>
+    block.getAttribute('data-bd-review-block-id') === thread.anchor.blockId
+  );
+  if (matches.length !== 1) {
+    setStatus(matches.length ? 'This comment has more than one possible text location. It has not been moved.' : 'The text for this comment could not be found.');
+    return false;
+  }
+  const block = matches[0];
+  const resolved = pagesReviewComments.resolveTextAnchor(thread.anchor, {
+    blockId: thread.anchor.blockId,
+    text: String(block.textContent || '')
+  });
+  if (!['exact', 'relocated'].includes(resolved.status)) {
+    setStatus(resolved.status === 'ambiguous'
+      ? 'This comment matches more than one place. It has not been moved.'
+      : 'The selected text could not be found. The comment has been kept.');
+    return false;
+  }
+  const range = createPagesReviewDomRange(block, resolved.startOffset, resolved.endOffset);
+  if (!range) {
+    setStatus('The selected text could not be highlighted safely.');
+    return false;
+  }
+  const selection = window.getSelection();
+  selection?.removeAllRanges();
+  selection?.addRange(range);
+  editor.focus({ preventScroll: true });
+  block.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  block.classList.add('pages-review-anchor-target');
+  window.setTimeout(() => block.classList.remove('pages-review-anchor-target'), 2200);
+  setStatus('Showing the text linked to this comment.');
+  return true;
+}
+
+function replyToPagesReviewThread(threadId, messageText) {
+  const now = new Date().toISOString();
+  const current = normalisePagesReviewComments(state.docs.pages.reviewComments);
+  const updated = pagesReviewComments.appendReviewReply(current, {
+    threadId,
+    messageId: createPagesReviewId('message'),
+    text: messageText,
+    createdAt: now
+  });
+  if (!updated) {
+    setStatus('The reply could not be saved. Check that the thread is open and the reply is within the comment limits.');
+    return false;
+  }
+  state.docs.pages.reviewComments = updated;
+  state.docs.pages.html = serializePagesDocument();
+  if (!persist()) {
+    setStatus('The reply could not be saved on this device.');
+    return false;
+  }
+  renderPagesReviewComments();
+  setStatus('Reply saved on this device.');
+  return true;
+}
+
+function setPagesReviewThreadResolved(threadId, resolved) {
+  const current = normalisePagesReviewComments(state.docs.pages.reviewComments);
+  const updated = pagesReviewComments.setReviewThreadResolved(current, {
+    threadId,
+    resolved,
+    updatedAt: new Date().toISOString()
+  });
+  if (!updated) {
+    setStatus('The comment status could not be changed.');
+    return false;
+  }
+  state.docs.pages.reviewComments = updated;
+  state.docs.pages.html = serializePagesDocument();
+  if (!persist()) {
+    setStatus('The comment status could not be saved on this device.');
+    return false;
+  }
+  renderPagesReviewComments();
+  setStatus(resolved ? 'Comment resolved.' : 'Comment reopened.');
+  return true;
+}
+
+function renderPagesReviewBalloons(comments, statuses) {
+  const layer = $('pages-review-balloons');
+  const column = editor.closest('.pages-editor-column');
+  if (!layer || !column) return;
+  layer.replaceChildren();
+  if (state.app !== 'pages') return;
+  const statusById = new Map(statuses.map(item => [item.threadId, item.status]));
+  const blockCounts = new Map();
+  const blocks = [...editor.querySelectorAll('[data-bd-review-block-id]')];
+  for (const block of blocks) {
+    const id = block.getAttribute('data-bd-review-block-id');
+    blockCounts.set(id, (blockCounts.get(id) || 0) + 1);
+  }
+  const columnRect = column.getBoundingClientRect();
+  const candidates = comments.threads
+    .filter(thread => !thread.resolved && ['exact', 'relocated'].includes(statusById.get(thread.id)) &&
+      blockCounts.get(thread.anchor.blockId) === 1)
+    .map(thread => {
+      const block = blocks.find(item => item.getAttribute('data-bd-review-block-id') === thread.anchor.blockId);
+      const rect = block?.getBoundingClientRect();
+      if (!block || !rect) return null;
+      const page = block.closest('.pages-document-page') || block;
+      const pageRect = page.getBoundingClientRect();
+      return {
+        thread,
+        block,
+        top: rect.top - columnRect.top + column.scrollTop - 7,
+        left: pageRect.right - columnRect.left + column.scrollLeft + 9
+      };
+    })
+    .filter(Boolean)
+    .sort((a, b) => a.top - b.top);
+  let previousTop = -100;
+  for (const candidate of candidates) {
+    const balloon = document.createElement('button');
+    balloon.type = 'button';
+    balloon.className = 'pages-review-balloon';
+    balloon.dataset.threadId = candidate.thread.id;
+    balloon.style.top = Math.max(candidate.top, previousTop + 68) + 'px';
+    balloon.style.left = Math.max(8, Math.min(candidate.left, Math.max(8, column.clientWidth - 194))) + 'px';
+    const quote = candidate.thread.anchor.quote;
+    balloon.textContent = '“' + (quote.length > 44 ? quote.slice(0, 41) + '…' : quote) + '”';
+    balloon.title = candidate.thread.messages[0].text;
+    balloon.setAttribute('aria-label', 'Show comment on selected text: ' + quote);
+    balloon.addEventListener('click', () => showPagesReviewComment(candidate.thread.id));
+    layer.append(balloon);
+    previousTop = Number.parseFloat(balloon.style.top) || candidate.top;
+  }
+}
+
+function renderPagesReviewComments() {
+  const list = $('pages-review-comments-list');
+  if (!list) return;
+  const refreshed = refreshPagesReviewAnchorState(false);
+  const comments = refreshed.comments;
+  const statusById = new Map(refreshed.statuses.map(item => [item.threadId, item.status]));
+  list.replaceChildren();
+  if (!comments.threads.length) {
+    const empty = document.createElement('p');
+    empty.className = 'pages-review-empty';
+    empty.textContent = 'No comments yet. Select text and choose New comment.';
+    list.append(empty);
+    renderPagesReviewBalloons(comments, refreshed.statuses);
+    return;
+  }
+  for (const thread of comments.threads) {
+    const item = document.createElement('article');
+    item.className = 'pages-review-comment-item';
+    item.dataset.resolved = String(thread.resolved);
+    const quote = document.createElement('blockquote');
+    quote.className = 'pages-review-comment-quote';
+    quote.textContent = thread.anchor.quote;
+
+    const messages = document.createElement('div');
+    messages.className = 'pages-review-comment-messages';
+    for (const message of thread.messages) {
+      const messageItem = document.createElement('div');
+      messageItem.className = 'pages-review-comment-message-item';
+      const messageText = document.createElement('p');
+      messageText.className = 'pages-review-comment-message';
+      messageText.textContent = message.text;
+      const time = document.createElement('time');
+      time.className = 'pages-review-comment-time';
+      time.dateTime = message.createdAt;
+      time.textContent = (message.author ? message.author + ' · ' : '') + new Date(message.createdAt).toLocaleString();
+      messageItem.append(messageText, time);
+      messages.append(messageItem);
+    }
+
+    const meta = document.createElement('div');
+    meta.className = 'pages-review-comment-meta';
+    const status = document.createElement('span');
+    status.className = 'pages-review-comment-state';
+    status.textContent = thread.resolved ? 'Resolved' : 'Open';
+    const anchorStatus = document.createElement('span');
+    anchorStatus.className = 'pages-review-comment-anchor-state';
+    const anchorResult = statusById.get(thread.id) || 'missing-block';
+    anchorStatus.textContent = anchorResult === 'exact'
+      ? 'Text linked'
+      : anchorResult === 'relocated'
+        ? 'Text moved and relinked'
+        : anchorResult === 'ambiguous-block' || anchorResult === 'ambiguous'
+          ? 'Text location is unclear'
+          : anchorResult === 'orphaned'
+            ? 'Selected text was changed'
+            : 'Selected text is missing';
+    meta.append(status, anchorStatus);
+
+    const actions = document.createElement('div');
+    actions.className = 'pages-review-comment-thread-actions';
+    const show = document.createElement('button');
+    show.type = 'button';
+    show.className = 'secondary';
+    show.textContent = 'Show text';
+    show.addEventListener('click', () => showPagesReviewComment(thread.id));
+    const toggle = document.createElement('button');
+    toggle.type = 'button';
+    toggle.className = 'secondary';
+    toggle.textContent = thread.resolved ? 'Reopen' : 'Resolve';
+    toggle.addEventListener('click', () => setPagesReviewThreadResolved(thread.id, !thread.resolved));
+    actions.append(show, toggle);
+
+    item.append(quote, messages, meta, actions);
+    if (!thread.resolved) {
+      const replyForm = document.createElement('form');
+      replyForm.className = 'pages-review-comment-reply';
+      const replyInput = document.createElement('textarea');
+      replyInput.className = 'pages-review-comment-reply-text';
+      replyInput.rows = 2;
+      replyInput.maxLength = 5000;
+      replyInput.placeholder = 'Write a reply…';
+      replyInput.setAttribute('aria-label', 'Reply to comment');
+      const replyButton = document.createElement('button');
+      replyButton.type = 'submit';
+      replyButton.className = 'primary';
+      replyButton.textContent = 'Reply';
+      replyForm.append(replyInput, replyButton);
+      replyForm.addEventListener('submit', event => {
+        event.preventDefault();
+        if (replyToPagesReviewThread(thread.id, replyInput.value)) replyInput.value = '';
+      });
+      item.append(replyForm);
+    }
+    list.append(item);
+  }
+  renderPagesReviewBalloons(comments, refreshed.statuses);
+}
+
+function addPagesCommentFromSelection() {
+  const anchor = pagesReviewComments.createSelectionTextAnchor(
+    window.getSelection(),
+    editor,
+    createPagesReviewBlockId
+  );
+  if (!anchor) {
+    setStatus('Select text within one paragraph before adding a comment.');
+    return false;
+  }
+  pendingPagesReviewAnchor = anchor;
+  $('pages-review-comment-selection').textContent = 'Comment on: “' + anchor.quote + '”';
+  $('pages-review-comment-text').value = '';
+  $('pages-review-comment-composer').hidden = false;
+  $('pages-review-comment-status').textContent = '';
+  $('pages-review-comment-text').focus();
+  return true;
+}
+
+function cancelPagesReviewComment() {
+  pendingPagesReviewAnchor = null;
+  $('pages-review-comment-composer').hidden = true;
+  $('pages-review-comment-text').value = '';
+  $('pages-review-comment-status').textContent = '';
+}
+
+function postPagesReviewComment() {
+  const text = $('pages-review-comment-text').value;
+  const messageText = text.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '').trim();
+  if (!pendingPagesReviewAnchor) {
+    $('pages-review-comment-status').textContent = 'Select text in the document before posting a comment.';
+    return false;
+  }
+  if (!messageText || messageText.length > 5000) {
+    $('pages-review-comment-status').textContent = 'Enter a comment of up to 5,000 characters.';
+    $('pages-review-comment-text').focus();
+    return false;
+  }
+  const now = new Date().toISOString();
+  const thread = {
+    id: createPagesReviewId('thread'),
+    anchor: pendingPagesReviewAnchor,
+    resolved: false,
+    createdAt: now,
+    updatedAt: now,
+    messages: [{ id: createPagesReviewId('message'), text: messageText, createdAt: now }]
+  };
+  const current = normalisePagesReviewComments(state.docs.pages.reviewComments);
+  const updated = pagesReviewComments.normaliseReviewComments({
+    schemaVersion: 1,
+    threads: [...current.threads, thread]
+  });
+  if (!updated) {
+    $('pages-review-comment-status').textContent = 'The comment could not be saved. The document may contain too many comments.';
+    return false;
+  }
+  state.docs.pages.reviewComments = updated;
+  state.docs.pages.html = serializePagesDocument();
+  if (!persist()) {
+    $('pages-review-comment-status').textContent = 'The comment could not be saved on this device.';
+    return false;
+  }
+  pendingPagesReviewAnchor = null;
+  $('pages-review-comment-composer').hidden = true;
+  $('pages-review-comment-text').value = '';
+  $('pages-review-comment-status').textContent = 'Comment saved on this device.';
+  renderPagesReviewComments();
+  setStatus('Comment saved on this device');
+  return true;
+}
+function importPagesDocxReviewComments(importedComments) {
+  if (!Array.isArray(importedComments) || !importedComments.length || state.app !== 'pages') return 0;
+  const doc = state.docs.pages;
+  const candidates = [...editor.querySelectorAll('p,h1,h2,h3,li,blockquote')];
+  const current = normalisePagesReviewComments(doc.reviewComments);
+  const threads = [...current.threads];
+  let importedCount = 0;
+  let skippedCount = 0;
+
+  for (const item of importedComments) {
+    if (!item || typeof item.quote !== 'string' || !item.quote ||
+        !Number.isSafeInteger(item.paragraphIndex) || item.paragraphIndex < 0 ||
+        !Number.isSafeInteger(item.startOffset) || !Number.isSafeInteger(item.endOffset)) {
+      skippedCount++;
+      continue;
+    }
+
+    let selected = null;
+    const matchesContext = (text, offset) => {
+      const prefix = typeof item.prefix === 'string' ? item.prefix : '';
+      const suffix = typeof item.suffix === 'string' ? item.suffix : '';
+      return text.slice(offset, offset + item.quote.length) === item.quote &&
+        text.slice(Math.max(0, offset - prefix.length), offset) === prefix &&
+        text.slice(offset + item.quote.length, offset + item.quote.length + suffix.length) === suffix;
+    };
+
+    const indexed = candidates.find(node =>
+      node.getAttribute('data-bd-docx-source-paragraph') === String(item.paragraphIndex)
+    ) || candidates[item.paragraphIndex];
+    if (indexed) {
+      const indexedText = String(indexed.textContent || '');
+      if (matchesContext(indexedText, item.startOffset)) {
+        selected = { node: indexed, text: indexedText, offset: item.startOffset };
+      }
+    }
+
+    if (!selected) {
+      const possible = [];
+      for (const node of candidates) {
+        const text = String(node.textContent || '');
+        let offset = text.indexOf(item.quote);
+        while (offset !== -1) {
+          const prefix = typeof item.prefix === 'string' ? item.prefix : '';
+          const suffix = typeof item.suffix === 'string' ? item.suffix : '';
+          const prefixMatches = text.slice(Math.max(0, offset - prefix.length), offset) === prefix;
+          const suffixMatches = text.slice(offset + item.quote.length, offset + item.quote.length + suffix.length) === suffix;
+          const score = Number(prefixMatches) + Number(suffixMatches);
+          possible.push({ node, text, offset, score });
+          offset = text.indexOf(item.quote, offset + 1);
+        }
+      }
+      if (possible.length) {
+        const bestScore = Math.max(...possible.map(candidate => candidate.score));
+        const best = possible.filter(candidate => candidate.score === bestScore);
+        if (best.length === 1 && (bestScore > 0 || possible.length === 1)) selected = best[0];
+      }
+    }
+
+    if (!selected) {
+      skippedCount++;
+      continue;
+    }
+
+    const blockId = pagesReviewComments.ensureReviewBlockId(
+      selected.node, editor, createPagesReviewBlockId
+    );
+    if (!blockId) {
+      skippedCount++;
+      continue;
+    }
+    const existingSourceIndex = selected.node.getAttribute('data-bd-docx-source-paragraph');
+    if (existingSourceIndex !== null && existingSourceIndex !== String(item.paragraphIndex)) {
+      skippedCount++;
+      continue;
+    }
+    selected.node.setAttribute('data-bd-docx-source-paragraph', String(item.paragraphIndex));
+    const anchor = pagesReviewComments.createTextAnchor({
+      blockId,
+      text: selected.text,
+      startOffset: selected.offset,
+      endOffset: selected.offset + item.quote.length
+    });
+    if (!anchor || anchor.quote !== item.quote) {
+      skippedCount++;
+      continue;
+    }
+
+    const createdAt = typeof item.createdAt === 'string' && Number.isFinite(Date.parse(item.createdAt))
+      ? new Date(item.createdAt).toISOString()
+      : new Date().toISOString();
+    const author = typeof item.author === 'string' ? item.author.trim().slice(0, 200) : '';
+    const message = {
+      id: createPagesReviewId('message'),
+      text: item.text,
+      createdAt,
+      ...(author ? { author } : {})
+    };
+    const thread = {
+      id: createPagesReviewId('thread'),
+      anchor,
+      resolved: false,
+      createdAt,
+      updatedAt: createdAt,
+      sourceCommentId: String(item.sourceCommentId),
+      messages: [message]
+    };
+    const updated = pagesReviewComments.normaliseReviewComments({
+      schemaVersion: 1,
+      threads: [...threads, thread]
+    });
+    if (!updated) {
+      skippedCount++;
+      continue;
+    }
+    threads.splice(0, threads.length, ...updated.threads);
+    importedCount++;
+  }
+
+  if (importedCount) {
+    const updated = pagesReviewComments.normaliseReviewComments({ schemaVersion: 1, threads });
+    if (updated) {
+      doc.reviewComments = updated;
+      doc.html = serializePagesDocument();
+      renderPagesReviewComments();
+    }
+  }
+  if (skippedCount) {
+    doc.importWarnings = normalisePagesImportWarnings([
+      ...normalisePagesImportWarnings(doc.importWarnings),
+      skippedCount + ' Word comment(s) could not be mapped to a unique text passage in the Pages preview. They remain in the retained original Word package.'
+    ]);
+  }
+  return importedCount;
+}
+
 function renderPagesImportWarning() {
   const panel = $('pages-import-warning');
+  const title = $('pages-import-warning-title');
+  const summary = $('pages-import-warning-summary');
   const list = $('pages-import-warning-list');
+  const details = $('pages-import-loss-details');
+  const findingsList = $('pages-import-loss-findings');
+  const strictToggle = $('pages-strict-docx-export');
   if (!panel || !list) return;
-  const warnings = normalisePagesImportWarnings(state.docs.pages?.importWarnings);
-  const visible = state.view === 'workspace' && state.app === 'pages' && warnings.length > 0;
+  const doc = state.docs.pages || defaults.pages;
+  const report = normalisePagesDocxLossReport(doc.docxLossReport);
+  const findings = report?.findings || [];
+  const findingMessages = new Set(findings.map(finding => finding.message));
+  const warnings = normalisePagesImportWarnings(doc.importWarnings)
+    .filter(warning => !findingMessages.has(warning));
+  const hasWarnings = warnings.length > 0 || findings.length > 0;
+  const visible = state.view === 'workspace' && state.app === 'pages' &&
+    (hasWarnings || Boolean(doc.docxSourceId) || doc.strictDocxExport === true);
   panel.hidden = !visible;
   list.replaceChildren();
+  if (details) details.hidden = findings.length === 0;
+  if (findingsList) findingsList.replaceChildren();
+  if (title) title.textContent = hasWarnings ? 'Some Word features may not be preserved' : 'Word document preservation';
+  if (summary) {
+    summary.textContent = hasWarnings
+      ? 'Pages can open and edit the readable document content, but this file contains features that may change or be omitted during DOCX export. Keep the original DOCX when you need to retain those features.'
+      : 'Pages keeps the original Word package when unchanged and supports only verified text edits. Turn on strict preservation to block conversion when a safe save is not available.';
+  }
+  if (strictToggle) {
+    strictToggle.checked = doc.strictDocxExport === true;
+    strictToggle.onchange = () => {
+      if (!state.docs.pages) return;
+      state.docs.pages.strictDocxExport = strictToggle.checked;
+      persist();
+    };
+  }
   if (!visible) return;
+
   for (const warning of warnings) {
     const item = document.createElement('li');
     item.textContent = warning;
     list.append(item);
+  }
+  if (!findingsList) return;
+  for (const finding of findings) {
+    const item = document.createElement('li');
+    const heading = document.createElement('strong');
+    heading.textContent = finding.category + ' · ' + finding.severity;
+    const findingItem = document.createElement('p');
+    findingItem.textContent = finding.message;
+    const partItem = document.createElement('p');
+    partItem.textContent = finding.affectedPart
+      ? 'Affected package part: ' + finding.affectedPart
+      : 'Affected package part: not identified';
+    const operationItem = document.createElement('p');
+    operationItem.textContent = 'Affected operations: ' + finding.affectedOperations.join(', ');
+    const actionItem = document.createElement('p');
+    actionItem.textContent = finding.safeNextAction;
+    item.append(heading, findingItem, partItem, operationItem, actionItem);
+    findingsList.append(item);
   }
 }
 
@@ -200,6 +779,9 @@ async function flushPageRecovery() {
     pageColor: pagesStyleSets.normalizePageColor(doc.pageColor),
     pageBorder: pagesStyleSets.normalizePageBorder(doc.pageBorder),
     importWarnings: normalisePagesImportWarnings(doc.importWarnings),
+    strictDocxExport: doc.strictDocxExport === true,
+    ...(normalisePagesDocxLossReport(doc.docxLossReport) ? { docxLossReport: normalisePagesDocxLossReport(doc.docxLossReport) } : {}),
+    reviewComments: normalisePagesReviewComments(doc.reviewComments),
     ...(doc.docxSourceId && doc.docxSourceFingerprint ? {
       docxSourceId: doc.docxSourceId,
       docxSourceFingerprint: doc.docxSourceFingerprint,
@@ -255,6 +837,9 @@ function loadLocal() {
       fallbackValue: null
     });
     if (stored && typeof stored === 'object') state.docs = { ...clone(defaults), ...stored };
+    state.docs.pages.docxLossReport = normalisePagesDocxLossReport(state.docs.pages.docxLossReport);
+    state.docs.pages.strictDocxExport = state.docs.pages.strictDocxExport === true;
+    state.docs.pages.reviewComments = normalisePagesReviewComments(state.docs.pages.reviewComments);
     const appSetup = commonJsonStorage.readJsonValue(localStorage, 'brightdesk-app-setup-v1', { fallbackValue: null });
     if (appSetup && Array.isArray(appSetup.installedApps)) {
       state.installedApps = launchAppId ? [launchAppId] : appSetup.installedApps.filter(id => installableCatalog.some(item => item.id === id));
@@ -292,6 +877,7 @@ function safeHtml(html) {
           const isSpan = isCell && (attr.name === 'colspan' || attr.name === 'rowspan') && /^[1-9]\d{0,2}$/.test(attr.value) && Number(attr.value) <= 100;
           const isPageBreak = child.tagName === 'HR' && attr.name === 'data-pages-page-break' && attr.value === 'true';
           const isDocxSourceParagraph = ['P','H1','H2','H3'].includes(child.tagName) && attr.name === 'data-bd-docx-source-paragraph' && /^(0|[1-9]\d{0,5})$/.test(attr.value) && Number(attr.value) <= 100000;
+          const isReviewBlockId = ['P','H1','H2','H3','LI','BLOCKQUOTE','TD','TH'].includes(child.tagName) && attr.name === 'data-bd-review-block-id' && pagesReviewComments.normalizeReviewBlockId(attr.value);
           const isTitleStyle = child.tagName === 'P' && attr.name === 'class' && attr.value === 'pages-doc-title';
           const isNoSpacingStyle = child.tagName === 'P' && attr.name === 'class' && attr.value === 'pages-doc-no-spacing';
           const isSubtitleStyle = child.tagName === 'P' && attr.name === 'class' && attr.value === 'pages-doc-subtitle';
@@ -300,7 +886,7 @@ function safeHtml(html) {
           const isTocTitle = child.tagName === 'P' && attr.name === 'class' && attr.value === 'pages-toc-title';
           const isTocLevel = child.tagName === 'LI' && attr.name === 'class' && /^pages-toc-level-[23]$/.test(attr.value);
           const isInternalTocLink = child.tagName === 'A' && attr.name === 'href' && pagesReferences.normalizeHeadingHref(attr.value);
-          if (!isSpan && !isPageBreak && !isDocxSourceParagraph && !isTitleStyle && !isNoSpacingStyle && !isSubtitleStyle && !isHeadingId && !isTocClass && !isTocTitle && !isTocLevel && !isInternalTocLink) child.removeAttribute(attr.name);
+          if (!isSpan && !isPageBreak && !isDocxSourceParagraph && !isReviewBlockId && !isTitleStyle && !isNoSpacingStyle && !isSubtitleStyle && !isHeadingId && !isTocClass && !isTocTitle && !isTocLevel && !isInternalTocLink) child.removeAttribute(attr.name);
         });
         walk(child);
       } else if (child.nodeType !== Node.TEXT_NODE) child.remove();
@@ -893,6 +1479,9 @@ function renderToolbar() {
       const references = group('Document references');
       addButton(references, 'Table of contents', insertOrUpdatePagesTableOfContents, 'Insert or update a linked table of contents from document headings');
     } else if (tab === 'review') {
+      const comments = group('Comments');
+      const addCommentButton = addButton(comments, 'New comment', addPagesCommentFromSelection, 'Add a comment to the selected text');
+      addCommentButton.addEventListener('mousedown', event => event.preventDefault());
       const review = group('proofing');
       addButton(review, label('wordCount'), () => { const count = (editor.innerText.trim().match(/\S+/g) || []).length; setStatus(`${count} ${t('common.words')}`); });
       addButton(review, label('spellCheck'), () => { editor.spellcheck = !editor.spellcheck; setStatus(`Spell check ${editor.spellcheck ? 'on' : 'off'}`); });
@@ -1893,6 +2482,7 @@ function render() {
     else if (isWorkspace) window.BrightdeskWorkspaceUI.render();
     else if (!['pages','sheets','slides','notes'].includes(state.app)) renderGenericWorkspace();
     renderToolbar();
+    renderPagesReviewComments();
     $('workspace').classList.toggle('focus-mode', state.focusMode);
   }
   renderRecoveryBanner();
@@ -1905,17 +2495,84 @@ function render() {
   $('manage-apps').classList.toggle('active', manager);
   $('manage-languages').classList.toggle('active', languages);
 }
-function projectDocxSourceNodes(nodes) {
-  return nodes.map(node => {
-    const tagName = node.nodeType === Node.ELEMENT_NODE ? node.tagName.toLowerCase() : '';
-    const rawIndex = node.nodeType === Node.ELEMENT_NODE ? node.getAttribute('data-bd-docx-source-paragraph') : null;
+function projectDocxSourceNode(node) {
+  if (node.nodeType === Node.TEXT_NODE) {
+    return (node.nodeValue || '').trim()
+      ? { projection: { kind: 'unsupported', tagName: '#text' }, paragraphNodes: [] }
+      : { projection: null, paragraphNodes: [] };
+  }
+  if (node.nodeType !== Node.ELEMENT_NODE) return { projection: null, paragraphNodes: [] };
+
+  const tagName = node.tagName.toLowerCase();
+  if (['p', 'h1', 'h2', 'h3'].includes(tagName)) {
+    const rawIndex = node.getAttribute('data-bd-docx-source-paragraph');
     const hasValidIndex = rawIndex !== null && /^(0|[1-9]\d{0,5})$/.test(rawIndex) && Number(rawIndex) <= 100000;
-    const allowedAttributes = node.nodeType === Node.ELEMENT_NODE && [...node.attributes].every(attribute =>
-      attribute.name === 'data-bd-docx-source-paragraph' && (rawIndex === null || hasValidIndex));
-    const plainChildren = node.nodeType === Node.ELEMENT_NODE && [...node.childNodes].every(child => child.nodeType === Node.TEXT_NODE);
-    const simpleText = ['p', 'h1', 'h2', 'h3'].includes(tagName) && allowedAttributes && plainChildren;
-    return { tagName, text: node.textContent || '', simpleText, ...(hasValidIndex ? { sourceParagraphIndex: Number(rawIndex) } : {}) };
-  });
+    const allowedAttributes = [...node.attributes].every(attribute =>
+      (attribute.name === 'data-bd-docx-source-paragraph' && (rawIndex === null || hasValidIndex)) ||
+      (attribute.name === 'data-bd-review-block-id' && pagesReviewComments.normalizeReviewBlockId(attribute.value)));
+    const plainChildren = [...node.childNodes].every(child => child.nodeType === Node.TEXT_NODE);
+    return {
+      projection: {
+        kind: 'paragraph',
+        tagName,
+        text: node.textContent || '',
+        simpleText: allowedAttributes && plainChildren,
+        ...(hasValidIndex ? { sourceParagraphIndex: Number(rawIndex) } : {})
+      },
+      paragraphNodes: [node]
+    };
+  }
+
+  if (tagName !== 'table') {
+    return { projection: { kind: 'unsupported', tagName }, paragraphNodes: [] };
+  }
+  if (node.attributes.length !== 0) {
+    return { projection: { kind: 'unsupported', tagName }, paragraphNodes: [] };
+  }
+
+  const rows = [];
+  const paragraphNodes = [];
+  const projectRow = rowNode => {
+    if (rowNode.tagName.toLowerCase() !== 'tr' || rowNode.attributes.length !== 0) {
+      rows.push({ cells: [] });
+      return;
+    }
+    const cells = [];
+    for (const cellNode of [...rowNode.children]) {
+      if (cellNode.tagName.toLowerCase() !== 'td' ||
+          ![...cellNode.attributes].every(attribute =>
+            attribute.name === 'colspan' && /^(?:[1-9]\d{0,2})$/.test(attribute.value))) {
+        cells.push({ colSpan: -1, blocks: [] });
+        continue;
+      }
+      const blocks = [];
+      for (const child of [...cellNode.childNodes]) {
+        const item = projectDocxSourceNode(child);
+        if (item.projection) blocks.push(item.projection);
+        paragraphNodes.push(...item.paragraphNodes);
+      }
+      cells.push({ colSpan: Number(cellNode.colSpan) || 1, blocks });
+    }
+    rows.push({ cells });
+  };
+
+  for (const child of [...node.children]) {
+    const childTag = child.tagName.toLowerCase();
+    if (childTag === 'tr') {
+      projectRow(child);
+    } else if (['thead', 'tbody', 'tfoot'].includes(childTag) && child.attributes.length === 0) {
+      for (const row of [...child.children]) projectRow(row);
+    } else {
+      rows.push({ cells: [] });
+    }
+  }
+  return { projection: { kind: 'table', rows }, paragraphNodes };
+}
+function projectDocxSourceNodes(nodes) {
+  return nodes.map(node => projectDocxSourceNode(node).projection).filter(Boolean);
+}
+function collectDocxSourceParagraphNodes(nodes) {
+  return nodes.flatMap(node => projectDocxSourceNode(node).paragraphNodes);
 }
 function collectDocxSourceProjection() {
   return projectDocxSourceNodes(getPagesSourceNodes());
@@ -1924,9 +2581,10 @@ async function bindPagesDocxSourceParagraphs(doc) {
   const layoutFingerprint = await fingerprintPagesDocxLayoutState(doc);
   if (!layoutFingerprint || !window.brightdesk.bindDocxSourceParagraphs) return false;
   const nodes = getPagesSourceNodes();
+  const paragraphNodes = collectDocxSourceParagraphNodes(nodes);
   const projection = projectDocxSourceNodes(nodes);
   const result = await window.brightdesk.bindDocxSourceParagraphs(doc.docxSourceId, projection);
-  if (!result?.supported || !Array.isArray(result.bindings) || result.bindings.length !== nodes.length) {
+  if (!result?.supported || !Array.isArray(result.bindings) || result.bindings.length !== paragraphNodes.length) {
     doc.importWarnings = normalisePagesImportWarnings([...normalisePagesImportWarnings(doc.importWarnings), result?.reason || 'This Word document cannot use safe text-only DOCX editing. Edited export will require the existing loss-warning confirmation.']);
     return false;
   }
@@ -1937,10 +2595,10 @@ async function bindPagesDocxSourceParagraphs(doc) {
     doc.importWarnings = normalisePagesImportWarnings([...normalisePagesImportWarnings(doc.importWarnings), 'Pages could not verify the Word paragraph mapping. Edited DOCX export will require the existing loss-warning confirmation.']);
     return false;
   }
-  nodes.forEach((node, index) => node.setAttribute('data-bd-docx-source-paragraph', String(index)));
+  paragraphNodes.forEach((node, index) => node.setAttribute('data-bd-docx-source-paragraph', String(index)));
   const boundHtml = serializePagesDocument();
   if (new TextEncoder().encode(boundHtml).byteLength > 10 * 1024 * 1024) {
-    nodes.forEach(node => node.removeAttribute?.('data-bd-docx-source-paragraph'));
+    paragraphNodes.forEach(node => node.removeAttribute?.('data-bd-docx-source-paragraph'));
     doc.importWarnings = normalisePagesImportWarnings([...normalisePagesImportWarnings(doc.importWarnings), 'This Word document is too large for safe text-only source markers. Edited DOCX export will require the existing loss-warning confirmation.']);
     return false;
   }
@@ -1954,13 +2612,102 @@ function collectDocxBlocks() {
     if(el.nodeType===Node.TEXT_NODE){if(el.textContent.trim())blocks.push({type,text:el.textContent.trim()});return;}
     if(el.nodeType!==Node.ELEMENT_NODE)return;
     if (el.classList?.contains('pages-document-page')) { el.childNodes.forEach(n=>walk(n,type)); return; }
-    const tag=el.tagName.toLowerCase();const blockType=tag==='h1'?'h1':tag==='h2'?'h2':tag === 'h3' ? 'h3' : tag==='li'?'li':type;
+    const tag=el.tagName.toLowerCase();const blockType=tag==='h1'?'h1':tag==='h2'?'h2':tag==='h3'?'h3':tag==='li'?'li':type;
     if(['p','div','h1','h2','h3','li','blockquote'].includes(tag)){
       const runs=[];const run=(node,style={})=>{if(node.nodeType===Node.TEXT_NODE){if(node.textContent)runs.push({text:node.textContent,...style});}else if(node.nodeType===Node.ELEMENT_NODE){const next={...style,bold:style.bold||['b','strong'].includes(node.tagName.toLowerCase()),italic:style.italic||['i','em'].includes(node.tagName.toLowerCase()),underline:style.underline||node.tagName.toLowerCase()==='u'};node.childNodes.forEach(n=>run(n,next));}};
-      el.childNodes.forEach(n=>run(n));const text=runs.map(r=>r.text).join('').trim();if(text)blocks.push({type:blockType,text,bold:runs.length>0&&runs.every(r=>r.bold),italic:runs.length>0&&runs.every(r=>r.italic),underline:runs.length>0&&runs.every(r=>r.underline)});
+      el.childNodes.forEach(n=>run(n));const rawText=runs.map(r=>r.text).join('');const text=rawText.trim();
+      if(text){
+        const reviewBlockId=el.getAttribute?.('data-bd-review-block-id')||null;
+        const reviewTrimOffset=rawText.length-rawText.trimStart().length;
+        blocks.push({
+          type:blockType,text,
+          bold:runs.length>0&&runs.every(r=>r.bold),
+          italic:runs.length>0&&runs.every(r=>r.italic),
+          underline:runs.length>0&&runs.every(r=>r.underline),
+          ...(reviewBlockId?{reviewBlockId,reviewTrimOffset}: {})
+        });
+      }
     } else el.childNodes.forEach(n=>walk(n,type));
   };
   editor.childNodes.forEach(n=>walk(n));return blocks;
+}
+function collectPagesDocxReviewComments(doc, blocks, preserveSourceAnchors) {
+  const refreshed = refreshPagesReviewAnchorState(false);
+  const threads = refreshed.comments.threads;
+  const nodes = [...editor.querySelectorAll('[data-bd-review-block-id]')];
+  const nodesById = new Map();
+  for (const node of nodes) {
+    const id = node.getAttribute('data-bd-review-block-id');
+    if (!nodesById.has(id)) nodesById.set(id, []);
+    nodesById.get(id).push(node);
+  }
+  const comments = [];
+  let skipped = 0;
+  for (const thread of threads) {
+    const linkedNodes = nodesById.get(thread.anchor.blockId) || [];
+    if (linkedNodes.length !== 1) {
+      skipped++;
+      continue;
+    }
+    const node = linkedNodes[0];
+    const nodeText = String(node.textContent || '');
+    if (nodeText.slice(thread.anchor.startOffset, thread.anchor.endOffset) !== thread.anchor.quote) {
+      skipped++;
+      continue;
+    }
+
+    let paragraphIndex;
+    let startOffset = thread.anchor.startOffset;
+    if (preserveSourceAnchors) {
+      const rawIndex = node.getAttribute('data-bd-docx-source-paragraph');
+      if (rawIndex === null || !/^(?:0|[1-9]\d{0,5})$/.test(rawIndex)) {
+        skipped++;
+        continue;
+      }
+      paragraphIndex = Number(rawIndex);
+      if (!Number.isSafeInteger(paragraphIndex)) {
+        skipped++;
+        continue;
+      }
+    } else {
+      const blockIndex = blocks.findIndex(block => block.reviewBlockId === thread.anchor.blockId);
+      if (blockIndex < 0) {
+        skipped++;
+        continue;
+      }
+      const block = blocks[blockIndex];
+      startOffset -= Number(block.reviewTrimOffset) || 0;
+      if (startOffset < 0 || block.text.slice(startOffset, startOffset + thread.anchor.quote.length) !== thread.anchor.quote) {
+        skipped++;
+        continue;
+      }
+      paragraphIndex = blockIndex;
+    }
+
+    const firstMessage = thread.messages[0];
+    const replyText = thread.messages.slice(1).map(message =>
+      (message.author || 'Brightdesk') + ': ' + message.text
+    );
+    const text = [firstMessage.text, ...replyText].join('\n\n');
+    comments.push({
+      paragraphIndex,
+      startOffset,
+      endOffset: startOffset + thread.anchor.quote.length,
+      quote: thread.anchor.quote,
+      author: firstMessage.author || 'Brightdesk',
+      text,
+      createdAt: firstMessage.createdAt,
+      ...(preserveSourceAnchors && doc.docxSourceId && thread.sourceCommentId
+        ? { sourceCommentId: thread.sourceCommentId }
+        : {})
+    });
+  }
+  return {
+    comments: skipped ? [] : comments,
+    warnings: skipped ? [
+      skipped + ' Review comment(s) could not be linked to a safe Word paragraph. They will not be added to this DOCX export.'
+    ] : []
+  };
 }
 async function exportPayload(){
   const doc=activeDoc(),title=$('doc-title').value||'Brightdesk file';doc.title=title;
@@ -1980,17 +2727,35 @@ async function exportPayload(){
         if(docxSourceLayoutUnchanged && !docxSourceUnchanged) docxProjection=sourceProjection;
       } catch { docxSourceLayoutUnchanged=false; }
     }
+    const blocks=collectDocxBlocks();
+    const reviewExport=collectPagesDocxReviewComments(
+      doc, blocks, Boolean(doc.docxSourceId && docxSourceLayoutUnchanged)
+    );
+    if(reviewExport.warnings.length) docxSourceUnchanged=false;
+    const exportWarnings = normalisePagesImportWarnings([
+      ...reviewExport.warnings,
+      ...normalisePagesImportWarnings(doc.importWarnings)
+    ]);
     return {
-      kind:'pages',title,html,blocks:collectDocxBlocks(),
-      importWarnings:normalisePagesImportWarnings(doc.importWarnings),
-      ...(doc.docxSourceId ? { docxSourceId:doc.docxSourceId, docxSourceUnchanged, docxSourceLayoutUnchanged, ...(docxProjection ? { docxProjection } : {}) } : {})
+      kind:'pages',title,html,blocks,
+      importWarnings:exportWarnings,
+      strictDocxExport: doc.strictDocxExport === true,
+      ...(reviewExport.comments.length ? { docxReviewComments: reviewExport.comments } : {}),
+      ...(reviewExport.warnings.length ? { docxReviewCommentsUnavailable: true } : {}),
+      ...(normalisePagesDocxLossReport(doc.docxLossReport) ? { docxLossReport: normalisePagesDocxLossReport(doc.docxLossReport) } : {}),
+      ...(doc.docxSourceId ? {
+        docxSourceId:doc.docxSourceId,
+        docxSourceUnchanged,
+        docxSourceLayoutUnchanged,
+        ...(docxProjection ? { docxProjection } : {})
+      } : {})
     };
   }
   if(state.app==='sheets')return {kind:'sheets',title,rows:doc.cells||[]};
   if(state.app==='slides')return {kind:'slides',title,slides:doc.slides||[]};
   return {kind:'notes',title,text:$('notes-editor').value||''};
 }
-async function exportCurrent(){try{const payload=await exportPayload();const result=await window.brightdesk.exportFile(payload);if(result?.canceled)return;if(state.app==='pages')await clearPageRecoverySnapshot();setStatus(result?.preservedSourcePackage?'Original Word document preserved':result?.appliedDocxTextTransaction?'Word text edits saved; other Word content preserved':'Exported successfully');}catch(error){alert(`Export failed: ${error.message}`);}}
+async function exportCurrent(){try{const payload=await exportPayload();const result=await window.brightdesk.exportFile(payload);if(result?.canceled)return;if(state.app==='pages')await clearPageRecoverySnapshot();setStatus(result?.preservedSourcePackage?'Original Word document preserved':result?.appliedDocxTextTransaction&&result?.appliedDocxReviewComments?'Word text and review comments saved; other Word content preserved':result?.appliedDocxTextTransaction?'Word text edits saved; other Word content preserved':result?.appliedDocxReviewComments?'Word review comments saved; other Word content preserved':'Exported successfully');}catch(error){alert(`Export failed: ${error.message}`);}}
 async function exportPdf(){try{const settings=pageLayout.normalizePageLayout(activeDoc().pageSettings||{});const result=await window.brightdesk.exportPdf({title:$('doc-title').value,pageSize:settings.size,landscape:settings.orientation==='landscape'});if(!result?.canceled){if(state.app==='pages')await clearPageRecoverySnapshot();setStatus('PDF exported');}}catch(error){alert(`PDF export failed: ${error.message}`);}}
 function importProject(data){
   if (launchAppId && data?.kind && data.kind !== launchAppId) throw new Error(`This Brightdesk ${appLabel(launchAppId)} installation opens ${appLabel(launchAppId)} files only.`);
@@ -1998,6 +2763,9 @@ function importProject(data){
     state.docs={...clone(defaults),...data.docs};
     for (const id of Object.keys(configs)) if (!state.docs[id] || typeof state.docs[id] !== 'object') state.docs[id] = clone(defaults[id]);
     state.docs.pages.importWarnings = normalisePagesImportWarnings(state.docs.pages.importWarnings);
+    state.docs.pages.docxLossReport = normalisePagesDocxLossReport(state.docs.pages.docxLossReport);
+    state.docs.pages.strictDocxExport = state.docs.pages.strictDocxExport === true;
+    state.docs.pages.reviewComments = normalisePagesReviewComments(state.docs.pages.reviewComments);
     const preferred = configs[state.app] ? state.app : 'pages';
     const target = state.setupComplete && installedApp(preferred) ? preferred : 'pages';
     if (!state.setupComplete || !installedApp(target)) { state.installedApps = [target]; state.setupComplete = true; }
@@ -2010,6 +2778,9 @@ function importProject(data){
     title:data.title||'Imported document',
     html:data.html?safeHtml(data.html):`<p>${escapeHtml(data.text||'')}</p>`,
     importWarnings:normalisePagesImportWarnings(data.importWarnings),
+    docxLossReport:normalisePagesDocxLossReport(data.docxLossReport),
+    strictDocxExport: false,
+    reviewComments: normalisePagesReviewComments(data.reviewComments),
     ...(typeof data.docxSourceId==='string' && /^[a-f0-9]{64}$/.test(data.docxSourceId) ? { docxSourceId:data.docxSourceId } : {})
   };
   if(kind==='sheets')state.docs.sheets={title:data.title||'Imported spreadsheet',cells:(data.cells||[]).map(row=>row.map(v=>String(v??'')))};
@@ -2042,6 +2813,10 @@ async function openFile(){
         state.docs.pages.importWarnings.push('This runtime could not verify the original DOCX package against the current document. DOCX export will use conversion.');
       }
     }
+    if (state.app === 'pages' && Array.isArray(data.docxImportedComments)) {
+      importPagesDocxReviewComments(data.docxImportedComments);
+      state.docs.pages.html = serializePagesDocument();
+    }
     persist();
     renderPagesImportWarning();
     setStatus('File opened');
@@ -2061,8 +2836,11 @@ $('check-current-document').addEventListener('click',checkCurrentDocumentSpellin
 $('back-to-apps').addEventListener('click',()=>{state.view=state.setupComplete?'workspace':'manager';render();});
 $('finish-app-setup').addEventListener('click',()=>{if(state.setupComplete){state.view='workspace';render();}else completeAppSetup();});
 $('doc-title').addEventListener('change',()=>{activeDoc().title=$('doc-title').value;persist();});
-editor.addEventListener('input',()=>{if(state.app==='pages'){activeDoc().html=serializePagesDocument();schedulePagesPagination();}else{activeDoc().html=editor.innerHTML;}persist();refreshPagesOutline();if(!$('pages-find-panel').hidden)refreshPagesFindStatus();});
+editor.addEventListener('input',()=>{if(state.app==='pages'){refreshPagesReviewAnchorState(false);activeDoc().html=serializePagesDocument();schedulePagesPagination();renderPagesReviewComments();}else{activeDoc().html=editor.innerHTML;}persist();refreshPagesOutline();if(!$('pages-find-panel').hidden)refreshPagesFindStatus();});
 $('pages-outline-search').addEventListener('input', refreshPagesOutline);
+$('pages-review-comment-post').addEventListener('click', postPagesReviewComment);
+$('pages-review-comment-cancel').addEventListener('click', cancelPagesReviewComment);
+
 document.addEventListener('keydown', event => {
   if (state.app !== 'pages' || event.altKey) return;
   const modifier = event.ctrlKey || event.metaKey;
@@ -2103,6 +2881,9 @@ $('recovery-open').addEventListener('click',async()=>{
       pageColor:pagesStyleSets.normalizePageColor(record.pageColor),
       pageBorder:pagesStyleSets.normalizePageBorder(record.pageBorder),
       importWarnings:normalisePagesImportWarnings(record.importWarnings),
+      docxLossReport: normalisePagesDocxLossReport(record.docxLossReport),
+      strictDocxExport: record.strictDocxExport === true,
+      reviewComments: normalisePagesReviewComments(record.reviewComments),
       ...(record.docxSourceId && record.docxSourceFingerprint ? {
         docxSourceId:record.docxSourceId,
         docxSourceFingerprint:record.docxSourceFingerprint,

@@ -36,3 +36,46 @@ html.pages-dark-mode .pages-import-warning {
   color: #f3e6cf;
 }
 html.pages-dark-mode .pages-import-warning-heading span { color: #e0bd82; }
+
+.pages-import-loss-details {
+  margin-top: 10px;
+  padding-top: 9px;
+  border-top: 1px solid #e8c98f;
+}
+.pages-import-loss-details[hidden] { display: none !important; }
+.pages-import-loss-details > strong { display: block; margin-bottom: 5px; }
+.pages-import-loss-findings { padding-left: 20px; }
+.pages-import-loss-findings > li { margin: 8px 0 10px; }
+.pages-import-loss-findings p { margin: 2px 0; }
+html.pages-dark-mode .pages-import-loss-details { border-top-color: #79613b; }
+
+
+.pages-strict-docx-option {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid #e8c98f;
+}
+.pages-strict-docx-option label {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  cursor: pointer;
+  font-weight: 600;
+}
+.pages-strict-docx-option input {
+  flex: 0 0 auto;
+  margin: 3px 0 0;
+  accent-color: #805b25;
+}
+.pages-strict-docx-option label > span {
+  display: grid;
+  gap: 2px;
+}
+.pages-strict-docx-option small {
+  color: inherit;
+  font-size: 12px;
+  font-weight: 400;
+}
+html.pages-dark-mode .pages-strict-docx-option {
+  border-top-color: #79613b;
+}

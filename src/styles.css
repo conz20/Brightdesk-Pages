@@ -532,3 +532,48 @@ html.pages-dark-mode .tool:focus-visible,html.pages-dark-mode .ribbon-tab:focus-
 }
 /* Keep the shared image placeholder aligned with App Centre preview slots. */
 .bd-placeholder.app-preview{height:116px;min-height:0;box-sizing:border-box;padding:2px;border:1px solid #e8eaf1;border-radius:7px;background:#f5f6fa}
+
+
+/* Pages Review comments */
+.pages-review-comments-panel{display:flex;flex-direction:column;gap:8px;margin-top:12px;padding:12px 4px 0;border-top:1px solid #eceef3;min-width:0}
+.pages-review-comments-list{display:flex;flex-direction:column;gap:8px;min-width:0}
+.pages-review-empty{margin:0;color:#888fa2;font-size:10px;line-height:1.5}
+.pages-review-comment-item{min-width:0;padding:9px;border:1px solid #e5e7ef;border-radius:6px;background:#fafbfe}
+.pages-review-comment-quote{margin:0 0 6px;padding:0 0 0 8px;border-left:2px solid #a6aedf;color:#6a7085;font-size:10px;line-height:1.45;overflow-wrap:anywhere}
+.pages-review-comment-message{margin:0 0 6px;color:#34394d;font-size:11px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere}
+.pages-review-comment-state{color:#7f8799;font-size:9px;font-weight:650}
+.pages-review-comment-item[data-resolved="true"]{opacity:.72}
+.pages-review-comment-composer{display:flex;flex-direction:column;gap:7px}
+.pages-review-comment-composer[hidden]{display:none}
+.pages-review-comment-selection{margin:0;padding:7px 8px;border-radius:4px;background:#f3f4fb;color:#596184;font-size:10px;line-height:1.45;overflow-wrap:anywhere}
+.pages-review-comment-text{width:100%;min-height:78px;resize:vertical;box-sizing:border-box;padding:8px;border:1px solid #dfe2eb;border-radius:5px;background:#fff;color:#30354a;font:inherit;font-size:11px;line-height:1.45}
+.pages-review-comment-text:focus{outline:2px solid #bfc5f4;outline-offset:1px;border-color:#858fe0}
+.pages-review-comment-actions{display:flex;justify-content:flex-end;gap:6px}
+.pages-review-comment-actions button{min-height:29px;padding:5px 8px;font-size:10px}
+.pages-review-comment-status{min-height:12px;margin:0;color:#737b91;font-size:9px;line-height:1.4}
+
+
+/* Anchored Pages Review comments and in-document balloons */
+.pages-editor-column{position:relative}
+.pages-review-balloons{position:absolute;z-index:5;top:0;left:0;width:100%;height:0;overflow:visible;pointer-events:none}
+.pages-review-balloon{position:absolute;display:block;width:184px;max-width:184px;min-height:42px;padding:8px 10px;border:1px solid #d9d8f3;border-left:3px solid #7771d7;border-radius:7px;background:#fff;color:#45436f;box-shadow:0 3px 12px rgba(33,35,75,.13);font:inherit;font-size:10px;line-height:1.4;text-align:left;white-space:normal;overflow-wrap:anywhere;cursor:pointer;pointer-events:auto}
+.pages-review-balloon:hover{background:#f7f6ff;border-color:#aaa7e7}
+.pages-review-balloon:focus-visible{outline:2px solid #7771d7;outline-offset:2px}
+.pages-review-comment-messages{display:flex;flex-direction:column;gap:7px}
+.pages-review-comment-message-item{min-width:0;padding-bottom:6px;border-bottom:1px solid #eceef3}
+.pages-review-comment-message-item:last-child{border-bottom:0;padding-bottom:0}
+.pages-review-comment-time{display:block;color:#9398a8;font-size:8px;line-height:1.4}
+.pages-review-comment-meta{display:flex;flex-direction:column;gap:3px;margin-top:7px}
+.pages-review-comment-anchor-state{color:#777b8b;font-size:9px;line-height:1.4}
+.pages-review-comment-thread-actions{display:flex;gap:5px;justify-content:flex-end;margin-top:7px}
+.pages-review-comment-thread-actions button{min-height:27px;padding:5px 8px;font-size:9px}
+.pages-review-comment-reply{display:flex;flex-direction:column;gap:5px;margin-top:7px;padding-top:7px;border-top:1px solid #eceef3}
+.pages-review-comment-reply-text{width:100%;min-height:45px;resize:vertical;padding:7px;border:1px solid #dfe2eb;border-radius:5px;background:#fff;color:#30354a;font:inherit;font-size:10px;line-height:1.4}
+.pages-review-comment-reply button{align-self:flex-end;min-height:27px;padding:5px 10px;font-size:9px}
+.pages-review-anchor-target{outline:2px solid #827ce4!important;outline-offset:4px;border-radius:3px;transition:outline-color .2s ease}
+html.pages-dark-mode .pages-review-balloon{background:#2b2e3b;color:#e3e2ff;border-color:#565577}
+html.pages-dark-mode .pages-review-comment-message-item{border-bottom-color:#3a414e}
+html.pages-dark-mode .pages-review-comment-reply-text{background:#252a34;color:#e6e8f1;border-color:#4b5362}
+@media(max-width:1100px){.pages-review-balloon{width:156px;max-width:156px;font-size:9px}}
+@media(max-width:720px){.pages-review-balloons{display:none}}
+@media print{.pages-review-balloons{display:none!important}.pages-review-anchor-target{outline:0!important}}

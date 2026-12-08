@@ -189,3 +189,151 @@ test('recovery snapshots reject malformed or incomplete DOCX source metadata', a
     }), /retained DOCX package metadata/);
   });
 });
+
+
+test('recovery snapshots retain structured DOCX loss findings after restart', async () => {
+  await withRecoveryService(async service => {
+    const report = {
+      schemaVersion: 1,
+      findings: [{
+        code: 'comments',
+        severity: 'warning',
+        affectedPart: 'word/comments.xml',
+        category: 'comments',
+        preservationStatus: 'not-guaranteed-by-conversion',
+        affectedOperations: ['edit', 'export'],
+        message: 'Word comments may not be preserved by conversion.',
+        safeNextAction: 'Keep the original DOCX unchanged until comment preservation is confirmed.'
+      }]
+    };
+    const saved = await service.saveSnapshot({
+      id: 'pages-active',
+      productId: 'pages',
+      title: 'Word report',
+      html: '<p>Report</p>',
+      docxLossReport: report
+    });
+    assert.deepEqual(saved.docxLossReport, report);
+    const reopened = await service.readSnapshot('pages-active');
+    assert.deepEqual(reopened.docxLossReport, report);
+  });
+});
+
+test('recovery snapshots reject malformed structured DOCX loss findings', async () => {
+  await withRecoveryService(async service => {
+    await assert.rejects(service.saveSnapshot({
+      id: 'pages-active',
+      productId: 'pages',
+      title: 'Invalid report',
+      html: '<p>Report</p>',
+      docxLossReport: {
+        schemaVersion: 1,
+        findings: [{
+          code: 'external',
+          severity: 'warning',
+          affectedPart: 'https://example.invalid/private',
+          category: 'external-links',
+          preservationStatus: 'not-guaranteed-by-conversion',
+          affectedOperations: ['export'],
+          message: 'External content may change.',
+          safeNextAction: 'Keep the original.'
+        }]
+      }
+    }), /structured DOCX loss report is invalid/);
+  });
+});
+
+test('recovery snapshots retain and validate the strict DOCX export preference', async () => {
+  await withRecoveryService(async service => {
+    const saved = await service.saveSnapshot({
+      id: 'pages-active',
+      productId: 'pages',
+      title: 'Strict Word document',
+      html: '<p>Keep the original DOCX.</p>',
+      strictDocxExport: true
+    });
+    assert.equal(saved.strictDocxExport, true);
+    assert.equal((await service.readSnapshot('pages-active')).strictDocxExport, true);
+    await assert.rejects(service.saveSnapshot({
+      id: 'pages-invalid',
+      productId: 'pages',
+      title: 'Invalid setting',
+      html: '<p>Invalid</p>',
+      strictDocxExport: 'true'
+    }), /strict DOCX export preference/i);
+  });
+});
+
+
+
+test('recovery snapshots retain anchored Pages review comments after restart', async () => {
+  await withRecoveryService(async service => {
+    const reviewComments = {
+      schemaVersion: 1,
+      threads: [{
+        id: 'pages-thread-recovery',
+        anchor: {
+          kind: 'text-range',
+          blockId: 'pages-block-summary',
+          startOffset: 0,
+          endOffset: 7,
+          quote: 'Summary',
+          prefix: '',
+          suffix: ' text'
+        },
+        resolved: false,
+        createdAt: '2026-12-08T08:00:00.000Z',
+        updatedAt: '2026-12-08T08:00:00.000Z',
+        messages: [{
+          id: 'pages-message-recovery',
+          text: 'Please confirm this summary.',
+          createdAt: '2026-12-08T08:00:00.000Z'
+        }]
+      }]
+    };
+    const saved = await service.saveSnapshot({
+      id: 'pages-active',
+      productId: 'pages',
+      title: 'Review document',
+      html: '<p>Summary text</p>',
+      reviewComments
+    });
+    assert.deepEqual(saved.reviewComments, reviewComments);
+    const reopened = await service.readSnapshot('pages-active');
+    assert.deepEqual(reopened.reviewComments, reviewComments);
+  });
+});
+
+test('recovery snapshots reject malformed anchored Pages review comments', async () => {
+  await withRecoveryService(async service => {
+    await assert.rejects(service.saveSnapshot({
+      id: 'pages-active',
+      productId: 'pages',
+      title: 'Invalid review document',
+      html: '<p>Report</p>',
+      reviewComments: {
+        schemaVersion: 1,
+        threads: [{
+          id: 'pages-thread-invalid',
+          anchor: {
+            kind: 'text-range',
+            blockId: '../outside',
+            startOffset: 0,
+            endOffset: 6,
+            quote: 'Report',
+            prefix: '',
+            suffix: ''
+          },
+          resolved: false,
+          createdAt: '2026-12-08T08:00:00.000Z',
+          updatedAt: '2026-12-08T08:00:00.000Z',
+          messages: [{
+            id: 'pages-message-invalid',
+            text: 'Unsafe anchor.',
+            createdAt: '2026-12-08T08:00:00.000Z'
+          }]
+        }]
+      }
+    }), /anchored review comments are invalid/);
+  });
+});

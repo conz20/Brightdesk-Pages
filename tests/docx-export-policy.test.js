@@ -62,3 +62,93 @@ test('an edited imported DOCX requires confirmation even without detected featur
   assert.match(warning.detail, /original package/);
   assert.deepEqual(warning.buttons, ['Cancel export', 'Export anyway']);
 });
+
+
+test('structured DOCX loss findings appear in the cancel-first export confirmation', () => {
+  const warning = getDocxExportWarning({
+    kind: 'pages',
+    docxLossReport: {
+      schemaVersion: 1,
+      findings: [{
+        code: 'comments',
+        severity: 'warning',
+        affectedPart: 'word/comments.xml',
+        category: 'comments',
+        preservationStatus: 'not-guaranteed-by-conversion',
+        affectedOperations: ['edit', 'export'],
+        message: 'Word comments and their anchors may not be preserved.',
+        safeNextAction: 'Keep the original DOCX unchanged until Pages confirms comment preservation.'
+      }]
+    }
+  }, '.docx');
+  assert.equal(warning.warningCount, 1);
+  assert.ok(warning.detail.includes('word/comments.xml'));
+  assert.match(warning.detail, /Word comments and their anchors/);
+  assert.match(warning.detail, /Keep the original DOCX unchanged/);
+});
+
+test('invalid structured DOCX loss findings are ignored rather than trusted by export policy', () => {
+  const warning = getDocxExportWarning({
+    kind: 'pages',
+    docxLossReport: {
+      schemaVersion: 1,
+      findings: [{
+        code: 'external',
+        severity: 'warning',
+        affectedPart: 'https://example.invalid/private',
+        category: 'external-links',
+        preservationStatus: 'not-guaranteed-by-conversion',
+        affectedOperations: ['export'],
+        message: 'External content may change.',
+        safeNextAction: 'Keep original.'
+      }]
+    }
+  }, '.docx');
+  assert.equal(warning, null);
+});
+
+test('strict DOCX preservation blocks lossy conversion and removes the export override', () => {
+  const warning = getDocxExportWarning({
+    kind: 'pages',
+    strictDocxExport: true,
+    importWarnings: ['Word comments are not currently preserved.']
+  }, '.docx');
+
+  assert.equal(warning.blocked, true);
+  assert.deepEqual(warning.buttons, ['Cancel export']);
+  assert.equal(warning.defaultId, 0);
+  assert.equal(warning.cancelId, 0);
+  assert.match(warning.message, /strict DOCX preservation/i);
+  assert.match(warning.detail, /strict mode is enabled/i);
+  assert.doesNotMatch(warning.detail, /export anyway/i);
+});
+
+test('strict DOCX preservation also blocks edited imported documents with only the generic loss warning', () => {
+  const warning = getDocxExportWarning({
+    kind: 'pages',
+    strictDocxExport: true,
+    docxSourceId: 'a'.repeat(64),
+    docxSourceUnchanged: false,
+    importWarnings: []
+  }, '.docx');
+
+  assert.equal(warning.blocked, true);
+  assert.deepEqual(warning.buttons, ['Cancel export']);
+  assert.match(warning.detail, /has been edited/i);
+});
+
+test('strict DOCX preservation still allows verified original-package export and loss-free new documents', () => {
+  assert.equal(getDocxExportWarning({
+    kind: 'pages',
+    strictDocxExport: true,
+    docxSourceId: 'a'.repeat(64),
+    docxSourceUnchanged: true,
+    importWarnings: ['This would otherwise be lossy.']
+  }, '.docx'), null);
+  assert.equal(getDocxExportWarning({
+    kind: 'pages',
+    strictDocxExport: true,
+    importWarnings: []
+  }, '.docx'), null);
+});
+

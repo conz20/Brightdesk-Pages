@@ -46,7 +46,7 @@ test('document outline rebuilds after editing and is refreshed after a document 
 test('safe document loading preserves only the approved Pages title paragraph class', () => {
   const app = read('app.js');
   assert.ok(app.includes("child.tagName === 'P' && attr.name === 'class' && attr.value === 'pages-doc-title'"));
-  assert.ok(app.includes('!isSpan && !isPageBreak && !isDocxSourceParagraph && !isTitleStyle'));
+  assert.ok(app.includes('!isSpan && !isPageBreak && !isDocxSourceParagraph && !isReviewBlockId && !isTitleStyle'));
   assert.match(app, /isDocxSourceParagraph = \['P','H1','H2','H3'\]\.includes\(child\.tagName\)/);
 });
 
