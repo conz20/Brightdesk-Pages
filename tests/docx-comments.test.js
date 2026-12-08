@@ -106,6 +106,19 @@ test('reports orphaned comment range markers when the comments package part is m
   assert.deepEqual(result.unsupported, [{ id: '9', reason: 'missing-comments-part' }]);
 });
 
+test('reports an orphaned comments.xml part without a document relationship', async () => {
+  const zip = await makeDocx();
+  zip.file('word/comments.xml', commentXml('Orphaned Word comment'));
+  const { inventory, model } = await inspect(zip);
+  const result = await readDocxReviewComments(zip, inventory, model);
+
+  assert.equal(result.complete, false);
+  assert.deepEqual(result.unsupported, [{
+    id: 'package-part',
+    reason: 'comments-part-without-document-relationship'
+  }]);
+});
+
 test('exports a new Word comment with valid package relationship, content type and range markers', async () => {
   const documentXml = '<w:document xmlns:w="' + wordNamespace + '"><w:body><w:p><w:r><w:t>Hello world</w:t></w:r></w:p><w:sectPr/></w:body></w:document>';
   const zip = await makeDocx({ documentXml });
