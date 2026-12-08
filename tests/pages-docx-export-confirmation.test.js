@@ -189,3 +189,53 @@ test('Pages editor refuses table structures it cannot safely map', () => {
   assert.equal(nestedProjection[0].rows[0].cells[0].blocks[1].kind, 'table');
 });
 
+test('Pages validates and retains structured DOCX loss reports from imports and project files', () => {
+  const app = read('app.js');
+  const start = app.indexOf('function normalisePagesDocxLossReport(value) {');
+  const end = app.indexOf('\nfunction renderPagesImportWarning()', start);
+  assert.ok(start >= 0 && end > start, 'the loss-report normalizer must exist');
+  const helper = app.slice(start, end) + '\nthis.normalisePagesDocxLossReport = normalisePagesDocxLossReport;';
+  const sandbox = {};
+  vm.runInNewContext(helper, sandbox);
+
+  const input = {
+    schemaVersion: 1,
+    findings: [{
+      code: 'comments',
+      severity: 'warning',
+      affectedPart: 'word/comments.xml',
+      category: 'comments',
+      preservationStatus: 'not-guaranteed-by-conversion',
+      affectedOperations: ['edit', 'export', 'invalid'],
+      message: 'Comments may change. https://example.invalid/private',
+      safeNextAction: 'Keep the original file.'
+    }, {
+      code: '../invalid',
+      severity: 'warning',
+      category: 'unsafe',
+      affectedOperations: ['export'],
+      message: 'Bad code must be ignored.',
+      safeNextAction: 'Do not trust this finding.'
+    }, {
+      code: 'bad-path',
+      severity: 'warning',
+      affectedPart: '../outside.xml',
+      category: 'unsupported-feature',
+      preservationStatus: 'not-guaranteed-by-conversion',
+      affectedOperations: ['export'],
+      message: 'A path is outside the package.',
+      safeNextAction: 'Keep the original file.'
+    }]
+  };
+  const result = JSON.parse(JSON.stringify(sandbox.normalisePagesDocxLossReport(input)));
+  assert.equal(result.schemaVersion, 1);
+  assert.equal(result.findings.length, 2);
+  assert.equal(result.findings[0].affectedPart, 'word/comments.xml');
+  assert.deepEqual(result.findings[0].affectedOperations, ['edit', 'export']);
+  assert.equal(result.findings[0].message.includes('https://'), false);
+  assert.equal(result.findings[1].affectedPart, null);
+
+  assert.match(app, /state\.docs\.pages\.docxLossReport = normalisePagesDocxLossReport\(state\.docs\.pages\.docxLossReport\)/);
+  assert.match(app, /docxLossReport:normalisePagesDocxLossReport\(data\.docxLossReport\)/);
+  assert.match(app, /docxLossReport:normalisePagesDocxLossReport\(doc\.docxLossReport\)/);
+});
