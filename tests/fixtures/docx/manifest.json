@@ -1,20 +1,24 @@
 {
   "schemaVersion": 1,
-  "name": "Brightdesk Pages synthetic OOXML fixture catalogue",
-  "corpusType": "synthetic-hand-authored-ooxml",
+  "name": "Brightdesk Pages DOCX fixture catalogue",
+  "corpusType": "synthetic-and-openly-licensed-docx-fixtures",
   "provenance": {
     "owner": "Brightdesk",
-    "license": "Original Brightdesk-authored test code and synthetic fixture data.",
+    "license": "Synthetic XML and test data are Brightdesk-authored; the one bundled external DOCX binary is CC0 under the source corpus default licence statement.",
     "sourcePolicy": [
-      "Package XML and part payloads are authored specifically for Brightdesk tests.",
-      "No third-party DOCX binaries or proprietary documents are included.",
-      "No WordCraft code, assets or fixture files are copied.",
-      "Tests generate packages locally with the repository's declared JSZip dependency."
+      "Synthetic fixture XML, package-building helpers and test code are authored specifically for Brightdesk.",
+      "One real DOCX binary is sourced from Open Preservation Foundation's format-corpus at the exact path recorded in the real-CC0-word-document fixture entry.",
+      "The upstream format-corpus README states that all items are CC0 licensed unless otherwise stated; no file-specific sidecar licence override was found for this DOCX.",
+      "The upstream Git blob SHA-1 and byte size are checked in the automated test and provenance sidecar.",
+      "The real binary is committed locally; CI tests do not download it.",
+      "No WordCraft code or assets are copied.",
+      "No user or customer documents are included."
     ],
     "limitations": [
       "Synthetic fixtures verify bounded parser and package behaviour; they do not prove compatibility with real Microsoft Word documents.",
+      "The single CC0 DOCX fixture proves only the tested import and unchanged package round-trip path, not arbitrary edit fidelity or visual rendering.",
       "The catalogue records test coverage, not a claim that every listed feature is editable or preserved after arbitrary edits.",
-      "Real-world documents with legal reuse terms and Word-rendered comparison remain planned."
+      "A broader legally reusable Word corpus and rendered-page comparison on Windows, macOS and Linux remain planned."
     ]
   },
   "coverageLevels": {
@@ -295,6 +299,27 @@
         {
           "path": "docx-package-inspection.test.js",
           "name": "every supported feature warning has a complete structured loss finding"
+        }
+      ]
+    },
+    {
+      "id": "real-cc0-word-document",
+      "title": "Open Preservation Foundation CC0 WordprocessingML document",
+      "coverage": "partial",
+      "expectedHandling": "Verify the source binary provenance, import and retain the package, no-op export byte-for-byte, and reopen. This does not establish general Word visual compatibility or arbitrary edit fidelity.",
+      "source": {
+        "repository": "openpreserve/format-corpus",
+        "path": "variations/variations/application/vnd.openxmlformats-officedocument.wordprocessingml.document/lorem-ipsum.docx",
+        "upstreamGitBlobSha": "9e0db70765a6e01677e30007f12f16a6ebaf35ba",
+        "sizeBytes": 163671,
+        "license": "CC0: the source corpus README states all items are CC0 unless otherwise stated; no file-specific sidecar licence override was found",
+        "localPath": "real/openpreserve-lorem-ipsum.docx",
+        "provenancePath": "real/openpreserve-lorem-ipsum.docx.md"
+      },
+      "tests": [
+        {
+          "path": "file-service.test.js",
+          "name": "real CC0 DOCX from Open Preservation Foundation imports and no-op exports byte-for-byte"
         }
       ]
     }
