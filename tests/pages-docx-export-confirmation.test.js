@@ -69,3 +69,11 @@ test('safe text-only DOCX edits bypass conversion warning only after source and 
   assert.match(app, /fingerprintPagesDocxLayoutState\(doc\)/);
   assert.match(app, /data-bd-docx-source-paragraph/);
 });
+
+test('strict DOCX preservation blocks both lossy export paths before any file write', () => {
+  const main = read('main.js');
+  assert.match(main, /if \(lossWarning\.blocked === true \|\| confirmation\.response !== 1\) return \{ canceled: true/);
+  assert.match(main, /if \(fallbackWarning\.blocked === true \|\| confirmation\.response !== 1\) return \{ canceled: true/);
+  assert.match(main, /preservingOriginalDocx \|\| applyingDocxTextTransaction \? null : getDocxExportWarning/);
+});
+
