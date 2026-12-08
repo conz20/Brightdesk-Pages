@@ -263,7 +263,7 @@ function resetAllPagesShortcuts() {
   return true;
 }
 function exportPagesShortcutSettings() {
-  const blob = new Blob([JSON.stringify(pagesShortcutSettings, null, 2) + '\\n'], { type: 'application/json' });
+  const blob = new Blob([JSON.stringify(pagesShortcutSettings, null, 2) + '\n'], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
