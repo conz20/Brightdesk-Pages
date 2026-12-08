@@ -10,15 +10,16 @@ const workflow = fs.readFileSync(workflowPath, 'utf8');
 const script = fs.readFileSync(scriptPath, 'utf8');
 const request = JSON.parse(fs.readFileSync(requestPath, 'utf8'));
 
-test('support validation request contains only the approved twelve supporting repositories', () => {
+test('support validation request contains only the approved thirteen supporting repositories', () => {
   const approved = new Set([
     'Brightdesk-AI', 'Brightdesk-Fonts', 'Brightdesk-Localization',
     'Brightdesk-Engine', 'Brightdesk-Common-Libs', 'Brightdesk-Common-Actions',
     'Brightdesk-Developer-Tools', 'Brightdesk-Release-Tools', 'Brightdesk-Services',
-    'Brightdesk-Type-Preview', 'Brightdesk-Printing', 'Brightdesk-Voice'
+    'Brightdesk-Type-Preview', 'Brightdesk-Printing', 'Brightdesk-Voice',
+    'Brightdesk-Resource-Delivery'
   ]);
   assert.equal(request.schema, 1);
-  assert.equal(request.projects.length, 14);
+  assert.equal(request.projects.length, 15);
   const keys = new Set();
   for (const item of request.projects) {
     assert.ok(approved.has(item.project), item.project);
@@ -31,6 +32,7 @@ test('support validation request contains only the approved twelve supporting re
     keys.add(key);
   }
   assert.equal(request.projects.filter(x => x.project === 'Brightdesk-Printing').length, 2);
+  assert.deepEqual(request.projects.filter(x => x.project === 'Brightdesk-Resource-Delivery').map(x => x.platform), ['linux']);
   assert.deepEqual(request.projects.filter(x => x.project === 'Brightdesk-AI').map(x => x.platform).sort(), ['linux', 'mac']);
 });
 
@@ -39,9 +41,13 @@ test('support checker uses an explicit project command allowlist', () => {
     'Brightdesk-AI', 'Brightdesk-Fonts', 'Brightdesk-Localization',
     'Brightdesk-Engine', 'Brightdesk-Common-Libs', 'Brightdesk-Common-Actions',
     'Brightdesk-Developer-Tools', 'Brightdesk-Release-Tools', 'Brightdesk-Services',
-    'Brightdesk-Type-Preview', 'Brightdesk-Printing', 'Brightdesk-Voice'
+    'Brightdesk-Type-Preview', 'Brightdesk-Printing', 'Brightdesk-Voice',
+    'Brightdesk-Resource-Delivery'
   ]) assert.ok(script.includes(project), project);
   assert.ok(script.includes('Brightdesk-AI:linux'));
+  assert.ok(script.includes('Brightdesk-Resource-Delivery:linux'));
+  const resourceDeliveryCase = script.split('Brightdesk-Resource-Delivery)')[1]?.split(';;')[0] ?? '';
+  assert.match(resourceDeliveryCase, /npm run verify/);
   assert.doesNotMatch(script, /eval\s|bash\s+-c|sh\s+-c/);
   for (const command of [
     'npm run check:node', 'npm run check', 'npm run verify',
@@ -64,6 +70,8 @@ test('support checker keeps raw private output on the temporary runner', () => {
 test('support workflow is owner-main-triggered and uses only read-only repository tokens', () => {
   assert.match(workflow, /push:\s*\n\s*branches:\s*\[main\]/);
   assert.ok(workflow.includes('validate-support-policy-prs'));
+  assert.match(workflow, /'Brightdesk-Resource-Delivery': \['linux'\]/);
+  assert.match(workflow, /include\.length !== 15/);
   assert.ok(workflow.includes('if: github.actor == github.repository_owner'));
   assert.ok(workflow.includes('ref: ${{ github.sha }}'), 'controller must use the exact owner push commit');
   assert.match(workflow, /permissions:\s*\n\s*contents:\s*read/);
