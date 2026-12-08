@@ -189,3 +189,56 @@ test('recovery snapshots reject malformed or incomplete DOCX source metadata', a
     }), /retained DOCX package metadata/);
   });
 });
+
+
+test('recovery snapshots retain structured DOCX loss findings after restart', async () => {
+  await withRecoveryService(async service => {
+    const report = {
+      schemaVersion: 1,
+      findings: [{
+        code: 'comments',
+        severity: 'warning',
+        affectedPart: 'word/comments.xml',
+        category: 'comments',
+        preservationStatus: 'not-guaranteed-by-conversion',
+        affectedOperations: ['edit', 'export'],
+        message: 'Word comments may not be preserved by conversion.',
+        safeNextAction: 'Keep the original DOCX unchanged until comment preservation is confirmed.'
+      }]
+    };
+    const saved = await service.saveSnapshot({
+      id: 'pages-active',
+      productId: 'pages',
+      title: 'Word report',
+      html: '<p>Report</p>',
+      docxLossReport: report
+    });
+    assert.deepEqual(saved.docxLossReport, report);
+    const reopened = await service.readSnapshot('pages-active');
+    assert.deepEqual(reopened.docxLossReport, report);
+  });
+});
+
+test('recovery snapshots reject malformed structured DOCX loss findings', async () => {
+  await withRecoveryService(async service => {
+    await assert.rejects(service.saveSnapshot({
+      id: 'pages-active',
+      productId: 'pages',
+      title: 'Invalid report',
+      html: '<p>Report</p>',
+      docxLossReport: {
+        schemaVersion: 1,
+        findings: [{
+          code: 'external',
+          severity: 'warning',
+          affectedPart: 'https://example.invalid/private',
+          category: 'external-links',
+          preservationStatus: 'not-guaranteed-by-conversion',
+          affectedOperations: ['export'],
+          message: 'External content may change.',
+          safeNextAction: 'Keep the original.'
+        }]
+      }
+    }), /structured DOCX loss report is invalid/);
+  });
+});
