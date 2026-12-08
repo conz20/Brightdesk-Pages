@@ -171,6 +171,22 @@ test('inspection reports theme parts only when document formatting references th
   assert.deepEqual(finding.affectedOperations, ['preview', 'edit', 'export']);
 });
 
+test('theme scan detects style definitions that use theme font and colour references', async () => {
+  const stylesXml = '<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">' +
+    '<w:style w:type="paragraph" w:styleId="Normal"><w:rPr>' +
+      '<w:rFonts w:asciiTheme="minorHAnsi"/><w:color w:themeColor="text1"/>' +
+    '</w:rPr></w:style>' +
+    '</w:styles>';
+  const report = await inspectDocxPackage(await makePackage({
+    parts: {
+      'word/styles.xml': stylesXml,
+      'word/theme/theme1.xml': '<a:theme xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"/>'
+    }
+  }));
+  assert.ok(warningCodes(report).includes('themes'));
+  assert.equal(report.lossReport.findings.find(item => item.code === 'themes').affectedPart, 'word/theme/theme1.xml');
+});
+
 test('theme parts without theme-based document formatting do not create noisy warnings', async () => {
   const report = await inspectDocxPackage(await makePackage({
     parts: {
