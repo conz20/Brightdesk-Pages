@@ -135,47 +135,126 @@
             <header class="pages-options-heading">
               <div>
                 <h3 id="pages-options-title">Options</h3>
-                <p>Customise keyboard shortcuts for Brightdesk Pages. Your choices stay on this device.</p>
+                <p>Customise Brightdesk Pages. Your choices stay on this device.</p>
               </div>
             </header>
-            <div class="pages-shortcut-settings">
-              <section class="pages-shortcut-picker" aria-labelledby="pages-shortcut-picker-title">
-                <h4 id="pages-shortcut-picker-title">Choose a command</h4>
-                <label for="pages-shortcut-search">Search commands</label>
-                <input id="pages-shortcut-search" type="search" placeholder="Search commands" autocomplete="off">
-                <label for="pages-shortcut-command">Command</label>
-                <select id="pages-shortcut-command" size="12" aria-describedby="pages-shortcut-list-help"></select>
-                <p class="pages-shortcut-help" id="pages-shortcut-list-help">Select a command to view and change its shortcut.</p>
-              </section>
-              <section class="pages-shortcut-editor" aria-labelledby="pages-shortcut-command-title">
-                <h4 id="pages-shortcut-command-title">Save</h4>
-                <p id="pages-shortcut-command-description">Save the current document on this device.</p>
-                <div class="pages-shortcut-current">
-                  <span class="pages-shortcut-label">Current shortcut</span>
-                  <strong id="pages-shortcut-current-value">Ctrl + S</strong>
+            <div class="pages-options-navigation" role="tablist" aria-label="Pages options">
+              <button id="pages-options-keyboard-tab" class="pages-options-tab active" type="button" role="tab" aria-selected="true" aria-controls="pages-shortcut-options-view" data-pages-options-view="keyboard">Keyboard shortcuts</button>
+              <button id="pages-options-ribbon-tab" class="pages-options-tab" type="button" role="tab" aria-selected="false" aria-controls="pages-ribbon-options-view" data-pages-options-view="ribbon" tabindex="-1">Customise Ribbon</button>
+            </div>
+            <section id="pages-shortcut-options-view" role="tabpanel" aria-labelledby="pages-options-keyboard-tab">
+              <div class="pages-shortcut-settings">
+                <section class="pages-shortcut-picker" aria-labelledby="pages-shortcut-picker-title">
+                  <h4 id="pages-shortcut-picker-title">Choose a command</h4>
+                  <label for="pages-shortcut-search">Search commands</label>
+                  <input id="pages-shortcut-search" type="search" placeholder="Search commands" autocomplete="off">
+                  <label for="pages-shortcut-command">Command</label>
+                  <select id="pages-shortcut-command" size="12" aria-describedby="pages-shortcut-list-help"></select>
+                  <p class="pages-shortcut-help" id="pages-shortcut-list-help">Select a command to view and change its shortcut.</p>
+                </section>
+                <section class="pages-shortcut-editor" aria-labelledby="pages-shortcut-command-title">
+                  <h4 id="pages-shortcut-command-title">Save</h4>
+                  <p id="pages-shortcut-command-description">Save the current document on this device.</p>
+                  <div class="pages-shortcut-current">
+                    <span class="pages-shortcut-label">Current shortcut</span>
+                    <strong id="pages-shortcut-current-value">Ctrl + S</strong>
+                  </div>
+                  <button id="pages-shortcut-capture" class="secondary" type="button" aria-pressed="false">Record new shortcut</button>
+                  <p id="pages-shortcut-capture-status" role="status" aria-live="polite">Choose Record new shortcut, then press the key combination you want.</p>
+                  <div class="pages-shortcut-actions">
+                    <button id="pages-shortcut-assign" type="button" disabled>Assign shortcut</button>
+                    <button id="pages-shortcut-remove" class="secondary" type="button">Remove shortcut</button>
+                    <button id="pages-shortcut-reset-command" class="secondary" type="button">Reset this command</button>
+                  </div>
+                </section>
+              </div>
+              <div class="pages-shortcut-import-export">
+                <div>
+                  <strong>Transfer shortcut settings</strong>
+                  <p>Export or import a versioned JSON settings file. Imports are checked before they replace your current shortcuts.</p>
                 </div>
-                <button id="pages-shortcut-capture" class="secondary" type="button" aria-pressed="false">Record new shortcut</button>
-                <p id="pages-shortcut-capture-status" role="status" aria-live="polite">Choose Record new shortcut, then press the key combination you want.</p>
                 <div class="pages-shortcut-actions">
-                  <button id="pages-shortcut-assign" type="button" disabled>Assign shortcut</button>
-                  <button id="pages-shortcut-remove" class="secondary" type="button">Remove shortcut</button>
-                  <button id="pages-shortcut-reset-command" class="secondary" type="button">Reset this command</button>
+                  <button id="pages-shortcut-export" class="secondary" type="button">Export settings</button>
+                  <button id="pages-shortcut-import-button" class="secondary" type="button">Import settings</button>
+                  <input id="pages-shortcut-import-file" type="file" accept="application/json,.json" hidden>
+                  <button id="pages-shortcut-reset-all" class="secondary" type="button">Reset all shortcuts</button>
                 </div>
-              </section>
-            </div>
-            <div class="pages-shortcut-import-export">
-              <div>
-                <strong>Transfer shortcut settings</strong>
-                <p>Export or import a versioned JSON settings file. Imports are checked before they replace your current shortcuts.</p>
               </div>
-              <div class="pages-shortcut-actions">
-                <button id="pages-shortcut-export" class="secondary" type="button">Export settings</button>
-                <button id="pages-shortcut-import-button" class="secondary" type="button">Import settings</button>
-                <input id="pages-shortcut-import-file" type="file" accept="application/json,.json" hidden>
-                <button id="pages-shortcut-reset-all" class="secondary" type="button">Reset all shortcuts</button>
+              <p id="pages-shortcut-settings-status" class="pages-shortcut-settings-status" role="status" aria-live="polite"></p>
+            </section>
+            <section id="pages-ribbon-options-view" role="tabpanel" aria-labelledby="pages-options-ribbon-tab" hidden>
+              <div class="pages-ribbon-settings-intro">
+                <div>
+                  <h4>Customise Ribbon</h4>
+                  <p>Reorder tabs, show or hide built-in tabs, and build your own tabs and groups from supported Pages commands.</p>
+                </div>
+                <div id="pages-ribbon-preview" class="pages-ribbon-preview" aria-label="Live ribbon preview"></div>
               </div>
-            </div>
-            <p id="pages-shortcut-settings-status" class="pages-shortcut-settings-status" role="status" aria-live="polite"></p>
+              <div class="pages-ribbon-settings-layout">
+                <section class="pages-ribbon-command-picker" aria-labelledby="pages-ribbon-command-picker-title">
+                  <h5 id="pages-ribbon-command-picker-title">Available commands</h5>
+                  <label for="pages-ribbon-command-search">Search commands</label>
+                  <input id="pages-ribbon-command-search" type="search" placeholder="Search commands" autocomplete="off">
+                  <label for="pages-ribbon-command-catalogue">Command</label>
+                  <select id="pages-ribbon-command-catalogue" size="12" aria-describedby="pages-ribbon-command-description"></select>
+                  <p id="pages-ribbon-command-description" class="pages-ribbon-help">Choose a command to see what it does.</p>
+                  <button id="pages-ribbon-add-command" class="secondary" type="button" disabled>Add command to selected group</button>
+                </section>
+                <section class="pages-ribbon-editor" aria-labelledby="pages-ribbon-editor-title">
+                  <h5 id="pages-ribbon-editor-title">Current ribbon</h5>
+                  <div class="pages-ribbon-tree-wrap">
+                    <ul id="pages-ribbon-tree" class="pages-ribbon-tree" aria-label="Ribbon tabs and groups"></ul>
+                  </div>
+                  <div class="pages-ribbon-editors">
+                    <section class="pages-ribbon-edit-block" aria-labelledby="pages-ribbon-tab-editor-title">
+                      <h6 id="pages-ribbon-tab-editor-title">Tab</h6>
+                      <label for="pages-ribbon-tab-select">Select tab</label>
+                      <select id="pages-ribbon-tab-select"></select>
+                      <label for="pages-ribbon-tab-name">Tab name</label>
+                      <input id="pages-ribbon-tab-name" type="text" maxlength="40" autocomplete="off">
+                      <label class="pages-ribbon-checkbox" for="pages-ribbon-tab-visible"><input id="pages-ribbon-tab-visible" type="checkbox"> Show this tab</label>
+                      <div class="pages-ribbon-actions">
+                        <button id="pages-ribbon-create-tab" class="secondary" type="button">New tab</button>
+                        <button id="pages-ribbon-rename-tab" class="secondary" type="button">Rename</button>
+                        <button id="pages-ribbon-remove-tab" class="secondary" type="button">Remove</button>
+                        <button id="pages-ribbon-tab-up" class="secondary" type="button" aria-label="Move tab up">Move up</button>
+                        <button id="pages-ribbon-tab-down" class="secondary" type="button" aria-label="Move tab down">Move down</button>
+                      </div>
+                    </section>
+                    <section class="pages-ribbon-edit-block" aria-labelledby="pages-ribbon-group-editor-title">
+                      <h6 id="pages-ribbon-group-editor-title">Group</h6>
+                      <label for="pages-ribbon-group-select">Select group</label>
+                      <select id="pages-ribbon-group-select"></select>
+                      <label for="pages-ribbon-group-name">Group name</label>
+                      <input id="pages-ribbon-group-name" type="text" maxlength="40" autocomplete="off">
+                      <div class="pages-ribbon-actions">
+                        <button id="pages-ribbon-create-group" class="secondary" type="button">New group</button>
+                        <button id="pages-ribbon-rename-group" class="secondary" type="button">Rename</button>
+                        <button id="pages-ribbon-remove-group" class="secondary" type="button">Remove</button>
+                        <button id="pages-ribbon-group-up" class="secondary" type="button" aria-label="Move group up">Move up</button>
+                        <button id="pages-ribbon-group-down" class="secondary" type="button" aria-label="Move group down">Move down</button>
+                      </div>
+                      <ul id="pages-ribbon-group-commands" class="pages-ribbon-group-commands" aria-label="Commands in selected group"></ul>
+                    </section>
+                  </div>
+                </section>
+              </div>
+              <div class="pages-shortcut-import-export pages-ribbon-import-export">
+                <div>
+                  <strong>Transfer ribbon settings</strong>
+                  <p>Export or import a versioned JSON settings file. Unknown commands and unsafe settings are rejected before changes are applied.</p>
+                </div>
+                <div class="pages-shortcut-actions">
+                  <button id="pages-ribbon-export" class="secondary" type="button">Export settings</button>
+                  <button id="pages-ribbon-import-button" class="secondary" type="button">Import settings</button>
+                  <input id="pages-ribbon-import-file" type="file" accept="application/json,.json" hidden>
+                  <button id="pages-ribbon-reset" class="secondary" type="button">Reset to defaults</button>
+                  <button id="pages-ribbon-cancel" class="secondary" type="button">Cancel</button>
+                  <button id="pages-ribbon-apply" type="button">Apply changes</button>
+                </div>
+              </div>
+              <p id="pages-ribbon-settings-status" class="pages-shortcut-settings-status" role="status" aria-live="polite"></p>
+            </section>
           </section>
         </div>
       </section>
@@ -426,6 +505,7 @@
   <script src="vendor/brightdesk-design-system/placeholder.browser.js"></script>
   <script src="pages-ribbon-controls.js"></script>
   <script src="pages-keyboard-shortcuts.js"></script>
+  <script src="pages-ribbon-customisation.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
