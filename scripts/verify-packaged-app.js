@@ -20,7 +20,9 @@ const REQUIRED_PACKAGED_FILES = Object.freeze([
 ]);
 
 function gitBlobSha(value) {
-  const bytes = Buffer.isBuffer(value) ? value : Buffer.from(value);
+  const source = Buffer.isBuffer(value) ? value.toString('utf8') : String(value);
+  // Git stores text blobs with LF. Windows checkout/packaging may produce CRLF.
+  const bytes = Buffer.from(source.split('\r\n').join('\n'), 'utf8');
   const header = Buffer.from('blob ' + bytes.length + '\0');
   return crypto.createHash('sha1').update(header).update(bytes).digest('hex');
 }

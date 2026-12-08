@@ -55,6 +55,12 @@ async function createFixture(options = {}) {
   return { root, appDirectory, archive };
 }
 
+test('Git blob hashes are stable across LF and Windows CRLF text files', () => {
+  const source = Buffer.from('first line\nsecond line\n', 'utf8');
+  const windowsCheckout = Buffer.from('first line\r\nsecond line\r\n', 'utf8');
+  assert.equal(gitBlobSha(source), gitBlobSha(windowsCheckout));
+});
+
 test('ASAR archive paths normalize consistently and extraction uses the host platform separator', () => {
   assert.equal(normalizeArchivePath('\\src\\main.js'), '/src/main.js');
   assert.equal(normalizeArchivePath('/src/main.js'), '/src/main.js');
