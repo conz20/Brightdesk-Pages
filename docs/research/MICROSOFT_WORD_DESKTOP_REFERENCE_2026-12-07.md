@@ -108,9 +108,12 @@ Microsoft describes mail merge as a main document plus a data source and merge f
 
 Brightdesk requirements:
 - Use local CSV, supported XLSX ranges and local Brightdesk Lists/Database sources.
-- Provide field mapping, sorting/filtering, preview and generation to separate editable documents or print output.
-- Support envelope/label layouts and a small sample print before batch printing.
-- Do not integrate Outlook or send mail. Pages only generates local documents and print jobs.
+- Provide field mapping, sorting/filtering, record-range selection and per-record preview for local CSV, supported XLSX, Lists and Database sources.
+- Support envelopes and labels, plus a small sample print before batch printing.
+- Add a shared provider-neutral Brightdesk Email Delivery Service as a separate Finish & Merge destination. The user connects an existing sender with the provider, explicitly maps the recipient email field, previews the messages and confirms before sending. This is not Microsoft 365, does not require a Brightdesk account and does not add Outlook mailbox/contact/calendar features.
+- Any valid recipient email address may be used; the connected sender provider's supported authentication and submission method is a separate compatibility question. See [PAGES_EMAIL_INTEGRATION_AND_MAIL_MERGE_SPEC.md](../PAGES_EMAIL_INTEGRATION_AND_MAIL_MERGE_SPEC.md).
+
+Brightdesk Email Delivery is intentionally separate from the Microsoft Word benchmark: no Outlook desktop application, Microsoft 365 sign-in, Microsoft Graph, OneDrive, SharePoint, Teams, Office Add-ins, mailbox sync or hosted document storage is used. User-connected sender protocols are evaluated individually; a familiar recipient address alone does not make its sender provider supported.
 
 Sources:
 - [Use mail merge for bulk email, letters, labels and envelopes](https://support.microsoft.com/en-us/word/use-mail-merge-for-bulk-email-letters-labels-and-envelopes)
@@ -271,7 +274,7 @@ An old successful exact-head workflow validates only that exact commit. Any reba
 |---|---|
 | Ribbon, Quick Access Toolbar, command search and keyboard access | Include with one original Brightdesk command registry |
 | Draw/ink and contextual tabs | Include when the corresponding object model and device input are implemented |
-| Mail merge, envelopes, labels and directories | Include using local CSV/XLSX/Lists/Database; no Outlook sending |
+| Mail merge, envelopes, labels, directories and email | Include local CSV/XLSX/Lists/Database plus shared provider-neutral email delivery after preview and explicit confirmation; no Microsoft 365 dependency |
 | Comments, revisions, compare and reviewing pane | Include as local document workflows; no co-authoring service |
 | Accessibility checker, screen-reader support, reading mode | Include; test application UI and document accessibility separately |
 | Spelling, grammar, thesaurus and language | Include local resources only; no cloud Editor |
@@ -314,7 +317,7 @@ A second pass against Microsoft's official desktop-versus-web comparison and Wor
 | Review markup in print | Include independent print-markup/comment controls | Printing without markup must not accept, reject, hide or delete revisions in the saved document |
 | Multiple windows and document views | Include multiple local document windows and task-specific views where the editor model supports them | Each window has independent document identity, selection, save state and recovery; no stale status-bar values |
 
-The Microsoft comparison is a capability inventory, not a command to reproduce every Microsoft service. Brightdesk keeps the useful desktop workflow while excluding account/cloud dependencies, hosted AI, Outlook delivery, unsafe executable content and PDF-to-editable conversion.
+The Microsoft comparison is a capability inventory, not a command to reproduce every Microsoft service. Brightdesk keeps the familiar desktop workflow while excluding Microsoft 365 product/service dependencies, cloud document storage, hosted AI, unsafe executable content and PDF-to-editable conversion. Brightdesk email uses existing provider accounts through a separate shared provider-neutral delivery service; it is not a Microsoft 365 or Outlook application integration.
 
 Sources:
 - [Microsoft Word features comparison: desktop vs web](https://support.microsoft.com/en-au/word/word-features-comparison-word-for-the-web-vs-desktop)
