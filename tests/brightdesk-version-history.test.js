@@ -150,89 +150,68 @@ test('a register with the wrong repository set is rejected before any write', ()
   assert.throws(() => appendSnapshotEvents(register, [event()]), /exactly the 28 working repositories/);
 });
 
-test('remote append writes only the private Archive Version Register and verifies read-back', async () => {
-  let current = emptyRegister();
-  let blobSha = '1'.repeat(40);
-  const calls = [];
-  const request = async (token, path, options = {}) => {
-    calls.push({ token, path, method: options.method || 'GET' });
-    assert.equal(token, 'private-token');
-    if (options.method === 'PUT') {
-      assert.equal(path, '/repos/conz20/Brightdesk-Archives/contents/VERSION-REGISTER.json');
-      current = JSON.parse(Buffer.from(options.body.content, 'base64').toString('utf8'));
-      blobSha = '2'.repeat(40);
-      return { commit: { sha: '3'.repeat(40) } };
-    }
-    assert.equal(path, '/repos/conz20/Brightdesk-Archives/contents/VERSION-REGISTER.json?ref=main');
-    return contentsResponse(current, blobSha);
-  };
-  const result = await persistSnapshotEvents({
-    token: 'private-token',
-    events: [event()],
-    request,
-  });
-  assert.equal(result.appended, 1);
-  assert.ok(calls.every(call => call.path.includes('conz20/Brightdesk-Archives')));
-  assert.equal(current.repositories.find(x => x.name === 'Brightdesk-Pages').history.length, 1);
+test('verified Version History events are persisted to the private Archive checkout and read back', () => {
+  const os = require('node:os');
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'brightdesk-version-register-'));
+  const registerPath = path.join(directory, 'VERSION-REGISTER.json');
+  try {
+    fs.writeFileSync(registerPath, JSON.stringify(emptyRegister(), null, 2) + '\\n');
+    const result = persistSnapshotEvents({ registerPath, events: [event()] });
+    const readback = JSON.parse(fs.readFileSync(registerPath, 'utf8'));
+    const pages = readback.repositories.find(item => item.name === 'Brightdesk-Pages');
+    assert.equal(result.appended, 1);
+    assert.equal(result.skipped, 0);
+    assert.equal(pages.history.length, 1);
+    assert.equal(pages.history[0].source_commit_sha, sha);
+  } finally {
+    fs.rmSync(directory, { recursive: true, force: true });
+  }
 });
 
-test('a contents SHA conflict re-reads and merges without losing a concurrent Safe update', async () => {
-  let current = emptyRegister();
-  let blobSha = '1'.repeat(40);
-  let putCount = 0;
-  const safe = {
-    id: 'safe-preserved',
-    commit_sha: 'f'.repeat(40),
-    ref: 'refs/tags/brightdesk-safe/Brightdesk-Pages/safe-preserved',
-  };
-  const request = async (token, path, options = {}) => {
-    if (options.method === 'PUT') {
-      putCount += 1;
-      if (putCount === 1) {
-        const pages = current.repositories.find(x => x.name === 'Brightdesk-Pages');
-        pages.safe_version = safe;
-        pages.history.push({ event_id: 'owner-safe-event', event_type: 'safe_version_saved' });
-        blobSha = '2'.repeat(40);
-        const error = new Error('contents conflict');
-        error.status = 409;
-        throw error;
-      }
-      current = JSON.parse(Buffer.from(options.body.content, 'base64').toString('utf8'));
-      blobSha = '3'.repeat(40);
-      return { commit: { sha: '4'.repeat(40) } };
-    }
-    return contentsResponse(current, blobSha);
-  };
-  const result = await persistSnapshotEvents({ token: 'private-token', events: [event()], request });
-  const pages = current.repositories.find(x => x.name === 'Brightdesk-Pages');
-  assert.equal(putCount, 2);
-  assert.equal(result.appended, 1);
-  assert.deepEqual(pages.safe_version, safe);
-  assert.ok(pages.history.some(x => x.event_id === 'owner-safe-event'));
-  assert.ok(pages.history.some(x => x.event_type === 'backup_snapshot_verified'));
+test('local Version History persistence is idempotent and preserves concurrent Safe metadata', () => {
+  const os = require('node:os');
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'brightdesk-version-register-safe-'));
+  const registerPath = path.join(directory, 'VERSION-REGISTER.json');
+  const safe = { id: 'safe-preserved', commit_sha: 'f'.repeat(40), ref: 'refs/tags/brightdesk-safe/Brightdesk-Pages/safe-preserved' };
+  const register = emptyRegister();
+  register.repositories.find(item => item.name === 'Brightdesk-Pages').safe_version = safe;
+  try {
+    fs.writeFileSync(registerPath, JSON.stringify(register, null, 2) + '\\n');
+    const first = persistSnapshotEvents({ registerPath, events: [event()] });
+    const second = persistSnapshotEvents({ registerPath, events: [event()] });
+    const readback = JSON.parse(fs.readFileSync(registerPath, 'utf8'));
+    const pages = readback.repositories.find(item => item.name === 'Brightdesk-Pages');
+    assert.equal(first.appended, 1);
+    assert.equal(second.appended, 0);
+    assert.equal(second.skipped, 1);
+    assert.deepEqual(pages.safe_version, safe);
+    assert.equal(pages.history.length, 1);
+  } finally {
+    fs.rmSync(directory, { recursive: true, force: true });
+  }
 });
 
-test('remote append refuses to report success when the written history cannot be read back', async () => {
-  const current = emptyRegister();
-  const request = async (token, path, options = {}) => {
-    if (options.method === 'PUT') return { commit: { sha: '5'.repeat(40) } };
-    return contentsResponse(current);
-  };
-  await assert.rejects(
-    () => persistSnapshotEvents({ token: 'private-token', events: [event()], request }),
-    /read-back did not contain every exact event/
+test('local Version History persistence rejects missing register paths and incomplete events', () => {
+  assert.throws(
+    () => persistSnapshotEvents({ registerPath: '', events: [event()] }),
+    /Archive Version Register path is required/
   );
-});
-
-test('remote append requires a token and at least one verified snapshot event', async () => {
-  await assert.rejects(
-    () => persistSnapshotEvents({ token: '', events: [event()] }),
-    /Archive Contents write token is required/
+  assert.throws(
+    () => persistSnapshotEvents({ registerPath: '/missing/VERSION-REGISTER.json', events: [event()] }),
+    /could not be read/
   );
-  await assert.rejects(
-    () => persistSnapshotEvents({ token: 'private-token', events: [] }),
+  assert.throws(
+    () => persistSnapshotEvents({ registerPath: '/missing/VERSION-REGISTER.json', events: [] }),
     /At least one verified snapshot event/
   );
+});
+
+test('the Pages workflow exposes the Archive deploy key only to the owner-gated mirror job', () => {
+  assert.match(syncWorkflow, /secrets\\.BRIGHTDESK_ARCHIVE_DEPLOY_KEY/);
+  assert.match(syncWorkflow, /github\\.ref == 'refs\\/heads\\/main'/);
+  assert.match(syncWorkflow, /github\\.actor == 'conz20'/);
+  assert.doesNotMatch(syncWorkflow, /permission-contents: write/);
+  assert.match(syncWorkflow, /pull_request:[\\s\\S]*?if: github\\.event_name == 'pull_request'/);
 });
 
 test('the Version History source allowlist exactly matches the mirror controller', () => {
