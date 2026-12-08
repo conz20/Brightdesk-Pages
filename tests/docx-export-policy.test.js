@@ -82,7 +82,7 @@ test('structured DOCX loss findings appear in the cancel-first export confirmati
     }
   }, '.docx');
   assert.equal(warning.warningCount, 1);
-  assert.match(warning.detail, /word\\/comments\\.xml/);
+  assert.ok(warning.detail.includes('word/comments.xml'));
   assert.match(warning.detail, /Word comments and their anchors/);
   assert.match(warning.detail, /Keep the original DOCX unchanged/);
 });
