@@ -30,7 +30,7 @@ test('Pages loads the keyboard shortcut registry before the application controll
 
 test('File Options opens and closes the local shortcut workspace without changing document content', () => {
   const app = read('app.js');
-  assert.match(app, /function openPagesOptionsBackstage\(\)/);
+  assert.match(app, /function openPagesOptionsBackstage\([^)]*\)/);
   assert.match(app, /case 'options':\s+openPagesOptionsBackstage\(\)/);
   assert.match(app, /\$\('pages-options-panel'\)\.hidden = false/);
   assert.match(app, /\$\('pages-options-panel'\)\.hidden = true/);
