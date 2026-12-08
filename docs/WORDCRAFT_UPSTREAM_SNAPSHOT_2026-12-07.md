@@ -398,3 +398,33 @@ This section supersedes the earlier 8 December live-state figures above where th
 ### Brightdesk verification boundary on 8 December
 
 The Word-first master design and feature register remain specifications, not a declaration that all Word features are complete. The Pages email specification remains documentation/architecture only: the provider runtime, OAuth setup, secure account vault integration, common composer and live sending are not yet implemented. The dictation permission foundation is not a recogniser. The combined Word-style/printing feature stack remains in reviewed draft branches and still needs real visual, assistive-technology, printer and packaged-platform acceptance. Keep these states separate in every status report.
+
+## 12. Afternoon upstream security, QA and standards recheck — 8 December 2026
+
+This adds issue-level findings that appeared or were updated after the 13:07 refresh above. These are upstream WordCraft reports, not findings from Brightdesk Pages and not independent reproductions by Brightdesk.
+
+### Release baseline
+
+- The latest non-prerelease release remains [WordCraft v0.20.2](https://github.com/storytold/wordcraft/releases/tag/v0.20.2), published on 7 December 2026. The 7 December nightly build is a prerelease and must not be treated as the stable release.
+- The current release and upstream `main` are separate baselines. Brightdesk should pin research to an explicit release/commit and never infer release behaviour from a newer main-branch change.
+
+### Newly surfaced upstream security reports
+
+- [#10096 — bare-hex key silently disables mcpo authentication](https://github.com/storytold/wordcraft/issues/10096) is open and carries `security` and `bugfix` labels. The reporter says a systemd `EnvironmentFile=` ignored a key file containing only a bare hexadecimal value rather than an assignment such as `MCPO_API_KEY=...`; the local WordCraft bridge then started without authentication and accepted tool calls from the LAN. The report says a no-key request returned a tool result before the fix and an authentication error afterwards. It also warns that documentation/schema endpoints may remain visible unless strict authentication is enabled. This is an upstream bridge-configuration report, not evidence that the WordCraft document editor itself or Brightdesk Pages has this vulnerability.
+- [#10091 — Save as Template may write an encrypted document as an unencrypted .dotx](https://github.com/storytold/wordcraft/issues/10091) is open and tagged as a security follow-up. Its body explicitly identifies itself as an AI-generated follow-up with no maintainer decision. Treat the described missing-password path as a serious report requiring maintainer confirmation and reproduction, not as a verified defect.
+- Brightdesk must not adopt WordCraft's MCP/MCPO bridge, listener or credential-handling setup as a customer runtime. Pages remains local-first and must use its own reviewed, least-privilege architecture. These reports do not authorise adding a network listener, remote agent service or customer document exposure to Brightdesk.
+
+### Standards and document-layout report
+
+- [#10094 — Japanese Kinsoku line-start characters](https://github.com/storytold/wordcraft/issues/10094) is an open bug report concerning the default Japanese line-breaking set and ECMA-376 §17.3.1.16. The report proposes that small kana and the prolonged sound mark may be permitted at a line start in the default set unless the strict first/last character option is selected. The reporter says the standards text is the source and has not checked the proposed behaviour against Microsoft Word. Brightdesk should verify the normative OOXML text and compare actual Word behaviour before adopting a rule; do not treat the issue's proposal alone as conclusive Word parity evidence.
+
+### Detail added to the v0.20.2 QA evidence
+
+The open [#10029 QA tracker](https://github.com/storytold/wordcraft/issues/10029) was updated on 8 December. Its report is explicitly based on WordCraft v0.20.2 running on CachyOS Linux/Wayland, with the author's isolated local control channel and physical-mouse checks. The author records passes for typing, AutoSave external-change protection, Find/Navigation and print-preview page edges. The same report records confirmed gaps or bugs around paragraph indent-marker dragging, tracking/rejecting table merge/split/row/column insertion, and font-size controls consuming document wheel events. It also lists partial or failed cases involving relative-size DOCX shapes, framed equation numbering, comment-editor focus, Table of Figures/Tables navigation, font-picker refresh, linked-object PDF annotations and local-image import paths. This remains one Linux QA report, not a Windows/macOS test matrix or a claim that every listed issue affects Pages.
+
+### Brightdesk implementation consequences
+
+- Use the upstream QA report as a list of candidate acceptance scenarios only where Pages implements the corresponding feature. Reproduce each scenario with Pages' own tests and fixtures before recording a defect.
+- Prioritise loss-prevention and security tests for password-protected document/template saves, safe save/rename behaviour, table structural edits under tracked changes, and attachment/link handling wherever those capabilities are in Pages scope.
+- Keep OOXML rules tied to the specification and real Microsoft Word interoperability fixtures. Where evidence is incomplete, preserve source content, warn before lossy conversion and avoid claiming compatibility.
+- Continue to use WordCraft as a secondary read-only reference. Do not copy its code, APIs, assets, branding, credentials, bridge service or distinctive wording.
