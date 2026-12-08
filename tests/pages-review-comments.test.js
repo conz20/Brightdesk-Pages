@@ -358,10 +358,13 @@ test('Pages Review ribbon exposes the comment composer and stores block IDs in s
   assert.match(app, /pagesReviewComments\.createSelectionTextAnchor\(\s*window\.getSelection\(\),\s*editor/);
   assert.doesNotThrow(() => new vm.Script(app, { filename: 'src/app.js' }));
   assert.match(app, /data-bd-review-block-id/);
-  assert.match(app, /if\s*\(hasLocalReviewComments\)\s*docxSourceUnchanged\s*=\s*false/);
+  assert.match(app, /function importPagesDocxReviewComments\(/);
+  assert.match(app, /importPagesDocxReviewComments\(data\.docxImportedComments\)/);
+  assert.match(app, /docxReviewComments: reviewExport\.comments/);
   assert.match(app, /attribute\.name === 'data-bd-review-block-id'.*normalizeReviewBlockId/);
   assert.match(app, /addPagesCommentFromSelection/);
-  assert.match(app, /Brightdesk Pages comments are saved in this \.bdesk project and recovery copy, but are not included in DOCX export yet\./);
+  assert.match(app, /sourceCommentId: String\(item\.sourceCommentId\)/);
+  assert.match(app, /Review comments were left out/);
   assert.match(html, /id="pages-review-comments-panel"/);
   assert.match(html, /id="pages-review-comment-text"/);
   assert.match(html, /id="pages-review-comment-post"/);
@@ -369,15 +372,15 @@ test('Pages Review ribbon exposes the comment composer and stores block IDs in s
 });
 
 
-test('DOCX export warns and strict mode blocks while local review comments are not included in DOCX files', () => {
-  const importWarning = 'Brightdesk Pages comments are saved in this .bdesk project and recovery copy, but are not included in DOCX export yet.';
+test('DOCX export warns and strict mode blocks when a Word comment cannot be safely anchored', () => {
+  const importWarning = 'Some Word comments could not be anchored safely in the Pages preview. The original comments remain in the retained Word package.';
   const normal = getDocxExportWarning({
     kind: 'pages',
     importWarnings: [importWarning],
     strictDocxExport: false
   }, '.docx');
   assert.equal(normal.blocked, false);
-  assert.match(normal.detail, /comments are saved in this \.bdesk project/i);
+  assert.match(normal.detail, /comments could not be anchored safely/i);
   assert.deepEqual(normal.buttons, ['Cancel export', 'Export anyway']);
 
   const strict = getDocxExportWarning({
