@@ -2608,20 +2608,106 @@ function collectDocxBlocks() {
     if(el.nodeType===Node.TEXT_NODE){if(el.textContent.trim())blocks.push({type,text:el.textContent.trim()});return;}
     if(el.nodeType!==Node.ELEMENT_NODE)return;
     if (el.classList?.contains('pages-document-page')) { el.childNodes.forEach(n=>walk(n,type)); return; }
-    const tag=el.tagName.toLowerCase();const blockType=tag==='h1'?'h1':tag==='h2'?'h2':tag === 'h3' ? 'h3' : tag==='li'?'li':type;
+    const tag=el.tagName.toLowerCase();const blockType=tag==='h1'?'h1':tag==='h2'?'h2':tag==='h3'?'h3':tag==='li'?'li':type;
     if(['p','div','h1','h2','h3','li','blockquote'].includes(tag)){
       const runs=[];const run=(node,style={})=>{if(node.nodeType===Node.TEXT_NODE){if(node.textContent)runs.push({text:node.textContent,...style});}else if(node.nodeType===Node.ELEMENT_NODE){const next={...style,bold:style.bold||['b','strong'].includes(node.tagName.toLowerCase()),italic:style.italic||['i','em'].includes(node.tagName.toLowerCase()),underline:style.underline||node.tagName.toLowerCase()==='u'};node.childNodes.forEach(n=>run(n,next));}};
-      el.childNodes.forEach(n=>run(n));const text=runs.map(r=>r.text).join('').trim();if(text)blocks.push({type:blockType,text,bold:runs.length>0&&runs.every(r=>r.bold),italic:runs.length>0&&runs.every(r=>r.italic),underline:runs.length>0&&runs.every(r=>r.underline)});
+      el.childNodes.forEach(n=>run(n));const rawText=runs.map(r=>r.text).join('');const text=rawText.trim();
+      if(text){
+        const reviewBlockId=el.getAttribute?.('data-bd-review-block-id')||null;
+        const reviewTrimOffset=rawText.length-rawText.trimStart().length;
+        blocks.push({
+          type:blockType,text,
+          bold:runs.length>0&&runs.every(r=>r.bold),
+          italic:runs.length>0&&runs.every(r=>r.italic),
+          underline:runs.length>0&&runs.every(r=>r.underline),
+          ...(reviewBlockId?{reviewBlockId,reviewTrimOffset}: {})
+        });
+      }
     } else el.childNodes.forEach(n=>walk(n,type));
   };
   editor.childNodes.forEach(n=>walk(n));return blocks;
+}
+function collectPagesDocxReviewComments(doc, blocks, preserveSourceAnchors) {
+  const refreshed = refreshPagesReviewAnchorState(false);
+  const threads = refreshed.comments.threads;
+  const nodes = [...editor.querySelectorAll('[data-bd-review-block-id]')];
+  const nodesById = new Map();
+  for (const node of nodes) {
+    const id = node.getAttribute('data-bd-review-block-id');
+    if (!nodesById.has(id)) nodesById.set(id, []);
+    nodesById.get(id).push(node);
+  }
+  const comments = [];
+  let skipped = 0;
+  for (const thread of threads) {
+    const linkedNodes = nodesById.get(thread.anchor.blockId) || [];
+    if (linkedNodes.length !== 1) {
+      skipped++;
+      continue;
+    }
+    const node = linkedNodes[0];
+    const nodeText = String(node.textContent || '');
+    if (nodeText.slice(thread.anchor.startOffset, thread.anchor.endOffset) !== thread.anchor.quote) {
+      skipped++;
+      continue;
+    }
+
+    let paragraphIndex;
+    let startOffset = thread.anchor.startOffset;
+    if (preserveSourceAnchors) {
+      const rawIndex = node.getAttribute('data-bd-docx-source-paragraph');
+      if (rawIndex === null || !/^(?:0|[1-9]\d{0,5})$/.test(rawIndex)) {
+        skipped++;
+        continue;
+      }
+      paragraphIndex = Number(rawIndex);
+      if (!Number.isSafeInteger(paragraphIndex)) {
+        skipped++;
+        continue;
+      }
+    } else {
+      const blockIndex = blocks.findIndex(block => block.reviewBlockId === thread.anchor.blockId);
+      if (blockIndex < 0) {
+        skipped++;
+        continue;
+      }
+      const block = blocks[blockIndex];
+      startOffset -= Number(block.reviewTrimOffset) || 0;
+      if (startOffset < 0 || block.text.slice(startOffset, startOffset + thread.anchor.quote.length) !== thread.anchor.quote) {
+        skipped++;
+        continue;
+      }
+      paragraphIndex = blockIndex;
+    }
+
+    const firstMessage = thread.messages[0];
+    const replyText = thread.messages.slice(1).map(message =>
+      (message.author || 'Brightdesk') + ': ' + message.text
+    );
+    const text = [firstMessage.text, ...replyText].join('\n\n');
+    comments.push({
+      paragraphIndex,
+      startOffset,
+      endOffset: startOffset + thread.anchor.quote.length,
+      quote: thread.anchor.quote,
+      author: firstMessage.author || 'Brightdesk',
+      text,
+      createdAt: firstMessage.createdAt,
+      ...(thread.sourceCommentId ? { sourceCommentId: thread.sourceCommentId } : {})
+    });
+  }
+  return {
+    comments: skipped ? [] : comments,
+    warnings: skipped ? [
+      skipped + ' Review comment(s) could not be linked to a safe Word paragraph. They will not be added to this DOCX export.'
+    ] : []
+  };
 }
 async function exportPayload(){
   const doc=activeDoc(),title=$('doc-title').value||'Brightdesk file';doc.title=title;
   if(state.app==='pages'){
     const sourceProjection = doc.docxSourceId && doc.docxSourceLayoutFingerprint ? collectDocxSourceProjection() : undefined;
     const html=serializePagesDocument();
-    const hasLocalReviewComments = normalisePagesReviewComments(doc.reviewComments).threads.length > 0;
     let docxSourceUnchanged=false;
     let docxSourceLayoutUnchanged=false;
     let docxProjection;
@@ -2629,23 +2715,33 @@ async function exportPayload(){
       try { docxSourceUnchanged=await fingerprintPagesDocxState({ ...doc, html })===doc.docxSourceFingerprint; }
       catch { docxSourceUnchanged=false; }
     }
-    if (hasLocalReviewComments) docxSourceUnchanged = false;
     if(doc.docxSourceId && doc.docxSourceLayoutFingerprint){
       try {
         docxSourceLayoutUnchanged=await fingerprintPagesDocxLayoutState(doc)===doc.docxSourceLayoutFingerprint;
         if(docxSourceLayoutUnchanged && !docxSourceUnchanged) docxProjection=sourceProjection;
       } catch { docxSourceLayoutUnchanged=false; }
     }
+    const blocks=collectDocxBlocks();
+    const reviewExport=collectPagesDocxReviewComments(
+      doc, blocks, Boolean(doc.docxSourceId && docxSourceLayoutUnchanged)
+    );
+    if(reviewExport.warnings.length) docxSourceUnchanged=false;
     const exportWarnings = normalisePagesImportWarnings([
-      ...(hasLocalReviewComments ? ['Brightdesk Pages comments are saved in this .bdesk project and recovery copy, but are not included in DOCX export yet.'] : []),
+      ...reviewExport.warnings,
       ...normalisePagesImportWarnings(doc.importWarnings)
     ]);
     return {
-      kind:'pages',title,html,blocks:collectDocxBlocks(),
+      kind:'pages',title,html,blocks,
       importWarnings:exportWarnings,
       strictDocxExport: doc.strictDocxExport === true,
+      ...(reviewExport.comments.length ? { docxReviewComments: reviewExport.comments } : {}),
       ...(normalisePagesDocxLossReport(doc.docxLossReport) ? { docxLossReport: normalisePagesDocxLossReport(doc.docxLossReport) } : {}),
-      ...(doc.docxSourceId ? { docxSourceId:doc.docxSourceId, docxSourceUnchanged, docxSourceLayoutUnchanged, ...(docxProjection ? { docxProjection } : {}) } : {})
+      ...(doc.docxSourceId ? {
+        docxSourceId:doc.docxSourceId,
+        docxSourceUnchanged,
+        docxSourceLayoutUnchanged,
+        ...(docxProjection ? { docxProjection } : {})
+      } : {})
     };
   }
   if(state.app==='sheets')return {kind:'sheets',title,rows:doc.cells||[]};
