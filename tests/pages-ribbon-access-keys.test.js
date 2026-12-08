@@ -36,3 +36,24 @@ test('Pages keyboard handler routes Word access keys to the existing ribbon tab 
   assert.ok(app.indexOf("event.altKey && event.key.toLowerCase() === 'q'") < app.indexOf('pagesRibbonControls.getAccessKeyTab'));
   assert.ok(app.indexOf("event.altKey && event.key.toLowerCase() === 'f'") < app.indexOf('pagesRibbonControls.getAccessKeyTab'));
 });
+
+test('Word-style KeyTip labels are available for supported Pages ribbon tabs', () => {
+  assert.equal(controls.getAccessKeyForTab('home'), 'H');
+  assert.equal(controls.getAccessKeyForTab('insert'), 'N');
+  assert.equal(controls.getAccessKeyForTab('design'), 'G');
+  assert.equal(controls.getAccessKeyForTab('layout'), 'P');
+  assert.equal(controls.getAccessKeyForTab('references'), 'S');
+  assert.equal(controls.getAccessKeyForTab('review'), 'R');
+  assert.equal(controls.getAccessKeyForTab('view'), 'W');
+  assert.equal(controls.getAccessKeyForTab('mailings'), 'M');
+  assert.equal(controls.getAccessKeyForTab('not-a-tab'), null);
+  assert.equal(controls.getAccessKeyForTab(null), null);
+});
+
+test('Pages ribbon renders hidden KeyTips and reveals them after Alt is released', () => {
+  const app = read('app.js');
+  assert.ok(app.includes("hint.className = 'ribbon-keytip'"));
+  assert.ok(app.includes("event.key !== 'Alt'"));
+  assert.ok(app.includes("tabs.classList.toggle('show-keytips', visible === true)"));
+  assert.ok(app.includes("if (keyTipsVisible && event.key === 'Escape')"));
+});
