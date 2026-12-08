@@ -176,7 +176,7 @@ The following is the target information architecture. Tab groups are requirement
 | **Design** | Themes, Document Formatting, Style Sets, Colours, Fonts, Paragraph Spacing, Page Background | Original Brightdesk theme sets, coordinated colour/font sets, style-set previews, paragraph spacing presets, watermark, page colour and borders; save/apply document design sets |
 | **Layout** | Page Setup, Breaks, Columns, Paragraph, Line/Page Control, Arrange | Margins, orientation, paper size, custom paper, columns, page/section/column breaks, line numbers, hyphenation, paragraph indents/spacing, keep-with-next, keep-lines-together, widow/orphan control, text direction, object position and wrapping |
 | **References** | Table of Contents, Footnotes, Citations & Bibliography, Captions, Index, Authorities | Automatic/manual TOC, update fields, footnotes/endnotes, source manager, citation styles, bibliography, captions, table of figures, cross-references, index entries and generated index; table of authorities only when its legal-document workflow is implemented |
-| **Mailings** | Create, Recipients, Write & Insert Fields, Preview, Finish | Letters, labels, envelopes and directories; local recipient sources from CSV, supported workbook ranges, Lists and Database; sort/filter, deduplicate, field mapping, conditional rules, address blocks, greetings, preview one/all records, generate individual documents or print batch |
+| **Mailings** | Create, Recipients, Write & Insert Fields, Preview, Finish | Letters, email messages, labels, envelopes and directories; local CSV/workbook/Lists/Database recipients; field mapping, conditional rules, preview, generate/print documents or send personalised email through the shared Brightdesk Email engine |
 | **Review** | Proofing, Language, Accessibility, Comments, Tracking, Compare & Combine, Inspect, Protect | Spelling, grammar where a local engine/language pack is available, thesaurus, AutoCorrect/AutoFormat options, word count, language, offline Translate Selection/Document when an approved local pack is installed, accessibility checker, comments/replies/resolve, Track Changes, previous/next, accept/reject, compare local documents, restrict editing only where locally secure and supported |
 | **View** | Views, Page Movement, Show, Navigation, Window, Zoom, Read | Print Layout, Read Mode, Web Layout, Draft, Outline, Focus, distraction-free/immersive reading, vertical/side-by-side page movement, Navigation pane, ruler, gridlines, formatting marks, zoom, 100%, page width, one/two pages, new window and switch window |
 | **Developer** | Controls, Mapping, Templates, Automation | Content controls, fillable fields, document properties, template controls and supported XML/field inspection; do not run VBA/macros or embedded scripts. Any future Brightdesk automation must be a separately designed, sandboxed, explicit and undoable capability |
@@ -343,7 +343,7 @@ Pages should cooperate with the other approved Brightdesk products through local
 | Workspace | Open/insert local pages and supported blocks; maintain source references and make snapshots explicit |
 
 Integration safety:
-- No live remote links, background network connections or automatic uploads.
+- No live remote document links, background synchronisation or automatic uploads. The only provider-network exception is explicit user-initiated Brightdesk Email account authorisation and message sending; see [provider-neutral email and Mail Merge contract](PAGES_EMAIL_AND_MAIL_MERGE_INTEGRATION.md).
 - Linked objects identify their source path and last refresh time.
 - Updating linked content is explicit and previews the changes.
 - Embedded objects must be bounded in size, validated and covered by package-safety tests.
@@ -394,7 +394,7 @@ The following Microsoft/WordCraft capabilities are not copied blindly:
 - Cloud storage, co-authoring, share links, OneDrive/SharePoint, account sync and version history services are excluded. Local recovery and local snapshots provide the appropriate Brightdesk equivalent.
 - Copilot and all hosted AI analysis, rewrite, generation, transcription and document upload are excluded.
 - Microsoft Office Add-ins and web add-in stores are excluded.
-- Outlook email/contact integration is excluded. Mail merge can generate local documents and print; sending email is not part of Pages.
+- Outlook inbox, calendar and contact integration is excluded. Pages may send user-approved messages through the shared provider-neutral Brightdesk Email engine; this is email-only, not Microsoft 365 integration. See [provider-neutral email and Mail Merge contract](PAGES_EMAIL_AND_MAIL_MERGE_INTEGRATION.md).
 - VBA and third-party macros are not executed. Imported macro parts may be preserved as opaque content only where safe; they are never run. A future native Brightdesk automation system requires a separate sandbox/security design.
 - PDF import/conversion to editable Pages documents is excluded. Pages may export/print to PDF and may support safe PDF attachment/preview only as a separate non-editable object.
 - Third-party Zotero is optional and local; it is not a dependency.
@@ -474,7 +474,7 @@ The Draw tab contains Select, Pen, Highlighter, Eraser, Lasso Select, colour, th
 
 ### 13.4 Mailings: local recipient workflow
 
-The Mailings tab uses a guided local workflow: choose document type → select a local CSV/XLSX/Lists/Database source → map fields → sort/filter and validate records → preview individual recipients → generate a new editable merged document or print. The original template and source remain unchanged. A sample output and small test print are encouraged before batch output. No email sending or Outlook integration.
+The Mailings tab uses a guided workflow: choose document type → select a local CSV/XLSX/Lists/Database source → map fields → sort/filter and validate records → preview individual recipients → generate editable local documents, print, or send personalised email through the shared Brightdesk Email engine. Email delivery requires an explicitly connected provider account and a final sender/recipient/subject/attachment confirmation. The original template and source remain unchanged. A sample output and small test print are encouraged before batch print. Provider-neutral sending is email-only and does not connect Microsoft 365 apps or Outlook inbox services; see [PAGES_EMAIL_AND_MAIL_MERGE_INTEGRATION.md](PAGES_EMAIL_AND_MAIL_MERGE_INTEGRATION.md).
 
 ### 13.5 Review: comment and document-inspection workflows
 
