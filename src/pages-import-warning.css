@@ -36,3 +36,15 @@ html.pages-dark-mode .pages-import-warning {
   color: #f3e6cf;
 }
 html.pages-dark-mode .pages-import-warning-heading span { color: #e0bd82; }
+
+.pages-import-loss-details {
+  margin-top: 10px;
+  padding-top: 9px;
+  border-top: 1px solid #e8c98f;
+}
+.pages-import-loss-details[hidden] { display: none !important; }
+.pages-import-loss-details > strong { display: block; margin-bottom: 5px; }
+.pages-import-loss-findings { padding-left: 20px; }
+.pages-import-loss-findings > li { margin: 8px 0 10px; }
+.pages-import-loss-findings p { margin: 2px 0; }
+html.pages-dark-mode .pages-import-loss-details { border-top-color: #79613b; }
