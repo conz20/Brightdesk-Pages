@@ -36,21 +36,22 @@ test('source allowlist matches the current 13-public / 15-private split', () => 
   assert.ok(privateRepositories.includes('Brightdesk-Resource-Delivery'));
 });
 
-test('mirror workflow mints short-lived GitHub App tokens with separate least-privilege scopes', () => {
+test('mirror workflow mints a short-lived GitHub App token for source reads only', () => {
   assert.match(workflow, /actions\/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3\.4\.0/);
   assert.match(workflow, /client-id: \$\{\{ vars\.BRIGHTDESK_APP_ID \}\}/);
   assert.match(workflow, /private-key: \$\{\{ secrets\.BRIGHTDESK_APP_PRIVATE_KEY \}\}/);
   assert.match(workflow, /repositories:\s*\|[\s\S]*Brightdesk-Notes[\s\S]*Brightdesk-Resource-Delivery/);
   assert.match(workflow, /permission-contents: read/);
-  assert.match(workflow, /repositories: Brightdesk-Archives/);
-  assert.match(workflow, /permission-contents: write/);
-  assert.doesNotMatch(workflow, /secrets\.BRIGHTDESK_ARCHIVE_(SOURCE_READ|WRITE)_TOKEN/);
+  assert.doesNotMatch(workflow, /repositories: Brightdesk-Archives[\s\S]*permission-contents: write/);
+  assert.match(workflow, /secrets\.BRIGHTDESK_ARCHIVE_DEPLOY_KEY/);
 });
 
-test('separate least-privilege credentials are used for source reads and archive writes', () => {
+test('separate least-privilege credentials are used for source reads and Archive SSH writes', () => {
   assert.match(script, /SOURCE_READ_TOKEN/);
-  assert.match(script, /ARCHIVE_WRITE_TOKEN/);
-  assert.match(script, /GIT_ASKPASS/);
+  assert.match(script, /ARCHIVE_SSH_KEY_PATH/);
+  assert.match(script, /GIT_SSH_COMMAND/);
+  assert.doesNotMatch(script, /ARCHIVE_WRITE_TOKEN/);
+  assert.doesNotMatch(script, /archive-askpass/);
   assert.doesNotMatch(script, /x-access-token:[^\s@]+@github\.com/);
 });
 
@@ -72,7 +73,7 @@ test('each repository is fetched into a fresh bare Archive read-back repository 
 
 test('the archive manifest is promoted only after a complete 28-repository full mirror', () => {
   const failureGate = script.indexOf('if (( failures > 0 )); then');
-  const manifestUpdate = script.indexOf('manifest_write_url=');
+  const manifestUpdate = script.indexOf('manifest_path=');
   assert.ok(failureGate >= 0 && manifestUpdate > failureGate, 'The failure gate must precede manifest updates');
   assert.match(script, /if \(\( succeeded > 0 \)\) && \[\[ "\$only_changed" != "true" \]\]/);
   assert.match(script, /source_repo_count="\$\{#repos\[@\]\}"/);
@@ -83,6 +84,19 @@ test('the archive manifest is promoted only after a complete 28-repository full 
   assert.match(script, /last_verified_backup_snapshot_namespace/);
   assert.match(script, /manifest-readback/);
   assert.match(script, /cmp -s "\$work\/manifest-updated\.json"/);
+});
+
+
+test('Archive metadata is seeded and persisted only on the dedicated state branch', () => {
+  assert.match(script, /ARCHIVE_STATE_BRANCH=["']brightdesk-archive-state["']/);
+  assert.match(script, /checkout[^\n]*--orphan/);
+  assert.match(script, /HEAD:\$ARCHIVE_STATE_BRANCH/);
+  assert.match(script, /VERSION-REGISTER\.json/);
+  assert.match(script, /ARCHIVE-MANIFEST\.json/);
+  assert.match(script, /FETCH_HEAD:VERSION-REGISTER\.json/);
+  assert.match(script, /FETCH_HEAD:ARCHIVE-MANIFEST\.json/);
+  assert.doesNotMatch(script, /HEAD:main/);
+  assert.doesNotMatch(script, /fetch --quiet origin main/);
 });
 
 test('archive sync shell script passes Bash syntax validation', () => {
@@ -125,24 +139,24 @@ test('mirror secrets are available only to the main-branch mirror job', () => {
   assert.match(workflow, /github\.actor == 'conz20'/);
   assert.ok(workflow.includes("vars.BRIGHTDESK_ARCHIVE_BACKUP_ENABLED == 'true'"), 'Scheduled/manual mirror stays disabled until owner setup is complete');
   assert.match(workflow, /SOURCE_READ_TOKEN:/);
-  assert.match(workflow, /ARCHIVE_WRITE_TOKEN:/);
+  assert.match(workflow, /secrets\.BRIGHTDESK_ARCHIVE_DEPLOY_KEY/);
+  assert.match(workflow, /ARCHIVE_SSH_KEY_PATH/);
+  assert.match(workflow, /expected_fingerprint=.*SHA256:6y7Ivm\/zXyrL5F\/PPNuqSmgMmfAcuidpTErrqhTvoMA/,
+    'The live mirror must accept only the approved Archive deploy-key fingerprint');
+  assert.match(workflow, /fingerprint.*expected_fingerprint/,
+    'The live mirror must compare the supplied key fingerprint before connecting');
+  assert.doesNotMatch(workflow, /ARCHIVE_WRITE_TOKEN/);
   assert.match(workflow, /persist-credentials: false/);
 });
 
-test('portfolio backups are scheduled every six hours on GitHub-hosted runners', () => {
-  assert.ok(workflow.includes('cron: "17 */6 * * *"'), 'Expected a six-hour UTC schedule');
+test('portfolio backups run once daily at 08:37 Australia/Sydney on a standard public runner', () => {
+  assert.ok(workflow.includes('cron: "37 8 * * *"'));
+  assert.ok(workflow.includes('timezone: "Australia/Sydney"'));
   assert.match(workflow, /runs-on: ubuntu-latest/);
+  assert.doesNotMatch(workflow, /cron: "3\/5 \* \* \* \*"/);
+  assert.doesNotMatch(workflow, /cron: "17 \*\/6 \* \* \*"/);
 });
 
-
-test('scheduled archive checks poll for changes every five minutes and retain the six-hour reconciliation', () => {
-  assert.ok(workflow.includes('cron: "3/5 * * * *"'), 'Expected a five-minute change check');
-  assert.ok(workflow.includes('cron: "17 */6 * * *"'), 'Expected the six-hour safety reconciliation');
-  assert.match(workflow, /ONLY_CHANGED:/);
-  assert.match(workflow, /github\.event_name == 'schedule'/);
-  assert.ok(workflow.includes("vars.BRIGHTDESK_ARCHIVE_CHANGE_CHECKS_ENABLED == 'true'"), 'Five-minute checks stay disabled until owner setup is complete');
-  assert.ok(workflow.includes("github.event.schedule == '3/5 * * * *'"), 'Only the five-minute schedule uses changed-only mode');
-});
 
 test('change-aware archive mode checks source branch and tag SHAs before cloning', () => {
   assert.match(script, /ONLY_CHANGED/);
@@ -162,6 +176,8 @@ test('change-aware archive mode checks source branch and tag SHAs before cloning
 test('unchanged five-minute check exits before cloning any repository', () => {
   const os = require('node:os');
   const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'brightdesk-archive-noop-'));
+  const deployKeyPath = path.join(temp, 'deploy-key');
+  fs.writeFileSync(deployKeyPath, 'test-deploy-key');
   const bin = path.join(temp, 'bin');
   fs.mkdirSync(bin);
   const callLog = path.join(temp, 'calls.log');
@@ -193,7 +209,7 @@ test('unchanged five-minute check exits before cloning any repository', () => {
       timeout: 30000,
       env: { ...process.env, PATH: bin + path.delimiter + process.env.PATH, RUNNER_TEMP: path.join(temp, 'runner'),
         GITHUB_STEP_SUMMARY: summary, GITHUB_RUN_ID: 'test-1', GITHUB_RUN_ATTEMPT: '1',
-        SOURCE_READ_TOKEN: 'placeholder-source', ARCHIVE_WRITE_TOKEN: 'placeholder-archive',
+        SOURCE_READ_TOKEN: 'placeholder-source', ARCHIVE_SSH_KEY_PATH: deployKeyPath, GIT_SSH_COMMAND: 'ssh -i ' + deployKeyPath,
         ONLY_CHANGED: 'true', GIT_TEST_SHA: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', GIT_CALL_LOG: callLog },
     });
     assert.equal(result.status, 0, result.stderr || result.stdout);
@@ -215,7 +231,10 @@ test('Brightdesk-Archives is backed up as a private Git bundle in Brightdesk-Rel
   assert.ok(fs.existsSync(backupPath), 'A separate archive self-recovery script must exist');
   const backup = fs.readFileSync(backupPath, 'utf8');
   assert.match(backup, /ARCHIVE_READ_TOKEN/);
-  assert.match(backup, /ARCHIVE_MANIFEST_WRITE_TOKEN/);
+  assert.match(backup, /ARCHIVE_STATE_BRANCH=["']brightdesk-archive-state["']/);
+  assert.match(backup, /ARCHIVE_SSH_KEY_PATH/);
+  assert.match(backup, /GIT_SSH_COMMAND/);
+  assert.doesNotMatch(backup, /ARCHIVE_MANIFEST_WRITE_TOKEN/);
   assert.match(backup, /RECOVERY_WRITE_TOKEN/);
   assert.match(backup, /git clone --mirror/);
   assert.match(backup, /bundle create/);
@@ -229,9 +248,84 @@ test('Brightdesk-Archives is backed up as a private Git bundle in Brightdesk-Rel
   assert.match(backup, /cmp -s/);
   assert.match(backup, /archive_self_recovery/);
   assert.match(backup, /archive-manifest-readback/);
+  assert.match(backup, /HEAD:\$ARCHIVE_STATE_BRANCH/);
+  assert.doesNotMatch(backup, /branch:"main"/);
+  assert.doesNotMatch(backup, /\\?ref=main/);
   assert.match(backup, /git clone --mirror.*bundle|bundle.*git clone --mirror/s);
   assert.match(backup, /2147483647/);
   assert.doesNotMatch(backup, /Brightdesk-Pages\/releases|github\.com\/conz20\/Brightdesk-Pages/);
+});
+
+test('private Archive self-recovery includes, chunks and independently verifies every Git LFS payload', () => {
+  const backupPath = path.join(root, 'scripts', 'brightdesk-archive', 'backup-archive-repository.sh');
+  const backup = fs.readFileSync(backupPath, 'utf8');
+
+  assert.match(backup, /git -C "\$archive_dir" lfs fetch --all origin/,
+    'Self-recovery must fetch the payloads referenced by every Archive ref');
+  assert.match(backup, /git -C "\$archive_dir" lfs ls-files --all --long/,
+    'Self-recovery must inventory LFS pointers across every Archive ref');
+  assert.match(backup, /sha256sum "\$object_path"/,
+    'Each fetched payload must match its content-addressed SHA-256');
+  assert.match(backup, /tar --sort=name --mtime='@0'/,
+    'The separate LFS payload archive must have deterministic contents');
+  assert.match(backup, /split --bytes="\$LFS_CHUNK_BYTES"/,
+    'The LFS archive must be split below GitHub release-asset size limits');
+  assert.match(backup, /all_uploaded_git_lfs_parts_read_back_and_sha256_checked/,
+    'The recovery manifest must record completed remote LFS-part verification');
+  assert.match(backup, /local-lfs-restore/,
+    'The local LFS payload archive must be extracted and checked before upload');
+  assert.match(backup, /remote-lfs-restore/,
+    'The uploaded LFS parts must be reassembled and restored after download');
+  assert.match(backup, /The local Git LFS payload archive did not restore an exact object/,
+    'The local round-trip must verify every restored object ID and size');
+  assert.match(backup, /The downloaded Git LFS archive restored an unexpected number of payloads/,
+    'The remote round-trip must verify the exact restored object count');
+  assert.doesNotMatch(backup, /Git LFS objects are not contained in a Git bundle and require separate handling/,
+    'The recovery manifest must no longer classify LFS payloads as excluded');
+});
+
+test('private recovery manifest and release publication wait for complete Git and LFS read-back restores', () => {
+  const backupPath = path.join(root, 'scripts', 'brightdesk-archive', 'backup-archive-repository.sh');
+  const backup = fs.readFileSync(backupPath, 'utf8');
+
+  const lfsRestore = backup.indexOf('The downloaded Git LFS archive restored an unexpected number of payloads.');
+  const bundleRestore = backup.indexOf('if ! git -C "$restore_dir" fsck --full --no-reflogs > "$work/remote-restore-fsck.log" 2>&1; then');
+  const exactRefs = backup.indexOf('diff -u "$work/expected-refs.txt" "$work/remote-restore-refs.txt"');
+  const manifestCreate = backup.indexOf('schema_version: 2');
+  const manifestUpload = backup.indexOf('manifest_upload="$(upload_asset "$manifest" "Brightdesk-Archives.recovery.json")"');
+  const manifestReadback = backup.indexOf('if ! cmp -s "$manifest" "$manifest_restore"; then');
+  const releasePublish = backup.indexOf("--data '{\"draft\":false,\"prerelease\":true}'");
+
+  assert.ok(lfsRestore >= 0, 'The uploaded LFS chunks must be restored and checked before publication');
+  assert.ok(bundleRestore >= 0, 'The uploaded Git bundle must be freshly restored and fsck-checked');
+  assert.ok(lfsRestore >= 0, 'The uploaded LFS archive must be restored and checked');
+  assert.ok(manifestCreate > lfsRestore, 'The LFS payload restore must finish before recovery manifest creation');
+  assert.ok(exactRefs > bundleRestore, 'The restored Git bundle must reproduce every exact ref SHA');
+  assert.ok(manifestCreate > exactRefs, 'The recovery manifest must be created after the Git restore');
+  assert.ok(manifestUpload > manifestCreate, 'The verified manifest must be uploaded after it is created');
+  assert.ok(manifestReadback > manifestUpload, 'The uploaded recovery manifest must be read back byte-for-byte');
+  assert.ok(releasePublish > manifestReadback, 'The private recovery release must be published only after the manifest read-back');
+});
+
+test('failed private self-recovery attempts delete unfinished draft releases and temporary tags', () => {
+  const backupPath = path.join(root, 'scripts', 'brightdesk-archive', 'backup-archive-repository.sh');
+  const backup = fs.readFileSync(backupPath, 'utf8');
+
+  assert.match(backup, /release_published=false/,
+    'The recovery release must start in an unpublished state');
+  assert.match(backup, /cleanup\(\) \{/,
+    'Self-recovery must install a dedicated failure cleanup handler');
+  assert.match(backup, /trap cleanup EXIT/,
+    'Failure cleanup must run on every normal shell exit path');
+  assert.match(backup, /release_published.*!=.*true/,
+    'Cleanup must preserve a release after verification and publication succeed');
+  assert.ok(backup.includes('--request DELETE'), 'Failure cleanup must issue DELETE requests');
+  assert.ok(backup.includes('/releases/$release_id'),
+    'An unpublished recovery draft must be deleted after a failure');
+  assert.ok(backup.includes('/git/refs/tags/$encoded_release_tag'),
+    'The tag created for a deleted draft recovery release must also be removed');
+  assert.match(backup, /release_published=true/,
+    'The cleanup handler must be disarmed from deleting a fully verified release');
 });
 
 test('private archive self-recovery runs daily and manually on GitHub-hosted runners only', () => {
@@ -244,14 +338,35 @@ test('private archive self-recovery runs daily and manually on GitHub-hosted run
   assert.match(source, /github\.actor == 'conz20'/);
   assert.match(source, /vars\.BRIGHTDESK_ARCHIVE_SELF_RECOVERY_ENABLED == 'true'/, 'Daily/manual self-recovery must stay disabled until owner setup is complete');
   assert.match(source, /runs-on: ubuntu-latest/);
+  assert.match(source, /timeout-minutes: 55/, 'Self-recovery must stop before its one-hour App token expires');
   assert.match(source, /ARCHIVE_READ_TOKEN:/);
-  assert.match(source, /ARCHIVE_MANIFEST_WRITE_TOKEN:/);
+  assert.match(source, /ARCHIVE_SSH_KEY_PATH/);
+  assert.match(source, /GIT_SSH_COMMAND/);
+  assert.match(source, /secrets\.BRIGHTDESK_ARCHIVE_DEPLOY_KEY/);
+  assert.doesNotMatch(source, /ARCHIVE_MANIFEST_WRITE_TOKEN/);
+  assert.doesNotMatch(source, /id: archive-manifest-token/);
   assert.match(source, /RECOVERY_WRITE_TOKEN:/);
-  assert.match(source, /id: archive-manifest-token/);
-  assert.match(source, /repositories: Brightdesk-Archives/);
-  assert.match(source, /permission-contents: write/);
+  assert.match(source, /repositories: Brightdesk-Release-Tools[\s\S]*permission-contents: write/);
   assert.doesNotMatch(source, /pull_request:/);
   assert.doesNotMatch(source, /self-hosted/);
+});
+
+test('primary mirror and self-recovery validate the Archive deploy-key fingerprint and preserve the private-key newline', () => {
+  const syncWorkflow = fs.readFileSync(
+    path.join(root, '.github', 'workflows', 'brightdesk-archive-sync.yml'),
+    'utf8'
+  );
+  const recoveryWorkflow = fs.readFileSync(
+    path.join(root, '.github', 'workflows', 'brightdesk-archive-self-recovery.yml'),
+    'utf8'
+  );
+  const expectedFingerprint = 'SHA256:6y7Ivm/zXyrL5F/PPNuqSmgMmfAcuidpTErrqhTvoMA';
+  for (const [name, source] of [['primary mirror', syncWorkflow], ['self-recovery', recoveryWorkflow]]) {
+    assert.ok(source.includes("printf '%s\\n' \"$ARCHIVE_DEPLOY_KEY\""), name + ' must write the private key with a real newline');
+    assert.ok(source.includes("expected_fingerprint=\"" + expectedFingerprint + "\""), name + ' must pin the approved Archive deploy-key fingerprint');
+    assert.match(source, /ssh-keygen -y -P '' -f "\$key_path"/,
+      name + ' must parse the unencrypted private key non-interactively before use');
+  }
 });
 
 test('archive self-recovery script validates Bash syntax', () => {
@@ -265,6 +380,8 @@ test('archive self-recovery script validates Bash syntax', () => {
 test('changed-only mode clones and snapshots only repositories whose refs changed', () => {
   const os = require('node:os');
   const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'brightdesk-archive-changed-'));
+  const deployKeyPath = path.join(temp, 'deploy-key');
+  fs.writeFileSync(deployKeyPath, 'test-deploy-key');
   const bin = path.join(temp, 'bin');
   fs.mkdirSync(bin);
   const callLog = path.join(temp, 'calls.log');
@@ -339,7 +456,7 @@ test('changed-only mode clones and snapshots only repositories whose refs change
       env: { ...process.env, PATH: bin + path.delimiter + process.env.PATH,
         RUNNER_TEMP: path.join(temp, 'runner'), GITHUB_STEP_SUMMARY: summary,
         GITHUB_RUN_ID: 'changed-test', GITHUB_RUN_ATTEMPT: '1',
-        SOURCE_READ_TOKEN: 'placeholder-source', ARCHIVE_WRITE_TOKEN: 'placeholder-archive',
+        SOURCE_READ_TOKEN: 'placeholder-source', ARCHIVE_SSH_KEY_PATH: deployKeyPath, GIT_SSH_COMMAND: 'ssh -i ' + deployKeyPath,
         ONLY_CHANGED: 'true', GIT_CALL_LOG: callLog },
     });
     assert.equal(result.status, 0, result.stderr || result.stdout);
@@ -361,6 +478,8 @@ test('changed-only mode clones and snapshots only repositories whose refs change
 test('changed-only mode fails closed before cloning when any source ref scan fails', () => {
   const os = require('node:os');
   const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'brightdesk-archive-scan-failure-'));
+  const deployKeyPath = path.join(temp, 'deploy-key');
+  fs.writeFileSync(deployKeyPath, 'test-deploy-key');
   const bin = path.join(temp, 'bin');
   fs.mkdirSync(bin);
   const callLog = path.join(temp, 'calls.log');
@@ -395,7 +514,7 @@ test('changed-only mode fails closed before cloning when any source ref scan fai
       env: { ...process.env, PATH: bin + path.delimiter + process.env.PATH,
         RUNNER_TEMP: path.join(temp, 'runner'), GITHUB_STEP_SUMMARY: summary,
         GITHUB_RUN_ID: 'scan-failure-test', GITHUB_RUN_ATTEMPT: '1',
-        SOURCE_READ_TOKEN: 'placeholder-source', ARCHIVE_WRITE_TOKEN: 'placeholder-archive',
+        SOURCE_READ_TOKEN: 'placeholder-source', ARCHIVE_SSH_KEY_PATH: deployKeyPath, GIT_SSH_COMMAND: 'ssh -i ' + deployKeyPath,
         ONLY_CHANGED: 'true', GIT_CALL_LOG: callLog },
     });
     assert.notEqual(result.status, 0, 'A failed ref scan must fail the changed-only job');
@@ -408,7 +527,7 @@ test('changed-only mode fails closed before cloning when any source ref scan fai
   }
 });
 
-test('daily Archive self-recovery is staggered after the six-hour mirror timeout window', () => {
+test('daily Archive self-recovery remains staggered after the daily portfolio mirror', () => {
   const syncWorkflow = fs.readFileSync(
     path.join(root, '.github', 'workflows', 'brightdesk-archive-sync.yml'),
     'utf8'
@@ -417,8 +536,9 @@ test('daily Archive self-recovery is staggered after the six-hour mirror timeout
     path.join(root, '.github', 'workflows', 'brightdesk-archive-self-recovery.yml'),
     'utf8'
   );
-  assert.ok(syncWorkflow.includes('cron: "17 */6 * * *"'));
-  assert.match(syncWorkflow, /timeout-minutes: 90/);
+  assert.ok(syncWorkflow.includes('cron: "37 8 * * *"'));
+  assert.ok(syncWorkflow.includes('timezone: "Australia/Sydney"'));
+  assert.match(syncWorkflow, /timeout-minutes: 55/);
   assert.ok(recoveryWorkflow.includes('cron: "17 3 * * *"'));
   assert.ok(!recoveryWorkflow.includes('cron: "17 1 * * *"'));
 });
@@ -427,11 +547,11 @@ test('Archive self-recovery fails closed when live refs move during bundle creat
   const backupPath = path.join(root, 'scripts', 'brightdesk-archive', 'backup-archive-repository.sh');
   const backup = fs.readFileSync(backupPath, 'utf8');
   assert.match(backup, /verify_archive_refs_unchanged/);
-  assert.match(backup, /verify_archive_refs_unchanged "after source clone"/);
+  assert.match(backup, /verify_archive_refs_unchanged "after source and LFS object fetch"/);
   assert.match(backup, /verify_archive_refs_unchanged "after uploaded bundle verification"/);
   assert.ok(backup.includes('git ls-remote --refs "$ARCHIVE_URL"'));
   assert.match(backup, /Archive refs changed during self-recovery/);
-  const afterCloneCheck = backup.indexOf('verify_archive_refs_unchanged "after source clone"');
+  const afterCloneCheck = backup.indexOf('verify_archive_refs_unchanged "after source and LFS object fetch"');
   const bundleCreation = backup.indexOf('git -C "$archive_dir" bundle create');
   const afterReadBackCheck = backup.indexOf('verify_archive_refs_unchanged "after uploaded bundle verification"');
   const releasePublication = backup.indexOf('release_final="$(curl');
@@ -461,6 +581,7 @@ test('public archive workflow logs omit private repository names, refs and check
   assert.match(sync, /repo_label/);
   assert.match(sync, /display_repo/);
   assert.doesNotMatch(syncOutput, /\$repo|\$expected_ref/);
+  assert.doesNotMatch(syncOutput, /\$manifest_commit_sha|\$main_sha|\$expected_sha|Manifest commit:/);
   const diagnosticOutput = diagnostic.split('\n').filter(line => line.includes('echo ')).join('\n');
   assert.doesNotMatch(diagnosticOutput, /\$repository/);
   assert.match(diagnostic, /Private source %02d/);
@@ -619,4 +740,31 @@ test('archive App-token diagnostic isolates each private source and continues af
   assert.ok(script.includes('Source repository App access: $source_passed/15 readable.'));
   assert.ok(script.includes('echo "- Brightdesk-Archives: Contents write and custom refs/archive write/read/delete passed"'));
   assert.ok(script.includes('echo "- Brightdesk-Release-Tools: Contents write probe passed"'));
+});
+
+
+test('the public runner uses an Archive-only deploy key instead of an App destination-write token', () => {
+  assert.ok(workflow.includes('secrets.BRIGHTDESK_ARCHIVE_DEPLOY_KEY'));
+  assert.ok(workflow.includes('ARCHIVE_SSH_KEY_PATH'));
+  assert.ok(workflow.includes('ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl'));
+  assert.ok(workflow.includes('StrictHostKeyChecking=yes'));
+  assert.ok(workflow.includes('timezone: "Australia/Sydney"'));
+  assert.ok(!workflow.includes('repositories: Brightdesk-Archives\\n          permission-contents: write'));
+  assert.ok(workflow.includes("github.actor == 'conz20'"));
+});
+
+test('the archive mirror writes through SSH and never requires an Archive App write token', () => {
+  assert.ok(script.includes('ARCHIVE_SSH_KEY_PATH'));
+  assert.ok(script.includes('GIT_SSH_COMMAND'));
+  assert.ok(script.includes('git@github.com:conz20/Brightdesk-Archives.git'));
+  assert.ok(!script.includes('ARCHIVE_WRITE_TOKEN'));
+  assert.ok(!script.includes('archive-askpass'));
+});
+
+test('the public mirror runs once daily at 08:37 Sydney time on a standard public runner', () => {
+  assert.ok(workflow.includes('cron: "37 8 * * *"'));
+  assert.ok(workflow.includes('timezone: "Australia/Sydney"'));
+  assert.ok(workflow.includes('runs-on: ubuntu-latest'));
+  assert.ok(!workflow.includes('cron: "3/5 * * * *"'));
+  assert.ok(!workflow.includes('cron: "17 */6 * * *"'));
 });

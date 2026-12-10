@@ -3,10 +3,6 @@
 const fs = require('node:fs');
 const { isDeepStrictEqual } = require('node:util');
 
-const API = 'https://api.github.com';
-const ARCHIVE = 'conz20/Brightdesk-Archives';
-const REGISTER_PATH = 'VERSION-REGISTER.json';
-const REGISTER_URL = '/repos/' + ARCHIVE + '/contents/' + REGISTER_PATH;
 const WORKING_REPOSITORIES = Object.freeze([
   'Brightdesk-suite',
   'Brightdesk-Pages',
@@ -172,109 +168,73 @@ function appendSnapshotEvents(register, inputs) {
   return { register: next, appended, skipped, events: normalized };
 }
 
-async function apiRequest(token, path, options = {}) {
-  const response = await fetch(API + path, {
-    method: options.method || 'GET',
-    headers: {
-      Accept: 'application/vnd.github+json',
-      Authorization: 'Bearer ' + token,
-      'X-GitHub-Api-Version': '2022-11-28',
-      ...(options.body ? { 'Content-Type': 'application/json' } : {}),
-    },
-    ...(options.body ? { body: JSON.stringify(options.body) } : {}),
-  });
-
-  let payload = {};
-  try { payload = await response.json(); } catch { /* The error below is deliberately generic. */ }
-  if (!response.ok) {
-    const error = new Error('Archive Version Register request failed with HTTP ' + response.status + '.');
-    error.status = response.status;
-    throw error;
-  }
-  return payload;
-}
-
-async function readRegister(token, request) {
-  const result = await request(token, REGISTER_URL + '?ref=main');
-  if (result.encoding !== 'base64' || !result.content || !validSha(result.sha)) {
-    throw new Error('Archive Version Register was not returned as a verifiable Base64 content file.');
-  }
-  let register;
-  try {
-    register = JSON.parse(Buffer.from(result.content.replace(/\n/g, ''), 'base64').toString('utf8'));
-  } catch {
-    throw new Error('Archive Version Register is not valid JSON.');
-  }
-  validateRegister(register);
-  return { register, blobSha: result.sha };
-}
-
-async function persistSnapshotEvents({ token, events, request = apiRequest, attempts = 3 } = {}) {
-  if (typeof token !== 'string' || token.length === 0) {
-    throw new Error('Archive Contents write token is required.');
+function persistSnapshotEvents({ registerPath, events } = {}) {
+  if (typeof registerPath !== 'string' || registerPath.length === 0) {
+    throw new Error('Archive Version Register path is required.');
   }
   if (!Array.isArray(events) || events.length === 0) {
     throw new Error('At least one verified snapshot event is required.');
   }
-  if (!Number.isSafeInteger(attempts) || attempts < 1 || attempts > 5) {
-    throw new Error('Conflict retry count must be between one and five.');
+
+  let current;
+  try {
+    current = JSON.parse(fs.readFileSync(registerPath, 'utf8'));
+  } catch {
+    throw new Error('Archive Version Register could not be read from the private Archive checkout.');
   }
+  validateRegister(current);
 
-  const normalized = events.map(validateSnapshotEvent);
-  for (let attempt = 1; attempt <= attempts; attempt += 1) {
-    const current = await readRegister(token, request);
-    const updated = appendSnapshotEvents(current.register, events);
-    if (updated.appended === 0) {
-      return { appended: 0, skipped: updated.skipped, commit_sha: null };
-    }
-
-    const content = Buffer.from(JSON.stringify(updated.register, null, 2) + '\n', 'utf8').toString('base64');
+  const updated = appendSnapshotEvents(current, events);
+  if (updated.appended > 0) {
+    const temporaryPath = registerPath + '.' + process.pid + '.tmp';
     try {
-      await request(token, REGISTER_URL, {
-        method: 'PUT',
-        body: {
-          message: 'backup(archive): append verified Version History snapshot events',
-          content,
-          sha: current.blobSha,
-          branch: 'main',
-        },
+      fs.writeFileSync(temporaryPath, JSON.stringify(updated.register, null, 2) + '\n', {
+        encoding: 'utf8',
+        mode: 0o600,
       });
+      fs.renameSync(temporaryPath, registerPath);
     } catch (error) {
-      if ((error.status === 409 || error.status === 422) && attempt < attempts) continue;
-      throw error;
+      try { fs.rmSync(temporaryPath, { force: true }); } catch { /* Preserve the original write error. */ }
+      throw new Error('Archive Version Register could not be updated in the private Archive checkout.');
     }
-
-    const readback = await readRegister(token, request);
-    for (const event of normalized) {
-      const repositoryName = event.source_repository.slice('conz20/'.length);
-      const repository = readback.register.repositories.find(item => item.name === repositoryName);
-      const stored = repository.history.find(item => item.event_id === event.event_id);
-      if (!stored || !isDeepStrictEqual(stored, event)) {
-        throw new Error('Archive Version History read-back did not contain every exact event.');
-      }
-    }
-
-    return { appended: updated.appended, skipped: updated.skipped, commit_sha: null };
   }
-  throw new Error('Archive Version Register changed repeatedly; refusing to overwrite concurrent updates.');
+
+  let readback;
+  try {
+    readback = JSON.parse(fs.readFileSync(registerPath, 'utf8'));
+  } catch {
+    throw new Error('Archive Version Register read-back was not valid JSON.');
+  }
+  validateRegister(readback);
+
+  for (const event of updated.events) {
+    const repositoryName = event.source_repository.slice('conz20/'.length);
+    const repository = readback.repositories.find(item => item.name === repositoryName);
+    const stored = repository.history.find(item => item.event_id === event.event_id);
+    if (!stored || !isDeepStrictEqual(stored, event)) {
+      throw new Error('Archive Version History read-back did not contain every exact event.');
+    }
+  }
+
+  return { appended: updated.appended, skipped: updated.skipped };
 }
 
-async function main() {
-  const token = process.env.ARCHIVE_WRITE_TOKEN;
+function main() {
+  const registerPath = process.env.ARCHIVE_VERSION_REGISTER_PATH;
   const eventFile = process.argv[2];
   if (!eventFile) throw new Error('A verified snapshot event file is required.');
   const payload = JSON.parse(fs.readFileSync(eventFile, 'utf8'));
   const events = Array.isArray(payload) ? payload : [payload];
-  const result = await persistSnapshotEvents({ token, events });
+  const result = persistSnapshotEvents({ registerPath, events });
   console.log('Archive Version History: ' + result.appended +
     ' new verified snapshot event(s); ' + result.skipped + ' already recorded.');
 }
 
 if (require.main === module) {
-  main().catch(error => {
+  try { main(); } catch (error) {
     console.error('Archive Version History update failed: ' + error.message);
     process.exitCode = 1;
-  });
+  }
 }
 
 module.exports = {

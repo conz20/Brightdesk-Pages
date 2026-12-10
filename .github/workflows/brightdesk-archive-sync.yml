@@ -1,15 +1,13 @@
 name: Brightdesk portfolio archive sync
-run-name: Brightdesk archive ${{ github.event_name == 'workflow_dispatch' && 'full mirror (manual)' || (github.event.schedule == '17 */6 * * *' && 'full mirror (scheduled)') || 'change check' }}
+run-name: Brightdesk archive ${{ github.event_name == 'workflow_dispatch' && 'full mirror (manual)' || (github.event_name == 'schedule' && 'full mirror (daily)') || 'validation' }}
 
 on:
   # PRs validate code only. No App credentials are minted for untrusted PR code.
   pull_request:
     branches: [main, feat/pages-quick-access-ribbon-controls-2026-12-05, feat/pages-file-backstage-2026-12-05]
   schedule:
-    # Fast change detection; scheduled GitHub events are best-effort, not instant.
-    - cron: "3/5 * * * *"
-    # Full portfolio reconciliation four times daily.
-    - cron: "17 */6 * * *"
+    - cron: "37 8 * * *"
+      timezone: "Australia/Sydney"
   workflow_dispatch:
 
 permissions:
@@ -52,16 +50,11 @@ jobs:
         github.event_name == 'workflow_dispatch' ||
         (
           github.event_name == 'schedule' &&
-          github.event.schedule == '17 */6 * * *'
-        ) ||
-        (
-          github.event_name == 'schedule' &&
-          github.event.schedule == '3/5 * * * *' &&
-          vars.BRIGHTDESK_ARCHIVE_CHANGE_CHECKS_ENABLED == 'true'
+          github.event.schedule == '37 8 * * *'
         )
       )
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 55
     steps:
       - name: Check out Brightdesk Pages
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -93,20 +86,56 @@ jobs:
             Brightdesk-Voice
             Brightdesk-Resource-Delivery
           permission-contents: read
-      - name: Create a short-lived Contents write token for Brightdesk Archives only
-        id: archive-token
-        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
-        with:
-          client-id: ${{ vars.BRIGHTDESK_APP_ID }}
-          private-key: ${{ secrets.BRIGHTDESK_APP_PRIVATE_KEY }}
-          owner: ${{ github.repository_owner }}
-          repositories: Brightdesk-Archives
-          permission-contents: write
+      - name: Configure the Archive-only SSH deploy key
+        shell: bash
+        env:
+          ARCHIVE_DEPLOY_KEY: ${{ secrets.BRIGHTDESK_ARCHIVE_DEPLOY_KEY }}
+        run: |
+          set -Eeuo pipefail
+          if [[ -z "$ARCHIVE_DEPLOY_KEY" ]]; then
+            echo "::error::BRIGHTDESK_ARCHIVE_DEPLOY_KEY is not configured in Brightdesk-Pages Actions secrets."
+            exit 1
+          fi
+          ssh_dir="$RUNNER_TEMP/brightdesk-archive-ssh"
+          mkdir -p "$ssh_dir"
+          chmod 700 "$ssh_dir"
+          key_path="$ssh_dir/deploy-key"
+          known_hosts="$ssh_dir/known_hosts"
+          printf '%s\n' "$ARCHIVE_DEPLOY_KEY" > "$key_path"
+          chmod 600 "$key_path"
+          fingerprint="$(ssh-keygen -y -P '' -f "$key_path" | ssh-keygen -lf - -E sha256 | awk '{print $2}')"
+          expected_fingerprint="SHA256:6y7Ivm/zXyrL5F/PPNuqSmgMmfAcuidpTErrqhTvoMA"
+          if [[ "$fingerprint" != "$expected_fingerprint" ]]; then
+            rm -f "$key_path"
+            echo "::error::Archive deploy-key fingerprint does not match the approved Archive-only key. No SSH connection or Archive write was attempted."
+            exit 1
+          fi
+          cat > "$known_hosts" <<'KNOWN_HOSTS'
+          github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl
+          KNOWN_HOSTS
+          chmod 600 "$known_hosts"
+          {
+            echo "ARCHIVE_SSH_KEY_PATH=$key_path"
+            echo "GIT_SSH_COMMAND=ssh -i $key_path -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$known_hosts"
+          } >> "$GITHUB_ENV"
+
+      - name: Verify Archive-only deploy-key write access and remove the probe
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          archive_url="git@github.com:conz20/Brightdesk-Archives.git"
+          probe_ref="refs/archive/__diagnostics__/deploy-key-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          cleanup() {
+            git push --quiet "$archive_url" ":$probe_ref" >/dev/null 2>&1 || true
+          }
+          trap cleanup EXIT
+          git push --quiet "$archive_url" "HEAD:$probe_ref"
+          git push --quiet "$archive_url" ":$probe_ref"
+          trap - EXIT
+          echo "PASS: Archive-only deploy key can write and remove a temporary Archive ref."
       - name: Mirror and verify repository refs and Git LFS objects
         shell: bash
         env:
           SOURCE_READ_TOKEN: ${{ steps.source-token.outputs.token }}
-          ARCHIVE_WRITE_TOKEN: ${{ steps.archive-token.outputs.token }}
-          ONLY_CHANGED: ${{ github.event_name == 'schedule' && github.event.schedule == '3/5 * * * *' }}
           VERSION_HISTORY_ENABLED: ${{ vars.BRIGHTDESK_ARCHIVE_VERSION_HISTORY_ENABLED == 'true' }}
         run: bash scripts/brightdesk-archive/sync.sh
