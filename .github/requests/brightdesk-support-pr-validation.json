@@ -1,105 +1,98 @@
 {
   "schema": 1,
-  "round": "readme-security-separation-support-prs-2026-12-02-brightdesk-ai-current-head",
-  "purpose": "Validate exact current heads for the open Brightdesk supporting-repository documentation PRs using a public GitHub-hosted controller and short-lived single-repository Contents read-only tokens. Brightdesk-AI PR #39 is validated at its exact current head with Node.js 26.14.0 and Rust 1.100.1. Do not mutate target PRs or expose raw source logs.",
+  "round": "brightdesk-ai-pr39-2026-12-08-linux-only",
+  "purpose": "Refresh the existing owner-controlled validation request to the exact 8 December Brightdesk-AI PR #39 head. Brightdesk-AI is validated on GitHub-hosted Linux only, avoiding private-repository macOS runner usage. Other previously approved support entries remain unchanged. This request does not dispatch the private-source matrix, mutate target PRs, change permissions, expose private logs, or perform Project #4 writes.",
   "projects": [
     {
       "project": "Brightdesk-AI",
       "pr": 39,
-      "head_sha": "e97bc201fba07250d88a49459af4c7ae7ba7025e",
-      "base_sha": "3ce481efd01a37fc67b288074683ddd1318ce8c0",
-      "platform": "mac"
+      "head_sha": "7f472261990c0c334599a0ea85b6f10dcc1de32a",
+      "base_sha": "62b6d55ccaf41610afd48ae6fa7b2e85ee220c32",
+      "platform": "linux"
     },
     {
       "project": "Brightdesk-Fonts",
-      "pr": 8,
-      "head_sha": "d255617e21f8a7aa46ca7ed09eb20836651101fd",
-      "base_sha": "65da4be9c44d5a60139f6f6ce5eba7eef972b8c6",
+      "pr": 6,
+      "head_sha": "47ab72025f895c5bfb36bf1bb8c59970754be9ac",
+      "base_sha": "2a1abd5a7aca9183b71c8ab7df507514be3b1137",
       "platform": "linux"
     },
     {
       "project": "Brightdesk-Localization",
-      "pr": 11,
-      "head_sha": "530fa04b04ef69e482fea9f68cccefd72d938ec6",
-      "base_sha": "d03aad60ad1258740b1a6649bd9cbadfb7d75b1c",
+      "pr": 14,
+      "head_sha": "5736d8885f06af50c2a30e50748a8c96b200ba42",
+      "base_sha": "f0d13de7b9e4a4ae18f0be7f54174550140189fc",
       "platform": "linux"
     },
     {
       "project": "Brightdesk-Engine",
-      "pr": 14,
-      "head_sha": "89b59a13477913c35adb90414c008ee6665f7584",
-      "base_sha": "d004442a176ce4bb8debbcebb71cf81554d8e7e2",
+      "pr": 17,
+      "head_sha": "b3707fe5c3990f3e91d89e25df44eadd01591e72",
+      "base_sha": "afeb2c473298d8bc85e9758200648c6410610b39",
       "platform": "mac"
     },
     {
       "project": "Brightdesk-Common-Libs",
-      "pr": 9,
-      "head_sha": "a8171288e4a0cb5e6d07013317463993e2d130e1",
-      "base_sha": "480ba7fb1593f2c7f261636dbf83bc2f0a0eb2f5",
+      "pr": 14,
+      "head_sha": "c5ae340486fc0bb200a14dc5b8548e905ae1203d",
+      "base_sha": "f74d22bd1fb283a26ad4be46a38dae4ed5809dac",
       "platform": "linux"
     },
     {
       "project": "Brightdesk-Common-Actions",
-      "pr": 9,
-      "head_sha": "919f546a668ebf93c74bec4769b3ab57abfcee7e",
-      "base_sha": "21740f0007d92fd644735043835fe764fb3cf8d9",
+      "pr": 14,
+      "head_sha": "2277b3b20cc6aafc46b6a6678c2a39c5bc81c0f9",
+      "base_sha": "a55942cd6d51ea27ed081570b5946235bc33c637",
       "platform": "linux"
     },
     {
       "project": "Brightdesk-Developer-Tools",
-      "pr": 11,
-      "head_sha": "44f653c31e1f5b0423391db2809780631a557653",
-      "base_sha": "e5b4acdbda7f90f16a1a299544406b2da672faa8",
+      "pr": 19,
+      "head_sha": "672e78e56534b62cfdfd482262ceb2fda2059d14",
+      "base_sha": "f0c4d00e6b77d85ac3297c6fdb479a053fd3adde",
       "platform": "linux"
     },
     {
       "project": "Brightdesk-Release-Tools",
-      "pr": 6,
-      "head_sha": "048fe65081b70ab5d5a7e23f528909d47fb4ede0",
-      "base_sha": "535d3c3e8aa038af08142060f0974e4c0a22c243",
+      "pr": 10,
+      "head_sha": "39e64f9f9c104b7a788240adb01f7d315f137c12",
+      "base_sha": "9b88423b3ec00f0c17aa6877c72142ae258c5d77",
       "platform": "linux"
     },
     {
       "project": "Brightdesk-Services",
-      "pr": 7,
-      "head_sha": "7b6659946a23bf3dd0fbb8b8918353d9b5baa5e7",
-      "base_sha": "3e3d9f68072dab85813db5cdb6c5c6d75dea4109",
+      "pr": 10,
+      "head_sha": "7057bd263de79d22ed7c5c14d552ee2e551bb09b",
+      "base_sha": "1021640c85f40eadb03db64478e7fca2f82e52ed",
       "platform": "linux"
     },
     {
       "project": "Brightdesk-Type-Preview",
-      "pr": 7,
-      "head_sha": "6750e247f12a41b3b8d4b6346671df82cee9ff7e",
-      "base_sha": "65423f9ad65ac32979c3bd984cb5a04ad03c3d53",
+      "pr": 11,
+      "head_sha": "e008e865ef33099105290ba72d9cecb16fe8727e",
+      "base_sha": "8c66edd49d1d464d4f038aed9e0c990858a79ccd",
       "platform": "mac"
     },
     {
       "project": "Brightdesk-Printing",
-      "pr": 5,
-      "head_sha": "a9417acf83f297aab9dcd9ab415571b74172f823",
+      "pr": 6,
+      "head_sha": "e6a89ec22f908c405c22898a7a89854289a94f6c",
       "base_sha": "028dd21adbc85b8f441a03158363426107058923",
       "platform": "mac"
     },
     {
       "project": "Brightdesk-Printing",
-      "pr": 5,
-      "head_sha": "a9417acf83f297aab9dcd9ab415571b74172f823",
+      "pr": 6,
+      "head_sha": "e6a89ec22f908c405c22898a7a89854289a94f6c",
       "base_sha": "028dd21adbc85b8f441a03158363426107058923",
       "platform": "win"
     },
     {
       "project": "Brightdesk-Voice",
-      "pr": 33,
-      "head_sha": "2ff6492b82204e1a599489e17a3da06c2de37d1b",
-      "base_sha": "1d64905736f9f7cc63429de6049c7f8019b5fba4",
+      "pr": 34,
+      "head_sha": "89bdb60599e033c10de40875acbbed9a945bb5e1",
+      "base_sha": "dda58965faeb41e6340aa9fbdd345b181a86620a",
       "platform": "mac"
-    },
-    {
-      "project": "Brightdesk-AI",
-      "pr": 39,
-      "head_sha": "e97bc201fba07250d88a49459af4c7ae7ba7025e",
-      "base_sha": "3ce481efd01a37fc67b288074683ddd1318ce8c0",
-      "platform": "linux"
     }
   ]
 }

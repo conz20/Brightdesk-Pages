@@ -133,7 +133,7 @@ The automated dependency check runs on GitHub-hosted runners with read-only repo
 
 ## Private Brightdesk-AI exact-head validation
 
-The public Pages controller includes an owner-approved GitHub-hosted exact-head validator for private support repositories. The current support request now pins [Brightdesk-AI PR #39](https://github.com/conz20/Brightdesk-AI/pull/39) to its current head `e97bc201fba07250d88a49459af4c7ae7ba7025e` and base `3ce481efd01a37fc67b288074683ddd1318ce8c0`. It uses the existing App installation with Contents: read restricted to Brightdesk-AI, verifies the exact commit and base ancestry, and runs its Node.js, Rust and native tests on temporary GitHub-hosted Linux and macOS runners. Its source pins are Node.js 26.14.0 and Rust 1.100.1. Raw private logs are kept only on the temporary runner; no source artifacts are published. The AI regression check runs `node --test --test-reporter=tap` directly so failed test titles can be extracted. If the tests fail, up to 20 sanitised TAP test titles are printed as separate job-log lines and included in the step summary; assertion messages, stack traces, source contents and the raw log are never published. The broad portfolio audit is explicitly skipped because this single-repository check does not receive the separate broad read-only token.
+The public Pages controller includes an owner-approved GitHub-hosted exact-head validator for twelve approved private supporting repositories. The refreshed 8 December 2026 request contains thirteen platform jobs across AI #39 (Linux only), Fonts #6, Localization #14, Engine #17, Common-Libs #14, Common-Actions #14, Developer Tools #19, Release Tools #10, Services #10, Type Preview #11, Printing #6 (macOS and Windows), and Voice #34. Brightdesk-AI PR #39 is pinned to exact head `7f472261990c0c334599a0ea85b6f10dcc1de32a` and base `62b6d55ccaf41610afd48ae6fa7b2e85ee220c32` on Linux only; its macOS entry was removed to avoid unapproved private-repository macOS usage. The other eleven supporting PRs are pinned to their latest checked head/base SHAs. These are request pins, not test results. The public request's own checks validate the controller and request format only; private-source checks run after an owner-approved Pages-main change whose commit title includes `[validate-support-policy-prs]`. The matrix uses GitHub-hosted Linux, macOS and Windows runners, keeps raw private logs on temporary runners, publishes no source artifacts, and does not receive the Project #4 board token.
 
 **Owner gate:** editing the request file does not execute private code. The support matrix runs only after the owner approves and merges a Pages-main change whose commit title contains `[validate-support-policy-prs]`. This draft does not dispatch the workflow, modify permissions or change any backup configuration.
 
@@ -172,3 +172,28 @@ The [offline speech engine evaluation](docs/PAGES_OFFLINE_SPEECH_ENGINE_EVALUATI
 ## Current desktop runtime
 
 Brightdesk Pages uses Electron **45.6.0** (stable) with electron-builder **26.18.1**. The development runtime is Node.js **26.14.0 LTS**. Electron bundles Node.js **24.23.0** internally; that embedded runtime is separate from the development runtime. Customers do not need Node.js installed to use the desktop application.
+
+
+### 7 December 2026 — Brightdesk-AI audit permission validation refresh
+
+The support-validation request now pins Brightdesk-AI PR #39 to exact head `0c7c7a3c4736bd51cee984735c1505be0e94a081` and base `62b6d55ccaf41610afd48ae6fa7b2e85ee220c32` on both Linux and macOS. This is a request update only; it is not a test result. It includes the latest audit permission boundary changes and will be validated through the owner-controlled exact-head matrix after an approved Pages-main change.
+
+
+### 7 December 2026 — audit least-privilege validation pin
+
+The support-validation request now pins Brightdesk-AI PR #39 at exact head `0c7c7a3c4736bd51cee984735c1505be0e94a081` and base `62b6d55ccaf41610afd48ae6fa7b2e85ee220c32` for Linux and macOS. It checks the revised Contents: read-only audit token boundary and its regression test. This is a request pin, not a test result.
+
+
+### 7 December 2026 — reconciled Brightdesk-AI PR #39 pin
+
+The Pages support-validation request now pins Brightdesk-AI PR #39 at exact head `0c7c7a3c4736bd51cee984735c1505be0e94a081` and base `62b6d55ccaf41610afd48ae6fa7b2e85ee220c32` for Linux and macOS. This is a request-only refresh; it is not a test result or a private-source dispatch.
+
+
+### 7 December 2026 — reconciled AI PR #39 validation pin
+
+The support-validation request now pins Brightdesk-AI PR #39 to exact merged head `0c7c7a3c4736bd51cee984735c1505be0e94a081` and current base `62b6d55ccaf41610afd48ae6fa7b2e85ee220c32` for both Linux and macOS. The public request is still a pin-only record; the private-source matrix remains owner-controlled and requires the approved Pages-main trigger.
+
+
+### 8 December 2026 — Brightdesk-AI exact-head Linux validation request
+
+The existing support-validation request now pins Brightdesk-AI PR #39 to exact head `7f472261990c0c334599a0ea85b6f10dcc1de32a` and base `62b6d55ccaf41610afd48ae6fa7b2e85ee220c32` on Linux only. The AI macOS entry was removed to avoid private-repository macOS runner usage. This is a request update only: it does not dispatch the private matrix or run any Brightdesk-AI tests. Private-source validation remains gated by an owner-approved Pages-main change containing `[validate-support-policy-prs]` in its commit title.
