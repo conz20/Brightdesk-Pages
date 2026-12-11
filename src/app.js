@@ -51,6 +51,7 @@ let pagesReadAloudQueue = [];
 let pagesReadAloudIndex = 0;
 let pagesReadAloudVoice = null;
 let pagesReadAloudRunId = 0;
+let pagesDocumentRevision = 0;
 const editor = $('editor'), sheetWrap = $('sheet-wrap'), slideWrap = $('slide-wrap'), notesWrap = $('notes-wrap');
 const pageLayout = window.BrightdeskPageLayout;
 const pagePagination = window.BrightdeskPagePagination;
@@ -66,6 +67,42 @@ if (!pagesReferences) throw new Error('Brightdesk Pages references helpers were 
 if (!pagesReadAloud) throw new Error('Brightdesk Pages Read Aloud helpers were not loaded.');
 if (!pagesTheme) throw new Error('Brightdesk Pages theme helpers were not loaded.');
 if (!pagesRibbonControls) throw new Error('Brightdesk Pages ribbon controls were not loaded.');
+const pagesDictationInsertionApi = window.BrightdeskPagesDictationInsertion;
+if (!pagesDictationInsertionApi) throw new Error('Brightdesk Pages dictation insertion helper was not loaded.');
+const pagesDictationInsertion = pagesDictationInsertionApi.createDictationInsertionController({
+  document,
+  editor,
+  getDocumentIdentity: () => state.docs.pages,
+  getDocumentRevision: () => pagesDocumentRevision
+});
+window.BrightdeskPagesDictation = Object.freeze({
+  captureInsertionLease() {
+    if (state.app !== 'pages' || state.view !== 'workspace' || state.fileBackstageOpen) {
+      return { ok: false, reason: 'pages-editor-not-active' };
+    }
+    return pagesDictationInsertion.captureLease();
+  },
+  insertFinalText(lease, text) {
+    if (state.app !== 'pages' || state.view !== 'workspace' || state.fileBackstageOpen) {
+      return { ok: false, reason: 'pages-editor-not-active' };
+    }
+    const result = pagesDictationInsertion.insertFinalText(lease, text);
+    if (result.ok) {
+      // Save one accepted final transcript as one editor-native text command.
+      // The ordinary editor input event updates local state; this explicit
+      // revision advance also invalidates any other lease for this old state.
+      pagesDocumentRevision += 1;
+      activeDoc().html = serializePagesDocument();
+      persist();
+      schedulePagesPagination();
+      refreshPagesOutline();
+    }
+    return result;
+  },
+  invalidateInsertionLeases() {
+    pagesDocumentRevision += 1;
+  }
+});
 
 function clone(value) { return commonJsonStorage.cloneJsonValue(value); }
 function pagesDocxFingerprintInput(doc) {
@@ -2067,6 +2104,7 @@ async function exportPdf(){try{const settings=pageLayout.normalizePageLayout(act
 function importProject(data){
   if (launchAppId && data?.kind && data.kind !== launchAppId) throw new Error(`This Brightdesk ${appLabel(launchAppId)} installation opens ${appLabel(launchAppId)} files only.`);
   if(data?.docs && typeof data.docs === 'object'){
+    pagesDocumentRevision += 1;
     state.docs={...clone(defaults),...data.docs};
     for (const id of Object.keys(configs)) if (!state.docs[id] || typeof state.docs[id] !== 'object') state.docs[id] = clone(defaults[id]);
     state.docs.pages.importWarnings = normalisePagesImportWarnings(state.docs.pages.importWarnings);
@@ -2078,12 +2116,15 @@ function importProject(data){
   }
   const kind=data?.kind;if(!configs[kind])throw new Error('This file could not be imported.');
   if (!installedApp(kind)) { state.installedApps.push(kind); state.setupComplete = true; saveAppSetup(); }
-  if(kind==='pages')state.docs.pages={
+  if(kind==='pages') {
+    pagesDocumentRevision += 1;
+    state.docs.pages={
     title:data.title||'Imported document',
     html:data.html?safeHtml(data.html):`<p>${escapeHtml(data.text||'')}</p>`,
     importWarnings:normalisePagesImportWarnings(data.importWarnings),
     ...(typeof data.docxSourceId==='string' && /^[a-f0-9]{64}$/.test(data.docxSourceId) ? { docxSourceId:data.docxSourceId } : {})
-  };
+    };
+  }
   if(kind==='sheets')state.docs.sheets={title:data.title||'Imported spreadsheet',cells:(data.cells||[]).map(row=>row.map(v=>String(v??'')))};
   if(kind==='slides')state.docs.slides={title:data.title||'Imported presentation',slides:data.slides||clone(defaults.slides.slides),current:0};
   if(kind==='notes')state.docs.notes={title:data.title||'Imported note',text:data.text||''};
@@ -2173,6 +2214,7 @@ async function executePagesFileAction(action) {
       recoveryDismissed = true;
       await clearPageRecoverySnapshot();
       state.docs.pages = clone(defaults.pages);
+      pagesDocumentRevision += 1;
       state.fileBackstageOpen = false;
       state.ribbonTab = 'home';
       persist();
@@ -2208,7 +2250,20 @@ async function executePagesFileAction(action) {
       return false;
   }
 }
-function setApp(app){if((launchAppId && app !== launchAppId) || !(configs[app] || genericConfigs[app]) || !installedApp(app))return;if(state.app==='pages'&&app!=='pages')stopPagesReadAloud(false);state.fileBackstageOpen=false;pagesFileReturnFocus=null;state.app=app;state.view='workspace';state.ribbonTab='home';render();persist();}
+function setApp(app) {
+  if ((launchAppId && app !== launchAppId) || !(configs[app] || genericConfigs[app]) || !installedApp(app)) return;
+  if (state.app === 'pages' && app !== 'pages') {
+    pagesDocumentRevision += 1;
+    stopPagesReadAloud(false);
+  }
+  state.fileBackstageOpen = false;
+  pagesFileReturnFocus = null;
+  state.app = app;
+  state.view = 'workspace';
+  state.ribbonTab = 'home';
+  render();
+  persist();
+}
 
 document.querySelectorAll('.nav[data-app]').forEach(btn=>btn.addEventListener('click',()=>setApp(btn.dataset.app)));
 $('manage-apps').addEventListener('click',()=>{if (launchAppId) return; state.view='manager';render();});
@@ -2221,7 +2276,7 @@ $('check-current-document').addEventListener('click',checkCurrentDocumentSpellin
 $('back-to-apps').addEventListener('click',()=>{state.view=state.setupComplete?'workspace':'manager';render();});
 $('finish-app-setup').addEventListener('click',()=>{if(state.setupComplete){state.view='workspace';render();}else completeAppSetup();});
 $('doc-title').addEventListener('change',()=>{activeDoc().title=$('doc-title').value;persist();});
-editor.addEventListener('input',()=>{if(state.app==='pages'){activeDoc().html=serializePagesDocument();schedulePagesPagination();}else{activeDoc().html=editor.innerHTML;}persist();refreshPagesOutline();if(!$('pages-find-panel').hidden)refreshPagesFindStatus();});
+editor.addEventListener('input',()=>{if(state.app==='pages'){pagesDocumentRevision += 1;activeDoc().html=serializePagesDocument();schedulePagesPagination();}else{activeDoc().html=editor.innerHTML;}persist();refreshPagesOutline();if(!$('pages-find-panel').hidden)refreshPagesFindStatus();});
 $('pages-outline-search').addEventListener('input', refreshPagesOutline);
 document.addEventListener('keydown', event => {
   if (state.app !== 'pages') return;
@@ -2300,6 +2355,7 @@ $('recovery-open').addEventListener('click',async()=>{
         ...(record.docxSourceLayoutFingerprint ? { docxSourceLayoutFingerprint:record.docxSourceLayoutFingerprint } : {})
       } : {})
     };
+    pagesDocumentRevision += 1;
     pageRecoveryHasSnapshot=true;
     state.app='pages';state.view='workspace';state.ribbonTab='home';state.focusMode=false;
     recoveryDismissed=true;persist();render();
