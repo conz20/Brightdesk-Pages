@@ -576,6 +576,7 @@ function replacePagesMatch(match, replacement) {
 }
 
 function commitPagesSearchReplacement() {
+  pagesDocumentRevision += 1;
   state.docs.pages.html = serializePagesDocument();
   persist();
   schedulePagesPagination();
