@@ -1,0 +1,50 @@
+name: Pages dictation insertion acceptance
+
+on:
+  push:
+    branches:
+      - feature/offline-dictation-insertion-lease-2026-12-11
+    paths:
+      - .github/workflows/pages-dictation-insertion-check.yml
+      - src/pages-dictation-insertion.js
+      - src/app.js
+      - src/index.html
+      - tests/pages-dictation-insertion.test.js
+      - docs/PAGES_DICTATION_INSERTION_LEASE.md
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages-dictation-insertion-check
+  cancel-in-progress: false
+
+jobs:
+  test:
+    name: Run Pages tests on GitHub-hosted Ubuntu
+    if: github.actor == 'conz20'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out the Pages branch
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+
+      - name: Set up the pinned Pages Node.js toolchain
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 26.14.0
+          cache: npm
+
+      - name: Install the committed npm lockfile
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      - name: Run focused dictation insertion acceptance tests
+        run: node --test tests/pages-dictation-insertion.test.js
+
+      - name: Run the full Pages test suite
+        run: npm test
+
+      - name: Verify the pinned Node.js toolchain
+        run: npm run check:node
