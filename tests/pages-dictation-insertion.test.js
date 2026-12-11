@@ -110,7 +110,7 @@ test('inserts final speech as plain text through one native undoable insertion c
 
   const result = harness.controller.insertFinalText(acquired.lease, '<script>alert("not HTML")</script>');
 
-  assert.deepEqual(result, { ok: true, insertedLength: 36 });
+  assert.deepEqual(result, { ok: true, insertedLength: 34 });
   assert.equal(harness.editor.focusCalls, 1);
   assert.equal(harness.selection.removed, 1);
   assert.equal(harness.selection.added.length, 1);
