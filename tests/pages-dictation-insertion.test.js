@@ -2,6 +2,8 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
 const {
   createDictationInsertionController,
   MAX_DICTATION_INSERTION_LENGTH
@@ -180,4 +182,32 @@ test('construction rejects missing editor context and unsafe length limits', () 
     getDocumentRevision: () => 0,
     maximumTextLength: MAX_DICTATION_INSERTION_LENGTH + 1
   }), /between 1 and 100,000/i);
+});
+
+test('Pages exposes the lease only from its active document editor', () => {
+  const app = fs.readFileSync(path.join(__dirname, '..', 'src', 'app.js'), 'utf8');
+  assert.match(app, /pagesDictationInsertionApi\.createDictationInsertionController/);
+  assert.match(app, /getDocumentIdentity: \(\) => state\.docs\.pages/);
+  assert.match(app, /getDocumentRevision: \(\) => pagesDocumentRevision/);
+  assert.match(app, /captureInsertionLease\(\)/);
+  assert.match(app, /insertFinalText\(lease, text\)/);
+  assert.match(app, /state\.app !== 'pages' \|\| state\.view !== 'workspace'/);
+});
+
+test('Pages invalidates a saved insertion lease when the editor is edited or left', () => {
+  const app = fs.readFileSync(path.join(__dirname, '..', 'src', 'app.js'), 'utf8');
+  assert.match(app, /editor\.addEventListener\('input',[\s\S]*?pagesDocumentRevision \+= 1/);
+  assert.match(app, /function setApp\(app\)[\s\S]*?pagesDocumentRevision \+= 1/);
+  assert.match(app, /function commitPagesSearchReplacement\(\)[\s\S]*?pagesDocumentRevision \+= 1/);
+});
+
+test('Pages loads the local insertion boundary before the application code', () => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'src', 'index.html'), 'utf8');
+  assert.match(html, /<script src="pages-dictation-insertion\.js"><\/script>\s*<script src="app\.js"><\/script>/);
+});
+
+test('the insertion boundary never opens a microphone or performs network requests', () => {
+  const source = fs.readFileSync(path.join(__dirname, '..', 'src', 'pages-dictation-insertion.js'), 'utf8');
+  assert.doesNotMatch(source, /getUserMedia|fetch\s*\(|XMLHttpRequest|WebSocket|innerHTML/);
+  assert.match(source, /execCommand\('insertText'/);
 });
