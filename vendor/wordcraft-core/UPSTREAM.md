@@ -1,16 +1,19 @@
 # WordCraft source snapshot for Brightdesk Pages
 
-This directory contains selected, unmodified WordCraft source files copied from the upstream project for evaluation and later integration.
+This directory contains a curated, isolated source snapshot from WordCraft for later Brightdesk Pages evaluation and integration. The source is copied without rewriting the imported Rust modules; the workspace manifest is adapted only to describe the selected crates and pinned source dependencies.
 
 - Upstream repository: https://github.com/storytold/wordcraft
 - Upstream branch: main
-- Upstream tree: 286aa144262585486645b852ae64dd36ece6478b
+- Upstream tree: `286aa144262585486645b852ae64dd36ece6478b`
+- Upstream version: `0.21.0`
 - Snapshot date: 2026-12-12
-- Included source: the WordCraft geometry crate files and selected document-model crate files.
-- This is a partial source import, not a complete WordCraft checkout or a buildable standalone workspace.
+- Selected crates: `doc`, `geom`, `fonts`, `layout`, `docx`, `formats`, `render`, `docbin`, `control-key`, plus `engine` source retained outside the build workspace.
+- The selected source crates were checked against the upstream tree: 489 of 489 files are present.
 
-The upstream project is dual-licensed under MIT or Apache-2.0, at the recipient's option. The upstream MIT and Apache licence texts, NOTICE, and ATTRIBUTION inventory are retained in this directory. Any further source or asset imports must preserve the applicable upstream and third-party notices.
+The upstream project is dual-licensed under MIT or Apache-2.0, at the recipient's option. The upstream MIT and Apache licence texts, NOTICE and ATTRIBUTION inventory are retained here. The bundled font files are accompanied by their applicable SIL Open Font License texts.
 
-No ArtCraft brand assets, logos, icons, product names or visual identity are being adopted as Brightdesk branding. Brightdesk retains its own identity.
+No ArtCraft brand assets, logos, WordCraft application icons, screenshots, UI themes or product identity have been adopted as Brightdesk branding. The vendored fonts are isolated reference/test resources only; Brightdesk's product fonts and visual identity remain separate.
 
-The imported Rust source is intentionally isolated from the current Electron/Node application. It has not been connected to Pages, compiled, tested, or approved for production use. Before integration, complete the source/dependency import, check all third-party licences, adapt the workspace to Brightdesk's approved toolchain, and run the required tests and security review.
+The source remains isolated under `vendor/wordcraft-core/`. It has not been connected to the existing Electron/Node Pages application, and it has not been compiled or tested in Brightdesk Pages. The engine crate is not part of the curated Cargo workspace because it imports the upstream PDF crate, which conflicts with Brightdesk's no-PDF-conversion product requirement until adapted.
+
+See [DEPENDENCIES.md](DEPENDENCIES.md) for the exact supporting source revision, language/font data boundaries and validation status.
