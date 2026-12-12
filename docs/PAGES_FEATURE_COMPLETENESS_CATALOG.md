@@ -77,7 +77,7 @@ No row becomes “complete” based only on its appearance in a mock-up or a pas
 | Custom character Styles manager | P1 | Included in open draft PR #220 (which carries the earlier #210 implementation); not on main | Create/edit/delete/apply local character styles to selected text; bounded font, size, text colour, highlight, bold/italic/underline; local document/recovery persistence and cancel-first DOCX warning; DOCX style mapping/round-trip remains open |
 | Selection pane | P2 | Missing / unverified | Order, rename, show/hide, select and group supported objects |
 | Context menus | P1 | Missing / partial | Selection-specific actions and keyboard menu parity |
-| Status bar | P0 | Open PR #189; not on main | Accurate page count, word count, language, zoom and view mode; no stale figures |
+| Status bar | P0 | Draft PR #282; exact-head tests pending | Accurate current page and total page count, live word count and bounded zoom controls; proofing-language and full view-mode indicators remain outstanding |
 | Multiple task panes | P1 | Missing / unverified | Independently open/close/resize and preserve focus and document state |
 | Keyboard shortcuts | P0 | Partial / needs catalogue | Standard common shortcuts, platform-specific mapping, conflict audit and user-visible reference |
 | Custom keyboard shortcuts | P2 | Missing / unverified — tracked in [#211](https://github.com/conz20/Brightdesk-Pages/issues/211) | Search/browse the command registry; show current assignments; press/assign/remove keys; detect and explain command, OS and platform conflicts; protect essential defaults; support Windows/macOS/Linux mappings and international layouts/IMEs; reset one/all; validated local export/import; keyboard and screen-reader acceptance |
