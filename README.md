@@ -165,7 +165,7 @@ The Pages Controller runs on standard GitHub-hosted runners; it does not require
 
 ## WordCraft reference plan
 
-The [Microsoft Word parity matrix](docs/MICROSOFT_WORD_PARITY_MATRIX.md) tracks current Pages coverage, gaps and acceptance requirements. The [WordCraft reference and Pages implementation plan](docs/WORDCRAFT_PARITY_PLAN.md) records supporting workflows, local-first constraints and staged engineering work. These documents are research and planning references, not a claim of complete Word feature parity.
+The [Microsoft Word parity matrix](docs/MICROSOFT_WORD_PARITY_MATRIX.md) tracks current Pages coverage, gaps and acceptance requirements. The [WordCraft reference and Pages implementation plan](docs/WORDCRAFT_PARITY_PLAN.md) records product workflows and priorities. The [WordCraft source integration plan](docs/WORDCRAFT_BRIGHTDESK_INTEGRATION_PLAN.md) sets out the selected crate scope, shared-engine adapter, dependency review and explicit no-PDF boundary. These documents are planning references, not a claim of complete Word feature parity.
 
 The [offline speech engine evaluation](docs/PAGES_OFFLINE_SPEECH_ENGINE_EVALUATION.md) records the current offline dictation/transcription research and the cross-platform proof-of-concept requirements. Offline dictation is not implemented or verified yet. The Electron microphone permission path is default-deny and can only be armed by a direct Pages user gesture for an audio-only request from the trusted main frame; this security groundwork does not itself capture audio or provide dictation.
 
