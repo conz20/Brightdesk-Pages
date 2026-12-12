@@ -19,4 +19,4 @@ The curated Cargo workspace includes `control-key`, `doc`, `docbin`, `docx`, `fo
 
 The WordCraft egui UI, desktop app, MCP bridge, Zotero connector, PDF crate, validation harness, ArtCraft branding, screenshots, icons, installer resources and release workflows were not imported. Brightdesk Pages keeps its own Electron/Node application, UI and brand.
 
-The source has not been connected to the Pages application or compiled/tested in Brightdesk Pages. See [DEPENDENCIES.md](DEPENDENCIES.md) for the pinned dependencies, offline proofing data setup and remaining validation work.
+The source has not been connected to the Pages application. See [the Brightdesk integration plan](../../docs/WORDCRAFT_BRIGHTDESK_INTEGRATION_PLAN.md) and [DEPENDENCIES.md](DEPENDENCIES.md) for the pinned dependencies, offline proofing data setup and remaining validation work.
