@@ -63,6 +63,7 @@ Linux packages also use the canonical Brightdesk desktop-entry identity `org.bri
 - Import Markdown documents locally with heading levels 1–3, bold and italic text, ordered and unordered lists, blockquotes and simple tables. Raw HTML is escaped, remote images are never fetched, and unsupported links, images or code formatting are identified in a local import warning.
 - Choose from a safe set of local system font families and point sizes, apply text colour or highlight, align paragraphs and increase/decrease indentation from the Home ribbon.
 - Home ribbon formatting keeps the selected text available while focus moves to a ribbon control; supported formatting is stored with the local document.
+- Check the live Pages status bar for the current page, total page count, word count and document zoom; zoom in, zoom out or return to 100% from the bar.
 - Open Pages Start to see recent files, reopen an available document, pin frequently used files, or remove/clear list entries. Recent history is stored locally in the app's private user-data folder; it shows file names rather than full paths and never deletes original files when list entries are removed.
 - Browse a document outline of Heading 1–3 paragraphs, search headings and jump to a selected section.
 - Find text locally and use Find next, Replace and Replace all, with match-case and whole-word options.
