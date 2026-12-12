@@ -72,7 +72,7 @@ No row becomes “complete” based only on its appearance in a mock-up or a pas
 | Local command search | P1 | Open PR #188; not on main | Search command labels/synonyms/help locally, filter disabled actions, execute same command handlers |
 | Contextual tabs | P1 | Missing / unverified | Table/image/shape/chart/header/equation selection displays only relevant working commands |
 | Navigation pane | P0 | On main / partial | Headings, pages, Find, Replace, bookmarks and focus-preserving navigation |
-| Styles pane | P1 | Open PR #190; not on main | Search, preview, current-style recognition and safe apply without losing editor selection; real Electron and accessibility checks remain open |
+| Styles pane | P1 | Draft PR #282; exact-head tests pending | Search seven built-in paragraph styles, preview, detect the current caret style and apply without losing editor selection; custom style editing and native runtime review remain separate |
 | Custom paragraph Styles manager | P1 | Open PRs #201/#202/#207; not on main | Local create/edit/delete/apply for up to 20 paragraph styles, bounded properties, inheritance, create-from-selection, optional paragraph background and local recovery; DOCX mapping/round-trip remains open |
 | Custom character Styles manager | P1 | Included in open draft PR #220 (which carries the earlier #210 implementation); not on main | Create/edit/delete/apply local character styles to selected text; bounded font, size, text colour, highlight, bold/italic/underline; local document/recovery persistence and cancel-first DOCX warning; DOCX style mapping/round-trip remains open |
 | Selection pane | P2 | Missing / unverified | Order, rename, show/hide, select and group supported objects |
