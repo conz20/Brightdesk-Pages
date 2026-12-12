@@ -15,7 +15,7 @@ The selected crates use supporting packages from **storytold/craft-libs**:
 
 - Exact commit: `823197fcff9ec689f6e09abca9d6976f64f06f84`
 - The curated `Cargo.toml` pins the Craft workspace dependencies to this commit. Cargo will retrieve those source packages from GitHub when building unless they are later vendored into this repository. This is a build-time source dependency, not a customer runtime service.
-- `UPSTREAM-Cargo.lock` is the full upstream lockfile for reference. A tailored lockfile for this curated workspace still needs to be generated and verified.
+- `Cargo.lock` is the exact full upstream lockfile snapshot. It is retained as the initial dependency lock for the curated workspace; the GitHub-hosted Rust check uses `--locked` to verify that the selected workspace can use it without changing dependency resolution.
 - `crates/engine` is kept as source but is not a workspace member yet: it depends on the upstream PDF crate. Brightdesk's no-PDF-conversion product requirement must be preserved when the engine is adapted.
 
 ## Offline English proofing data
@@ -42,4 +42,4 @@ The existing Brightdesk Pages Electron/Node application has not been replaced or
 
 ## Validation status
 
-The upstream Git tree comparison confirms complete file coverage for the ten selected WordCraft crates. The English dictionary files and OFL font assets have also been copied with their notices. This is a source and dependency handover, not a completed build: the curated Cargo workspace has not yet been compiled, its tailored lockfile has not yet been generated, and no integration, functional test, security review or full third-party distribution licence review has been completed.
+The upstream Git tree comparison confirms complete file coverage for the ten selected WordCraft crates. The English dictionary files and OFL font assets have also been copied with their notices. This is a source and dependency handover, not a completed build: the curated Cargo workspace has not yet passed the new GitHub-hosted Rust validation, and no integration, functional test, security review or full third-party distribution licence review has been completed.
