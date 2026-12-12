@@ -782,3 +782,58 @@ html.pages-dark-mode .pages-colour-control input[type="color"]{background:#292e3
   #pages-font-family{width:105px}
   #pages-font-size{width:58px}
 }
+
+
+/* Brightdesk Pages document status bar. */
+.pages-status-bar{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:16px;
+  flex:0 0 34px;
+  min-height:34px;
+  padding:0 15px;
+  border-top:1px solid #e2e5ed;
+  background:#fbfbfd;
+  color:#646b7c;
+  font-size:10px;
+  font-variant-numeric:tabular-nums;
+}
+.pages-status-bar[hidden]{display:none!important}
+.pages-status-summary,.pages-status-zoom{display:flex;align-items:center;gap:10px;min-width:0}
+.pages-status-summary span{white-space:nowrap}
+.pages-status-divider{width:1px;height:14px;background:#dfe2ea}
+.pages-status-zoom{gap:5px}
+.pages-status-zoom-button,.pages-status-zoom-value{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  min-width:27px;
+  min-height:25px;
+  padding:3px 7px;
+  border:1px solid transparent;
+  border-radius:5px;
+  background:transparent;
+  color:#555c6e;
+  font:inherit;
+  font-size:10px;
+  cursor:pointer;
+}
+.pages-status-zoom-value{min-width:48px;font-weight:650}
+.pages-status-zoom-button:hover,.pages-status-zoom-value:hover{background:#f0efff;border-color:#e2e0fa;color:#403c9a}
+.pages-status-zoom-button:focus-visible,.pages-status-zoom-value:focus-visible{
+  outline:2px solid var(--bd-accent);
+  outline-offset:2px;
+}
+html.pages-dark-mode .pages-status-bar{background:#20232b;border-top-color:#3a414e;color:#b4bbca}
+html.pages-dark-mode .pages-status-divider{background:#454c5b}
+html.pages-dark-mode .pages-status-zoom-button,html.pages-dark-mode .pages-status-zoom-value{color:#d6dbe5}
+html.pages-dark-mode .pages-status-zoom-button:hover,html.pages-dark-mode .pages-status-zoom-value:hover{background:#34394a;border-color:#4a5062;color:#e3e1ff}
+@media(max-width:540px){
+  .pages-status-bar{padding:0 8px;gap:8px}
+  .pages-status-summary{gap:6px}
+  .pages-status-summary span{font-size:9px}
+  .pages-status-zoom{gap:2px}
+}
+.pages-status-zoom-slider{width:105px;max-width:18vw;accent-color:var(--bd-accent);cursor:pointer}
+.pages-status-zoom-slider:focus-visible{outline:2px solid var(--bd-accent);outline-offset:3px}
