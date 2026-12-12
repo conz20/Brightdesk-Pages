@@ -27,6 +27,8 @@
     <div class="sidebar-bottom">
       <div class="free-pill" data-i18n="sidebar.freeIndependent">✦ Free and independent</div>
       <button class="text-button" id="updates-button" data-i18n="sidebar.checkUpdates">Check for updates</button>
+      <button class="text-button" id="appimage-integration-button" hidden>Integrate Pages with desktop</button>
+      <small id="appimage-integration-status" role="status" aria-live="polite" hidden></small>
       <small id="platform">Desktop app</small>
       <small id="version-label">Version 0.1.0</small>
     </div>
@@ -55,6 +57,7 @@
         </header>
         <div class="pages-file-layout">
           <nav class="pages-file-navigation" aria-label="File actions">
+            <button type="button" data-pages-file-action="start" aria-current="page">Start</button>
             <button type="button" data-pages-file-action="new">New document</button>
             <button type="button" data-pages-file-action="open">Open</button>
             <button type="button" data-pages-file-action="save">Save</button>
@@ -64,9 +67,19 @@
             <button type="button" data-pages-file-action="pdf">Export PDF</button>
             <button type="button" data-pages-file-action="print">Print</button>
           </nav>
-          <section class="pages-file-content" aria-labelledby="pages-file-content-title">
-            <h3 id="pages-file-content-title">Document information</h3>
-            <p>Your Pages document is stored locally on this device. It is not uploaded or synced to a cloud service.</p>
+          <section id="pages-file-content" class="pages-file-content" aria-labelledby="pages-file-content-title">
+            <h3 id="pages-file-content-title">Start</h3>
+            <p>Open a recent document or choose a File action. Your recent list stays on this device.</p>
+            <section class="pages-file-recent" aria-labelledby="pages-recent-title">
+              <header class="pages-file-recent-heading">
+                <h4 id="pages-recent-title">Recent</h4>
+                <button type="button" id="pages-recent-clear" class="text-button" disabled>Clear list</button>
+              </header>
+              <div id="pages-recent-documents" class="pages-recent-documents" role="list" aria-label="Recent documents" aria-live="polite">
+                <p class="pages-recent-empty">Documents you open will appear here.</p>
+              </div>
+            </section>
+            <h4 class="pages-file-current-heading">Current document</h4>
             <dl class="pages-file-details">
               <div><dt>Document</dt><dd id="pages-file-title">Untitled document</dd></div>
               <div><dt>Words</dt><dd id="pages-file-word-count">0</dd></div>
@@ -134,6 +147,19 @@
           <div id="editor" class="editor" contenteditable="true" spellcheck="true" aria-label="Document editor"></div>
         </div>
       </div>
+      <footer id="pages-status-bar" class="pages-status-bar" aria-label="Document status" hidden>
+        <div class="pages-status-summary">
+          <span id="pages-status-page-count">Page 1 of 1</span>
+          <span class="pages-status-divider" aria-hidden="true"></span>
+          <span id="pages-status-word-count">0 words</span>
+        </div>
+        <div class="pages-status-zoom" aria-label="Document zoom controls">
+          <button type="button" class="pages-status-zoom-button" data-pages-zoom="-10" aria-label="Zoom out" title="Zoom out">−</button>
+          <button type="button" id="pages-status-zoom" class="pages-status-zoom-value" data-pages-zoom="reset" aria-label="Reset zoom to 100 percent" title="Reset zoom">100%</button>
+          <input type="range" id="pages-status-zoom-slider" class="pages-status-zoom-slider" min="70" max="160" step="5" value="100" aria-label="Adjust document zoom">
+          <button type="button" class="pages-status-zoom-button" data-pages-zoom="10" aria-label="Zoom in" title="Zoom in">+</button>
+        </div>
+      </footer>
       <div id="sheet-wrap" class="sheet-wrap" hidden></div>
       <div id="slide-wrap" class="slide-wrap" hidden></div>
       <div id="notes-wrap" class="notes-wrap" hidden><textarea id="notes-editor" aria-label="Notes editor" placeholder="Type a note, idea or reminder…" data-i18n-placeholder="common.notesPlaceholder"></textarea><div class="notes-hint" data-i18n="common.notesHint">Your notes save automatically on this device.</div></div>

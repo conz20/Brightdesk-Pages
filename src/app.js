@@ -284,6 +284,61 @@ function saveAppSetup() {
 function installedApp(id) { return state.installedApps.includes(id) || ['todo','lists','forms','planner','database','loop'].includes(id); }
 function appLabel(id) { return catalog.find(item => item.id === id)?.name || id; }
 
+const SAFE_PAGES_FONT_FAMILIES = Object.freeze({
+  Aptos: 'Aptos, Arial, sans-serif',
+  Arial: 'Arial, sans-serif',
+  Calibri: 'Calibri, Arial, sans-serif',
+  'Courier New': '"Courier New", monospace',
+  Georgia: 'Georgia, serif',
+  'Times New Roman': '"Times New Roman", serif',
+  Verdana: 'Verdana, sans-serif'
+});
+const SAFE_PAGES_FONT_SIZES = new Set(['8pt','9pt','10pt','11pt','12pt','14pt','16pt','18pt','20pt','24pt','28pt','36pt','48pt','72pt']);
+const SAFE_PAGES_TEXT_COLORS = /^(?:#[0-9a-f]{6}|rgb\(\s*(?:25[0-5]|2[0-4]\d|1?\d?\d)\s*,\s*(?:25[0-5]|2[0-4]\d|1?\d?\d)\s*,\s*(?:25[0-5]|2[0-4]\d|1?\d?\d)\s*\))$/i;
+const SAFE_PAGES_BLOCK_ALIGNMENTS = new Set(['left','center','right','justify']);
+
+function isSafePagesInlineStyle(value) {
+  if (typeof value !== 'string' || value.length > 256) return false;
+  const declarations = value.split(';').map(item => item.trim()).filter(Boolean);
+  if (!declarations.length || declarations.length > 4) return false;
+  const seen = new Set();
+  return declarations.every(declaration => {
+    const separator = declaration.indexOf(':');
+    if (separator < 1) return false;
+    const property = declaration.slice(0, separator).trim().toLowerCase();
+    const rawValue = declaration.slice(separator + 1).trim();
+    const normalValue = rawValue.replace(/'/g, '"').replace(/\s+/g, ' ').toLowerCase();
+    if (seen.has(property)) return false;
+    seen.add(property);
+    if (property === 'font-family') {
+      return Object.values(SAFE_PAGES_FONT_FAMILIES).some(font => font.replace(/\s+/g, ' ').toLowerCase() === normalValue);
+    }
+    if (property === 'font-size') return SAFE_PAGES_FONT_SIZES.has(normalValue);
+    if (property === 'color' || property === 'background-color') return SAFE_PAGES_TEXT_COLORS.test(normalValue);
+    return false;
+  });
+}
+function isSafePagesBlockStyle(value) {
+  if (typeof value !== 'string' || value.length > 128) return false;
+  const declarations = value.split(';').map(item => item.trim()).filter(Boolean);
+  if (!declarations.length || declarations.length > 2) return false;
+  const seen = new Set();
+  return declarations.every(declaration => {
+    const separator = declaration.indexOf(':');
+    if (separator < 1) return false;
+    const property = declaration.slice(0, separator).trim().toLowerCase();
+    const rawValue = declaration.slice(separator + 1).trim().toLowerCase();
+    if (seen.has(property)) return false;
+    seen.add(property);
+    if (property === 'text-align') return SAFE_PAGES_BLOCK_ALIGNMENTS.has(rawValue);
+    if (property === 'margin-left' || property === 'margin-right') {
+      const match = rawValue.match(/^(\d{1,3})px$/);
+      return Boolean(match && Number(match[1]) <= 240);
+    }
+    return false;
+  });
+}
+
 function safeHtml(html) {
   const parsed = new DOMParser().parseFromString(String(html || ''), 'text/html');
   const allowed = new Set(['P','DIV','H1','H2','H3','STRONG','B','EM','I','U','UL','OL','LI','BLOCKQUOTE','BR','SPAN','A','TABLE','THEAD','TBODY','TFOOT','TR','TD','TH','HR']);
@@ -304,7 +359,9 @@ function safeHtml(html) {
           const isTocTitle = child.tagName === 'P' && attr.name === 'class' && attr.value === 'pages-toc-title';
           const isTocLevel = child.tagName === 'LI' && attr.name === 'class' && /^pages-toc-level-[23]$/.test(attr.value);
           const isInternalTocLink = child.tagName === 'A' && attr.name === 'href' && pagesReferences.normalizeHeadingHref(attr.value);
-          if (!isSpan && !isPageBreak && !isDocxSourceParagraph && !isTitleStyle && !isNoSpacingStyle && !isSubtitleStyle && !isHeadingId && !isTocClass && !isTocTitle && !isTocLevel && !isInternalTocLink) child.removeAttribute(attr.name);
+          const isInlineFormatStyle = child.tagName === 'SPAN' && attr.name === 'style' && isSafePagesInlineStyle(attr.value);
+          const isBlockFormatStyle = ['P','H1','H2','H3','DIV','BLOCKQUOTE'].includes(child.tagName) && attr.name === 'style' && isSafePagesBlockStyle(attr.value);
+          if (!isSpan && !isPageBreak && !isDocxSourceParagraph && !isTitleStyle && !isNoSpacingStyle && !isSubtitleStyle && !isHeadingId && !isTocClass && !isTocTitle && !isTocLevel && !isInternalTocLink && !isInlineFormatStyle && !isBlockFormatStyle) child.removeAttribute(attr.name);
         });
         walk(child);
       } else if (child.nodeType !== Node.TEXT_NODE) child.remove();
@@ -908,26 +965,186 @@ function addPagesWatermarkControl(toolbar) {
   commands.append(settings);
 }
 
+let pagesSavedEditorRange = null;
+
+function rememberPagesEditorSelection() {
+  const selection = window.getSelection();
+  if (!selection?.rangeCount || !selection.anchorNode || !selection.focusNode) return false;
+  if (!editor.contains(selection.anchorNode) || !editor.contains(selection.focusNode)) return false;
+  pagesSavedEditorRange = selection.getRangeAt(0).cloneRange();
+  return true;
+}
+function restorePagesEditorSelection() {
+  const range = pagesSavedEditorRange;
+  if (!range || !range.startContainer?.isConnected || !range.endContainer?.isConnected
+    || !editor.contains(range.startContainer) || !editor.contains(range.endContainer)) return false;
+  const selection = window.getSelection();
+  if (!selection) return false;
+  selection.removeAllRanges();
+  selection.addRange(range);
+  return true;
+}
+function finishPagesFormattingChange() {
+  activeDoc().html = serializePagesDocument();
+  persist();
+  refreshPagesOutline();
+  schedulePagesPagination();
+}
+function applyPagesInlineFormat(property, value) {
+  const allowedProperties = new Set(['font-family','font-size','color','background-color']);
+  if (!allowedProperties.has(property)) return false;
+  const probe = document.createElement('span');
+  probe.style.setProperty(property, value);
+  if (!probe.style.getPropertyValue(property)) {
+    setStatus('That formatting choice is not supported.');
+    return false;
+  }
+  editor.focus();
+  if (!restorePagesEditorSelection()) {
+    setStatus('Select some document text first, then choose the formatting.');
+    return false;
+  }
+  const selection = window.getSelection();
+  const range = selection?.rangeCount ? selection.getRangeAt(0) : null;
+  if (!range || range.collapsed || !editor.contains(range.commonAncestorContainer)) {
+    setStatus('Select some document text first, then choose the formatting.');
+    return false;
+  }
+  const textNodes = [];
+  const walker = document.createTreeWalker(editor, NodeFilter.SHOW_TEXT);
+  let node;
+  while ((node = walker.nextNode())) {
+    if (node.nodeValue && range.intersectsNode(node)) textNodes.push(node);
+  }
+  if (!textNodes.length) {
+    setStatus('Select some document text first, then choose the formatting.');
+    return false;
+  }
+  const wrappers = [];
+  for (const textNode of textNodes.reverse()) {
+    const start = range.startContainer === textNode ? range.startOffset : 0;
+    const end = range.endContainer === textNode ? range.endOffset : textNode.length;
+    if (end <= start) continue;
+    const segment = document.createRange();
+    segment.setStart(textNode, start);
+    segment.setEnd(textNode, end);
+    const span = document.createElement('span');
+    span.style.setProperty(property, value);
+    segment.surroundContents(span);
+    wrappers.push(span);
+  }
+  if (!wrappers.length) return false;
+  wrappers.reverse();
+  const formattedRange = document.createRange();
+  formattedRange.setStartBefore(wrappers[0]);
+  formattedRange.setEndAfter(wrappers[wrappers.length - 1]);
+  selection.removeAllRanges();
+  selection.addRange(formattedRange);
+  pagesSavedEditorRange = formattedRange.cloneRange();
+  finishPagesFormattingChange();
+  setStatus('Text formatting applied.');
+  return true;
+}
+function addPagesFontControls(container) {
+  const group = document.createElement('div');
+  group.className = 'pages-font-controls';
+  const controls = document.createElement('div');
+  controls.className = 'pages-font-control-row';
+  const addChoice = (id, label, choices, property) => {
+    const select = document.createElement('select');
+    select.id = id;
+    select.className = 'pages-format-select';
+    select.setAttribute('aria-label', label);
+    select.title = label;
+    const placeholder = document.createElement('option');
+    placeholder.value = '';
+    placeholder.textContent = label;
+    select.append(placeholder);
+    choices.forEach(([value, caption]) => {
+      const option = document.createElement('option');
+      option.value = value;
+      option.textContent = caption;
+      select.append(option);
+    });
+    select.addEventListener('pointerdown', rememberPagesEditorSelection);
+    select.addEventListener('focus', rememberPagesEditorSelection);
+    select.addEventListener('change', () => {
+      const value = select.value;
+      if (value) applyPagesInlineFormat(property, value);
+      select.value = '';
+    });
+    controls.append(select);
+  };
+  addChoice('pages-font-family', 'Font family', Object.entries(SAFE_PAGES_FONT_FAMILIES).map(([name, value]) => [value, name]), 'font-family');
+  addChoice('pages-font-size', 'Font size', ['8','9','10','11','12','14','16','18','20','24','28','36','48','72'].map(size => [size + 'pt', size]), 'font-size');
+  const addColour = (id, label, property, initial) => {
+    const wrap = document.createElement('label');
+    wrap.className = 'pages-colour-control';
+    wrap.textContent = label;
+    const input = document.createElement('input');
+    input.type = 'color';
+    input.id = id;
+    input.value = initial;
+    input.setAttribute('aria-label', label);
+    input.title = label;
+    input.addEventListener('pointerdown', rememberPagesEditorSelection);
+    input.addEventListener('focus', rememberPagesEditorSelection);
+    input.addEventListener('change', () => applyPagesInlineFormat(property, input.value));
+    wrap.append(input);
+    controls.append(wrap);
+  };
+  addColour('pages-font-color', 'Text colour', 'color', '#202124');
+  addColour('pages-font-highlight', 'Highlight', 'background-color', '#ffff00');
+  const caption = document.createElement('span');
+  caption.className = 'ribbon-group-label';
+  caption.textContent = 'Font';
+  group.append(controls, caption);
+  container.append(group);
+}
+function applyPagesParagraphCommand(command) {
+  const allowed = new Set(['justifyLeft','justifyCenter','justifyRight','justifyFull','indent','outdent']);
+  if (!allowed.has(command)) return false;
+  editor.focus();
+  if (!restorePagesEditorSelection()) {
+    setStatus('Place the cursor in a paragraph first.');
+    return false;
+  }
+  document.execCommand(command);
+  finishPagesFormattingChange();
+  return true;
+}
+
 function renderToolbar() {
   const toolbar = $('toolbar'); toolbar.innerHTML = ''; renderRibbonTabs();
   const label = (key) => t(`common.${key}`);
   const group = (key) => ribbonGroup(toolbar, label(key));
   const addButton = (container, label, action, title = label) => {
     const button = document.createElement('button'); button.className = 'tool'; button.textContent = label; button.title = title;
+    button.addEventListener('pointerdown', rememberPagesEditorSelection);
     button.addEventListener('click', action); container.append(button); return button;
   };
   const app = state.app, tab = state.ribbonTab;
   if (app === 'pages') {
     if (tab === 'home') {
       const font = group('text');
-      [[label('bold'),'bold'],[label('italic'),'italic'],[label('underline'),'underline'],[label('heading1'),'heading'],[label('heading2'),'subheading']].forEach(([label, cmd]) => addButton(font, label, () => {
-        editor.focus(); if (cmd === 'heading') document.execCommand('formatBlock', false, 'H1'); else if (cmd === 'subheading') document.execCommand('formatBlock', false, 'H2'); else document.execCommand(cmd); persist(); refreshPagesOutline();
-      }, label));
+      addPagesFontControls(toolbar);
+      [[label('bold'),'bold'],[label('italic'),'italic'],[label('underline'),'underline'],[label('heading1'),'heading'],[label('heading2'),'subheading']].forEach(([buttonLabel, cmd]) => addButton(font, buttonLabel, () => {
+        editor.focus();
+        restorePagesEditorSelection();
+        if (cmd === 'heading') document.execCommand('formatBlock', false, 'H1');
+        else if (cmd === 'subheading') document.execCommand('formatBlock', false, 'H2');
+        else document.execCommand(cmd);
+        finishPagesFormattingChange();
+      }, buttonLabel));
       addPagesStylesGallery(toolbar);
       const para = group('paragraph');
-      addButton(para, label('bullets'), () => { editor.focus(); document.execCommand('insertUnorderedList'); persist(); });
-      addButton(para, label('numbering'), () => { editor.focus(); document.execCommand('insertOrderedList'); persist(); });
-      addButton(para, label('quote'), () => { editor.focus(); document.execCommand('formatBlock', false, 'BLOCKQUOTE'); persist(); });
+      [
+        ['Align left','justifyLeft'],['Centre','justifyCenter'],['Align right','justifyRight'],
+        ['Justify','justifyFull'],['Increase indent','indent'],['Decrease indent','outdent']
+      ].forEach(([buttonLabel, command]) => addButton(para, buttonLabel, () => applyPagesParagraphCommand(command), buttonLabel));
+      addButton(para, label('bullets'), () => { editor.focus(); restorePagesEditorSelection(); document.execCommand('insertUnorderedList'); finishPagesFormattingChange(); });
+      addButton(para, label('numbering'), () => { editor.focus(); restorePagesEditorSelection(); document.execCommand('insertOrderedList'); finishPagesFormattingChange(); });
+      addButton(para, label('quote'), () => { editor.focus(); restorePagesEditorSelection(); document.execCommand('formatBlock', false, 'BLOCKQUOTE'); finishPagesFormattingChange(); });
       const edit = group('editing');
       addButton(edit, 'Find & Replace', openPagesFindPanel, 'Find and replace text in this document');
       addButton(edit, label('undo'), () => { editor.focus(); document.execCommand('undo'); persist(); });
@@ -1184,6 +1401,63 @@ function measurePagesDocumentBlocks(items, settings) {
   }
 }
 
+function getCurrentPagesPageNumber() {
+  const pages = [...editor.querySelectorAll('.pages-document-page[data-page-number]')];
+  if (!pages.length) return 1;
+  const selection = window.getSelection();
+  let anchor = selection?.anchorNode || null;
+  if (anchor?.nodeType === Node.TEXT_NODE) anchor = anchor.parentElement;
+  const selectedPage = anchor?.closest?.('.pages-document-page[data-page-number]');
+  const selectedNumber = Number(selectedPage?.dataset.pageNumber);
+  if (Number.isInteger(selectedNumber) && selectedNumber > 0) return selectedNumber;
+  const column = editor.closest('.pages-editor-column');
+  if (!column) return 1;
+  const columnRect = column.getBoundingClientRect();
+  const viewportCentre = columnRect.top + Math.min(column.clientHeight, window.innerHeight || column.clientHeight) / 2;
+  let nearestPage = pages[0];
+  let nearestDistance = Infinity;
+  for (const page of pages) {
+    const rect = page.getBoundingClientRect();
+    const centre = rect.top + rect.height / 2;
+    const distance = Math.abs(centre - viewportCentre);
+    if (distance < nearestDistance) {
+      nearestDistance = distance;
+      nearestPage = page;
+    }
+  }
+  const pageNumber = Number(nearestPage.dataset.pageNumber);
+  return Number.isInteger(pageNumber) && pageNumber > 0 ? pageNumber : 1;
+}
+function updatePagesStatusBar() {
+  const bar = $('pages-status-bar');
+  if (!bar) return;
+  if (state.app !== 'pages' || state.view !== 'workspace' || state.fileBackstageOpen) {
+    bar.hidden = true;
+    return;
+  }
+  bar.hidden = false;
+  const pages = editor.querySelectorAll('.pages-document-page[data-page-number]');
+  const totalPages = Math.max(1, pages.length);
+  const currentPage = Math.min(totalPages, getCurrentPagesPageNumber());
+  const wordCount = (editor.innerText.trim().match(/\S+/g) || []).length;
+  $('pages-status-page-count').textContent = `Page ${currentPage} of ${totalPages}`;
+  $('pages-status-word-count').textContent = `${wordCount} ${wordCount === 1 ? 'word' : 'words'}`;
+  $('pages-status-zoom').textContent = `${state.editorZoom}%`;
+  $('pages-status-zoom').setAttribute('aria-label', `Document zoom ${state.editorZoom} percent`);
+  const slider = $('pages-status-zoom-slider');
+  slider.value = String(state.editorZoom);
+  slider.setAttribute('aria-valuetext', `Document zoom ${state.editorZoom} percent`);
+}
+
+let pagesStatusUpdateFrame = 0;
+function schedulePagesStatusBarUpdate() {
+  if (pagesStatusUpdateFrame) return;
+  pagesStatusUpdateFrame = window.requestAnimationFrame(() => {
+    pagesStatusUpdateFrame = 0;
+    updatePagesStatusBar();
+  });
+}
+
 function paginatePagesDocument() {
   if (state.app !== 'pages' || !pageLayout || !pagePagination) return 0;
   const selection = window.getSelection();
@@ -1282,6 +1556,7 @@ function paginatePagesDocument() {
       selection.addRange(savedRange);
     } catch {}
   }
+  updatePagesStatusBar();
   return pageGroups.length;
 }
 
@@ -1340,7 +1615,12 @@ function applyPageLayout() {
   updatePagesRuler();
 }
 function changeEditorZoom(delta) { state.editorZoom = Math.max(70, Math.min(160, state.editorZoom + delta)); applyEditorZoom(); }
-function applyEditorZoom() { editor.style.fontSize = `${14 * state.editorZoom / 100}px`; setStatus(`Document zoom ${state.editorZoom}%`); schedulePagesPagination(); }
+function applyEditorZoom() {
+  editor.style.fontSize = `${14 * state.editorZoom / 100}px`;
+  updatePagesStatusBar();
+  setStatus(`Document zoom ${state.editorZoom}%`);
+  schedulePagesPagination();
+}
 function changeSheetZoom(delta) { state.sheetZoom = Math.max(70, Math.min(160, state.sheetZoom + delta)); applySheetZoom(); }
 function applySheetZoom() { sheetWrap.style.zoom = `${state.sheetZoom}%`; setStatus(`Sheet zoom ${state.sheetZoom}%`); }
 function insertNoteText(value) { const input = $('notes-editor'); const start = input.selectionStart, end = input.selectionEnd; input.setRangeText(value, start, end, 'end'); activeDoc().text = input.value; persist(); input.focus(); }
@@ -1965,6 +2245,7 @@ function render() {
     else if (!['pages','sheets','slides','notes'].includes(state.app)) renderGenericWorkspace();
     renderToolbar();
     applyPagesRibbonCollapsed();
+    updatePagesStatusBar();
     $('workspace').classList.toggle('focus-mode', state.focusMode);
   }
   renderRecoveryBanner();
@@ -2066,8 +2347,13 @@ async function exportCurrent(){try{const payload=await exportPayload();const res
 async function exportPdf(){try{const settings=pageLayout.normalizePageLayout(activeDoc().pageSettings||{});const result=await window.brightdesk.exportPdf({title:$('doc-title').value,pageSize:settings.size,landscape:settings.orientation==='landscape'});if(result?.canceled)return false;if(state.app==='pages')await clearPageRecoverySnapshot();setStatus('PDF exported');return true;}catch(error){alert(`PDF export failed: ${error.message}`);return false;}}
 function importProject(data){
   if (launchAppId && data?.kind && data.kind !== launchAppId) throw new Error(`This Brightdesk ${appLabel(launchAppId)} installation opens ${appLabel(launchAppId)} files only.`);
+  if (launchAppId === 'pages' && data?.docs &&
+      (!data.docs.pages || typeof data.docs.pages !== 'object' || Array.isArray(data.docs.pages))) {
+    throw new Error('This Brightdesk project does not contain a Pages document.');
+  }
   if(data?.docs && typeof data.docs === 'object'){
-    state.docs={...clone(defaults),...data.docs};
+    const projectDocs = launchAppId === 'pages' ? { pages: data.docs.pages } : data.docs;
+    state.docs={...clone(defaults),...projectDocs};
     for (const id of Object.keys(configs)) if (!state.docs[id] || typeof state.docs[id] !== 'object') state.docs[id] = clone(defaults[id]);
     state.docs.pages.importWarnings = normalisePagesImportWarnings(state.docs.pages.importWarnings);
     const preferred = configs[state.app] ? state.app : 'pages';
@@ -2090,35 +2376,205 @@ function importProject(data){
   state.app=kind; state.ribbonTab='home';
 }
 function escapeHtml(value){return String(value).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));}
-async function openFile(){
-  try{
-    const data=await window.brightdesk.openFile();
-    if(!data)return false;
-    const freshDocxImport = data?.kind === 'pages' && typeof data.docxSourceId === 'string';
-    stopPagesReadAloud(false);
-    importProject(data);
-    render();
-    if(freshDocxImport && state.app==='pages' && state.docs.pages.docxSourceId && !state.docs.pages.docxSourceFingerprint){
-      try { await bindPagesDocxSourceParagraphs(state.docs.pages); }
-      catch (error) {
-        state.docs.pages.importWarnings = normalisePagesImportWarnings([...normalisePagesImportWarnings(state.docs.pages.importWarnings), 'Pages could not establish a safe Word text-edit mapping. The original remains available while unchanged; edited DOCX export will require the loss-warning confirmation.']);
-        console.warn('The DOCX source paragraph map could not be established.', error);
-      }
-      state.docs.pages.html=serializePagesDocument();
-      let fingerprint=null;
-      try { fingerprint=await fingerprintPagesDocxState(state.docs.pages); } catch {}
-      if(fingerprint) state.docs.pages.docxSourceFingerprint=fingerprint;
-      else {
-        delete state.docs.pages.docxSourceId;
-        delete state.docs.pages.docxSourceLayoutFingerprint;
-        state.docs.pages.importWarnings.push('This runtime could not verify the original DOCX package against the current document. DOCX export will use conversion.');
-      }
+function confirmReplacingPagesDocument() {
+  if (
+    launchAppId !== 'pages' ||
+    state.app !== 'pages' ||
+    !pageHasRecoverableState(state.docs.pages)
+  ) return true;
+
+  return window.confirm(
+    'A document is already open in Pages. Opening another file will replace the current working document in this window. Cancel and save a separate Brightdesk project copy first to keep the current work. Continue?'
+  );
+}
+
+async function importOpenedFile(data) {
+  if (!data || !confirmReplacingPagesDocument()) return false;
+  const freshDocxImport = data?.kind === 'pages' && typeof data.docxSourceId === 'string';
+  stopPagesReadAloud(false);
+  state.fileBackstageOpen = false;
+  pagesFileReturnFocus = null;
+  importProject(data);
+  render();
+  if (freshDocxImport && state.app === 'pages' && state.docs.pages.docxSourceId && !state.docs.pages.docxSourceFingerprint) {
+    try { await bindPagesDocxSourceParagraphs(state.docs.pages); }
+    catch (error) {
+      state.docs.pages.importWarnings = normalisePagesImportWarnings([...normalisePagesImportWarnings(state.docs.pages.importWarnings), 'Pages could not establish a safe Word text-edit mapping. The original remains available while unchanged; edited DOCX export will require the loss-warning confirmation.']);
+      console.warn('The DOCX source paragraph map could not be established.', error);
     }
-    persist();
-    renderPagesImportWarning();
-    setStatus('File opened');
+    state.docs.pages.html = serializePagesDocument();
+    let fingerprint = null;
+    try { fingerprint = await fingerprintPagesDocxState(state.docs.pages); } catch {}
+    if (fingerprint) state.docs.pages.docxSourceFingerprint = fingerprint;
+    else {
+      delete state.docs.pages.docxSourceId;
+      delete state.docs.pages.docxSourceLayoutFingerprint;
+      state.docs.pages.importWarnings.push('This runtime could not verify the original DOCX package against the current document. DOCX export will use conversion.');
+    }
+  }
+  persist();
+  renderPagesImportWarning();
+  setStatus('File opened');
+  return true;
+}
+async function openFile() {
+  try {
+    const data = await window.brightdesk.openFile();
+    if (!data) return false;
+    return await importOpenedFile(data);
+  } catch (error) {
+    alert(`Could not open file: ${error.message}`);
+    return false;
+  }
+}
+async function openFilePath(filePath) {
+  try {
+    if (launchAppId !== 'pages' || typeof window.brightdesk.openFilePath !== 'function') {
+      throw new Error('Operating-system file opening is available only in standalone Brightdesk Pages.');
+    }
+    const data = await window.brightdesk.openFilePath(filePath);
+    if (!data) return false;
+    return await importOpenedFile(data);
+  } catch (error) {
+    alert(`Could not open file: ${error.message}`);
+    return false;
+  }
+}
+async function openRecentPagesDocument(id) {
+  try {
+    const data = await window.brightdesk.openRecentDocument(id);
+    if (!data) throw new Error('This recent document is no longer available at its saved location.');
+    return await importOpenedFile(data);
+  } catch (error) {
+    alert(`Could not open recent document: ${error.message}`);
+    return false;
+  }
+}
+async function saveProject(){
+  try {
+    const result = await window.brightdesk.saveProject({ title: $('doc-title').value, docs: state.docs });
+    if (result?.canceled) return false;
+    if (state.app === 'pages') await clearPageRecoverySnapshot();
+    setStatus('Project saved');
     return true;
-  }catch(error){alert(`Could not open file: ${error.message}`);return false;}
+  } catch (error) {
+    alert(`Could not save project: ${error.message}`);
+    return false;
+  }
+}
+function formatRecentDocumentDate(value) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return 'Date unavailable';
+  return date.toLocaleString('en-AU', { dateStyle: 'medium', timeStyle: 'short' });
+}
+async function renderPagesRecentDocuments() {
+  const list = $('pages-recent-documents');
+  if (!list) return;
+  list.replaceChildren();
+  const loading = document.createElement('p');
+  loading.className = 'pages-recent-empty';
+  loading.textContent = 'Loading recent documents…';
+  list.append(loading);
+  try {
+    if (typeof window.brightdesk.listRecentDocuments !== 'function') {
+      throw new Error('Recent document history is not available in this desktop session.');
+    }
+    const records = await window.brightdesk.listRecentDocuments();
+    list.replaceChildren();
+    if (!Array.isArray(records) || records.length === 0) {
+      const empty = document.createElement('p');
+      empty.className = 'pages-recent-empty';
+      empty.textContent = 'Documents you open will appear here. Your files stay in their original locations.';
+      list.append(empty);
+      $('pages-recent-clear').disabled = true;
+      return;
+    }
+    $('pages-recent-clear').disabled = false;
+    for (const record of records) {
+      if (!record || typeof record.id !== 'string') continue;
+      const entry = document.createElement('article');
+      entry.className = 'pages-recent-entry';
+      entry.setAttribute('role', 'listitem');
+
+      const open = document.createElement('button');
+      open.type = 'button';
+      open.className = 'pages-recent-open';
+      open.dataset.pagesRecentAction = 'open';
+      open.dataset.recentId = record.id;
+      open.disabled = record.available !== true;
+      open.setAttribute('aria-label', `Open ${String(record.displayName || 'recent document')}`);
+      const name = document.createElement('strong');
+      name.className = 'pages-recent-name';
+      name.textContent = String(record.displayName || 'Untitled document').slice(0, 255);
+      const details = document.createElement('span');
+      details.className = 'pages-recent-details';
+      details.textContent = `${String(record.fileType || 'FILE')} · ${formatRecentDocumentDate(record.openedAt)} · On this device`;
+      open.append(name, details);
+      entry.append(open);
+
+      if (record.available !== true) {
+        const unavailable = document.createElement('span');
+        unavailable.className = 'pages-recent-unavailable';
+        unavailable.textContent = 'File not found';
+        entry.append(unavailable);
+      }
+
+      const pin = document.createElement('button');
+      pin.type = 'button';
+      pin.className = 'pages-recent-action';
+      pin.dataset.pagesRecentAction = 'pin';
+      pin.dataset.recentId = record.id;
+      pin.textContent = record.pinned === true ? 'Unpin' : 'Pin';
+      pin.setAttribute('aria-label', `${record.pinned === true ? 'Unpin' : 'Pin'} ${String(record.displayName || 'recent document')}`);
+      entry.append(pin);
+
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.className = 'pages-recent-action';
+      remove.dataset.pagesRecentAction = 'remove';
+      remove.dataset.recentId = record.id;
+      remove.textContent = 'Remove';
+      remove.setAttribute('aria-label', `Remove ${String(record.displayName || 'recent document')} from the list`);
+      entry.append(remove);
+      list.append(entry);
+    }
+    if (!list.children.length) {
+      const empty = document.createElement('p');
+      empty.className = 'pages-recent-empty';
+      empty.textContent = 'Documents you open will appear here.';
+      list.append(empty);
+    }
+  } catch {
+    list.replaceChildren();
+    const unavailable = document.createElement('p');
+    unavailable.className = 'pages-recent-empty';
+    unavailable.textContent = 'Recent documents could not be loaded. Your original files have not been changed.';
+    list.append(unavailable);
+    $('pages-recent-clear').disabled = true;
+  }
+}
+async function showPagesStartBackstage() {
+  if (!state.fileBackstageOpen) {
+    openPagesBackstage();
+    return;
+  }
+  $('pages-file-content').hidden = false;
+  document.querySelectorAll('[data-pages-file-action]').forEach(button => {
+    if (button.dataset.pagesFileAction === 'start') button.setAttribute('aria-current', 'page');
+    else button.removeAttribute('aria-current');
+  });
+  renderPagesFileDetails();
+  await renderPagesRecentDocuments();
+}
+async function openFile() {
+  try {
+    const data = await window.brightdesk.openFile();
+    if (!data) return false;
+    return await importOpenedFile(data);
+  } catch (error) {
+    alert(`Could not open file: ${error.message}`);
+    return false;
+  }
 }
 async function saveProject(){
   try {
@@ -2148,13 +2604,20 @@ function openPagesBackstage() {
   persist();
   state.fileBackstageOpen = true;
   renderPagesFileDetails();
+  $('pages-file-content').hidden = false;
+  document.querySelectorAll('[data-pages-file-action]').forEach(button => {
+    if (button.dataset.pagesFileAction === 'start') button.setAttribute('aria-current', 'page');
+    else button.removeAttribute('aria-current');
+  });
   $('pages-file-backstage').hidden = false;
   $('workspace').classList.add('pages-file-open');
+  void renderPagesRecentDocuments();
   $('pages-file-back').focus();
 }
 function closePagesBackstage() {
   state.fileBackstageOpen = false;
   $('pages-file-backstage').hidden = true;
+  $('pages-file-content').hidden = false;
   $('workspace').classList.remove('pages-file-open');
   const target = pagesFileReturnFocus;
   pagesFileReturnFocus = null;
@@ -2163,6 +2626,9 @@ function closePagesBackstage() {
 }
 async function executePagesFileAction(action) {
   switch (action) {
+    case 'start':
+      await showPagesStartBackstage();
+      return true;
     case 'new': {
       if (pageHasRecoverableState(activeDoc())) {
         const shouldSave = confirm('Save the current document as a Brightdesk project before creating a new blank document?');
@@ -2221,8 +2687,26 @@ $('check-current-document').addEventListener('click',checkCurrentDocumentSpellin
 $('back-to-apps').addEventListener('click',()=>{state.view=state.setupComplete?'workspace':'manager';render();});
 $('finish-app-setup').addEventListener('click',()=>{if(state.setupComplete){state.view='workspace';render();}else completeAppSetup();});
 $('doc-title').addEventListener('change',()=>{activeDoc().title=$('doc-title').value;persist();});
-editor.addEventListener('input',()=>{if(state.app==='pages'){activeDoc().html=serializePagesDocument();schedulePagesPagination();}else{activeDoc().html=editor.innerHTML;}persist();refreshPagesOutline();if(!$('pages-find-panel').hidden)refreshPagesFindStatus();});
+editor.addEventListener('blur', rememberPagesEditorSelection);
+editor.addEventListener('input',()=>{if(state.app==='pages'){activeDoc().html=serializePagesDocument();schedulePagesPagination();updatePagesStatusBar();}else{activeDoc().html=editor.innerHTML;}persist();refreshPagesOutline();if(!$('pages-find-panel').hidden)refreshPagesFindStatus();});
 $('pages-outline-search').addEventListener('input', refreshPagesOutline);
+document.addEventListener('selectionchange', updatePagesStatusBar);
+document.querySelectorAll('[data-pages-zoom]').forEach(button => {
+  button.addEventListener('click', () => {
+    if (button.dataset.pagesZoom === 'reset') {
+      state.editorZoom = 100;
+      applyEditorZoom();
+      return;
+    }
+    changeEditorZoom(Number(button.dataset.pagesZoom));
+  });
+});
+$('pages-status-zoom-slider').addEventListener('input', event => {
+  state.editorZoom = Math.max(70, Math.min(160, Number(event.target.value) || 100));
+  applyEditorZoom();
+});
+document.querySelector('.pages-editor-column')?.addEventListener('scroll', schedulePagesStatusBarUpdate, { passive: true });
+window.addEventListener('resize', schedulePagesStatusBarUpdate);
 document.addEventListener('keydown', event => {
   if (state.app !== 'pages') return;
   if (state.fileBackstageOpen && event.key === 'Escape') {
@@ -2340,11 +2824,124 @@ document.querySelector('#pages-quick-access [data-pages-command="undo"]').addEve
 document.querySelector('#pages-quick-access [data-pages-command="redo"]').addEventListener('click', () => executePagesQuickCommand('redo'));
 $('pages-file-button').addEventListener('click', openPagesBackstage);
 $('pages-file-back').addEventListener('click', closePagesBackstage);
+$('pages-recent-clear').addEventListener('click', async () => {
+  try {
+    const records = await window.brightdesk.listRecentDocuments();
+    if (!Array.isArray(records) || records.length === 0) return;
+    if (!confirm('Clear the recent document list? This will not delete any files.')) return;
+    await window.brightdesk.clearRecentDocuments();
+    await renderPagesRecentDocuments();
+  } catch {
+    alert('The recent document list could not be cleared. Your original files have not been changed.');
+  }
+});
+$('pages-recent-documents').addEventListener('click', async event => {
+  const button = event.target.closest('button[data-pages-recent-action]');
+  if (!button || button.disabled) return;
+  const id = button.dataset.recentId;
+  try {
+    if (button.dataset.pagesRecentAction === 'open') {
+      await openRecentPagesDocument(id);
+    } else if (button.dataset.pagesRecentAction === 'pin') {
+      const pinned = button.textContent.trim() !== 'Unpin';
+      await window.brightdesk.setRecentDocumentPinned(id, pinned);
+      await renderPagesRecentDocuments();
+    } else if (button.dataset.pagesRecentAction === 'remove') {
+      await window.brightdesk.removeRecentDocument(id);
+      await renderPagesRecentDocuments();
+    }
+  } catch {
+    alert('The recent document action could not be completed.');
+    await renderPagesRecentDocuments();
+  }
+});
 document.querySelectorAll('[data-pages-file-action]').forEach(button => {
   button.addEventListener('click', () => { void executePagesFileAction(button.dataset.pagesFileAction); });
 });
 $('pages-ribbon-toggle').addEventListener('click', togglePagesRibbon);
 $('export-button').addEventListener('click',exportCurrent);$('open-button').addEventListener('click',openFile);$('save-project').addEventListener('click',saveProject);
+let pagesExternalOpenQueue = Promise.resolve();
+window.brightdesk.onOpenFileRequest?.(filePath => {
+  pagesExternalOpenQueue = pagesExternalOpenQueue.then(() => openFilePath(filePath));
+});
+
+async function refreshAppImageIntegration() {
+  const button = $('appimage-integration-button');
+  const message = $('appimage-integration-status');
+  if (
+    !button ||
+    !message ||
+    launchAppId !== 'pages' ||
+    window.brightdesk.platform !== 'linux' ||
+    typeof window.brightdesk.getAppImageIntegrationStatus !== 'function'
+  ) {
+    if (button) button.hidden = true;
+    if (message) message.hidden = true;
+    return;
+  }
+  try {
+    const status = await window.brightdesk.getAppImageIntegrationStatus();
+    if (!status?.available) {
+      button.hidden = true;
+      message.hidden = true;
+      return;
+    }
+    button.hidden = false;
+    message.hidden = false;
+    button.disabled = Boolean(status.conflict);
+    if (status.conflict) {
+      button.textContent = 'Desktop integration unavailable';
+      message.textContent = status.reason || 'A file already exists where Pages would add its desktop integration.';
+    } else if (status.integrated && status.needsUpdate) {
+      button.textContent = 'Update desktop integration';
+      message.textContent = 'Pages has moved. Update the desktop entry to use this AppImage location.';
+    } else if (status.integrated) {
+      button.textContent = 'Remove desktop integration';
+      message.textContent = 'Pages is listed in this user account. It is not set as the default app.';
+    } else {
+      button.textContent = 'Integrate Pages with desktop';
+      message.textContent = 'Add Pages to this user account’s Open With choices. Your default app will not change.';
+    }
+  } catch (error) {
+    button.hidden = false;
+    button.disabled = true;
+    button.textContent = 'Desktop integration unavailable';
+    message.hidden = false;
+    message.textContent = error.message || 'Pages could not check desktop integration.';
+  }
+}
+
+$('appimage-integration-button')?.addEventListener('click', async () => {
+  const button = $('appimage-integration-button');
+  const message = $('appimage-integration-status');
+  if (!button || button.disabled) return;
+  button.disabled = true;
+  try {
+    const status = await window.brightdesk.getAppImageIntegrationStatus();
+    if (status?.conflict) throw new Error(status.reason || 'A desktop integration file already exists and is not managed by Pages.');
+    if (status?.integrated && !status.needsUpdate) {
+      const approved = window.confirm(
+        'Remove the Brightdesk Pages desktop entry and Open With choices from this user account? This will not change the default app for any file type.'
+      );
+      if (approved) {
+        await window.brightdesk.removeAppImageDesktopIntegration();
+        message.textContent = 'Pages desktop integration removed for this user.';
+      }
+    } else {
+      const approved = window.confirm(
+        'Add Brightdesk Pages to this user account’s desktop applications and Open With choices? This will not change your default application for any file type.'
+      );
+      if (approved) {
+        await window.brightdesk.integrateAppImageDesktop();
+        message.textContent = 'Pages desktop integration added for this user. Choose Pages from Open With when you want to open a document.';
+      }
+    }
+  } catch (error) {
+    message.textContent = error.message || 'Pages desktop integration could not be changed.';
+  } finally {
+    await refreshAppImageIntegration();
+  }
+});
 function setUpdateMessage(message, loading = false) {
   const msg = $('update-message');
   msg.hidden = false;
@@ -2427,6 +3024,7 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 
 loadLocal();$('platform').textContent=`Desktop app · ${window.brightdesk.platform}`;
 (async()=>{
+  try { await refreshAppImageIntegration(); } catch (error) { console.warn('Pages desktop integration status could not be checked.', error); }
   try {
     const version = await window.brightdesk.getVersion();
     if (version) { $('version-label').textContent = `Version ${version}`; $('footer-version').textContent = `Brightdesk ${version}`; }

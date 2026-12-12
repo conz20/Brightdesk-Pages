@@ -1,6 +1,5 @@
 const { app, BrowserWindow, Menu, ipcMain, dialog } = require('electron');
 const packageConfig = require('../package.json');
-const { PRODUCT_SLUGS } = require('./desktop-downloads');
 const { canGrantSpeechMediaPermission, canCheckSpeechMediaPermission } = require('./speech-permissions');
 const path = require('node:path');
 const crypto = require('node:crypto');
@@ -9,13 +8,20 @@ const { openOfficeFile, exportOfficeFile, cleanFileName, ensureExtension } = req
 const { BUILTIN_LANGUAGES, validateLanguagePack, getBuiltinLanguage } = require('./language-service');
 const { DictionaryService } = require('./dictionary-service');
 const { PRODUCT_SLUGS, createDesktopDownload } = require('./desktop-downloads');
+const { restrictProjectToStandalonePages } = require('./project-open-policy');
+const { normalisePagesOpenPath, extractPagesOpenPaths } = require('./document-open');
+const { getAppImageIntegrationStatus, integrateAppImage, removeAppImageIntegration } = require('./linux-appimage-integration');
 const { getUpdaterPreferences } = require('./update-policy');
 const { RecoveryService } = require('./recovery-service');
+const { RecentDocumentsService } = require('./recent-documents');
 const { DocxPackageStore } = require('./docx-package-store');
 const { getDocxExportWarning } = require('./docx-export-policy');
 const { createDocxSourceParagraphBindings, buildDocxTextEditsFromProjection } = require('./docx-edit-map');
 let mainWindow;
 let agreementWindow;
+let mainWindowReady = false;
+let startupReady = false;
+let canStartApplication = true;
 let termsAccepted = false;
 let autoUpdater;
 const updatePublishingConfigured = Array.isArray(packageConfig.build?.publish) && packageConfig.build.publish.some(item => item?.provider === 'github' && item?.owner && item.owner !== 'YOUR_GITHUB_ACCOUNT');
@@ -23,6 +29,7 @@ let updateCheckInProgress = false;
 let lastUpdateCheckAt = 0;
 let dictionaryService;
 let recoveryService;
+let recentDocumentsService;
 let docxPackageStore;
 let speechMicrophoneArmedUntil = 0;
 function speechMicrophoneIsArmed() { return Date.now() < speechMicrophoneArmedUntil; }
@@ -37,21 +44,131 @@ if (selectedProductId && !supportedProducts.has(selectedProductId)) {
   throw new Error(`Unsupported Brightdesk product: ${selectedProductId}`);
 }
 
+let pendingPagesOpenPaths = selectedProductId === 'pages'
+  ? extractPagesOpenPaths(process.argv.slice(1))
+  : [];
+const pendingPagesOpenPathSet = new Set(pendingPagesOpenPaths);
+
+function flushPendingPagesOpenPaths() {
+  if (
+    selectedProductId !== 'pages' ||
+    !mainWindowReady ||
+    !mainWindow ||
+    mainWindow.isDestroyed() ||
+    mainWindow.webContents.isDestroyed()
+  ) return;
+
+  const queued = pendingPagesOpenPaths;
+  pendingPagesOpenPaths = [];
+  for (const filePath of queued) {
+    pendingPagesOpenPathSet.delete(filePath);
+    mainWindow.webContents.send('file:open-request', filePath);
+  }
+}
+
+function queuePagesOpenPath(candidate, workingDirectory = process.cwd()) {
+  if (selectedProductId !== 'pages') return;
+  const filePath = normalisePagesOpenPath(candidate, workingDirectory);
+  if (!filePath || pendingPagesOpenPathSet.has(filePath) || pendingPagesOpenPaths.length >= 16) return;
+  pendingPagesOpenPaths.push(filePath);
+  pendingPagesOpenPathSet.add(filePath);
+  flushPendingPagesOpenPaths();
+}
+
+function focusMainWindow() {
+  if (!startupReady) return;
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    if (mainWindow.isMinimized()) mainWindow.restore();
+    if (!mainWindow.isVisible()) mainWindow.show();
+    mainWindow.focus();
+    return;
+  }
+  if (agreementWindow && !agreementWindow.isDestroyed()) {
+    if (agreementWindow.isMinimized()) agreementWindow.restore();
+    if (!agreementWindow.isVisible()) agreementWindow.show();
+    agreementWindow.focus();
+    return;
+  }
+  if (termsAccepted) createWindow();
+  else createAgreementWindow();
+}
+
+if (selectedProductId === 'pages') {
+  // Register before app readiness so Finder can deliver files during a cold launch.
+  app.on('open-file', (event, filePath) => {
+    event.preventDefault();
+    queuePagesOpenPath(filePath);
+    focusMainWindow();
+  });
+
+  if (!app.requestSingleInstanceLock()) {
+    canStartApplication = false;
+    app.quit();
+  } else {
+    app.on('second-instance', (_event, commandLine, workingDirectory) => {
+      for (const filePath of extractPagesOpenPaths(commandLine, workingDirectory)) {
+        queuePagesOpenPath(filePath, workingDirectory);
+      }
+      focusMainWindow();
+    });
+  }
+}
+
 function sendUpdateState(state) { if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('updates:state', state); }
 function createWindow() {
+  mainWindowReady = false;
   mainWindow = new BrowserWindow({
     width: 1440, height: 920, minWidth: 980, minHeight: 680,
     title: selectedProductId ? `Brightdesk ${productNames[selectedProductId]}` : 'Brightdesk', backgroundColor: '#f5f6fa',
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true, additionalArguments: selectedProductId ? [`--brightdesk-app=${selectedProductId}`] : [] }
   });
+  mainWindow.webContents.once('did-finish-load', () => {
+    mainWindowReady = true;
+    flushPendingPagesOpenPaths();
+  });
   mainWindow.loadFile(path.join(__dirname, 'index.html'));
   mainWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   mainWindow.webContents.on('will-navigate', event => event.preventDefault());
   installSpeechPermissionHandlers();
-  mainWindow.on('closed', () => { speechMicrophoneArmedUntil = 0; });
+  mainWindow.on('closed', () => {
+    speechMicrophoneArmedUntil = 0;
+    mainWindowReady = false;
+    mainWindow = null;
+  });
   mainWindow.on('focus', () => { if (autoUpdater) checkForUpdates({ quiet: true }); });
 }
 function senderIsMain(event) { return mainWindow && event.sender === mainWindow.webContents; }
+
+async function rememberRecentDocument(filePath) {
+  if (!recentDocumentsService) return;
+  try { await recentDocumentsService.addRecent(filePath); }
+  catch { console.warn('Recent document history could not be updated.'); }
+}
+
+async function openLocalOfficeDocument(filePath) {
+  const resolvedFilePath = selectedProductId === 'pages'
+    ? normalisePagesOpenPath(filePath)
+    : path.resolve(filePath);
+  if (!resolvedFilePath) {
+    throw new Error('Pages can open DOCX, TXT, Markdown, HTML and Brightdesk project files only.');
+  }
+  const imported = await openOfficeFile(resolvedFilePath, {
+    productId: selectedProductId,
+    retainDocxPackage: bytes => {
+      if (!docxPackageStore) throw new Error('Local DOCX package storage is not ready.');
+      return docxPackageStore.store(bytes);
+    },
+    retainDocxModel: (sourceId, model) => {
+      if (!docxPackageStore) throw new Error('Local DOCX package storage is not ready.');
+      return docxPackageStore.storeModel(sourceId, model);
+    }
+  });
+  const document = path.extname(resolvedFilePath).toLowerCase() === '.bdesk'
+    ? restrictProjectToStandalonePages(imported, selectedProductId)
+    : imported;
+  if (document?.kind === 'pages' || document?.docs?.pages) await rememberRecentDocument(resolvedFilePath);
+  return document;
+}
 function senderIsMainFrame(event) {
   return senderIsMain(event) && event.senderFrame === mainWindow.webContents.mainFrame;
 }
@@ -140,6 +257,37 @@ ipcMain.handle('terms:decline', event => {
   return { ok: true };
 });
 ipcMain.handle('app:version', event => { if (!senderIsMain(event)) throw new Error('Invalid sender.'); return app.getVersion(); });
+
+function assertPagesLinuxIntegrationRequest(event) {
+  if (!senderIsMain(event)) throw new Error('Invalid sender.');
+  if (selectedProductId !== 'pages' || process.platform !== 'linux') {
+    throw new Error('AppImage desktop integration is available only in standalone Brightdesk Pages on Linux.');
+  }
+}
+
+ipcMain.handle('appimage:integration-status', async event => {
+  assertPagesLinuxIntegrationRequest(event);
+  return getAppImageIntegrationStatus({
+    appImagePath: process.env.APPIMAGE,
+    homeDir: app.getPath('home')
+  });
+});
+
+ipcMain.handle('appimage:integrate', async event => {
+  assertPagesLinuxIntegrationRequest(event);
+  const iconSvg = await fs.readFile(path.join(__dirname, 'assets', 'icons', 'pages.svg'), 'utf8');
+  return integrateAppImage({
+    appImagePath: process.env.APPIMAGE,
+    homeDir: app.getPath('home'),
+    iconSvg
+  });
+});
+
+ipcMain.handle('appimage:remove', async event => {
+  assertPagesLinuxIntegrationRequest(event);
+  return removeAppImageIntegration({ homeDir: app.getPath('home') });
+});
+
 ipcMain.handle('speech:arm-microphone', event => {
   if (!senderIsMainFrame(event)) throw new Error('Invalid speech permission request.');
   if (selectedProductId !== 'pages') throw new Error('Microphone access is available only in Brightdesk Pages.');
@@ -317,21 +465,20 @@ function initUpdater() {
 
 ipcMain.handle('file:open', async event => {
   if (!senderIsMain(event)) throw new Error('Invalid sender.');
+  const fileExtensions = selectedProductId === 'pages'
+    ? ['docx', 'txt', 'md', 'html', 'bdesk']
+    : ['docx','xlsx','xlsm','csv','tsv','pptx','txt','md','html','bdesk'];
   const result = await dialog.showOpenDialog(mainWindow, {
     properties: ['openFile'],
-    filters: [{ name: 'Office files', extensions: ['docx','xlsx','xlsm','csv','tsv','pptx','txt','md','html','bdesk'] }, { name: 'All files', extensions: ['*'] }]
+    filters: [{ name: selectedProductId === 'pages' ? 'Pages documents' : 'Office files', extensions: fileExtensions }, { name: 'All files', extensions: ['*'] }]
   });
   if (result.canceled || !result.filePaths[0]) return null;
-  return openOfficeFile(result.filePaths[0], {
-    retainDocxPackage: bytes => {
-      if (!docxPackageStore) throw new Error('Local DOCX package storage is not ready.');
-      return docxPackageStore.store(bytes);
-    },
-    retainDocxModel: (sourceId, model) => {
-      if (!docxPackageStore) throw new Error('Local DOCX package storage is not ready.');
-      return docxPackageStore.storeModel(sourceId, model);
-    }
-  });
+  return openLocalOfficeDocument(result.filePaths[0]);
+});
+ipcMain.handle('file:open-path', async (event, filePath) => {
+  if (!senderIsMain(event)) throw new Error('Invalid sender.');
+  if (selectedProductId !== 'pages') throw new Error('Operating-system document opening is available only in standalone Brightdesk Pages.');
+  return openLocalOfficeDocument(filePath);
 });
 ipcMain.handle('docx:read-source-model', async (event, sourceId) => {
   if (!senderIsMain(event)) throw new Error('Invalid sender.');
@@ -451,6 +598,7 @@ ipcMain.handle('file:export', async (event, payload) => {
     applyingDocxTextTransaction = false;
     exportResult = await exportOfficeFile(fallbackPayload, filePath, { docxPackageStore });
   }
+  if (payload.kind === 'pages') await rememberRecentDocument(filePath);
   return { canceled: false, filePath, ...(exportResult?.preservedSourcePackage ? { preservedSourcePackage: true } : {}), ...(exportResult?.appliedDocxTextTransaction ? { appliedDocxTextTransaction: true, changedRunCount: exportResult.changedRunCount, changedParagraphCount: exportResult.changedParagraphCount } : {}) };
 });
 ipcMain.handle('project:save', async (event, project) => {
@@ -458,13 +606,15 @@ ipcMain.handle('project:save', async (event, project) => {
   const result = await dialog.showSaveDialog(mainWindow, { defaultPath: cleanFileName(project?.title || 'Brightdesk project') + '.bdesk', filters: [{ name: 'Brightdesk project', extensions: ['bdesk'] }] });
   if (result.canceled || !result.filePath) return { canceled: true };
   const filePath = ensureExtension(result.filePath, 'bdesk');
-  await exportOfficeFile({ project }, filePath); return { canceled: false, filePath };
+  await exportOfficeFile({ project }, filePath);
+  if (project?.docs?.pages && typeof project.docs.pages === 'object') await rememberRecentDocument(filePath);
+  return { canceled: false, filePath };
 });
 ipcMain.handle('project:open', async event => {
   if (!senderIsMain(event)) throw new Error('Invalid sender.');
   const result = await dialog.showOpenDialog(mainWindow, { properties: ['openFile'], filters: [{ name: 'Brightdesk project', extensions: ['bdesk'] }] });
   if (result.canceled || !result.filePaths[0]) return null;
-  const project = await openOfficeFile(result.filePaths[0]);
+  const project = await openLocalOfficeDocument(result.filePaths[0]);
   const pagesDocument = project?.docs?.pages;
   if (pagesDocument?.docxSourceId && docxPackageStore) {
     let sourceAvailable = false;
@@ -494,6 +644,34 @@ ipcMain.handle('file:pdf', async (event, payload) => {
   });
   await fs.writeFile(filePath, pdf); return { canceled: false, filePath };
 });
+ipcMain.handle('recent-documents:list', async event => {
+  if (!senderIsMain(event)) throw new Error('Invalid sender.');
+  if (!recentDocumentsService) throw new Error('Recent document history is not ready.');
+  return recentDocumentsService.listRecent();
+});
+ipcMain.handle('recent-documents:open', async (event, id) => {
+  if (!senderIsMain(event)) throw new Error('Invalid sender.');
+  if (!recentDocumentsService) throw new Error('Recent document history is not ready.');
+  const filePath = await recentDocumentsService.resolvePath(id);
+  if (!filePath) throw new Error('This recent document is no longer available at its saved location.');
+  return openLocalOfficeDocument(filePath);
+});
+ipcMain.handle('recent-documents:pin', async (event, payload) => {
+  if (!senderIsMain(event)) throw new Error('Invalid sender.');
+  if (!recentDocumentsService) throw new Error('Recent document history is not ready.');
+  return recentDocumentsService.setPinned(payload?.id, payload?.pinned);
+});
+ipcMain.handle('recent-documents:remove', async (event, id) => {
+  if (!senderIsMain(event)) throw new Error('Invalid sender.');
+  if (!recentDocumentsService) throw new Error('Recent document history is not ready.');
+  return recentDocumentsService.removeRecent(id);
+});
+ipcMain.handle('recent-documents:clear', async event => {
+  if (!senderIsMain(event)) throw new Error('Invalid sender.');
+  if (!recentDocumentsService) throw new Error('Recent document history is not ready.');
+  return recentDocumentsService.clearRecent();
+});
+
 ipcMain.handle('recovery:list', async event => {
   if (!senderIsMain(event)) throw new Error('Invalid sender.');
   if (!recoveryService) throw new Error('Document recovery is not ready.');
@@ -519,5 +697,25 @@ ipcMain.handle('updates:check', async event => { if (!senderIsMain(event)) throw
 ipcMain.handle('updates:download', async event => { if (!senderIsMain(event)) throw new Error('Invalid sender.'); if (!autoUpdater) return { ok: false }; await autoUpdater.downloadUpdate(); return { ok: true }; });
 ipcMain.handle('updates:install', async event => { if (!senderIsMain(event)) throw new Error('Invalid sender.'); if (!autoUpdater) return { ok: false }; autoUpdater.quitAndInstall(); return { ok: true }; });
 
-app.whenReady().then(async () => { app.setName(packageConfig.productName || 'Brightdesk'); docxPackageStore = new DocxPackageStore(app.getPath('userData')); dictionaryService = new DictionaryService(app.getPath('userData')); recoveryService = new RecoveryService(app.getPath('userData')); Menu.setApplicationMenu(null); termsAccepted = await hasCurrentTermsAcceptance(); if (termsAccepted) { createWindow(); initUpdater(); } else { createAgreementWindow(); } app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) { if (termsAccepted) createWindow(); else createAgreementWindow(); } }); });
+if (canStartApplication) {
+  app.whenReady().then(async () => {
+    app.setName(packageConfig.productName || 'Brightdesk');
+    docxPackageStore = new DocxPackageStore(app.getPath('userData'));
+    dictionaryService = new DictionaryService(app.getPath('userData'));
+    recoveryService = new RecoveryService(app.getPath('userData'));
+    recentDocumentsService = new RecentDocumentsService(app.getPath('userData'));
+    Menu.setApplicationMenu(null);
+    termsAccepted = await hasCurrentTermsAcceptance();
+    if (termsAccepted) { createWindow(); initUpdater(); }
+    else createAgreementWindow();
+    startupReady = true;
+    focusMainWindow();
+    app.on('activate', () => {
+      if (BrowserWindow.getAllWindows().length === 0) {
+        if (termsAccepted) createWindow();
+        else createAgreementWindow();
+      }
+    });
+  });
+}
 app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
