@@ -1,0 +1,80 @@
+name: WordCraft core source validation
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'README.md'
+      - 'vendor/wordcraft-core/**'
+      - '.github/workflows/wordcraft-core-validation.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'README.md'
+      - 'vendor/wordcraft-core/**'
+      - '.github/workflows/wordcraft-core-validation.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: wordcraft-core-validation-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
+jobs:
+  test-curated-workspace:
+    name: Test curated WordCraft crates (Rust 1.100.1)
+    runs-on: ubuntu-slim
+    timeout-minutes: 30
+    permissions:
+      contents: write
+      actions: write
+    steps:
+      - name: Check out the exact pull request head
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.ref }}
+          persist-credentials: false
+
+      - name: Set up Rust 1.100.1
+        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8
+        with:
+          toolchain: 1.100.1
+
+      - name: Generate the curated workspace lockfile when missing
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          manifest="vendor/wordcraft-core/Cargo.toml"
+          lock="vendor/wordcraft-core/Cargo.lock"
+          if [[ ! -f "$lock" ]]; then
+            cargo generate-lockfile --manifest-path "$manifest"
+          fi
+
+      - name: Save the generated lockfile to this pull request
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+        run: |
+          set -Eeuo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add vendor/wordcraft-core/Cargo.lock
+          if ! git diff --cached --quiet; then
+            git commit -m "Generate curated WordCraft workspace lockfile"
+            basic_auth="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+            git -c http.extraheader="AUTHORIZATION: basic $basic_auth" push origin "HEAD:refs/heads/$HEAD_REF"
+            gh api --method POST "repos/$GITHUB_REPOSITORY/actions/workflows/wordcraft-core-validation.yml/dispatches" -f "ref=$HEAD_REF"
+          fi
+
+      - name: Test the curated WordCraft workspace
+        shell: bash
+        env:
+          CRAFT_I18N_DIR: ${{ github.workspace }}/vendor/wordcraft-core/craft-i18n
+          CRAFT_PROOF_EMBED: en
+          CRAFT_I18N_REQUIRED: '1'
+          CARGO_TERM_COLOR: always
+        run: cargo test --manifest-path vendor/wordcraft-core/Cargo.toml --workspace --all-targets --locked

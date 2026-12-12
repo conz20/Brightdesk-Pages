@@ -1,6 +1,5 @@
 const { app, BrowserWindow, Menu, ipcMain, dialog } = require('electron');
 const packageConfig = require('../package.json');
-const { PRODUCT_SLUGS } = require('./desktop-downloads');
 const { canGrantSpeechMediaPermission, canCheckSpeechMediaPermission } = require('./speech-permissions');
 const path = require('node:path');
 const crypto = require('node:crypto');
@@ -8,7 +7,8 @@ const fs = require('node:fs/promises');
 const { openOfficeFile, exportOfficeFile, cleanFileName, ensureExtension } = require('./file-service');
 const { BUILTIN_LANGUAGES, validateLanguagePack, getBuiltinLanguage } = require('./language-service');
 const { DictionaryService } = require('./dictionary-service');
-const { PRODUCT_SLUGS, createDesktopDownload } = require('./desktop-downloads');
+const { PRODUCT_SLUGS } = require('./desktop-downloads');
+const { createDesktopDownload } = require('./desktop-downloads');
 const { getUpdaterPreferences } = require('./update-policy');
 const { RecoveryService } = require('./recovery-service');
 const { DocxPackageStore } = require('./docx-package-store');
