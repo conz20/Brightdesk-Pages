@@ -42,6 +42,7 @@ No row becomes “complete” based only on its appearance in a mock-up or a pas
 | Document Inspector | P1 | Missing / unverified | Inspect a protected copy for comments, tracked revisions, author/properties, hidden text, headers/footers, watermarks, invisible objects, custom XML, external links and embedded content; review findings before selective removal; never claim exhaustive scanning |
 | Local recent/pinned locations | P1 | Missing / unverified | Clearly local, user-clearable, no network paths inserted automatically |
 | File compatibility report | P0 | Partial | Identify editable, preserved opaque, converted, unsupported and risky content before changes |
+| Import from Markdown | P1 | Open PR #279; not on main | Convert headings 1–3, emphasis, ordered/unordered lists, blockquotes and simple tables; raw HTML stays inert; links/images/code formatting get clear loss warnings |
 | Export to DOCX | P0 | On main, narrow copy-on-write plus conversion fallback | Supported edits reopen in Word and Pages; unsupported edits show cancel-first loss warning |
 | Export to ODT | P2 | Partial / converter-dependent | Semantic structure and supported formatting tested through round-trip fixtures |
 | Export to RTF | P2 | Partial / converter-dependent | Defined feature-support matrix and no silent data loss |
