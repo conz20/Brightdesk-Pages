@@ -9,6 +9,9 @@ contextBridge.exposeInMainWorld('brightdesk', {
   platform: process.platform,
   version: process.env.npm_package_version || '0.1.0',
   getVersion: () => ipcRenderer.invoke('app:version'),
+  getAppImageIntegrationStatus: () => ipcRenderer.invoke('appimage:integration-status'),
+  integrateAppImageDesktop: () => ipcRenderer.invoke('appimage:integrate'),
+  removeAppImageDesktopIntegration: () => ipcRenderer.invoke('appimage:remove'),
   armSpeechMicrophone: () => {
     if (typeof window === 'undefined' || window.navigator?.userActivation?.isActive !== true) {
       return Promise.reject(new Error('Start dictation from a direct user action.'));
@@ -17,6 +20,13 @@ contextBridge.exposeInMainWorld('brightdesk', {
   },
   disarmSpeechMicrophone: () => ipcRenderer.invoke('speech:disarm-microphone'),
   openFile: () => ipcRenderer.invoke('file:open'),
+  openFilePath: filePath => ipcRenderer.invoke('file:open-path', filePath),
+  onOpenFileRequest: callback => {
+    if (typeof callback !== 'function') return () => {};
+    const listener = (_event, filePath) => callback(filePath);
+    ipcRenderer.on('file:open-request', listener);
+    return () => ipcRenderer.removeListener('file:open-request', listener);
+  },
   listRecentDocuments: () => ipcRenderer.invoke('recent-documents:list'),
   openRecentDocument: id => ipcRenderer.invoke('recent-documents:open', id),
   setRecentDocumentPinned: (id, pinned) => ipcRenderer.invoke('recent-documents:pin', { id, pinned }),
