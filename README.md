@@ -172,3 +172,12 @@ The [offline speech engine evaluation](docs/PAGES_OFFLINE_SPEECH_ENGINE_EVALUATI
 ## Current desktop runtime
 
 Brightdesk Pages uses Electron **45.6.0** (stable) with electron-builder **26.18.1**. The development runtime is Node.js **26.14.0 LTS**. Electron bundles Node.js **24.23.0** internally; that embedded runtime is separate from the development runtime. Customers do not need Node.js installed to use the desktop application.
+
+
+## Imported Microsoft source code
+
+This repository preserves selected original source files from Microsoft's MIT-licensed Fluent UI Web Components library under `src/vendor/microsoft/fluentui-web-components/`. They are being held for engineering review and are not yet loaded by the Brightdesk runtime. Before use, the complete FAST and Fluent UI dependency set must be bundled locally, Brightdesk styling and accessibility reviewed, and product tests passed. See [the Microsoft source import map](docs/MICROSOFT_SOURCE_IMPORT_MAP.md).
+
+For Pages, selected C# package classes from Microsoft's MIT-licensed Open XML SDK are also preserved under `src/vendor/microsoft/open-xml-sdk/` with the upstream `LICENSE` and `NOTICE`. These are not compiled or integrated into the Electron runtime; the full upstream SDK and its .NET dependencies are larger than the selected source files.
+
+Brightdesk is an independent product; these source imports do not imply Microsoft affiliation.
