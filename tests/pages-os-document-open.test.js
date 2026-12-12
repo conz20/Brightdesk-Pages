@@ -43,8 +43,9 @@ test('standalone Pages strips non-Pages project modules before importing project
   const main = read('main.js');
   assert.ok(app.includes("launchAppId === 'pages' && data?.docs"));
   assert.ok(app.includes("const projectDocs = launchAppId === 'pages' ? { pages: data.docs.pages } : data.docs"));
+  assert.ok(main.includes("const document = path.extname(resolvedFilePath).toLowerCase() === '.bdesk'"));
   assert.ok(main.includes('restrictProjectToStandalonePages(imported, selectedProductId)'));
-  assert.ok(main.includes('restrictProjectToStandalonePages(project, selectedProductId)'));
+  assert.ok(main.includes('const project = await openLocalOfficeDocument(result.filePaths[0])'));
 });
 
 test('AppImage desktop integration is optional, Pages-only and never changes default associations', () => {
