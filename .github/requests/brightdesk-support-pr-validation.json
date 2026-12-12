@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "round": "readme-security-separation-support-prs-2026-12-02-brightdesk-ai-current-head",
-  "purpose": "Validate exact current heads for the open Brightdesk supporting-repository documentation PRs using a public GitHub-hosted controller and short-lived single-repository Contents read-only tokens. Brightdesk-AI PR #39 is validated at its exact current head with Node.js 26.14.0 and Rust 1.100.1. Do not mutate target PRs or expose raw source logs.",
+  "round": "readme-security-separation-support-prs-2026-12-08-resource-delivery-pr1-windows-path-cross-platform",
+  "purpose": "Validate exact current heads for open Brightdesk supporting-repository PRs using a public GitHub-hosted controller and short-lived single-repository Contents read-only tokens. Brightdesk-AI PR #39 is checked on Linux and macOS with Node.js 26.14.0 and Rust 1.100.1. Brightdesk-Localization PR #14 pins that repository to Node.js 26.14.0. Brightdesk-Resource-Delivery PR #1 is checked on Linux at its exact head and base SHAs by the Pages support controller. A separate public GitHub-hosted validation in Brightdesk Assets also verifies Linux, Windows Server 2025 and macOS 26 against that same exact PR head. Do not mutate target PRs or expose raw source logs.",
   "projects": [
     {
       "project": "Brightdesk-AI",
@@ -19,9 +19,9 @@
     },
     {
       "project": "Brightdesk-Localization",
-      "pr": 11,
-      "head_sha": "530fa04b04ef69e482fea9f68cccefd72d938ec6",
-      "base_sha": "d03aad60ad1258740b1a6649bd9cbadfb7d75b1c",
+      "pr": 14,
+      "head_sha": "5736d8885f06af50c2a30e50748a8c96b200ba42",
+      "base_sha": "f0d13de7b9e4a4ae18f0be7f54174550140189fc",
       "platform": "linux"
     },
     {
@@ -99,6 +99,13 @@
       "pr": 39,
       "head_sha": "e97bc201fba07250d88a49459af4c7ae7ba7025e",
       "base_sha": "3ce481efd01a37fc67b288074683ddd1318ce8c0",
+      "platform": "linux"
+    },
+    {
+      "project": "Brightdesk-Resource-Delivery",
+      "pr": 1,
+      "head_sha": "e8f7ed194d0a458f7656ff86ac9989ffd5a031f5",
+      "base_sha": "a01e62e450f72ba02033ba1e52db21f77f845740",
       "platform": "linux"
     }
   ]
