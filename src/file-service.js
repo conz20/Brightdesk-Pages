@@ -45,32 +45,32 @@ function escapeMarkdownHtml(value) {
 
 function renderMarkdownInline(value, warnings) {
   let text = String(value);
-  if (/<\\/?[a-z][^>]*>|<!--/i.test(text)) {
+  if (/<\/?[a-z][^>]*>|<!--/i.test(text)) {
     warnings.add('Raw HTML is displayed as text and is never executed during Markdown import.');
   }
-  text = text.replace(/!\\[([^\\]]*)\\]\\(([^)\\r\\n]*)\\)/g, (_match, altText) => {
+  text = text.replace(/!\[([^\]]*)\]\(([^)\r\n]*)\)/g, (_match, altText) => {
     warnings.add('Markdown images are not imported; only their alternative text is retained. Remote images are never fetched.');
     return altText;
   });
-  text = text.replace(/\\[([^\\]]+)\\]\\(([^)\\r\\n]*)\\)/g, (_match, label, target) => {
+  text = text.replace(/\[([^\]]+)\]\(([^)\r\n]*)\)/g, (_match, label, target) => {
     warnings.add('Markdown links are retained as text; clickable link conversion is not yet supported.');
     return target ? label + ' (' + target + ')' : label;
   });
-  text = text.replace(/`([^`\\n]+)`/g, (_match, code) => {
+  text = text.replace(/\x60([^\x60\n]+)\x60/g, (_match, code) => {
     warnings.add('Inline code is retained as plain text; code formatting is not yet supported.');
     return code;
   });
   const escaped = escapeMarkdownHtml(text);
   return escaped
-    .replace(/\\*\\*([^*\\n]+)\\*\\*/g, '<strong>$1</strong>')
-    .replace(/__([^_\\n]+)__/g, '<strong>$1</strong>')
-    .replace(/(?<!\\*)\\*([^*\\n]+)\\*(?!\\*)/g, '<em>$1</em>')
-    .replace(/(?<!_)_([^_\\n]+)_(?!_)/g, '<em>$1</em>');
+    .replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>')
+    .replace(/__([^_\n]+)__/g, '<strong>$1</strong>')
+    .replace(/(?<!\*)\*([^*\n]+)\*(?!\*)/g, '<em>$1</em>')
+    .replace(/(?<!_)_([^_\n]+)_(?!_)/g, '<em>$1</em>');
 }
 
 function splitMarkdownTableRow(line) {
-  const value = String(line).trim().replace(/^\\|/, '').replace(/\\|$/, '');
-  return value.split(/(?<!\\\\)\\|/).map(cell => cell.trim().replace(/\\\\\\|/g, '|'));
+  const value = String(line).trim().replace(/^\|/, '').replace(/\|$/, '');
+  return value.split(/(?<!\\)\|/).map(cell => cell.trim().replace(/\\\|/g, '|'));
 }
 
 function isMarkdownTableSeparator(line) {
@@ -80,23 +80,24 @@ function isMarkdownTableSeparator(line) {
 
 function markdownToPagesHtml(markdown) {
   const warnings = new Set();
-  const lines = String(markdown).replace(/\\r\\n?/g, '\\n').split('\\n');
+  const lines = String(markdown).replace(/\r\n?/g, '\n').split('\n');
   const output = [];
-  const isUnorderedList = line => /^\\s*[-*+]\\s+/.test(line);
-  const isOrderedList = line => /^\\s*\\d+[.)]\\s+/.test(line);
-  const isHeading = line => /^#{1,3}\\s+/.test(line);
-  const isBlockQuote = line => /^>\\s?/.test(line);
+  const isUnorderedList = line => /^\s*[-*+]\s+/.test(line);
+  const isOrderedList = line => /^\s*\d+[.)]\s+/.test(line);
+  const isHeading = line => /^#{1,3}\s+/.test(line);
+  const isBlockQuote = line => /^>\s?/.test(line);
+  const isFence = line => /^\s*\x60{3}/.test(line);
+  const isHorizontalRule = line => /^\s*(?:---+|\*\*\*+|___+)\s*$/.test(line);
   const isTable = index => index + 1 < lines.length && lines[index].includes('|') && isMarkdownTableSeparator(lines[index + 1]);
   const isSpecial = index => isHeading(lines[index]) || isUnorderedList(lines[index]) ||
     isOrderedList(lines[index]) || isBlockQuote(lines[index]) ||
-    /^\\s*(?:---+|\\*\\*\\*+|___+)\\s*$/.test(lines[index]) ||
-    /^\\s*```/.test(lines[index]) || isTable(index);
+    isHorizontalRule(lines[index]) || isFence(lines[index]) || isTable(index);
 
   for (let index = 0; index < lines.length;) {
     const line = lines[index];
     if (!line.trim()) { index += 1; continue; }
 
-    const heading = line.match(/^(#{1,3})\\s+(.+?)\\s*#*\\s*$/);
+    const heading = line.match(/^(#{1,3})\s+(.+?)\s*#*\s*$/);
     if (heading) {
       const level = heading[1].length;
       output.push('<h' + level + '>' + renderMarkdownInline(heading[2], warnings) + '</h' + level + '>');
@@ -104,7 +105,11 @@ function markdownToPagesHtml(markdown) {
       continue;
     }
 
-    if (/^\\s*(?:---+|\\*\\*\\*+|___+)\\s*$/.test(line)) {
+    if (/^#{4,6}\s+/.test(line)) {
+      warnings.add('Markdown heading levels 4–6 are retained as text; Pages currently converts levels 1–3.');
+    }
+
+    if (isHorizontalRule(line)) {
       output.push('<hr>');
       index += 1;
       continue;
@@ -133,12 +138,16 @@ function markdownToPagesHtml(markdown) {
         continue;
       }
       warnings.add('A Markdown table had an unsupported column layout and is retained as text.');
+      output.push('<p>' + renderMarkdownInline(lines[index], warnings) + '<br>' +
+        renderMarkdownInline(lines[index + 1], warnings) + '</p>');
+      index += 2;
+      continue;
     }
 
     if (isUnorderedList(line) || isOrderedList(line)) {
       const ordered = isOrderedList(line);
       const tag = ordered ? 'ol' : 'ul';
-      const matcher = ordered ? /^\\s*\\d+[.)]\\s+/ : /^\\s*[-*+]\\s+/;
+      const matcher = ordered ? /^\s*\d+[.)]\s+/ : /^\s*[-*+]\s+/;
       const items = [];
       while (index < lines.length && matcher.test(lines[index])) {
         items.push('<li>' + renderMarkdownInline(lines[index].replace(matcher, ''), warnings) + '</li>');
@@ -151,17 +160,17 @@ function markdownToPagesHtml(markdown) {
     if (isBlockQuote(line)) {
       const quoted = [];
       while (index < lines.length && isBlockQuote(lines[index])) {
-        quoted.push(renderMarkdownInline(lines[index].replace(/^>\\s?/, ''), warnings));
+        quoted.push(renderMarkdownInline(lines[index].replace(/^>\s?/, ''), warnings));
         index += 1;
       }
       output.push('<blockquote><p>' + quoted.join('<br>') + '</p></blockquote>');
       continue;
     }
 
-    if (/^\\s*```/.test(line)) {
+    if (isFence(line)) {
       index += 1;
       const codeLines = [];
-      while (index < lines.length && !/^\\s*```\\s*$/.test(lines[index])) {
+      while (index < lines.length && !/^\s*\x60{3}\s*$/.test(lines[index])) {
         codeLines.push(escapeMarkdownHtml(lines[index]));
         index += 1;
       }
@@ -171,9 +180,6 @@ function markdownToPagesHtml(markdown) {
       continue;
     }
 
-    if (isHeading(line) || /^\\s*[-*+]\\s+/.test(line) || /^\\s*\\d+[.)]\\s+/.test(line)) {
-      warnings.add('This Markdown block uses a syntax that Pages cannot fully convert and is retained as text.');
-    }
     const paragraph = [];
     while (index < lines.length && lines[index].trim() && !isSpecial(index)) {
       paragraph.push(renderMarkdownInline(lines[index], warnings));
