@@ -30,9 +30,10 @@ jobs:
     permissions:
       contents: write
     steps:
-      - name: Check out Brightdesk Pages
+      - name: Check out the exact pull request head
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.ref }}
           persist-credentials: false
 
       - name: Set up Rust 1.100.1
