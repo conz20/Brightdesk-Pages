@@ -191,6 +191,12 @@ function markdownToPagesHtml(markdown) {
   return { html: output.join(''), importWarnings: [...warnings] };
 }
 
+function plainTextToPagesHtml(value) {
+  return String(value).replace(/\r\n?/g, '\n').split('\n')
+    .map(line => line.length ? '<p>' + escapeMarkdownHtml(line) + '</p>' : '<p><br></p>')
+    .join('');
+}
+
 function assertDocumentTextLimit(byteLength) {
   if (byteLength > MAX_DOCUMENT_TEXT_BYTES) {
     throw new Error('The imported document exceeds the 10 MB text limit.');
@@ -574,12 +580,14 @@ async function openOfficeFile(filePath, options = {}) {
   if (ext === '.txt' || ext === '.md' || ext === '.html') {
     assertDocumentTextLimit(buffer.byteLength);
     const text = decodeUtf8(buffer, 'This imported file is not valid UTF-8 text.');
+    const kind = ext === '.txt' && options.productId !== 'pages' ? 'notes' : 'pages';
     const markdownImport = ext === '.md' ? markdownToPagesHtml(text) : null;
+    const plainTextHtml = ext === '.txt' && kind === 'pages' ? plainTextToPagesHtml(text) : undefined;
     return {
-      kind: ext === '.txt' ? 'notes' : 'pages',
+      kind,
       title: path.basename(filePath, ext),
       text,
-      html: ext === '.html' ? text : markdownImport?.html,
+      html: ext === '.html' ? text : (markdownImport?.html ?? plainTextHtml),
       ...(markdownImport?.importWarnings.length ? { importWarnings: markdownImport.importWarnings } : {})
     };
   }
