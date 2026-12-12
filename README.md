@@ -55,6 +55,7 @@ Linux packages also use the canonical Brightdesk desktop-entry identity `org.bri
 ## Current first-use workflows
 
 - Open File to access New, Open, Save, Save project as, Export, Export PDF and Print, plus local document information. Use Alt+F for File, Ctrl/Command+N for New and Ctrl/Command+P for Print.
+- Choose Print in File to open the Print workspace, review each paginated page with Previous and Next, select an installed printer and set supported copies, page ranges, colour, duplex, pages per sheet and collation. Options without verified printer support are disabled for direct printing; More printer options opens the operating system print dialog. The preview is based on the current document layout, not every printer-driver finishing option.
 - Use New document to start a blank document; Pages asks to save non-empty work as a separate Brightdesk project first.
 - Use the Pages Quick Access Toolbar to save the current document locally or run Undo and Redo without changing ribbon tabs.
 - Collapse or expand the ribbon with its control or Ctrl+F1; the display preference is stored locally on this device.
