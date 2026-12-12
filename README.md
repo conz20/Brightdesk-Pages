@@ -13,8 +13,6 @@
 
 Brightdesk Pages is a dedicated desktop application within the independent Brightdesk Office Suite. It uses the shared Brightdesk design language and opens directly into Pages.
 
-At startup, Pages validates its standalone product identity against the canonical Brightdesk product catalogue before enabling product-specific behaviour. Unsupported product identities are rejected rather than silently opening the wrong application.
-
 ## Shared Brightdesk design standard
 
 This product follows the [Brightdesk visual and interaction standard](https://github.com/conz20/Brightdesk-suite/blob/main/docs/BRIGHTDESK_VISUAL_STANDARD.md) for branding, icon usage, layout, responsive behaviour and accessibility.
