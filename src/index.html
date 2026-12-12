@@ -116,6 +116,16 @@
           <div id="pages-outline" class="pages-outline" aria-label="Document headings">
             <p class="pages-outline-empty">Add headings to build your document outline.</p>
           </div>
+          <details id="pages-styles-manager" class="pages-styles-manager">
+            <summary>Styles</summary>
+            <div class="pages-styles-manager-body">
+              <p class="pages-styles-manager-intro">Built-in paragraph styles</p>
+              <label class="pages-outline-search-label" for="pages-styles-search">Find a style</label>
+              <input id="pages-styles-search" class="pages-outline-search" type="search" placeholder="Search styles" autocomplete="off">
+              <p id="pages-styles-current" class="pages-styles-current" role="status">Place the cursor in a paragraph to identify its style.</p>
+              <div id="pages-styles-manager-list" class="pages-styles-manager-list" aria-label="Built-in paragraph styles"></div>
+            </div>
+          </details>
           <div class="pages-find-entry">
             <button id="pages-find-toggle" class="pages-find-toggle" type="button" aria-expanded="false" aria-controls="pages-find-panel">Find &amp; Replace</button>
           </div>
