@@ -62,8 +62,8 @@ test('Pages retains structured Word source models only in its private main-proce
 test('Pages main process imports the canonical product catalogue before validating its app identity', () => {
   const root = path.resolve(__dirname, '..');
   const main = fs.readFileSync(path.join(root, 'src', 'main.js'), 'utf8');
-  const productCatalogueImports = main.split(/\\r?\\n/).filter(line =>
-    /const\\s+\\{[^}]*\\bPRODUCT_SLUGS\\b[^}]*\\}\\s*=\\s*require\\(['"]\\.\\/desktop-downloads['"]\\);/.test(line)
+  const productCatalogueImports = main.split(/\r?\n/).filter(line =>
+    /const\s+\{[^}]*\bPRODUCT_SLUGS\b[^}]*\}\s*=\s*require\(['"]\.\/desktop-downloads['"]\);/.test(line)
   );
   assert.equal(productCatalogueImports.length, 1, 'main.js must import the canonical product catalogue exactly once');
   assert.ok(
