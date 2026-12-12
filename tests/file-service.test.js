@@ -425,7 +425,7 @@ test('Markdown import converts supported block and inline formatting into Pages 
     '| Name | Status |',
     '| --- | --- |',
     '| Pages | Draft |'
-  ].join('\\n');
+  ].join('\n');
   try {
     await fs.writeFile(filePath, markdown, 'utf8');
     const imported = await openOfficeFile(filePath);
@@ -456,7 +456,7 @@ test('Markdown import displays raw HTML and unsupported links or images as inert
     '![remote image](https://example.test/image.png)',
     '',
     '`inline code`'
-  ].join('\\n');
+  ].join('\n');
   try {
     await fs.writeFile(filePath, markdown, 'utf8');
     const imported = await openOfficeFile(filePath);
