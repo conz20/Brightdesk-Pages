@@ -574,7 +574,14 @@ async function openOfficeFile(filePath, options = {}) {
   if (ext === '.txt' || ext === '.md' || ext === '.html') {
     assertDocumentTextLimit(buffer.byteLength);
     const text = decodeUtf8(buffer, 'This imported file is not valid UTF-8 text.');
-    return { kind: ext === '.txt' ? 'notes' : 'pages', title: path.basename(filePath, ext), text, html: ext === '.html' ? text : undefined };
+    const markdownImport = ext === '.md' ? markdownToPagesHtml(text) : null;
+    return {
+      kind: ext === '.txt' ? 'notes' : 'pages',
+      title: path.basename(filePath, ext),
+      text,
+      html: ext === '.html' ? text : markdownImport?.html,
+      ...(markdownImport?.importWarnings.length ? { importWarnings: markdownImport.importWarnings } : {})
+    };
   }
   if (ext === '.bdesk') {
     const jsonText = decodeUtf8(buffer, 'This Brightdesk project file is not valid UTF-8 JSON.');
