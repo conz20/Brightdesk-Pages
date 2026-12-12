@@ -45,7 +45,9 @@ The Windows, macOS and Linux editions use the same approved Brightdesk interface
 | macOS | Universal disk image (.dmg), package installer (.pkg) and archive (.zip) |
 | Linux | x64 AppImage (.AppImage) and Debian package (.deb) |
 
-These are configured build targets, not confirmation that a package has passed its native build, installation, upgrade and removal checks. Each operating system must pass its own release verification before its download is described as available.
+These are configured build targets, not confirmation that a package has passed its native build, installation, upgrade and removal checks.
+
+Linux packages also use the canonical Brightdesk desktop-entry identity `org.brightdesk.pages.desktop`. The DEB and AppImage builds synchronise this name so the Suite can recognise and launch the correct product. The Suite only treats a portable AppImage as registered when this exact desktop entry points to an executable file that also matches the accepted signed release filename, size and SHA-256. Each operating system must pass its own release verification before its download is described as available.
 
 
 **Updates and removal:** The approved product version and feature scope must remain aligned across all operating systems. Update packages must come from the same tested release. Native installation and removal controls can differ by operating system, but the expected outcome is consistent: remove the product without silently deleting local project data. Do not claim update, upgrade or uninstall verification for an operating system until its native workflow has passed.
