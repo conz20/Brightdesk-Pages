@@ -7,7 +7,7 @@ default-members = ["crates/control-key", "crates/doc", "crates/docbin", "crates/
 version = "0.21.0"
 edition = "2024"
 license = "MIT OR Apache-2.0"
-rust-version = "1.95"
+rust-version = "1.100.1"
 repository = "https://github.com/storytold/wordcraft"
 
 # crates/engine is retained as source for later review but deliberately is not a member of this
