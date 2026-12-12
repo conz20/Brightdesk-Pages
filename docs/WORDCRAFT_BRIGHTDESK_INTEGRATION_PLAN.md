@@ -9,15 +9,15 @@ This is a staged integration plan. The copied Rust crates are not yet loaded by 
 ## Pinned upstream source and licence
 
 - Upstream repository: https://github.com/storytold/wordcraft
-- Exact upstream tree: \`286aa144262585486645b852ae64dd36ece6478b\`
-- Version: \`0.21.0\`
+- Exact upstream tree: `286aa144262585486645b852ae64dd36ece6478b`
+- Version: `0.21.0`
 - Workspace edition: Rust 2024
-- Workspace Rust requirement: \`1.100.1\`
-- Source licence: \`MIT OR Apache-2.0\`, at the recipient's option
+- Workspace Rust requirement: `1.100.1`
+- Source licence: `MIT OR Apache-2.0`, at the recipient's option
 - Selected source/test inventory: **489 of 489 files** across the curated crates and retained engine source.
 - The source snapshot preserves both licence texts, NOTICE and ATTRIBUTION inventory.
 
-The supporting Craft libraries are pinned to \`storytold/craft-libs\` commit \`823197fcff9ec689f6e09abca9d6976f64f06f84\`. Cargo retrieves these sources during build unless they are subsequently vendored and independently recorded. This is a build-time source dependency, not a customer runtime service.
+The supporting Craft libraries are pinned to `storytold/craft-libs` commit `823197fcff9ec689f6e09abca9d6976f64f06f84`. Cargo retrieves these sources during build unless they are subsequently vendored and independently recorded. This is a build-time source dependency, not a customer runtime service.
 
 ## Existing Brightdesk Pages boundary
 
@@ -33,36 +33,36 @@ The first integration must not replace those systems wholesale. WordCraft should
 ## Selected WordCraft capabilities
 
 The curated source contains these capabilities:
-- \`wordcraft-doc\`: document model and edit primitives;
-- \`wordcraft-geom\`: text/document geometry and measurement units;
-- \`wordcraft-fonts\`: font metrics, glyph outlines and shaping;
-- \`wordcraft-layout\`: line breaking, tables, headers/footers and pagination;
-- \`wordcraft-docx\`: DOCX / WordprocessingML reader and writer;
-- \`wordcraft-docbin\`: legacy Word binary-format reader;
-- \`wordcraft-formats\`: text, Markdown, HTML, RTF, ODT, LaTeX and spreadsheet format conversion;
-- \`wordcraft-render\`: page/thumbnail raster output (PNG/JPEG);
-- \`wordcraft-control-key\`: keyboard command mapping.
+- `wordcraft-doc`: document model and edit primitives;
+- `wordcraft-geom`: text/document geometry and measurement units;
+- `wordcraft-fonts`: font metrics, glyph outlines and shaping;
+- `wordcraft-layout`: line breaking, tables, headers/footers and pagination;
+- `wordcraft-docx`: DOCX / WordprocessingML reader and writer;
+- `wordcraft-docbin`: legacy Word binary-format reader;
+- `wordcraft-formats`: text, Markdown, HTML, RTF, ODT, LaTeX and spreadsheet format conversion;
+- `wordcraft-render`: page/thumbnail raster output (PNG/JPEG);
+- `wordcraft-control-key`: keyboard command mapping.
 
 These are source candidates, not an approved feature checklist. Every format and command still needs a Brightdesk support decision and round-trip tests.
 
 ## Dependency and integration risks
 
-The selected workspace depends on multiple exact \`craft-libs\` packages from commit \`823197fcff9ec689f6e09abca9d6976f64f06f84\`, including:
-- \`craft-codepage\` and \`craft-zip\` used by document parsing/storage;
-- \`craft-wordmodel\`, \`craft-docx\` and \`craft-xml\` used by DOCX import/export;
-- \`craft-font-store\`, \`craft-font-catalog\` and proofing packages used by fonts/layout;
-- \`craft-metafile\` and image codec packages used by rendering/layout;
-- additional import/export dependencies used by \`wordcraft-formats\`.
+The selected workspace depends on multiple exact `craft-libs` packages from commit `823197fcff9ec689f6e09abca9d6976f64f06f84`, including:
+- `craft-codepage` and `craft-zip` used by document parsing/storage;
+- `craft-wordmodel`, `craft-docx` and `craft-xml` used by DOCX import/export;
+- `craft-font-store`, `craft-font-catalog` and proofing packages used by fonts/layout;
+- `craft-metafile` and image codec packages used by rendering/layout;
+- additional import/export dependencies used by `wordcraft-formats`.
 
-The \`wordcraft-layout\` crate opts into image support through \`wordcraft-geom\`, which brings image-codec dependencies. The DOCX, legacy DOC and format-conversion crates have different dependency closures; do not treat the entire workspace as a single small runtime library.
+The `wordcraft-layout` crate opts into image support through `wordcraft-geom`, which brings image-codec dependencies. The DOCX, legacy DOC and format-conversion crates have different dependency closures; do not treat the entire workspace as a single small runtime library.
 
-The source snapshot also contains 16 bundled reference font binaries with four SIL Open Font Licence texts, plus English proofing data from \`craft-i18n\` revision \`02f5956811881daad9ea25c87501671b1e140a97\`. Those resources are not automatically approved Brightdesk brand fonts or customer-distributable dictionaries. Keep them isolated until file-specific licensing and product-font/proofing decisions are complete.
+The source snapshot also contains 16 bundled reference font binaries with four SIL Open Font Licence texts, plus English proofing data from `craft-i18n` revision `02f5956811881daad9ea25c87501671b1e140a97`. Those resources are not automatically approved Brightdesk brand fonts or customer-distributable dictionaries. Keep them isolated until file-specific licensing and product-font/proofing decisions are complete.
 
 ## Explicit PDF boundary
 
-The upstream \`crates/engine\` source is retained but deliberately excluded from the curated Cargo workspace because it imports the upstream PDF crate. Brightdesk's no-PDF-conversion requirement remains absolute.
+The upstream `crates/engine` source is retained but deliberately excluded from the curated Cargo workspace because it imports the upstream PDF crate. Brightdesk's no-PDF-conversion requirement remains absolute.
 
-Do not add the upstream PDF crate, PDF conversion features or the upstream engine workspace member to Brightdesk. The \`wordcraft-render\` crate's PNG/JPEG raster output is a separate capability; it must not be described or repurposed as PDF conversion.
+Do not add the upstream PDF crate, PDF conversion features or the upstream engine workspace member to Brightdesk. The `wordcraft-render` crate's PNG/JPEG raster output is a separate capability; it must not be described or repurposed as PDF conversion.
 
 ## Intended Brightdesk architecture
 
@@ -86,7 +86,7 @@ Do not add the upstream PDF crate, PDF conversion features or the upstream engin
 
 ### Gate 2 — isolated native build
 - Build only the selected crates in a Brightdesk-owned shared-engine workspace.
-- Use Rust 1.100.1 and the committed lockfile with \`--locked\`.
+- Use Rust 1.100.1 and the committed lockfile with `--locked`.
 - Run upstream crate tests and Brightdesk-specific tests on GitHub-hosted Windows, macOS and Linux.
 - Keep the original Pages product runtime independent while this proof runs.
 
