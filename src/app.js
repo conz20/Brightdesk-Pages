@@ -1440,13 +1440,13 @@ function updatePagesStatusBar() {
   const totalPages = Math.max(1, pages.length);
   const currentPage = Math.min(totalPages, getCurrentPagesPageNumber());
   const wordCount = (editor.innerText.trim().match(/\S+/g) || []).length;
-  $('pages-status-page-count').textContent = \`Page \${currentPage} of \${totalPages}\`;
-  $('pages-status-word-count').textContent = \`\${wordCount} \${wordCount === 1 ? 'word' : 'words'}\`;
-  $('pages-status-zoom').textContent = \`\${state.editorZoom}%\`;
-  $('pages-status-zoom').setAttribute('aria-label', \`Document zoom \${state.editorZoom} percent\`);
+  $('pages-status-page-count').textContent = `Page ${currentPage} of ${totalPages}`;
+  $('pages-status-word-count').textContent = `${wordCount} ${wordCount === 1 ? 'word' : 'words'}`;
+  $('pages-status-zoom').textContent = `${state.editorZoom}%`;
+  $('pages-status-zoom').setAttribute('aria-label', `Document zoom ${state.editorZoom} percent`);
   const slider = $('pages-status-zoom-slider');
   slider.value = String(state.editorZoom);
-  slider.setAttribute('aria-valuetext', \`Document zoom \${state.editorZoom} percent\`);
+  slider.setAttribute('aria-valuetext', `Document zoom ${state.editorZoom} percent`);
 }
 
 let pagesStatusUpdateFrame = 0;
