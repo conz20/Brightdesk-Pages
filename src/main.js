@@ -10,6 +10,7 @@ const { DictionaryService } = require('./dictionary-service');
 const { PRODUCT_SLUGS, createDesktopDownload } = require('./desktop-downloads');
 const { getUpdaterPreferences } = require('./update-policy');
 const { RecoveryService } = require('./recovery-service');
+const { RecentDocumentsService } = require('./recent-documents');
 const { DocxPackageStore } = require('./docx-package-store');
 const { getDocxExportWarning } = require('./docx-export-policy');
 const { createDocxSourceParagraphBindings, buildDocxTextEditsFromProjection } = require('./docx-edit-map');
@@ -22,6 +23,7 @@ let updateCheckInProgress = false;
 let lastUpdateCheckAt = 0;
 let dictionaryService;
 let recoveryService;
+let recentDocumentsService;
 let docxPackageStore;
 let speechMicrophoneArmedUntil = 0;
 function speechMicrophoneIsArmed() { return Date.now() < speechMicrophoneArmedUntil; }
@@ -51,6 +53,27 @@ function createWindow() {
   mainWindow.on('focus', () => { if (autoUpdater) checkForUpdates({ quiet: true }); });
 }
 function senderIsMain(event) { return mainWindow && event.sender === mainWindow.webContents; }
+
+async function rememberRecentDocument(filePath) {
+  if (!recentDocumentsService) return;
+  try { await recentDocumentsService.addRecent(filePath); }
+  catch { console.warn('Recent document history could not be updated.'); }
+}
+
+async function openLocalOfficeDocument(filePath) {
+  const document = await openOfficeFile(filePath, {
+    retainDocxPackage: bytes => {
+      if (!docxPackageStore) throw new Error('Local DOCX package storage is not ready.');
+      return docxPackageStore.store(bytes);
+    },
+    retainDocxModel: (sourceId, model) => {
+      if (!docxPackageStore) throw new Error('Local DOCX package storage is not ready.');
+      return docxPackageStore.storeModel(sourceId, model);
+    }
+  });
+  if (document?.kind === 'pages' || document?.docs?.pages) await rememberRecentDocument(filePath);
+  return document;
+}
 function senderIsMainFrame(event) {
   return senderIsMain(event) && event.senderFrame === mainWindow.webContents.mainFrame;
 }
@@ -321,16 +344,7 @@ ipcMain.handle('file:open', async event => {
     filters: [{ name: 'Office files', extensions: ['docx','xlsx','xlsm','csv','tsv','pptx','txt','md','html','bdesk'] }, { name: 'All files', extensions: ['*'] }]
   });
   if (result.canceled || !result.filePaths[0]) return null;
-  return openOfficeFile(result.filePaths[0], {
-    retainDocxPackage: bytes => {
-      if (!docxPackageStore) throw new Error('Local DOCX package storage is not ready.');
-      return docxPackageStore.store(bytes);
-    },
-    retainDocxModel: (sourceId, model) => {
-      if (!docxPackageStore) throw new Error('Local DOCX package storage is not ready.');
-      return docxPackageStore.storeModel(sourceId, model);
-    }
-  });
+  return openLocalOfficeDocument(result.filePaths[0]);
 });
 ipcMain.handle('docx:read-source-model', async (event, sourceId) => {
   if (!senderIsMain(event)) throw new Error('Invalid sender.');
@@ -450,6 +464,7 @@ ipcMain.handle('file:export', async (event, payload) => {
     applyingDocxTextTransaction = false;
     exportResult = await exportOfficeFile(fallbackPayload, filePath, { docxPackageStore });
   }
+  if (payload.kind === 'pages') await rememberRecentDocument(filePath);
   return { canceled: false, filePath, ...(exportResult?.preservedSourcePackage ? { preservedSourcePackage: true } : {}), ...(exportResult?.appliedDocxTextTransaction ? { appliedDocxTextTransaction: true, changedRunCount: exportResult.changedRunCount, changedParagraphCount: exportResult.changedParagraphCount } : {}) };
 });
 ipcMain.handle('project:save', async (event, project) => {
@@ -457,13 +472,15 @@ ipcMain.handle('project:save', async (event, project) => {
   const result = await dialog.showSaveDialog(mainWindow, { defaultPath: cleanFileName(project?.title || 'Brightdesk project') + '.bdesk', filters: [{ name: 'Brightdesk project', extensions: ['bdesk'] }] });
   if (result.canceled || !result.filePath) return { canceled: true };
   const filePath = ensureExtension(result.filePath, 'bdesk');
-  await exportOfficeFile({ project }, filePath); return { canceled: false, filePath };
+  await exportOfficeFile({ project }, filePath);
+  if (project?.docs?.pages && typeof project.docs.pages === 'object') await rememberRecentDocument(filePath);
+  return { canceled: false, filePath };
 });
 ipcMain.handle('project:open', async event => {
   if (!senderIsMain(event)) throw new Error('Invalid sender.');
   const result = await dialog.showOpenDialog(mainWindow, { properties: ['openFile'], filters: [{ name: 'Brightdesk project', extensions: ['bdesk'] }] });
   if (result.canceled || !result.filePaths[0]) return null;
-  const project = await openOfficeFile(result.filePaths[0]);
+  const project = await openLocalOfficeDocument(result.filePaths[0]);
   const pagesDocument = project?.docs?.pages;
   if (pagesDocument?.docxSourceId && docxPackageStore) {
     let sourceAvailable = false;
@@ -493,6 +510,34 @@ ipcMain.handle('file:pdf', async (event, payload) => {
   });
   await fs.writeFile(filePath, pdf); return { canceled: false, filePath };
 });
+ipcMain.handle('recent-documents:list', async event => {
+  if (!senderIsMain(event)) throw new Error('Invalid sender.');
+  if (!recentDocumentsService) throw new Error('Recent document history is not ready.');
+  return recentDocumentsService.listRecent();
+});
+ipcMain.handle('recent-documents:open', async (event, id) => {
+  if (!senderIsMain(event)) throw new Error('Invalid sender.');
+  if (!recentDocumentsService) throw new Error('Recent document history is not ready.');
+  const filePath = await recentDocumentsService.resolvePath(id);
+  if (!filePath) throw new Error('This recent document is no longer available at its saved location.');
+  return openLocalOfficeDocument(filePath);
+});
+ipcMain.handle('recent-documents:pin', async (event, payload) => {
+  if (!senderIsMain(event)) throw new Error('Invalid sender.');
+  if (!recentDocumentsService) throw new Error('Recent document history is not ready.');
+  return recentDocumentsService.setPinned(payload?.id, payload?.pinned);
+});
+ipcMain.handle('recent-documents:remove', async (event, id) => {
+  if (!senderIsMain(event)) throw new Error('Invalid sender.');
+  if (!recentDocumentsService) throw new Error('Recent document history is not ready.');
+  return recentDocumentsService.removeRecent(id);
+});
+ipcMain.handle('recent-documents:clear', async event => {
+  if (!senderIsMain(event)) throw new Error('Invalid sender.');
+  if (!recentDocumentsService) throw new Error('Recent document history is not ready.');
+  return recentDocumentsService.clearRecent();
+});
+
 ipcMain.handle('recovery:list', async event => {
   if (!senderIsMain(event)) throw new Error('Invalid sender.');
   if (!recoveryService) throw new Error('Document recovery is not ready.');
@@ -518,5 +563,5 @@ ipcMain.handle('updates:check', async event => { if (!senderIsMain(event)) throw
 ipcMain.handle('updates:download', async event => { if (!senderIsMain(event)) throw new Error('Invalid sender.'); if (!autoUpdater) return { ok: false }; await autoUpdater.downloadUpdate(); return { ok: true }; });
 ipcMain.handle('updates:install', async event => { if (!senderIsMain(event)) throw new Error('Invalid sender.'); if (!autoUpdater) return { ok: false }; autoUpdater.quitAndInstall(); return { ok: true }; });
 
-app.whenReady().then(async () => { app.setName(packageConfig.productName || 'Brightdesk'); docxPackageStore = new DocxPackageStore(app.getPath('userData')); dictionaryService = new DictionaryService(app.getPath('userData')); recoveryService = new RecoveryService(app.getPath('userData')); Menu.setApplicationMenu(null); termsAccepted = await hasCurrentTermsAcceptance(); if (termsAccepted) { createWindow(); initUpdater(); } else { createAgreementWindow(); } app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) { if (termsAccepted) createWindow(); else createAgreementWindow(); } }); });
+app.whenReady().then(async () => { app.setName(packageConfig.productName || 'Brightdesk'); docxPackageStore = new DocxPackageStore(app.getPath('userData')); dictionaryService = new DictionaryService(app.getPath('userData')); recoveryService = new RecoveryService(app.getPath('userData')); recentDocumentsService = new RecentDocumentsService(app.getPath('userData')); Menu.setApplicationMenu(null); termsAccepted = await hasCurrentTermsAcceptance(); if (termsAccepted) { createWindow(); initUpdater(); } else { createAgreementWindow(); } app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) { if (termsAccepted) createWindow(); else createAgreementWindow(); } }); });
 app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
