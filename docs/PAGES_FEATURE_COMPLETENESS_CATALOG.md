@@ -30,18 +30,19 @@ No row becomes “complete” based only on its appearance in a mock-up or a pas
 | New blank document | P0 | On main | New document has correct defaults, unique local identity and safe initial save flow |
 | New from built-in templates | P1 | Missing / unverified | Original Brightdesk letter, report, résumé, memo, agenda, newsletter and academic layouts; template preview; template updates never overwrite user files |
 | User-created local templates | P1 | Missing / unverified | Save a document as a template, browse local templates and start a copy without changing the source |
-| Recent documents | P0 | Missing / partial | Local-only list, open/pin/remove/clear, missing-file handling and no document content in logs |
-| File backstage | P0 | Open PR #186; not on main | Start, New, Open, Save, Save As, Export, Print, Info, Options and Help routes are real and keyboard-testable |
-| Open local file | P0 | On main / partial | Native file picker, format filters, read-only/unsupported preview and import warnings |
-| OS file associations and Open With | P1 | Missing / unverified — tracked in [#218](https://github.com/conz20/Brightdesk-Pages/issues/218) | Register only supported Pages formats; user-controlled default-app choice; handle cold launch and already-running app on Windows/macOS/Linux; validate file path and format; preserve unsaved work; do not overwrite or steal defaults; verify installer and uninstall behaviour without assuming administrator access |
+| Recent documents | P0 | Open draft PR #283; exact-head validation passed (644 tests, 642 passed, 0 failed, 2 skipped) | Local-only list, open/pin/remove/clear, missing-file handling, bounded history and no full paths exposed to the renderer; packaged OS acceptance remains pending |
+| File backstage | P0 | Open draft PR #283; exact-head validation passed | Start, New, Open, Save, Save project as, Export, PDF and Print routes; File Options and dedicated Help routes remain outstanding |
+| Open local file | P0 | Open draft PR #283; exact-head validation passed | Pages-only DOCX/TXT/Markdown/HTML/BDESK picker and OS-open request path, format and content validation, safe Pages project filtering and replacement confirmation; native packaged acceptance remains pending |
+| OS file associations and Open With | P1 | Open draft PR #283; exact-head automated tests passed, native acceptance outstanding — tracked in [#218](https://github.com/conz20/Brightdesk-Pages/issues/218) | Register only supported Pages formats; user-controlled default-app choice; cold/warm launch routing; validate file path and format; preserve unsaved work; per-user Windows Open With, macOS Alternate handler, Linux DEB MIME metadata and optional AppImage integration; verify installer and uninstall behaviour on native OSes |
 | Save and Save As | P0 | On main / partial | Atomic write, correct extension, overwrite warning, destination selection and failure recovery |
-| Brightdesk project save/open | P0 | On main / partial | Versioned project container, validated members, migration and missing-linked-file handling |
+| Brightdesk project save/open | P0 | On main / partial; standalone Pages filtering in open draft PR #283 | Versioned project container, validated members, migration and missing-linked-file handling; standalone Pages opens only the Pages document and rejects projects without one |
 | Autosave / recovery | P0 | On main: active document recovery only | Debounced local recovery, multi-document snapshots, crash/relaunch, restore/discard, disk-full and corrupt-recovery tests |
 | Local Version History | P1 | Missing / unverified | User-created checkpoints and bounded local snapshots, compare, preview, restore-as-new-copy, retention limits and clear/delete controls; separate from crash recovery; no cloud or sync |
 | Document properties | P1 | Missing / partial | Title, subject, author attribution, keywords and file metadata; no sign-in or account profile |
 | Document Inspector | P1 | Missing / unverified | Inspect a protected copy for comments, tracked revisions, author/properties, hidden text, headers/footers, watermarks, invisible objects, custom XML, external links and embedded content; review findings before selective removal; never claim exhaustive scanning |
 | Local recent/pinned locations | P1 | Missing / unverified | Clearly local, user-clearable, no network paths inserted automatically |
 | File compatibility report | P0 | Partial | Identify editable, preserved opaque, converted, unsupported and risky content before changes |
+| Import from Markdown | P1 | Open draft PR #283; exact-head validation passed | Convert headings 1–3, emphasis, ordered/unordered lists, blockquotes, horizontal rules and simple tables; raw HTML stays inert; links/images/code formatting are retained as text or alternative text with warnings |
 | Export to DOCX | P0 | On main, narrow copy-on-write plus conversion fallback | Supported edits reopen in Word and Pages; unsupported edits show cancel-first loss warning |
 | Export to ODT | P2 | Partial / converter-dependent | Semantic structure and supported formatting tested through round-trip fixtures |
 | Export to RTF | P2 | Partial / converter-dependent | Defined feature-support matrix and no silent data loss |
@@ -51,7 +52,7 @@ No row becomes “complete” based only on its appearance in a mock-up or a pas
 | Export to LaTeX | P3 | Research / unverified | Documented supported structures and clear loss report |
 | Export to PDF | P0 | Partial / native validation needed | True paginated output, embedded/subset fonts where licensed, selectable text, links/bookmarks where supported |
 | PDF open-to-edit conversion | Excluded | Excluded by Brightdesk policy | Do not provide PDF-to-DOCX or PDF-to-editable Pages conversion |
-| Print to PDF | P0 | Partial | Offline PDF output using the print/export pipeline; not an input conversion feature |
+| Print to PDF | P0 | On main / partial; current Print Backstage draft #284 passed exact-head automated validation | Offline PDF output uses the existing print/export pipeline; not an input conversion feature. Printer-specific physical layout, font and output validation remain outstanding |
 | Document close and multiple windows | P1 | Partial / needs runtime acceptance | Unsaved-changes guard, switch windows, close/reopen, separate selections and recovery per document |
 | Read-only mode | P1 | Missing / unverified | Clearly identify read-only source; no accidental edit |
 | Document compare and combine | P2 | Missing | Compare two local documents in a new comparison document, or combine revisions into a new document with tracked changes; keep both original files unchanged |
@@ -76,7 +77,7 @@ No row becomes “complete” based only on its appearance in a mock-up or a pas
 | Custom character Styles manager | P1 | Included in open draft PR #220 (which carries the earlier #210 implementation); not on main | Create/edit/delete/apply local character styles to selected text; bounded font, size, text colour, highlight, bold/italic/underline; local document/recovery persistence and cancel-first DOCX warning; DOCX style mapping/round-trip remains open |
 | Selection pane | P2 | Missing / unverified | Order, rename, show/hide, select and group supported objects |
 | Context menus | P1 | Missing / partial | Selection-specific actions and keyboard menu parity |
-| Status bar | P0 | Open PR #189; not on main | Accurate page count, word count, language, zoom and view mode; no stale figures |
+| Status bar | P0 | Open draft PR #283; exact-head validation passed | Caret/visible-page tracking, total pages, live word count and bounded zoom controls; proofing-language and full view-mode indicators and native visual acceptance remain outstanding |
 | Multiple task panes | P1 | Missing / unverified | Independently open/close/resize and preserve focus and document state |
 | Keyboard shortcuts | P0 | Partial / needs catalogue | Standard common shortcuts, platform-specific mapping, conflict audit and user-visible reference |
 | Custom keyboard shortcuts | P2 | Missing / unverified — tracked in [#211](https://github.com/conz20/Brightdesk-Pages/issues/211) | Search/browse the command registry; show current assignments; press/assign/remove keys; detect and explain command, OS and platform conflicts; protect essential defaults; support Windows/macOS/Linux mappings and international layouts/IMEs; reset one/all; validated local export/import; keyboard and screen-reader acceptance |
@@ -92,14 +93,14 @@ No row becomes “complete” based only on its appearance in a mock-up or a pas
 | Cut/Copy/Paste | P0 | Partial | Text and supported object formats, paste options and safe clipboard boundaries |
 | Paste Special | P1 | Missing / unverified | Choose text/plain, formatted text and supported object forms; preview where ambiguity exists |
 | Drag/drop text | P1 | Missing / unverified | Move/copy selection predictably with undo and keyboard alternative |
-| Font family and size | P0 | Open PR #187; not on main | Safe installed-font catalogue, size validation, mixed-script fallback and persistence |
+| Font family and size | P0 | Open draft PR #283; exact-head validation passed | Finite local font-family choices, bounded point sizes, selected-text formatting and persistence; full installed-font discovery, mixed-script fallback and native review remain pending |
 | Bold/italic/underline/strike | P0 | Partial / branch | Selection-safe character formatting |
 | Subscript/superscript | P1 | Missing / unverified | Semantic formatting and DOCX round-trip |
-| Font colour/highlight | P0 | Branch / partial | Accessible colour choices, custom palette and clear formatting |
+| Font colour/highlight | P0 | Open draft PR #283; exact-head validation passed | Accessible colour picker and highlight; CSS allowlist preserves only validated colour values; native visual and selection acceptance remain pending |
 | Character spacing/effects | P2 | Missing / unverified | Safe supported effects, kerning and fidelity warnings |
 | Change Case/Clear Formatting | P1 | Missing / unverified | Unicode-aware case conversion and explicit selection boundaries |
-| Paragraph alignment | P0 | Partial / branch | Left, centre, right, justified and distributed where supported |
-| Indents/tabs | P1 | Partial | Left/right/first-line/hanging indents, tab stops and leaders with accessible ruler alternatives |
+| Paragraph alignment | P0 | Open draft PR #283; exact-head validation passed | Left, centre, right and justified alignment through the Home ribbon; native visual, undo and DOCX round-trip acceptance remain pending |
+| Indents/tabs | P1 | Open draft PR #283; exact-head validation passed for indentation controls | Increase/decrease paragraph indentation; first-line/hanging controls, tab stops and leaders remain outstanding |
 | Paragraph spacing/line spacing | P0 | Partial / branch | Before/after, exact/multiple/at-least, presets and style linkage |
 | Borders/shading | P1 | Partial / unverified | Paragraph/cell borders, shading and supported DOCX mapping |
 | Formatting marks | P1 | Missing / unverified | Show/hide spaces, tabs, paragraph marks, breaks and section markers |
@@ -316,6 +317,15 @@ The Pages-specific logical contract, user journeys, product-by-product represent
 - The feature branches have now been combined: [integration PR #230](https://github.com/conz20/Brightdesk-Pages/pull/230) merged the native capability provider branch into the Print Backstage/custom-character-Styles feature branch in PR #220. Combined feature head: `8af12de3cd93f12a10ad63c99e2a0f50e0515011`. [Validation-only PR #231](https://github.com/conz20/Brightdesk-Pages/pull/231) is checking this exact combined tree against `main`; it is not intended to be merged. The full suite passed (686 tests, 684 passed, 0 failed, 2 skipped); Windows System.Printing and macOS CUPS helper validations both passed. README freshness and archive validation passed.
 - CI helper probes do not prove compatibility with physical printers. Real Windows/macOS/Linux printer-driver tests, packaged installer checks, settings-aware preview and print-only page overrides remain outstanding. No feature merge into `main` has been made.
 
+
+### Consolidated Print Backstage implementation — 12 December 2026
+
+- [PR #284](https://github.com/conz20/Brightdesk-Pages/pull/284) carries the File > Print workspace, page-by-page preview navigation, installed-printer enumeration, validated copy/page-range/colour/duplex/pages-per-sheet/collation controls and the visible system print-dialog fallback.
+- Exact head: `e888e757dd3bf077fa6b347c0f98a5b4ea9fc1e6`. GitHub-hosted Pages suite: **692 tests, 690 passed, 0 failed, 2 skipped**.
+- The Windows PrintCapabilities helper returned its expected schema response on a GitHub-hosted Windows runner. The universal macOS CUPS helper compiled and passed its empty-printer self-test on a GitHub-hosted macOS runner.
+- README freshness and Brightdesk archive validation passed. Installer builds and release publishing were skipped by design.
+- These checks do not validate a physical printer or packaged installer. Printer-driver interaction on actual Windows/macOS/Linux systems, output fidelity and printer-dependent options remain outstanding. Print-only paper/margin/scaling overrides, tray selection, odd/even/reverse ranges, print markup/comments and preview recomputation for print-only settings are also still open.
+- PR #284 remains draft and has not been merged into `main`.
 ## 13. Explicit exclusions
 
 - Cloud document storage, cloud sync, co-authoring, share links and server-side version history.
@@ -358,7 +368,7 @@ The Microsoft desktop-versus-web comparison pass has been reconciled against thi
 | Password protection / restricted editing | P3 | Excluded pending security design | No weak home-grown encryption; require threat model, interoperable format design, recovery and security review before enabling |
 | Macros, VBA, ActiveX and executable controls | Excluded | Excluded by safety boundary | Never execute; inert preservation or inspection only where safe |
 | Cloud co-authoring, share links and cloud history | Excluded | Excluded by local-first boundary | Use local compare/combine and local version checkpoints instead |
-| Advanced native print settings | P1 | Partial across separate open stacks: #220 (Print Backstage), #226 (capability gating), #227 (Linux IPP), #229 (Windows/macOS providers); not integrated or merged | Copies, collation, duplex, pages per sheet, page ranges and printer properties only when supported by the selected OS printer |
+| Advanced native print settings | P1 | Consolidated draft PR #284; exact-head validation passed (692 tests, 690 passed, 0 failed, 2 skipped; Windows and macOS helper checks passed) | Copies, collation, duplex, pages per sheet and validated page ranges are enabled for direct printing only when the selected OS printer reports support; unknown options route to the system print dialog. Paper/tray/margins/scaling/odd-even/reverse and markup controls remain outstanding |
 | Independent print-markup setting | P1 | Missing / unverified | Print comments/revisions independently of editor visibility; printing without markup must not mutate saved revisions |
 | Multiple document windows and view state | P1 | Partial / platform validation needed | Independent document identity, selection, save state and recovery per window; accurate page/status values |
 

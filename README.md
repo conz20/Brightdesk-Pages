@@ -45,7 +45,9 @@ The Windows, macOS and Linux editions use the same approved Brightdesk interface
 | macOS | Universal disk image (.dmg), package installer (.pkg) and archive (.zip) |
 | Linux | x64 AppImage (.AppImage) and Debian package (.deb) |
 
-These are configured build targets, not confirmation that a package has passed its native build, installation, upgrade and removal checks. Each operating system must pass its own release verification before its download is described as available.
+These are configured build targets, not confirmation that a package has passed its native build, installation, upgrade and removal checks.
+
+Linux packages also use the canonical Brightdesk desktop-entry identity `org.brightdesk.pages.desktop`. The DEB and AppImage builds synchronise this name so the Suite can recognise and launch the correct product. The Suite only treats a portable AppImage as registered when this exact desktop entry points to an executable file that also matches the accepted signed release filename, size and SHA-256. Each operating system must pass its own release verification before its download is described as available.
 
 
 **Updates and removal:** The approved product version and feature scope must remain aligned across all operating systems. Update packages must come from the same tested release. Native installation and removal controls can differ by operating system, but the expected outcome is consistent: remove the product without silently deleting local project data. Do not claim update, upgrade or uninstall verification for an operating system until its native workflow has passed.
@@ -53,11 +55,18 @@ These are configured build targets, not confirmation that a package has passed i
 ## Current first-use workflows
 
 - Open File to access New, Open, Save, Save project as, Export, Export PDF and Print, plus local document information. Use Alt+F for File, Ctrl/Command+N for New and Ctrl/Command+P for Print.
+- Choose Print in File to open the Print workspace, review each paginated page with Previous and Next, select an installed printer and set supported copies, page ranges, colour, duplex, pages per sheet and collation. Options without verified printer support are disabled for direct printing; More printer options opens the operating system print dialog. The preview is based on the current document layout, not every printer-driver finishing option.
 - Use New document to start a blank document; Pages asks to save non-empty work as a separate Brightdesk project first.
 - Use the Pages Quick Access Toolbar to save the current document locally or run Undo and Redo without changing ribbon tabs.
 - Collapse or expand the ribbon with its control or Ctrl+F1; the display preference is stored locally on this device.
 - Move between ribbon tabs with the Left/Right Arrow keys, or jump to the first/last tab with Home and End.
 - Write and format documents with headings, lists, tables and the existing document editor.
+- Import Markdown documents locally with heading levels 1–3, bold and italic text, ordered and unordered lists, blockquotes and simple tables. Raw HTML is escaped, remote images are never fetched, and unsupported links, images or code formatting are identified in a local import warning.
+- Open supported DOCX, TXT, Markdown, HTML and Pages-containing Brightdesk project files from Finder, File Explorer or Linux Open With when the corresponding desktop integration is installed. Pages asks before replacing existing work. File associations add Open With choices only; they do not set or silently change the default app. Native packaged OS acceptance remains outstanding.
+- Choose from a safe set of local system font families and point sizes, apply text colour or highlight, align paragraphs and increase/decrease indentation from the Home ribbon.
+- Home ribbon formatting keeps the selected text available while focus moves to a ribbon control; supported formatting is stored with the local document.
+- Check the live Pages status bar for the current page, total page count, word count and document zoom; zoom in, zoom out or return to 100% from the bar.
+- Open Pages Start to see recent files, reopen an available document, pin frequently used files, or remove/clear list entries. Recent history is stored locally in the app's private user-data folder; it shows file names rather than full paths and never deletes original files when list entries are removed.
 - Browse a document outline of Heading 1–3 paragraphs, search headings and jump to a selected section.
 - Find text locally and use Find next, Replace and Replace all, with match-case and whole-word options.
 - Use the Home style gallery for Normal, No Spacing, Heading 1, Title, Heading 2 and Subtitle paragraph styles.

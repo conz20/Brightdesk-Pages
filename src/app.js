@@ -41,6 +41,8 @@ const state = {
   installedDictionaries: [], dictionaryCatalogue: [], selectedDictionary: localStorage.getItem('brightdesk-selected-dictionary') || ''
 };
 let pagesFileReturnFocus = null;
+let pagesPrintPrinters = [];
+let pagesPrintPreviewIndex = 0;
 let recoveryCandidate = null;
 let recoveryDismissed = false;
 let pageRecoveryDirty = false;
@@ -54,6 +56,7 @@ let pagesReadAloudRunId = 0;
 const editor = $('editor'), sheetWrap = $('sheet-wrap'), slideWrap = $('slide-wrap'), notesWrap = $('notes-wrap');
 const pageLayout = window.BrightdeskPageLayout;
 const pagePagination = window.BrightdeskPagePagination;
+const pagesPrintPreview = window.BrightdeskPagesPrintPreview;
 const pagesStyleSets = window.BrightdeskPagesStyleSets;
 const pagesReferences = window.BrightdeskPagesReferences;
 const pagesReadAloud = window.BrightdeskPagesReadAloud;
@@ -66,6 +69,7 @@ if (!pagesReferences) throw new Error('Brightdesk Pages references helpers were 
 if (!pagesReadAloud) throw new Error('Brightdesk Pages Read Aloud helpers were not loaded.');
 if (!pagesTheme) throw new Error('Brightdesk Pages theme helpers were not loaded.');
 if (!pagesRibbonControls) throw new Error('Brightdesk Pages ribbon controls were not loaded.');
+if (!pagesPrintPreview) throw new Error('Brightdesk Pages print preview helpers were not loaded.');
 
 function clone(value) { return commonJsonStorage.cloneJsonValue(value); }
 function pagesDocxFingerprintInput(doc) {
@@ -284,6 +288,61 @@ function saveAppSetup() {
 function installedApp(id) { return state.installedApps.includes(id) || ['todo','lists','forms','planner','database','loop'].includes(id); }
 function appLabel(id) { return catalog.find(item => item.id === id)?.name || id; }
 
+const SAFE_PAGES_FONT_FAMILIES = Object.freeze({
+  Aptos: 'Aptos, Arial, sans-serif',
+  Arial: 'Arial, sans-serif',
+  Calibri: 'Calibri, Arial, sans-serif',
+  'Courier New': '"Courier New", monospace',
+  Georgia: 'Georgia, serif',
+  'Times New Roman': '"Times New Roman", serif',
+  Verdana: 'Verdana, sans-serif'
+});
+const SAFE_PAGES_FONT_SIZES = new Set(['8pt','9pt','10pt','11pt','12pt','14pt','16pt','18pt','20pt','24pt','28pt','36pt','48pt','72pt']);
+const SAFE_PAGES_TEXT_COLORS = /^(?:#[0-9a-f]{6}|rgb\(\s*(?:25[0-5]|2[0-4]\d|1?\d?\d)\s*,\s*(?:25[0-5]|2[0-4]\d|1?\d?\d)\s*,\s*(?:25[0-5]|2[0-4]\d|1?\d?\d)\s*\))$/i;
+const SAFE_PAGES_BLOCK_ALIGNMENTS = new Set(['left','center','right','justify']);
+
+function isSafePagesInlineStyle(value) {
+  if (typeof value !== 'string' || value.length > 256) return false;
+  const declarations = value.split(';').map(item => item.trim()).filter(Boolean);
+  if (!declarations.length || declarations.length > 4) return false;
+  const seen = new Set();
+  return declarations.every(declaration => {
+    const separator = declaration.indexOf(':');
+    if (separator < 1) return false;
+    const property = declaration.slice(0, separator).trim().toLowerCase();
+    const rawValue = declaration.slice(separator + 1).trim();
+    const normalValue = rawValue.replace(/'/g, '"').replace(/\s+/g, ' ').toLowerCase();
+    if (seen.has(property)) return false;
+    seen.add(property);
+    if (property === 'font-family') {
+      return Object.values(SAFE_PAGES_FONT_FAMILIES).some(font => font.replace(/\s+/g, ' ').toLowerCase() === normalValue);
+    }
+    if (property === 'font-size') return SAFE_PAGES_FONT_SIZES.has(normalValue);
+    if (property === 'color' || property === 'background-color') return SAFE_PAGES_TEXT_COLORS.test(normalValue);
+    return false;
+  });
+}
+function isSafePagesBlockStyle(value) {
+  if (typeof value !== 'string' || value.length > 128) return false;
+  const declarations = value.split(';').map(item => item.trim()).filter(Boolean);
+  if (!declarations.length || declarations.length > 2) return false;
+  const seen = new Set();
+  return declarations.every(declaration => {
+    const separator = declaration.indexOf(':');
+    if (separator < 1) return false;
+    const property = declaration.slice(0, separator).trim().toLowerCase();
+    const rawValue = declaration.slice(separator + 1).trim().toLowerCase();
+    if (seen.has(property)) return false;
+    seen.add(property);
+    if (property === 'text-align') return SAFE_PAGES_BLOCK_ALIGNMENTS.has(rawValue);
+    if (property === 'margin-left' || property === 'margin-right') {
+      const match = rawValue.match(/^(\d{1,3})px$/);
+      return Boolean(match && Number(match[1]) <= 240);
+    }
+    return false;
+  });
+}
+
 function safeHtml(html) {
   const parsed = new DOMParser().parseFromString(String(html || ''), 'text/html');
   const allowed = new Set(['P','DIV','H1','H2','H3','STRONG','B','EM','I','U','UL','OL','LI','BLOCKQUOTE','BR','SPAN','A','TABLE','THEAD','TBODY','TFOOT','TR','TD','TH','HR']);
@@ -304,7 +363,9 @@ function safeHtml(html) {
           const isTocTitle = child.tagName === 'P' && attr.name === 'class' && attr.value === 'pages-toc-title';
           const isTocLevel = child.tagName === 'LI' && attr.name === 'class' && /^pages-toc-level-[23]$/.test(attr.value);
           const isInternalTocLink = child.tagName === 'A' && attr.name === 'href' && pagesReferences.normalizeHeadingHref(attr.value);
-          if (!isSpan && !isPageBreak && !isDocxSourceParagraph && !isTitleStyle && !isNoSpacingStyle && !isSubtitleStyle && !isHeadingId && !isTocClass && !isTocTitle && !isTocLevel && !isInternalTocLink) child.removeAttribute(attr.name);
+          const isInlineFormatStyle = child.tagName === 'SPAN' && attr.name === 'style' && isSafePagesInlineStyle(attr.value);
+          const isBlockFormatStyle = ['P','H1','H2','H3','DIV','BLOCKQUOTE'].includes(child.tagName) && attr.name === 'style' && isSafePagesBlockStyle(attr.value);
+          if (!isSpan && !isPageBreak && !isDocxSourceParagraph && !isTitleStyle && !isNoSpacingStyle && !isSubtitleStyle && !isHeadingId && !isTocClass && !isTocTitle && !isTocLevel && !isInternalTocLink && !isInlineFormatStyle && !isBlockFormatStyle) child.removeAttribute(attr.name);
         });
         walk(child);
       } else if (child.nodeType !== Node.TEXT_NODE) child.remove();
@@ -908,26 +969,186 @@ function addPagesWatermarkControl(toolbar) {
   commands.append(settings);
 }
 
+let pagesSavedEditorRange = null;
+
+function rememberPagesEditorSelection() {
+  const selection = window.getSelection();
+  if (!selection?.rangeCount || !selection.anchorNode || !selection.focusNode) return false;
+  if (!editor.contains(selection.anchorNode) || !editor.contains(selection.focusNode)) return false;
+  pagesSavedEditorRange = selection.getRangeAt(0).cloneRange();
+  return true;
+}
+function restorePagesEditorSelection() {
+  const range = pagesSavedEditorRange;
+  if (!range || !range.startContainer?.isConnected || !range.endContainer?.isConnected
+    || !editor.contains(range.startContainer) || !editor.contains(range.endContainer)) return false;
+  const selection = window.getSelection();
+  if (!selection) return false;
+  selection.removeAllRanges();
+  selection.addRange(range);
+  return true;
+}
+function finishPagesFormattingChange() {
+  activeDoc().html = serializePagesDocument();
+  persist();
+  refreshPagesOutline();
+  schedulePagesPagination();
+}
+function applyPagesInlineFormat(property, value) {
+  const allowedProperties = new Set(['font-family','font-size','color','background-color']);
+  if (!allowedProperties.has(property)) return false;
+  const probe = document.createElement('span');
+  probe.style.setProperty(property, value);
+  if (!probe.style.getPropertyValue(property)) {
+    setStatus('That formatting choice is not supported.');
+    return false;
+  }
+  editor.focus();
+  if (!restorePagesEditorSelection()) {
+    setStatus('Select some document text first, then choose the formatting.');
+    return false;
+  }
+  const selection = window.getSelection();
+  const range = selection?.rangeCount ? selection.getRangeAt(0) : null;
+  if (!range || range.collapsed || !editor.contains(range.commonAncestorContainer)) {
+    setStatus('Select some document text first, then choose the formatting.');
+    return false;
+  }
+  const textNodes = [];
+  const walker = document.createTreeWalker(editor, NodeFilter.SHOW_TEXT);
+  let node;
+  while ((node = walker.nextNode())) {
+    if (node.nodeValue && range.intersectsNode(node)) textNodes.push(node);
+  }
+  if (!textNodes.length) {
+    setStatus('Select some document text first, then choose the formatting.');
+    return false;
+  }
+  const wrappers = [];
+  for (const textNode of textNodes.reverse()) {
+    const start = range.startContainer === textNode ? range.startOffset : 0;
+    const end = range.endContainer === textNode ? range.endOffset : textNode.length;
+    if (end <= start) continue;
+    const segment = document.createRange();
+    segment.setStart(textNode, start);
+    segment.setEnd(textNode, end);
+    const span = document.createElement('span');
+    span.style.setProperty(property, value);
+    segment.surroundContents(span);
+    wrappers.push(span);
+  }
+  if (!wrappers.length) return false;
+  wrappers.reverse();
+  const formattedRange = document.createRange();
+  formattedRange.setStartBefore(wrappers[0]);
+  formattedRange.setEndAfter(wrappers[wrappers.length - 1]);
+  selection.removeAllRanges();
+  selection.addRange(formattedRange);
+  pagesSavedEditorRange = formattedRange.cloneRange();
+  finishPagesFormattingChange();
+  setStatus('Text formatting applied.');
+  return true;
+}
+function addPagesFontControls(container) {
+  const group = document.createElement('div');
+  group.className = 'pages-font-controls';
+  const controls = document.createElement('div');
+  controls.className = 'pages-font-control-row';
+  const addChoice = (id, label, choices, property) => {
+    const select = document.createElement('select');
+    select.id = id;
+    select.className = 'pages-format-select';
+    select.setAttribute('aria-label', label);
+    select.title = label;
+    const placeholder = document.createElement('option');
+    placeholder.value = '';
+    placeholder.textContent = label;
+    select.append(placeholder);
+    choices.forEach(([value, caption]) => {
+      const option = document.createElement('option');
+      option.value = value;
+      option.textContent = caption;
+      select.append(option);
+    });
+    select.addEventListener('pointerdown', rememberPagesEditorSelection);
+    select.addEventListener('focus', rememberPagesEditorSelection);
+    select.addEventListener('change', () => {
+      const value = select.value;
+      if (value) applyPagesInlineFormat(property, value);
+      select.value = '';
+    });
+    controls.append(select);
+  };
+  addChoice('pages-font-family', 'Font family', Object.entries(SAFE_PAGES_FONT_FAMILIES).map(([name, value]) => [value, name]), 'font-family');
+  addChoice('pages-font-size', 'Font size', ['8','9','10','11','12','14','16','18','20','24','28','36','48','72'].map(size => [size + 'pt', size]), 'font-size');
+  const addColour = (id, label, property, initial) => {
+    const wrap = document.createElement('label');
+    wrap.className = 'pages-colour-control';
+    wrap.textContent = label;
+    const input = document.createElement('input');
+    input.type = 'color';
+    input.id = id;
+    input.value = initial;
+    input.setAttribute('aria-label', label);
+    input.title = label;
+    input.addEventListener('pointerdown', rememberPagesEditorSelection);
+    input.addEventListener('focus', rememberPagesEditorSelection);
+    input.addEventListener('change', () => applyPagesInlineFormat(property, input.value));
+    wrap.append(input);
+    controls.append(wrap);
+  };
+  addColour('pages-font-color', 'Text colour', 'color', '#202124');
+  addColour('pages-font-highlight', 'Highlight', 'background-color', '#ffff00');
+  const caption = document.createElement('span');
+  caption.className = 'ribbon-group-label';
+  caption.textContent = 'Font';
+  group.append(controls, caption);
+  container.append(group);
+}
+function applyPagesParagraphCommand(command) {
+  const allowed = new Set(['justifyLeft','justifyCenter','justifyRight','justifyFull','indent','outdent']);
+  if (!allowed.has(command)) return false;
+  editor.focus();
+  if (!restorePagesEditorSelection()) {
+    setStatus('Place the cursor in a paragraph first.');
+    return false;
+  }
+  document.execCommand(command);
+  finishPagesFormattingChange();
+  return true;
+}
+
 function renderToolbar() {
   const toolbar = $('toolbar'); toolbar.innerHTML = ''; renderRibbonTabs();
   const label = (key) => t(`common.${key}`);
   const group = (key) => ribbonGroup(toolbar, label(key));
   const addButton = (container, label, action, title = label) => {
     const button = document.createElement('button'); button.className = 'tool'; button.textContent = label; button.title = title;
+    button.addEventListener('pointerdown', rememberPagesEditorSelection);
     button.addEventListener('click', action); container.append(button); return button;
   };
   const app = state.app, tab = state.ribbonTab;
   if (app === 'pages') {
     if (tab === 'home') {
       const font = group('text');
-      [[label('bold'),'bold'],[label('italic'),'italic'],[label('underline'),'underline'],[label('heading1'),'heading'],[label('heading2'),'subheading']].forEach(([label, cmd]) => addButton(font, label, () => {
-        editor.focus(); if (cmd === 'heading') document.execCommand('formatBlock', false, 'H1'); else if (cmd === 'subheading') document.execCommand('formatBlock', false, 'H2'); else document.execCommand(cmd); persist(); refreshPagesOutline();
-      }, label));
+      addPagesFontControls(toolbar);
+      [[label('bold'),'bold'],[label('italic'),'italic'],[label('underline'),'underline'],[label('heading1'),'heading'],[label('heading2'),'subheading']].forEach(([buttonLabel, cmd]) => addButton(font, buttonLabel, () => {
+        editor.focus();
+        restorePagesEditorSelection();
+        if (cmd === 'heading') document.execCommand('formatBlock', false, 'H1');
+        else if (cmd === 'subheading') document.execCommand('formatBlock', false, 'H2');
+        else document.execCommand(cmd);
+        finishPagesFormattingChange();
+      }, buttonLabel));
       addPagesStylesGallery(toolbar);
       const para = group('paragraph');
-      addButton(para, label('bullets'), () => { editor.focus(); document.execCommand('insertUnorderedList'); persist(); });
-      addButton(para, label('numbering'), () => { editor.focus(); document.execCommand('insertOrderedList'); persist(); });
-      addButton(para, label('quote'), () => { editor.focus(); document.execCommand('formatBlock', false, 'BLOCKQUOTE'); persist(); });
+      [
+        ['Align left','justifyLeft'],['Centre','justifyCenter'],['Align right','justifyRight'],
+        ['Justify','justifyFull'],['Increase indent','indent'],['Decrease indent','outdent']
+      ].forEach(([buttonLabel, command]) => addButton(para, buttonLabel, () => applyPagesParagraphCommand(command), buttonLabel));
+      addButton(para, label('bullets'), () => { editor.focus(); restorePagesEditorSelection(); document.execCommand('insertUnorderedList'); finishPagesFormattingChange(); });
+      addButton(para, label('numbering'), () => { editor.focus(); restorePagesEditorSelection(); document.execCommand('insertOrderedList'); finishPagesFormattingChange(); });
+      addButton(para, label('quote'), () => { editor.focus(); restorePagesEditorSelection(); document.execCommand('formatBlock', false, 'BLOCKQUOTE'); finishPagesFormattingChange(); });
       const edit = group('editing');
       addButton(edit, 'Find & Replace', openPagesFindPanel, 'Find and replace text in this document');
       addButton(edit, label('undo'), () => { editor.focus(); document.execCommand('undo'); persist(); });
@@ -1184,6 +1405,63 @@ function measurePagesDocumentBlocks(items, settings) {
   }
 }
 
+function getCurrentPagesPageNumber() {
+  const pages = [...editor.querySelectorAll('.pages-document-page[data-page-number]')];
+  if (!pages.length) return 1;
+  const selection = window.getSelection();
+  let anchor = selection?.anchorNode || null;
+  if (anchor?.nodeType === Node.TEXT_NODE) anchor = anchor.parentElement;
+  const selectedPage = anchor?.closest?.('.pages-document-page[data-page-number]');
+  const selectedNumber = Number(selectedPage?.dataset.pageNumber);
+  if (Number.isInteger(selectedNumber) && selectedNumber > 0) return selectedNumber;
+  const column = editor.closest('.pages-editor-column');
+  if (!column) return 1;
+  const columnRect = column.getBoundingClientRect();
+  const viewportCentre = columnRect.top + Math.min(column.clientHeight, window.innerHeight || column.clientHeight) / 2;
+  let nearestPage = pages[0];
+  let nearestDistance = Infinity;
+  for (const page of pages) {
+    const rect = page.getBoundingClientRect();
+    const centre = rect.top + rect.height / 2;
+    const distance = Math.abs(centre - viewportCentre);
+    if (distance < nearestDistance) {
+      nearestDistance = distance;
+      nearestPage = page;
+    }
+  }
+  const pageNumber = Number(nearestPage.dataset.pageNumber);
+  return Number.isInteger(pageNumber) && pageNumber > 0 ? pageNumber : 1;
+}
+function updatePagesStatusBar() {
+  const bar = $('pages-status-bar');
+  if (!bar) return;
+  if (state.app !== 'pages' || state.view !== 'workspace' || state.fileBackstageOpen) {
+    bar.hidden = true;
+    return;
+  }
+  bar.hidden = false;
+  const pages = editor.querySelectorAll('.pages-document-page[data-page-number]');
+  const totalPages = Math.max(1, pages.length);
+  const currentPage = Math.min(totalPages, getCurrentPagesPageNumber());
+  const wordCount = (editor.innerText.trim().match(/\S+/g) || []).length;
+  $('pages-status-page-count').textContent = `Page ${currentPage} of ${totalPages}`;
+  $('pages-status-word-count').textContent = `${wordCount} ${wordCount === 1 ? 'word' : 'words'}`;
+  $('pages-status-zoom').textContent = `${state.editorZoom}%`;
+  $('pages-status-zoom').setAttribute('aria-label', `Document zoom ${state.editorZoom} percent`);
+  const slider = $('pages-status-zoom-slider');
+  slider.value = String(state.editorZoom);
+  slider.setAttribute('aria-valuetext', `Document zoom ${state.editorZoom} percent`);
+}
+
+let pagesStatusUpdateFrame = 0;
+function schedulePagesStatusBarUpdate() {
+  if (pagesStatusUpdateFrame) return;
+  pagesStatusUpdateFrame = window.requestAnimationFrame(() => {
+    pagesStatusUpdateFrame = 0;
+    updatePagesStatusBar();
+  });
+}
+
 function paginatePagesDocument() {
   if (state.app !== 'pages' || !pageLayout || !pagePagination) return 0;
   const selection = window.getSelection();
@@ -1282,6 +1560,7 @@ function paginatePagesDocument() {
       selection.addRange(savedRange);
     } catch {}
   }
+  updatePagesStatusBar();
   return pageGroups.length;
 }
 
@@ -1340,7 +1619,12 @@ function applyPageLayout() {
   updatePagesRuler();
 }
 function changeEditorZoom(delta) { state.editorZoom = Math.max(70, Math.min(160, state.editorZoom + delta)); applyEditorZoom(); }
-function applyEditorZoom() { editor.style.fontSize = `${14 * state.editorZoom / 100}px`; setStatus(`Document zoom ${state.editorZoom}%`); schedulePagesPagination(); }
+function applyEditorZoom() {
+  editor.style.fontSize = `${14 * state.editorZoom / 100}px`;
+  updatePagesStatusBar();
+  setStatus(`Document zoom ${state.editorZoom}%`);
+  schedulePagesPagination();
+}
 function changeSheetZoom(delta) { state.sheetZoom = Math.max(70, Math.min(160, state.sheetZoom + delta)); applySheetZoom(); }
 function applySheetZoom() { sheetWrap.style.zoom = `${state.sheetZoom}%`; setStatus(`Sheet zoom ${state.sheetZoom}%`); }
 function insertNoteText(value) { const input = $('notes-editor'); const start = input.selectionStart, end = input.selectionEnd; input.setRangeText(value, start, end, 'end'); activeDoc().text = input.value; persist(); input.focus(); }
@@ -1965,6 +2249,7 @@ function render() {
     else if (!['pages','sheets','slides','notes'].includes(state.app)) renderGenericWorkspace();
     renderToolbar();
     applyPagesRibbonCollapsed();
+    updatePagesStatusBar();
     $('workspace').classList.toggle('focus-mode', state.focusMode);
   }
   renderRecoveryBanner();
@@ -2066,8 +2351,13 @@ async function exportCurrent(){try{const payload=await exportPayload();const res
 async function exportPdf(){try{const settings=pageLayout.normalizePageLayout(activeDoc().pageSettings||{});const result=await window.brightdesk.exportPdf({title:$('doc-title').value,pageSize:settings.size,landscape:settings.orientation==='landscape'});if(result?.canceled)return false;if(state.app==='pages')await clearPageRecoverySnapshot();setStatus('PDF exported');return true;}catch(error){alert(`PDF export failed: ${error.message}`);return false;}}
 function importProject(data){
   if (launchAppId && data?.kind && data.kind !== launchAppId) throw new Error(`This Brightdesk ${appLabel(launchAppId)} installation opens ${appLabel(launchAppId)} files only.`);
+  if (launchAppId === 'pages' && data?.docs &&
+      (!data.docs.pages || typeof data.docs.pages !== 'object' || Array.isArray(data.docs.pages))) {
+    throw new Error('This Brightdesk project does not contain a Pages document.');
+  }
   if(data?.docs && typeof data.docs === 'object'){
-    state.docs={...clone(defaults),...data.docs};
+    const projectDocs = launchAppId === 'pages' ? { pages: data.docs.pages } : data.docs;
+    state.docs={...clone(defaults),...projectDocs};
     for (const id of Object.keys(configs)) if (!state.docs[id] || typeof state.docs[id] !== 'object') state.docs[id] = clone(defaults[id]);
     state.docs.pages.importWarnings = normalisePagesImportWarnings(state.docs.pages.importWarnings);
     const preferred = configs[state.app] ? state.app : 'pages';
@@ -2090,35 +2380,206 @@ function importProject(data){
   state.app=kind; state.ribbonTab='home';
 }
 function escapeHtml(value){return String(value).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));}
-async function openFile(){
-  try{
-    const data=await window.brightdesk.openFile();
-    if(!data)return false;
-    const freshDocxImport = data?.kind === 'pages' && typeof data.docxSourceId === 'string';
-    stopPagesReadAloud(false);
-    importProject(data);
-    render();
-    if(freshDocxImport && state.app==='pages' && state.docs.pages.docxSourceId && !state.docs.pages.docxSourceFingerprint){
-      try { await bindPagesDocxSourceParagraphs(state.docs.pages); }
-      catch (error) {
-        state.docs.pages.importWarnings = normalisePagesImportWarnings([...normalisePagesImportWarnings(state.docs.pages.importWarnings), 'Pages could not establish a safe Word text-edit mapping. The original remains available while unchanged; edited DOCX export will require the loss-warning confirmation.']);
-        console.warn('The DOCX source paragraph map could not be established.', error);
-      }
-      state.docs.pages.html=serializePagesDocument();
-      let fingerprint=null;
-      try { fingerprint=await fingerprintPagesDocxState(state.docs.pages); } catch {}
-      if(fingerprint) state.docs.pages.docxSourceFingerprint=fingerprint;
-      else {
-        delete state.docs.pages.docxSourceId;
-        delete state.docs.pages.docxSourceLayoutFingerprint;
-        state.docs.pages.importWarnings.push('This runtime could not verify the original DOCX package against the current document. DOCX export will use conversion.');
-      }
+function confirmReplacingPagesDocument() {
+  if (
+    launchAppId !== 'pages' ||
+    state.app !== 'pages' ||
+    !pageHasRecoverableState(state.docs.pages)
+  ) return true;
+
+  return window.confirm(
+    'A document is already open in Pages. Opening another file will replace the current working document in this window. Cancel and save a separate Brightdesk project copy first to keep the current work. Continue?'
+  );
+}
+
+async function importOpenedFile(data) {
+  if (!data || !confirmReplacingPagesDocument()) return false;
+  const freshDocxImport = data?.kind === 'pages' && typeof data.docxSourceId === 'string';
+  stopPagesReadAloud(false);
+  state.fileBackstageOpen = false;
+  pagesFileReturnFocus = null;
+  importProject(data);
+  render();
+  if (freshDocxImport && state.app === 'pages' && state.docs.pages.docxSourceId && !state.docs.pages.docxSourceFingerprint) {
+    try { await bindPagesDocxSourceParagraphs(state.docs.pages); }
+    catch (error) {
+      state.docs.pages.importWarnings = normalisePagesImportWarnings([...normalisePagesImportWarnings(state.docs.pages.importWarnings), 'Pages could not establish a safe Word text-edit mapping. The original remains available while unchanged; edited DOCX export will require the loss-warning confirmation.']);
+      console.warn('The DOCX source paragraph map could not be established.', error);
     }
-    persist();
-    renderPagesImportWarning();
-    setStatus('File opened');
+    state.docs.pages.html = serializePagesDocument();
+    let fingerprint = null;
+    try { fingerprint = await fingerprintPagesDocxState(state.docs.pages); } catch {}
+    if (fingerprint) state.docs.pages.docxSourceFingerprint = fingerprint;
+    else {
+      delete state.docs.pages.docxSourceId;
+      delete state.docs.pages.docxSourceLayoutFingerprint;
+      state.docs.pages.importWarnings.push('This runtime could not verify the original DOCX package against the current document. DOCX export will use conversion.');
+    }
+  }
+  persist();
+  renderPagesImportWarning();
+  setStatus('File opened');
+  return true;
+}
+async function openFile() {
+  try {
+    const data = await window.brightdesk.openFile();
+    if (!data) return false;
+    return await importOpenedFile(data);
+  } catch (error) {
+    alert(`Could not open file: ${error.message}`);
+    return false;
+  }
+}
+async function openFilePath(filePath) {
+  try {
+    if (launchAppId !== 'pages' || typeof window.brightdesk.openFilePath !== 'function') {
+      throw new Error('Operating-system file opening is available only in standalone Brightdesk Pages.');
+    }
+    const data = await window.brightdesk.openFilePath(filePath);
+    if (!data) return false;
+    return await importOpenedFile(data);
+  } catch (error) {
+    alert(`Could not open file: ${error.message}`);
+    return false;
+  }
+}
+async function openRecentPagesDocument(id) {
+  try {
+    const data = await window.brightdesk.openRecentDocument(id);
+    if (!data) throw new Error('This recent document is no longer available at its saved location.');
+    return await importOpenedFile(data);
+  } catch (error) {
+    alert(`Could not open recent document: ${error.message}`);
+    return false;
+  }
+}
+async function saveProject(){
+  try {
+    const result = await window.brightdesk.saveProject({ title: $('doc-title').value, docs: state.docs });
+    if (result?.canceled) return false;
+    if (state.app === 'pages') await clearPageRecoverySnapshot();
+    setStatus('Project saved');
     return true;
-  }catch(error){alert(`Could not open file: ${error.message}`);return false;}
+  } catch (error) {
+    alert(`Could not save project: ${error.message}`);
+    return false;
+  }
+}
+function formatRecentDocumentDate(value) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return 'Date unavailable';
+  return date.toLocaleString('en-AU', { dateStyle: 'medium', timeStyle: 'short' });
+}
+async function renderPagesRecentDocuments() {
+  const list = $('pages-recent-documents');
+  if (!list) return;
+  list.replaceChildren();
+  const loading = document.createElement('p');
+  loading.className = 'pages-recent-empty';
+  loading.textContent = 'Loading recent documents…';
+  list.append(loading);
+  try {
+    if (typeof window.brightdesk.listRecentDocuments !== 'function') {
+      throw new Error('Recent document history is not available in this desktop session.');
+    }
+    const records = await window.brightdesk.listRecentDocuments();
+    list.replaceChildren();
+    if (!Array.isArray(records) || records.length === 0) {
+      const empty = document.createElement('p');
+      empty.className = 'pages-recent-empty';
+      empty.textContent = 'Documents you open will appear here. Your files stay in their original locations.';
+      list.append(empty);
+      $('pages-recent-clear').disabled = true;
+      return;
+    }
+    $('pages-recent-clear').disabled = false;
+    for (const record of records) {
+      if (!record || typeof record.id !== 'string') continue;
+      const entry = document.createElement('article');
+      entry.className = 'pages-recent-entry';
+      entry.setAttribute('role', 'listitem');
+
+      const open = document.createElement('button');
+      open.type = 'button';
+      open.className = 'pages-recent-open';
+      open.dataset.pagesRecentAction = 'open';
+      open.dataset.recentId = record.id;
+      open.disabled = record.available !== true;
+      open.setAttribute('aria-label', `Open ${String(record.displayName || 'recent document')}`);
+      const name = document.createElement('strong');
+      name.className = 'pages-recent-name';
+      name.textContent = String(record.displayName || 'Untitled document').slice(0, 255);
+      const details = document.createElement('span');
+      details.className = 'pages-recent-details';
+      details.textContent = `${String(record.fileType || 'FILE')} · ${formatRecentDocumentDate(record.openedAt)} · On this device`;
+      open.append(name, details);
+      entry.append(open);
+
+      if (record.available !== true) {
+        const unavailable = document.createElement('span');
+        unavailable.className = 'pages-recent-unavailable';
+        unavailable.textContent = 'File not found';
+        entry.append(unavailable);
+      }
+
+      const pin = document.createElement('button');
+      pin.type = 'button';
+      pin.className = 'pages-recent-action';
+      pin.dataset.pagesRecentAction = 'pin';
+      pin.dataset.recentId = record.id;
+      pin.textContent = record.pinned === true ? 'Unpin' : 'Pin';
+      pin.setAttribute('aria-label', `${record.pinned === true ? 'Unpin' : 'Pin'} ${String(record.displayName || 'recent document')}`);
+      entry.append(pin);
+
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.className = 'pages-recent-action';
+      remove.dataset.pagesRecentAction = 'remove';
+      remove.dataset.recentId = record.id;
+      remove.textContent = 'Remove';
+      remove.setAttribute('aria-label', `Remove ${String(record.displayName || 'recent document')} from the list`);
+      entry.append(remove);
+      list.append(entry);
+    }
+    if (!list.children.length) {
+      const empty = document.createElement('p');
+      empty.className = 'pages-recent-empty';
+      empty.textContent = 'Documents you open will appear here.';
+      list.append(empty);
+    }
+  } catch {
+    list.replaceChildren();
+    const unavailable = document.createElement('p');
+    unavailable.className = 'pages-recent-empty';
+    unavailable.textContent = 'Recent documents could not be loaded. Your original files have not been changed.';
+    list.append(unavailable);
+    $('pages-recent-clear').disabled = true;
+  }
+}
+async function showPagesStartBackstage() {
+  if (!state.fileBackstageOpen) {
+    openPagesBackstage();
+    return;
+  }
+  $('pages-file-content').hidden = false;
+  $('pages-print-panel').hidden = true;
+  document.querySelectorAll('[data-pages-file-action]').forEach(button => {
+    if (button.dataset.pagesFileAction === 'start') button.setAttribute('aria-current', 'page');
+    else button.removeAttribute('aria-current');
+  });
+  renderPagesFileDetails();
+  await renderPagesRecentDocuments();
+}
+async function openFile() {
+  try {
+    const data = await window.brightdesk.openFile();
+    if (!data) return false;
+    return await importOpenedFile(data);
+  } catch (error) {
+    alert(`Could not open file: ${error.message}`);
+    return false;
+  }
 }
 async function saveProject(){
   try {
@@ -2148,21 +2609,313 @@ function openPagesBackstage() {
   persist();
   state.fileBackstageOpen = true;
   renderPagesFileDetails();
+  $('pages-file-content').hidden = false;
+  $('pages-print-panel').hidden = true;
+  document.querySelectorAll('[data-pages-file-action]').forEach(button => {
+    if (button.dataset.pagesFileAction === 'start') button.setAttribute('aria-current', 'page');
+    else button.removeAttribute('aria-current');
+  });
   $('pages-file-backstage').hidden = false;
   $('workspace').classList.add('pages-file-open');
+  void renderPagesRecentDocuments();
   $('pages-file-back').focus();
 }
 function closePagesBackstage() {
   state.fileBackstageOpen = false;
   $('pages-file-backstage').hidden = true;
+  $('pages-print-panel').hidden = true;
+  $('pages-file-content').hidden = false;
   $('workspace').classList.remove('pages-file-open');
   const target = pagesFileReturnFocus;
   pagesFileReturnFocus = null;
   if (target?.isConnected && !target.closest('[hidden]')) target.focus();
   else $('pages-file-button').focus();
 }
+function renderPagesPrintPreview() {
+  const preview = $('pages-print-preview');
+  if (!preview) return 0;
+  const sourcePages = [...editor.querySelectorAll('.pages-document-page[data-page-number]')];
+  const pages = sourcePages.length ? sourcePages : [editor];
+  const navigation = pagesPrintPreview.getPageNavigation(pagesPrintPreviewIndex, pages.length);
+  pagesPrintPreviewIndex = navigation.pageIndex;
+  const source = pages[navigation.pageIndex];
+  const settings = pageLayout.normalizePageLayout(activeDoc().pageSettings || {});
+  const fallbackDimensions = pageLayout.getPageDimensions(settings);
+  const sourceBounds = source.getBoundingClientRect();
+  const sourceWidth = Math.max(1, sourceBounds.width || Number.parseFloat(source.style.width) || fallbackDimensions.width);
+  const sourceHeight = Math.max(1, sourceBounds.height || Number.parseFloat(source.style.height) || fallbackDimensions.height);
+  const availableWidth = Math.max(1, preview.clientWidth - 24);
+  const maximumWidth = Math.min(480, availableWidth);
+  const maximumHeight = Math.max(280, Math.min(640, window.innerHeight * 0.65));
+  const scale = Math.min(1, maximumWidth / sourceWidth, maximumHeight / sourceHeight);
+
+  preview.replaceChildren();
+  const card = document.createElement('div');
+  card.className = 'pages-print-preview-page';
+  card.setAttribute('role', 'group');
+  card.setAttribute('aria-label', `Preview of page ${navigation.pageNumber}`);
+  card.style.width = `${Math.round(sourceWidth * scale)}px`;
+  card.style.height = `${Math.round(sourceHeight * scale)}px`;
+  card.style.position = 'relative';
+  card.style.flex = '0 0 auto';
+
+  const page = source.cloneNode(true);
+  page.className = 'pages-print-preview-document';
+  page.removeAttribute('data-page-number');
+  page.removeAttribute('role');
+  page.removeAttribute('aria-label');
+  page.querySelectorAll('[id]').forEach(node => node.removeAttribute('id'));
+  page.querySelectorAll('[contenteditable]').forEach(node => node.removeAttribute('contenteditable'));
+  page.style.transformOrigin = 'top left';
+  page.style.transform = `scale(${scale})`;
+  page.style.position = 'absolute';
+  page.style.top = '0';
+  page.style.left = '0';
+  page.style.margin = '0';
+  page.style.boxShadow = 'none';
+  page.style.overflow = 'hidden';
+  page.style.pointerEvents = 'none';
+  card.append(page);
+  preview.append(card);
+
+  $('pages-print-page-count').textContent = `Page ${navigation.pageNumber} of ${navigation.pageCount}`;
+  preview.setAttribute('aria-label', `Print preview, page ${navigation.pageNumber} of ${navigation.pageCount}`);
+  $('pages-print-preview-previous').disabled = navigation.previousDisabled;
+  $('pages-print-preview-next').disabled = navigation.nextDisabled;
+  $('pages-print-layout-summary').textContent = `${settings.size} · ${settings.orientation === 'landscape' ? 'Landscape' : 'Portrait'}`;
+  return pages.length;
+}
+function navigatePagesPrintPreview(direction) {
+  const pageCount = editor.querySelectorAll('.pages-document-page[data-page-number]').length || 1;
+  const current = pagesPrintPreview.getPageNavigation(pagesPrintPreviewIndex, pageCount);
+  const step = Number.isFinite(direction) ? Math.trunc(direction) : 0;
+  pagesPrintPreviewIndex = pagesPrintPreview.getPageNavigation(current.pageIndex + step, pageCount).pageIndex;
+  renderPagesPrintPreview();
+}
+function setPagesPrintSelectOptions(select, allowedValues) {
+  if (!select || !Array.isArray(allowedValues)) return;
+  const allowed = new Set(allowedValues.map(String));
+  for (const option of select.options) option.hidden = !allowed.has(option.value);
+  if (!allowed.has(select.value)) {
+    const replacement = [...select.options].find(option => allowed.has(option.value));
+    if (replacement) select.value = replacement.value;
+  }
+}
+
+function applyPagesPrintCapabilityControls() {
+  const printer = pagesPrintPrinters.find(item => item.name === $('pages-print-printer')?.value);
+  const capabilities = printer?.capabilities || {};
+  const notes = [];
+  const blockers = [];
+  const colour = $('pages-print-colour');
+  const duplex = $('pages-print-duplex');
+  const pagesPerSheet = $('pages-print-pages-per-sheet');
+  const copies = $('pages-print-copies');
+  const collate = $('pages-print-collate');
+  const printButton = $('pages-print-submit');
+  const note = $('pages-print-capability-note');
+  if (!printer) {
+    printButton.disabled = true;
+    note.textContent = 'Choose an installed printer to check its supported options.';
+    return;
+  }
+
+  const colourStatus = capabilities.colour?.status || 'unknown';
+  if (colourStatus === 'supported') {
+    colour.disabled = false;
+    for (const option of colour.options) option.hidden = false;
+  } else {
+    colour.value = 'grayscale';
+    colour.disabled = true;
+    notes.push(colourStatus === 'unsupported' ? 'Colour is not supported; grayscale will be used.' : 'Colour support cannot be confirmed; grayscale will be used for direct printing.');
+  }
+
+  const duplexStatus = capabilities.duplex?.status || 'unknown';
+  if (duplexStatus === 'supported' && Array.isArray(capabilities.duplex.modes)) {
+    duplex.disabled = false;
+    setPagesPrintSelectOptions(duplex, capabilities.duplex.modes);
+  } else {
+    duplex.value = 'simplex';
+    duplex.disabled = true;
+    notes.push(duplexStatus === 'unsupported' ? 'Two-sided printing is not supported; single-sided printing will be used.' : 'Two-sided printing support cannot be confirmed; single-sided printing will be used.');
+  }
+
+  const sheetStatus = capabilities.pagesPerSheet?.status || 'unknown';
+  if (sheetStatus === 'supported' && Array.isArray(capabilities.pagesPerSheet.values)) {
+    pagesPerSheet.disabled = false;
+    setPagesPrintSelectOptions(pagesPerSheet, capabilities.pagesPerSheet.values);
+  } else {
+    pagesPerSheet.value = '1';
+    pagesPerSheet.disabled = true;
+    notes.push(sheetStatus === 'unsupported' ? 'Multiple pages per sheet are not supported; one page per sheet will be used.' : 'Pages-per-sheet support cannot be confirmed; one page per sheet will be used.');
+  }
+
+  const copiesStatus = capabilities.copies?.status || 'unknown';
+  if (copiesStatus === 'supported') {
+    copies.min = String(capabilities.copies.minimum);
+    copies.max = String(capabilities.copies.maximum);
+    const current = Number(copies.value);
+    if (!Number.isInteger(current) || current < capabilities.copies.minimum || current > capabilities.copies.maximum) {
+      copies.value = String(capabilities.copies.minimum);
+    }
+    copies.disabled = false;
+  } else {
+    copies.min = '1';
+    copies.max = '1';
+    copies.value = '1';
+    copies.disabled = true;
+    notes.push(copiesStatus === 'unsupported' ? 'Multiple copies are not supported; one copy will be used.' : 'Copy limits cannot be confirmed; one copy will be used for direct printing.');
+  }
+
+  const collateStatus = capabilities.collation?.status || 'unknown';
+  if (collateStatus === 'supported') {
+    collate.disabled = false;
+  } else {
+    collate.checked = false;
+    collate.disabled = true;
+    notes.push(collateStatus === 'unsupported' ? 'Collating is not supported.' : 'Collating support cannot be confirmed; it is turned off for direct printing.');
+  }
+
+  const pageSettings = pageLayout.normalizePageLayout(activeDoc().pageSettings || {});
+  const pageSize = pageSettings.size;
+  if (!(capabilities.paperSizes?.status === 'supported' && capabilities.paperSizes.values?.includes(pageSize))) {
+    blockers.push('paper size');
+  }
+  const orientation = pageSettings.orientation === 'landscape' ? 'landscape' : 'portrait';
+  if (!(capabilities.orientation?.status === 'supported' && capabilities.orientation.values?.includes(orientation))) {
+    blockers.push('page orientation');
+  }
+  const rangeValue = $('pages-print-range').value.trim();
+  if (rangeValue && capabilities.pageRanges?.status !== 'supported') blockers.push('custom page ranges');
+
+  if (blockers.length) {
+    printButton.disabled = true;
+    notes.push(`Direct printing cannot confirm ${blockers.join(' and ')}. Use More printer options to choose these settings in the operating system's print dialog.`);
+  } else {
+    printButton.disabled = false;
+  }
+  note.textContent = notes.length
+    ? notes.join(' ')
+    : 'This printer reports support for the selected direct-print options.';
+}
+function setPagesPrintStatus(message, isError = false) {
+  const status = $('pages-print-status');
+  if (!status) return;
+  status.textContent = message;
+  status.dataset.state = isError ? 'error' : 'normal';
+}
+async function refreshPagesPrinters() {
+  const select = $('pages-print-printer');
+  if (!select) return;
+  const previous = select.value;
+  pagesPrintPrinters = [];
+  select.replaceChildren(new Option('Finding installed printers…', ''));
+  applyPagesPrintCapabilityControls();
+  setPagesPrintStatus('Finding installed printers on this device…');
+  try {
+    if (typeof window.brightdesk.listPrinters !== 'function') {
+      throw new Error('Printer access is not available in this desktop session.');
+    }
+    const printers = await window.brightdesk.listPrinters();
+    if (!Array.isArray(printers)) throw new Error('The printer list could not be read.');
+    pagesPrintPrinters = printers;
+    select.replaceChildren();
+    if (!printers.length) {
+      select.add(new Option('No printers found', ''));
+      applyPagesPrintCapabilityControls();
+      setPagesPrintStatus('No installed printers were found. Connect a printer or use More printer options.', true);
+      return;
+    }
+    for (const printer of printers) {
+      if (!printer || typeof printer.name !== 'string' || !printer.name) continue;
+      select.add(new Option(String(printer.displayName || printer.name), printer.name));
+    }
+    const preferred = printers.find(printer => printer.name === previous)
+      || printers.find(printer => printer.isDefault === true)
+      || printers.find(printer => typeof printer.name === 'string' && printer.name);
+    if (preferred?.name) select.value = preferred.name;
+    applyPagesPrintCapabilityControls();
+    setPagesPrintStatus(`${select.options.length} installed ${select.options.length === 1 ? 'printer is' : 'printers are'} available.`);
+  } catch (error) {
+    pagesPrintPrinters = [];
+    select.replaceChildren(new Option('Printer list unavailable', ''));
+    applyPagesPrintCapabilityControls();
+    setPagesPrintStatus(error?.message || 'Installed printers could not be loaded.', true);
+  }
+}
+function openPagesPrintBackstage() {
+  if (state.app !== 'pages') return;
+  if (!state.fileBackstageOpen) openPagesBackstage();
+  activeDoc().html = serializePagesDocument();
+  activeDoc().title = $('doc-title').value;
+  persist();
+  paginatePagesDocument();
+  pagesPrintPreviewIndex = 0;
+  $('pages-file-content').hidden = true;
+  $('pages-print-panel').hidden = false;
+  $('pages-file-backstage').hidden = false;
+  document.querySelectorAll('[data-pages-file-action]').forEach(button => {
+    if (button.dataset.pagesFileAction === 'print') button.setAttribute('aria-current', 'page');
+    else button.removeAttribute('aria-current');
+  });
+  $('workspace').classList.add('pages-file-open');
+  renderPagesPrintPreview();
+  void refreshPagesPrinters();
+  $('pages-print-printer').focus();
+}
+async function submitPagesPrint(useSystemDialog = false) {
+  if (state.app !== 'pages') return false;
+  const settings = pageLayout.normalizePageLayout(activeDoc().pageSettings || {});
+  const pageCount = Math.max(1, paginatePagesDocument());
+  const payload = {
+    pageCount,
+    pageSize: settings.size,
+    landscape: settings.orientation === 'landscape',
+    printBackground: $('pages-print-background').checked
+  };
+  if (!useSystemDialog) {
+    payload.color = $('pages-print-colour').value === 'colour';
+    payload.deviceName = $('pages-print-printer').value;
+    payload.copies = Number($('pages-print-copies').value);
+    payload.pageRange = $('pages-print-range').value;
+    payload.duplexMode = $('pages-print-duplex').value;
+    payload.pagesPerSheet = Number($('pages-print-pages-per-sheet').value);
+    payload.collate = $('pages-print-collate').checked;
+    if (!payload.deviceName) {
+      setPagesPrintStatus('Choose an installed printer before printing.', true);
+      $('pages-print-printer').focus();
+      return false;
+    }
+  }
+  activeDoc().html = serializePagesDocument();
+  persist();
+  setStatus(useSystemDialog ? 'Opening system printer options…' : 'Sending document to printer…');
+  closePagesBackstage();
+  try {
+    const result = useSystemDialog
+      ? await window.brightdesk.openSystemPrintDialog(payload)
+      : await window.brightdesk.printDocument(payload);
+    if (result?.success === true) {
+      setStatus(useSystemDialog ? 'Print job sent using the system printer options.' : 'Print job sent to the selected printer.');
+      return true;
+    }
+    const message = String(result?.failureReason || 'The print job could not be completed.').slice(0, 300);
+    openPagesPrintBackstage();
+    setPagesPrintStatus(message, true);
+    setStatus('Printing was not completed. Check the Print settings.');
+    return false;
+  } catch (error) {
+    openPagesPrintBackstage();
+    setPagesPrintStatus(error?.message || 'The print job could not be completed.', true);
+    setStatus('Printing was not completed. Check the Print settings.');
+    return false;
+  }
+}
 async function executePagesFileAction(action) {
   switch (action) {
+    case 'start':
+      await showPagesStartBackstage();
+      return true;
     case 'new': {
       if (pageHasRecoverableState(activeDoc())) {
         const shouldSave = confirm('Save the current document as a Brightdesk project before creating a new blank document?');
@@ -2201,8 +2954,7 @@ async function executePagesFileAction(action) {
       closePagesBackstage();
       return await exportPdf();
     case 'print':
-      closePagesBackstage();
-      window.print();
+      openPagesPrintBackstage();
       return true;
     default:
       return false;
@@ -2221,8 +2973,26 @@ $('check-current-document').addEventListener('click',checkCurrentDocumentSpellin
 $('back-to-apps').addEventListener('click',()=>{state.view=state.setupComplete?'workspace':'manager';render();});
 $('finish-app-setup').addEventListener('click',()=>{if(state.setupComplete){state.view='workspace';render();}else completeAppSetup();});
 $('doc-title').addEventListener('change',()=>{activeDoc().title=$('doc-title').value;persist();});
-editor.addEventListener('input',()=>{if(state.app==='pages'){activeDoc().html=serializePagesDocument();schedulePagesPagination();}else{activeDoc().html=editor.innerHTML;}persist();refreshPagesOutline();if(!$('pages-find-panel').hidden)refreshPagesFindStatus();});
+editor.addEventListener('blur', rememberPagesEditorSelection);
+editor.addEventListener('input',()=>{if(state.app==='pages'){activeDoc().html=serializePagesDocument();schedulePagesPagination();updatePagesStatusBar();}else{activeDoc().html=editor.innerHTML;}persist();refreshPagesOutline();if(!$('pages-find-panel').hidden)refreshPagesFindStatus();});
 $('pages-outline-search').addEventListener('input', refreshPagesOutline);
+document.addEventListener('selectionchange', updatePagesStatusBar);
+document.querySelectorAll('[data-pages-zoom]').forEach(button => {
+  button.addEventListener('click', () => {
+    if (button.dataset.pagesZoom === 'reset') {
+      state.editorZoom = 100;
+      applyEditorZoom();
+      return;
+    }
+    changeEditorZoom(Number(button.dataset.pagesZoom));
+  });
+});
+$('pages-status-zoom-slider').addEventListener('input', event => {
+  state.editorZoom = Math.max(70, Math.min(160, Number(event.target.value) || 100));
+  applyEditorZoom();
+});
+document.querySelector('.pages-editor-column')?.addEventListener('scroll', schedulePagesStatusBarUpdate, { passive: true });
+window.addEventListener('resize', schedulePagesStatusBarUpdate);
 document.addEventListener('keydown', event => {
   if (state.app !== 'pages') return;
   if (state.fileBackstageOpen && event.key === 'Escape') {
@@ -2339,12 +3109,130 @@ document.querySelector('#pages-quick-access [data-pages-command="save"]').addEve
 document.querySelector('#pages-quick-access [data-pages-command="undo"]').addEventListener('click', () => executePagesQuickCommand('undo'));
 document.querySelector('#pages-quick-access [data-pages-command="redo"]').addEventListener('click', () => executePagesQuickCommand('redo'));
 $('pages-file-button').addEventListener('click', openPagesBackstage);
+$('pages-print-printer').addEventListener('change', applyPagesPrintCapabilityControls);
+$('pages-print-preview-previous').addEventListener('click', () => navigatePagesPrintPreview(-1));
+$('pages-print-preview-next').addEventListener('click', () => navigatePagesPrintPreview(1));
+$('pages-print-submit').addEventListener('click', () => { void submitPagesPrint(false); });
+$('pages-print-system-dialog').addEventListener('click', () => { void submitPagesPrint(true); });
 $('pages-file-back').addEventListener('click', closePagesBackstage);
+$('pages-recent-clear').addEventListener('click', async () => {
+  try {
+    const records = await window.brightdesk.listRecentDocuments();
+    if (!Array.isArray(records) || records.length === 0) return;
+    if (!confirm('Clear the recent document list? This will not delete any files.')) return;
+    await window.brightdesk.clearRecentDocuments();
+    await renderPagesRecentDocuments();
+  } catch {
+    alert('The recent document list could not be cleared. Your original files have not been changed.');
+  }
+});
+$('pages-recent-documents').addEventListener('click', async event => {
+  const button = event.target.closest('button[data-pages-recent-action]');
+  if (!button || button.disabled) return;
+  const id = button.dataset.recentId;
+  try {
+    if (button.dataset.pagesRecentAction === 'open') {
+      await openRecentPagesDocument(id);
+    } else if (button.dataset.pagesRecentAction === 'pin') {
+      const pinned = button.textContent.trim() !== 'Unpin';
+      await window.brightdesk.setRecentDocumentPinned(id, pinned);
+      await renderPagesRecentDocuments();
+    } else if (button.dataset.pagesRecentAction === 'remove') {
+      await window.brightdesk.removeRecentDocument(id);
+      await renderPagesRecentDocuments();
+    }
+  } catch {
+    alert('The recent document action could not be completed.');
+    await renderPagesRecentDocuments();
+  }
+});
 document.querySelectorAll('[data-pages-file-action]').forEach(button => {
   button.addEventListener('click', () => { void executePagesFileAction(button.dataset.pagesFileAction); });
 });
 $('pages-ribbon-toggle').addEventListener('click', togglePagesRibbon);
 $('export-button').addEventListener('click',exportCurrent);$('open-button').addEventListener('click',openFile);$('save-project').addEventListener('click',saveProject);
+let pagesExternalOpenQueue = Promise.resolve();
+window.brightdesk.onOpenFileRequest?.(filePath => {
+  pagesExternalOpenQueue = pagesExternalOpenQueue.then(() => openFilePath(filePath));
+});
+
+async function refreshAppImageIntegration() {
+  const button = $('appimage-integration-button');
+  const message = $('appimage-integration-status');
+  if (
+    !button ||
+    !message ||
+    launchAppId !== 'pages' ||
+    window.brightdesk.platform !== 'linux' ||
+    typeof window.brightdesk.getAppImageIntegrationStatus !== 'function'
+  ) {
+    if (button) button.hidden = true;
+    if (message) message.hidden = true;
+    return;
+  }
+  try {
+    const status = await window.brightdesk.getAppImageIntegrationStatus();
+    if (!status?.available) {
+      button.hidden = true;
+      message.hidden = true;
+      return;
+    }
+    button.hidden = false;
+    message.hidden = false;
+    button.disabled = Boolean(status.conflict);
+    if (status.conflict) {
+      button.textContent = 'Desktop integration unavailable';
+      message.textContent = status.reason || 'A file already exists where Pages would add its desktop integration.';
+    } else if (status.integrated && status.needsUpdate) {
+      button.textContent = 'Update desktop integration';
+      message.textContent = 'Pages has moved. Update the desktop entry to use this AppImage location.';
+    } else if (status.integrated) {
+      button.textContent = 'Remove desktop integration';
+      message.textContent = 'Pages is listed in this user account. It is not set as the default app.';
+    } else {
+      button.textContent = 'Integrate Pages with desktop';
+      message.textContent = 'Add Pages to this user account’s Open With choices. Your default app will not change.';
+    }
+  } catch (error) {
+    button.hidden = false;
+    button.disabled = true;
+    button.textContent = 'Desktop integration unavailable';
+    message.hidden = false;
+    message.textContent = error.message || 'Pages could not check desktop integration.';
+  }
+}
+
+$('appimage-integration-button')?.addEventListener('click', async () => {
+  const button = $('appimage-integration-button');
+  const message = $('appimage-integration-status');
+  if (!button || button.disabled) return;
+  button.disabled = true;
+  try {
+    const status = await window.brightdesk.getAppImageIntegrationStatus();
+    if (status?.conflict) throw new Error(status.reason || 'A desktop integration file already exists and is not managed by Pages.');
+    if (status?.integrated && !status.needsUpdate) {
+      const approved = window.confirm(
+        'Remove the Brightdesk Pages desktop entry and Open With choices from this user account? This will not change the default app for any file type.'
+      );
+      if (approved) {
+        await window.brightdesk.removeAppImageDesktopIntegration();
+        message.textContent = 'Pages desktop integration removed for this user.';
+      }
+    } else {
+      const approved = window.confirm(
+        'Add Brightdesk Pages to this user account’s desktop applications and Open With choices? This will not change your default application for any file type.'
+      );
+      if (approved) {
+        await window.brightdesk.integrateAppImageDesktop();
+        message.textContent = 'Pages desktop integration added for this user. Choose Pages from Open With when you want to open a document.';
+      }
+    }
+  } catch (error) {
+    message.textContent = error.message || 'Pages desktop integration could not be changed.';
+  } finally {
+    await refreshAppImageIntegration();
+  }
+});
 function setUpdateMessage(message, loading = false) {
   const msg = $('update-message');
   msg.hidden = false;
@@ -2427,6 +3315,7 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 
 loadLocal();$('platform').textContent=`Desktop app · ${window.brightdesk.platform}`;
 (async()=>{
+  try { await refreshAppImageIntegration(); } catch (error) { console.warn('Pages desktop integration status could not be checked.', error); }
   try {
     const version = await window.brightdesk.getVersion();
     if (version) { $('version-label').textContent = `Version ${version}`; $('footer-version').textContent = `Brightdesk ${version}`; }

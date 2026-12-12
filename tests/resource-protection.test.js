@@ -69,7 +69,10 @@ test('desktop installer workflow verifies native products and keeps release publ
   assert.ok(workflow.includes('timeout-minutes: 30'));
   assert.ok(workflow.includes('timeout-minutes: 90'));
   assert.ok(workflow.includes('timeout-minutes: 15'));
-  assert.equal((workflow.match(/persist-credentials: false/g) || []).length, 2);
+  assert.ok(workflow.includes('native-helper-validation:'));
+  assert.ok(workflow.includes('Validate Windows PrintCapabilities helper'));
+  assert.ok(workflow.includes('Build and self-test universal macOS CUPS helper'));
+  assert.equal((workflow.match(/persist-credentials: false/g) || []).length, 3);
   assert.ok(workflow.includes('contents: write'));
   assert.ok(workflow.includes('default: false'));
 });

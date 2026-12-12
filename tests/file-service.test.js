@@ -404,3 +404,94 @@ test('unchanged DOCX round-trip preserves comments, custom XML and media package
     await fs.rm(directory, { recursive: true, force: true });
   }
 });
+
+
+test('Markdown import converts supported block and inline formatting into Pages document HTML', async () => {
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'brightdesk-pages-markdown-import-'));
+  const filePath = path.join(directory, 'project-plan.md');
+  const markdown = [
+    '# Project plan',
+    '',
+    'Prepare **the first** and *second* steps.',
+    '',
+    '- One',
+    '- Two',
+    '',
+    '1. First',
+    '2. Second',
+    '',
+    '> Keep this local',
+    '',
+    '| Name | Status |',
+    '| --- | --- |',
+    '| Pages | Draft |'
+  ].join('\n');
+  try {
+    await fs.writeFile(filePath, markdown, 'utf8');
+    const imported = await openOfficeFile(filePath);
+    assert.equal(imported.kind, 'pages');
+    assert.equal(imported.title, 'project-plan');
+    assert.equal(imported.html,
+      '<h1>Project plan</h1>' +
+      '<p>Prepare <strong>the first</strong> and <em>second</em> steps.</p>' +
+      '<ul><li>One</li><li>Two</li></ul>' +
+      '<ol><li>First</li><li>Second</li></ol>' +
+      '<blockquote><p>Keep this local</p></blockquote>' +
+      '<table><thead><tr><th>Name</th><th>Status</th></tr></thead><tbody><tr><td>Pages</td><td>Draft</td></tr></tbody></table>'
+    );
+    assert.equal(imported.importWarnings, undefined);
+  } finally {
+    await fs.rm(directory, { recursive: true, force: true });
+  }
+});
+
+test('Markdown import displays raw HTML and unsupported links or images as inert text', async () => {
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'brightdesk-pages-markdown-safety-'));
+  const filePath = path.join(directory, 'untrusted.md');
+  const markdown = [
+    '<script>alert(1)</script>',
+    '',
+    '[unsafe](javascript:alert(1))',
+    '',
+    '![remote image](https://example.test/image.png)',
+    '',
+    '`inline code`'
+  ].join('\n');
+  try {
+    await fs.writeFile(filePath, markdown, 'utf8');
+    const imported = await openOfficeFile(filePath);
+    assert.equal(imported.kind, 'pages');
+    assert.ok(imported.html.includes('&lt;script&gt;alert(1)&lt;/script&gt;'));
+    assert.ok(imported.html.includes('unsafe (javascript:alert(1))'));
+    assert.match(imported.html, /remote image/);
+    assert.match(imported.html, /inline code/);
+    assert.doesNotMatch(imported.html, /<script|<img|href=/i);
+    assert.ok(imported.importWarnings.some(message => /raw HTML/i.test(message)));
+    assert.ok(imported.importWarnings.some(message => /images are not imported/i.test(message)));
+    assert.ok(imported.importWarnings.some(message => /links are retained as text/i.test(message)));
+  } finally {
+    await fs.rm(directory, { recursive: true, force: true });
+  }
+});
+
+
+test('standalone Pages imports TXT as escaped paragraphs while the shared shell keeps Notes behaviour', async () => {
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'brightdesk-pages-plain-text-'));
+  const filePath = path.join(directory, 'draft.txt');
+  try {
+    await fs.writeFile(filePath, 'First & title\r\n\r\nSecond <script>alert(1)</script>', 'utf8');
+    const pagesImport = await openOfficeFile(filePath, { productId: 'pages' });
+    assert.equal(pagesImport.kind, 'pages');
+    assert.equal(
+      pagesImport.html,
+      '<p>First &amp; title</p><p><br></p><p>Second &lt;script&gt;alert(1)&lt;/script&gt;</p>'
+    );
+    assert.equal(pagesImport.text, 'First & title\r\n\r\nSecond <script>alert(1)</script>');
+
+    const sharedImport = await openOfficeFile(filePath);
+    assert.equal(sharedImport.kind, 'notes');
+    assert.equal(sharedImport.html, undefined);
+  } finally {
+    await fs.rm(directory, { recursive: true, force: true });
+  }
+});
