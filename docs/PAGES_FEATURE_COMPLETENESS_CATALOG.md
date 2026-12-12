@@ -52,7 +52,7 @@ No row becomes “complete” based only on its appearance in a mock-up or a pas
 | Export to LaTeX | P3 | Research / unverified | Documented supported structures and clear loss report |
 | Export to PDF | P0 | Partial / native validation needed | True paginated output, embedded/subset fonts where licensed, selectable text, links/bookmarks where supported |
 | PDF open-to-edit conversion | Excluded | Excluded by Brightdesk policy | Do not provide PDF-to-DOCX or PDF-to-editable Pages conversion |
-| Print to PDF | P0 | Partial / native layout validation pending | Offline PDF output uses the current document print pipeline; not an input conversion feature. Print Backstage preview and native printer settings are implemented in draft PR #284 but require exact-head and packaged OS validation |
+| Print to PDF | P0 | On main / partial; current Print Backstage draft #284 passed exact-head automated validation | Offline PDF output uses the existing print/export pipeline; not an input conversion feature. Printer-specific physical layout, font and output validation remain outstanding |
 | Document close and multiple windows | P1 | Partial / needs runtime acceptance | Unsaved-changes guard, switch windows, close/reopen, separate selections and recovery per document |
 | Read-only mode | P1 | Missing / unverified | Clearly identify read-only source; no accidental edit |
 | Document compare and combine | P2 | Missing | Compare two local documents in a new comparison document, or combine revisions into a new document with tracked changes; keep both original files unchanged |
@@ -317,6 +317,15 @@ The Pages-specific logical contract, user journeys, product-by-product represent
 - The feature branches have now been combined: [integration PR #230](https://github.com/conz20/Brightdesk-Pages/pull/230) merged the native capability provider branch into the Print Backstage/custom-character-Styles feature branch in PR #220. Combined feature head: `8af12de3cd93f12a10ad63c99e2a0f50e0515011`. [Validation-only PR #231](https://github.com/conz20/Brightdesk-Pages/pull/231) is checking this exact combined tree against `main`; it is not intended to be merged. The full suite passed (686 tests, 684 passed, 0 failed, 2 skipped); Windows System.Printing and macOS CUPS helper validations both passed. README freshness and archive validation passed.
 - CI helper probes do not prove compatibility with physical printers. Real Windows/macOS/Linux printer-driver tests, packaged installer checks, settings-aware preview and print-only page overrides remain outstanding. No feature merge into `main` has been made.
 
+
+### Consolidated Print Backstage implementation — 12 December 2026
+
+- [PR #284](https://github.com/conz20/Brightdesk-Pages/pull/284) carries the File > Print workspace, page-by-page preview navigation, installed-printer enumeration, validated copy/page-range/colour/duplex/pages-per-sheet/collation controls and the visible system print-dialog fallback.
+- Exact head: `e888e757dd3bf077fa6b347c0f98a5b4ea9fc1e6`. GitHub-hosted Pages suite: **692 tests, 690 passed, 0 failed, 2 skipped**.
+- The Windows PrintCapabilities helper returned its expected schema response on a GitHub-hosted Windows runner. The universal macOS CUPS helper compiled and passed its empty-printer self-test on a GitHub-hosted macOS runner.
+- README freshness and Brightdesk archive validation passed. Installer builds and release publishing were skipped by design.
+- These checks do not validate a physical printer or packaged installer. Printer-driver interaction on actual Windows/macOS/Linux systems, output fidelity and printer-dependent options remain outstanding. Print-only paper/margin/scaling overrides, tray selection, odd/even/reverse ranges, print markup/comments and preview recomputation for print-only settings are also still open.
+- PR #284 remains draft and has not been merged into `main`.
 ## 13. Explicit exclusions
 
 - Cloud document storage, cloud sync, co-authoring, share links and server-side version history.
@@ -359,7 +368,7 @@ The Microsoft desktop-versus-web comparison pass has been reconciled against thi
 | Password protection / restricted editing | P3 | Excluded pending security design | No weak home-grown encryption; require threat model, interoperable format design, recovery and security review before enabling |
 | Macros, VBA, ActiveX and executable controls | Excluded | Excluded by safety boundary | Never execute; inert preservation or inspection only where safe |
 | Cloud co-authoring, share links and cloud history | Excluded | Excluded by local-first boundary | Use local compare/combine and local version checkpoints instead |
-| Advanced native print settings | P1 | Consolidated in draft PR #284; exact-head validation pending | Copies, collation, duplex, pages per sheet and validated page ranges are enabled for direct printing only when the selected OS printer reports support; unknown options route to the system print dialog. Paper/tray/margins/scaling/odd-even/reverse and markup controls remain outstanding |
+| Advanced native print settings | P1 | Consolidated draft PR #284; exact-head validation passed (692 tests, 690 passed, 0 failed, 2 skipped; Windows and macOS helper checks passed) | Copies, collation, duplex, pages per sheet and validated page ranges are enabled for direct printing only when the selected OS printer reports support; unknown options route to the system print dialog. Paper/tray/margins/scaling/odd-even/reverse and markup controls remain outstanding |
 | Independent print-markup setting | P1 | Missing / unverified | Print comments/revisions independently of editor visibility; printing without markup must not mutate saved revisions |
 | Multiple document windows and view state | P1 | Partial / platform validation needed | Independent document identity, selection, save state and recovery per window; accurate page/status values |
 
