@@ -479,14 +479,14 @@ test('standalone Pages imports TXT as escaped paragraphs while the shared shell 
   const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'brightdesk-pages-plain-text-'));
   const filePath = path.join(directory, 'draft.txt');
   try {
-    await fs.writeFile(filePath, 'First & title\\r\\n\\r\\nSecond <script>alert(1)</script>', 'utf8');
+    await fs.writeFile(filePath, 'First & title\r\n\r\nSecond <script>alert(1)</script>', 'utf8');
     const pagesImport = await openOfficeFile(filePath, { productId: 'pages' });
     assert.equal(pagesImport.kind, 'pages');
     assert.equal(
       pagesImport.html,
       '<p>First &amp; title</p><p><br></p><p>Second &lt;script&gt;alert(1)&lt;/script&gt;</p>'
     );
-    assert.equal(pagesImport.text, 'First & title\\r\\n\\r\\nSecond <script>alert(1)</script>');
+    assert.equal(pagesImport.text, 'First & title\r\n\r\nSecond <script>alert(1)</script>');
 
     const sharedImport = await openOfficeFile(filePath);
     assert.equal(sharedImport.kind, 'notes');
