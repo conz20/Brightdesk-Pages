@@ -187,7 +187,7 @@ The detailed shell specification is [PAGES_WORD_STYLE_WORKSPACE_SPEC.md](PAGES_W
 | Ribbon | Basic Home/Insert/Design/Layout/References/Review/View tabs and grouped commands exist | Consistent functional groups, keyboard navigation, collapse/expand, responsive overflow and truthful disabled states |
 | Command search | Not found in current main source | Local-only command catalogue with keyboard focus and direct execution of real enabled commands |
 | Document canvas | Editor, ruler and navigation pane exist; multi-page flow is partial | Accurate page boundaries, margins, reliable pagination and selection/focus preservation |
-| Status bar | No persistent Pages status bar found in current markup | Accurate page/word count, proofing language, view and keyboard-accessible zoom controls |
+| Status bar and document statistics | Current page/total pages, word count and zoom | Draft PR #282 adds caret/visible-page tracking, live word count and bounded zoom controls; exact-head validation pending | Verify page tracking through pagination, scroll, edit, resize and zoom; retain accessible labels and truthful totals |
 | Visual/platform proof | Source tests exist; no current cross-platform visual acceptance demonstrated | Actual Electron screenshots and native Windows/macOS/Linux acceptance tied to exact commits |
 
 Do not expose Mailings, Draw, Developer, Zotero or contextual object tabs merely to match a reference product. Add them only when Pages has a real, tested workflow. The product must feel familiar while retaining original Brightdesk branding and implementation.
