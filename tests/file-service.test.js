@@ -461,8 +461,8 @@ test('Markdown import displays raw HTML and unsupported links or images as inert
     await fs.writeFile(filePath, markdown, 'utf8');
     const imported = await openOfficeFile(filePath);
     assert.equal(imported.kind, 'pages');
-    assert.match(imported.html, /&lt;script&gt;alert\\(1\\)&lt;\\/script&gt;/);
-    assert.match(imported.html, /unsafe \\(javascript:alert\\(1\\)\\)/);
+    assert.ok(imported.html.includes('&lt;script&gt;alert(1)&lt;/script&gt;'));
+    assert.ok(imported.html.includes('unsafe (javascript:alert(1))'));
     assert.match(imported.html, /remote image/);
     assert.match(imported.html, /inline code/);
     assert.doesNotMatch(imported.html, /<script|<img|href=/i);
