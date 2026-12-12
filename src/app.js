@@ -41,6 +41,8 @@ const state = {
   installedDictionaries: [], dictionaryCatalogue: [], selectedDictionary: localStorage.getItem('brightdesk-selected-dictionary') || ''
 };
 let pagesFileReturnFocus = null;
+let pagesPrintPrinters = [];
+let pagesPrintPreviewIndex = 0;
 let recoveryCandidate = null;
 let recoveryDismissed = false;
 let pageRecoveryDirty = false;
@@ -54,6 +56,7 @@ let pagesReadAloudRunId = 0;
 const editor = $('editor'), sheetWrap = $('sheet-wrap'), slideWrap = $('slide-wrap'), notesWrap = $('notes-wrap');
 const pageLayout = window.BrightdeskPageLayout;
 const pagePagination = window.BrightdeskPagePagination;
+const pagesPrintPreview = window.BrightdeskPagesPrintPreview;
 const pagesStyleSets = window.BrightdeskPagesStyleSets;
 const pagesReferences = window.BrightdeskPagesReferences;
 const pagesReadAloud = window.BrightdeskPagesReadAloud;
@@ -66,6 +69,7 @@ if (!pagesReferences) throw new Error('Brightdesk Pages references helpers were 
 if (!pagesReadAloud) throw new Error('Brightdesk Pages Read Aloud helpers were not loaded.');
 if (!pagesTheme) throw new Error('Brightdesk Pages theme helpers were not loaded.');
 if (!pagesRibbonControls) throw new Error('Brightdesk Pages ribbon controls were not loaded.');
+if (!pagesPrintPreview) throw new Error('Brightdesk Pages print preview helpers were not loaded.');
 
 function clone(value) { return commonJsonStorage.cloneJsonValue(value); }
 function pagesDocxFingerprintInput(doc) {
@@ -2559,6 +2563,7 @@ async function showPagesStartBackstage() {
     return;
   }
   $('pages-file-content').hidden = false;
+  $('pages-print-panel').hidden = true;
   document.querySelectorAll('[data-pages-file-action]').forEach(button => {
     if (button.dataset.pagesFileAction === 'start') button.setAttribute('aria-current', 'page');
     else button.removeAttribute('aria-current');
@@ -2605,6 +2610,7 @@ function openPagesBackstage() {
   state.fileBackstageOpen = true;
   renderPagesFileDetails();
   $('pages-file-content').hidden = false;
+  $('pages-print-panel').hidden = true;
   document.querySelectorAll('[data-pages-file-action]').forEach(button => {
     if (button.dataset.pagesFileAction === 'start') button.setAttribute('aria-current', 'page');
     else button.removeAttribute('aria-current');
@@ -2617,12 +2623,293 @@ function openPagesBackstage() {
 function closePagesBackstage() {
   state.fileBackstageOpen = false;
   $('pages-file-backstage').hidden = true;
+  $('pages-print-panel').hidden = true;
   $('pages-file-content').hidden = false;
   $('workspace').classList.remove('pages-file-open');
   const target = pagesFileReturnFocus;
   pagesFileReturnFocus = null;
   if (target?.isConnected && !target.closest('[hidden]')) target.focus();
   else $('pages-file-button').focus();
+}
+function renderPagesPrintPreview() {
+  const preview = $('pages-print-preview');
+  if (!preview) return 0;
+  const sourcePages = [...editor.querySelectorAll('.pages-document-page[data-page-number]')];
+  const pages = sourcePages.length ? sourcePages : [editor];
+  const navigation = pagesPrintPreview.getPageNavigation(pagesPrintPreviewIndex, pages.length);
+  pagesPrintPreviewIndex = navigation.pageIndex;
+  const source = pages[navigation.pageIndex];
+  const settings = pageLayout.normalizePageLayout(activeDoc().pageSettings || {});
+  const fallbackDimensions = pageLayout.getPageDimensions(settings);
+  const sourceBounds = source.getBoundingClientRect();
+  const sourceWidth = Math.max(1, sourceBounds.width || Number.parseFloat(source.style.width) || fallbackDimensions.width);
+  const sourceHeight = Math.max(1, sourceBounds.height || Number.parseFloat(source.style.height) || fallbackDimensions.height);
+  const availableWidth = Math.max(1, preview.clientWidth - 24);
+  const maximumWidth = Math.min(480, availableWidth);
+  const maximumHeight = Math.max(280, Math.min(640, window.innerHeight * 0.65));
+  const scale = Math.min(1, maximumWidth / sourceWidth, maximumHeight / sourceHeight);
+
+  preview.replaceChildren();
+  const card = document.createElement('div');
+  card.className = 'pages-print-preview-page';
+  card.setAttribute('role', 'group');
+  card.setAttribute('aria-label', `Preview of page ${navigation.pageNumber}`);
+  card.style.width = `${Math.round(sourceWidth * scale)}px`;
+  card.style.height = `${Math.round(sourceHeight * scale)}px`;
+  card.style.position = 'relative';
+  card.style.flex = '0 0 auto';
+
+  const page = source.cloneNode(true);
+  page.className = 'pages-print-preview-document';
+  page.removeAttribute('data-page-number');
+  page.removeAttribute('role');
+  page.removeAttribute('aria-label');
+  page.querySelectorAll('[id]').forEach(node => node.removeAttribute('id'));
+  page.querySelectorAll('[contenteditable]').forEach(node => node.removeAttribute('contenteditable'));
+  page.style.transformOrigin = 'top left';
+  page.style.transform = `scale(${scale})`;
+  page.style.position = 'absolute';
+  page.style.top = '0';
+  page.style.left = '0';
+  page.style.margin = '0';
+  page.style.boxShadow = 'none';
+  page.style.overflow = 'hidden';
+  page.style.pointerEvents = 'none';
+  card.append(page);
+  preview.append(card);
+
+  $('pages-print-page-count').textContent = `Page ${navigation.pageNumber} of ${navigation.pageCount}`;
+  preview.setAttribute('aria-label', `Print preview, page ${navigation.pageNumber} of ${navigation.pageCount}`);
+  $('pages-print-preview-previous').disabled = navigation.previousDisabled;
+  $('pages-print-preview-next').disabled = navigation.nextDisabled;
+  $('pages-print-layout-summary').textContent = `${settings.size} · ${settings.orientation === 'landscape' ? 'Landscape' : 'Portrait'}`;
+  return pages.length;
+}
+function navigatePagesPrintPreview(direction) {
+  const pageCount = editor.querySelectorAll('.pages-document-page[data-page-number]').length || 1;
+  const current = pagesPrintPreview.getPageNavigation(pagesPrintPreviewIndex, pageCount);
+  const step = Number.isFinite(direction) ? Math.trunc(direction) : 0;
+  pagesPrintPreviewIndex = pagesPrintPreview.getPageNavigation(current.pageIndex + step, pageCount).pageIndex;
+  renderPagesPrintPreview();
+}
+function setPagesPrintSelectOptions(select, allowedValues) {
+  if (!select || !Array.isArray(allowedValues)) return;
+  const allowed = new Set(allowedValues.map(String));
+  for (const option of select.options) option.hidden = !allowed.has(option.value);
+  if (!allowed.has(select.value)) {
+    const replacement = [...select.options].find(option => allowed.has(option.value));
+    if (replacement) select.value = replacement.value;
+  }
+}
+
+function applyPagesPrintCapabilityControls() {
+  const printer = pagesPrintPrinters.find(item => item.name === $('pages-print-printer')?.value);
+  const capabilities = printer?.capabilities || {};
+  const notes = [];
+  const blockers = [];
+  const colour = $('pages-print-colour');
+  const duplex = $('pages-print-duplex');
+  const pagesPerSheet = $('pages-print-pages-per-sheet');
+  const copies = $('pages-print-copies');
+  const collate = $('pages-print-collate');
+  const printButton = $('pages-print-submit');
+  const note = $('pages-print-capability-note');
+  if (!printer) {
+    printButton.disabled = true;
+    note.textContent = 'Choose an installed printer to check its supported options.';
+    return;
+  }
+
+  const colourStatus = capabilities.colour?.status || 'unknown';
+  if (colourStatus === 'supported') {
+    colour.disabled = false;
+    for (const option of colour.options) option.hidden = false;
+  } else {
+    colour.value = 'grayscale';
+    colour.disabled = true;
+    notes.push(colourStatus === 'unsupported' ? 'Colour is not supported; grayscale will be used.' : 'Colour support cannot be confirmed; grayscale will be used for direct printing.');
+  }
+
+  const duplexStatus = capabilities.duplex?.status || 'unknown';
+  if (duplexStatus === 'supported' && Array.isArray(capabilities.duplex.modes)) {
+    duplex.disabled = false;
+    setPagesPrintSelectOptions(duplex, capabilities.duplex.modes);
+  } else {
+    duplex.value = 'simplex';
+    duplex.disabled = true;
+    notes.push(duplexStatus === 'unsupported' ? 'Two-sided printing is not supported; single-sided printing will be used.' : 'Two-sided printing support cannot be confirmed; single-sided printing will be used.');
+  }
+
+  const sheetStatus = capabilities.pagesPerSheet?.status || 'unknown';
+  if (sheetStatus === 'supported' && Array.isArray(capabilities.pagesPerSheet.values)) {
+    pagesPerSheet.disabled = false;
+    setPagesPrintSelectOptions(pagesPerSheet, capabilities.pagesPerSheet.values);
+  } else {
+    pagesPerSheet.value = '1';
+    pagesPerSheet.disabled = true;
+    notes.push(sheetStatus === 'unsupported' ? 'Multiple pages per sheet are not supported; one page per sheet will be used.' : 'Pages-per-sheet support cannot be confirmed; one page per sheet will be used.');
+  }
+
+  const copiesStatus = capabilities.copies?.status || 'unknown';
+  if (copiesStatus === 'supported') {
+    copies.min = String(capabilities.copies.minimum);
+    copies.max = String(capabilities.copies.maximum);
+    const current = Number(copies.value);
+    if (!Number.isInteger(current) || current < capabilities.copies.minimum || current > capabilities.copies.maximum) {
+      copies.value = String(capabilities.copies.minimum);
+    }
+    copies.disabled = false;
+  } else {
+    copies.min = '1';
+    copies.max = '1';
+    copies.value = '1';
+    copies.disabled = true;
+    notes.push(copiesStatus === 'unsupported' ? 'Multiple copies are not supported; one copy will be used.' : 'Copy limits cannot be confirmed; one copy will be used for direct printing.');
+  }
+
+  const collateStatus = capabilities.collation?.status || 'unknown';
+  if (collateStatus === 'supported') {
+    collate.disabled = false;
+  } else {
+    collate.checked = false;
+    collate.disabled = true;
+    notes.push(collateStatus === 'unsupported' ? 'Collating is not supported.' : 'Collating support cannot be confirmed; it is turned off for direct printing.');
+  }
+
+  const pageSettings = pageLayout.normalizePageLayout(activeDoc().pageSettings || {});
+  const pageSize = pageSettings.size;
+  if (!(capabilities.paperSizes?.status === 'supported' && capabilities.paperSizes.values?.includes(pageSize))) {
+    blockers.push('paper size');
+  }
+  const orientation = pageSettings.orientation === 'landscape' ? 'landscape' : 'portrait';
+  if (!(capabilities.orientation?.status === 'supported' && capabilities.orientation.values?.includes(orientation))) {
+    blockers.push('page orientation');
+  }
+  const rangeValue = $('pages-print-range').value.trim();
+  if (rangeValue && capabilities.pageRanges?.status !== 'supported') blockers.push('custom page ranges');
+
+  if (blockers.length) {
+    printButton.disabled = true;
+    notes.push(`Direct printing cannot confirm ${blockers.join(' and ')}. Use More printer options to choose these settings in the operating system's print dialog.`);
+  } else {
+    printButton.disabled = false;
+  }
+  note.textContent = notes.length
+    ? notes.join(' ')
+    : 'This printer reports support for the selected direct-print options.';
+}
+function setPagesPrintStatus(message, isError = false) {
+  const status = $('pages-print-status');
+  if (!status) return;
+  status.textContent = message;
+  status.dataset.state = isError ? 'error' : 'normal';
+}
+async function refreshPagesPrinters() {
+  const select = $('pages-print-printer');
+  if (!select) return;
+  const previous = select.value;
+  pagesPrintPrinters = [];
+  select.replaceChildren(new Option('Finding installed printers…', ''));
+  applyPagesPrintCapabilityControls();
+  setPagesPrintStatus('Finding installed printers on this device…');
+  try {
+    if (typeof window.brightdesk.listPrinters !== 'function') {
+      throw new Error('Printer access is not available in this desktop session.');
+    }
+    const printers = await window.brightdesk.listPrinters();
+    if (!Array.isArray(printers)) throw new Error('The printer list could not be read.');
+    pagesPrintPrinters = printers;
+    select.replaceChildren();
+    if (!printers.length) {
+      select.add(new Option('No printers found', ''));
+      applyPagesPrintCapabilityControls();
+      setPagesPrintStatus('No installed printers were found. Connect a printer or use More printer options.', true);
+      return;
+    }
+    for (const printer of printers) {
+      if (!printer || typeof printer.name !== 'string' || !printer.name) continue;
+      select.add(new Option(String(printer.displayName || printer.name), printer.name));
+    }
+    const preferred = printers.find(printer => printer.name === previous)
+      || printers.find(printer => printer.isDefault === true)
+      || printers.find(printer => typeof printer.name === 'string' && printer.name);
+    if (preferred?.name) select.value = preferred.name;
+    applyPagesPrintCapabilityControls();
+    setPagesPrintStatus(`${select.options.length} installed ${select.options.length === 1 ? 'printer is' : 'printers are'} available.`);
+  } catch (error) {
+    pagesPrintPrinters = [];
+    select.replaceChildren(new Option('Printer list unavailable', ''));
+    applyPagesPrintCapabilityControls();
+    setPagesPrintStatus(error?.message || 'Installed printers could not be loaded.', true);
+  }
+}
+function openPagesPrintBackstage() {
+  if (state.app !== 'pages') return;
+  if (!state.fileBackstageOpen) openPagesBackstage();
+  activeDoc().html = serializePagesDocument();
+  activeDoc().title = $('doc-title').value;
+  persist();
+  paginatePagesDocument();
+  pagesPrintPreviewIndex = 0;
+  $('pages-file-content').hidden = true;
+  $('pages-print-panel').hidden = false;
+  $('pages-file-backstage').hidden = false;
+  document.querySelectorAll('[data-pages-file-action]').forEach(button => {
+    if (button.dataset.pagesFileAction === 'print') button.setAttribute('aria-current', 'page');
+    else button.removeAttribute('aria-current');
+  });
+  $('workspace').classList.add('pages-file-open');
+  renderPagesPrintPreview();
+  void refreshPagesPrinters();
+  $('pages-print-printer').focus();
+}
+async function submitPagesPrint(useSystemDialog = false) {
+  if (state.app !== 'pages') return false;
+  const settings = pageLayout.normalizePageLayout(activeDoc().pageSettings || {});
+  const pageCount = Math.max(1, paginatePagesDocument());
+  const payload = {
+    pageCount,
+    pageSize: settings.size,
+    landscape: settings.orientation === 'landscape',
+    printBackground: $('pages-print-background').checked
+  };
+  if (!useSystemDialog) {
+    payload.color = $('pages-print-colour').value === 'colour';
+    payload.deviceName = $('pages-print-printer').value;
+    payload.copies = Number($('pages-print-copies').value);
+    payload.pageRange = $('pages-print-range').value;
+    payload.duplexMode = $('pages-print-duplex').value;
+    payload.pagesPerSheet = Number($('pages-print-pages-per-sheet').value);
+    payload.collate = $('pages-print-collate').checked;
+    if (!payload.deviceName) {
+      setPagesPrintStatus('Choose an installed printer before printing.', true);
+      $('pages-print-printer').focus();
+      return false;
+    }
+  }
+  activeDoc().html = serializePagesDocument();
+  persist();
+  setStatus(useSystemDialog ? 'Opening system printer options…' : 'Sending document to printer…');
+  closePagesBackstage();
+  try {
+    const result = useSystemDialog
+      ? await window.brightdesk.openSystemPrintDialog(payload)
+      : await window.brightdesk.printDocument(payload);
+    if (result?.success === true) {
+      setStatus(useSystemDialog ? 'Print job sent using the system printer options.' : 'Print job sent to the selected printer.');
+      return true;
+    }
+    const message = String(result?.failureReason || 'The print job could not be completed.').slice(0, 300);
+    openPagesPrintBackstage();
+    setPagesPrintStatus(message, true);
+    setStatus('Printing was not completed. Check the Print settings.');
+    return false;
+  } catch (error) {
+    openPagesPrintBackstage();
+    setPagesPrintStatus(error?.message || 'The print job could not be completed.', true);
+    setStatus('Printing was not completed. Check the Print settings.');
+    return false;
+  }
 }
 async function executePagesFileAction(action) {
   switch (action) {
@@ -2667,8 +2954,7 @@ async function executePagesFileAction(action) {
       closePagesBackstage();
       return await exportPdf();
     case 'print':
-      closePagesBackstage();
-      window.print();
+      openPagesPrintBackstage();
       return true;
     default:
       return false;
@@ -2823,6 +3109,11 @@ document.querySelector('#pages-quick-access [data-pages-command="save"]').addEve
 document.querySelector('#pages-quick-access [data-pages-command="undo"]').addEventListener('click', () => executePagesQuickCommand('undo'));
 document.querySelector('#pages-quick-access [data-pages-command="redo"]').addEventListener('click', () => executePagesQuickCommand('redo'));
 $('pages-file-button').addEventListener('click', openPagesBackstage);
+$('pages-print-printer').addEventListener('change', applyPagesPrintCapabilityControls);
+$('pages-print-preview-previous').addEventListener('click', () => navigatePagesPrintPreview(-1));
+$('pages-print-preview-next').addEventListener('click', () => navigatePagesPrintPreview(1));
+$('pages-print-submit').addEventListener('click', () => { void submitPagesPrint(false); });
+$('pages-print-system-dialog').addEventListener('click', () => { void submitPagesPrint(true); });
 $('pages-file-back').addEventListener('click', closePagesBackstage);
 $('pages-recent-clear').addEventListener('click', async () => {
   try {
