@@ -60,6 +60,7 @@ Linux packages also use the canonical Brightdesk desktop-entry identity `org.bri
 - Collapse or expand the ribbon with its control or Ctrl+F1; the display preference is stored locally on this device.
 - Move between ribbon tabs with the Left/Right Arrow keys, or jump to the first/last tab with Home and End.
 - Write and format documents with headings, lists, tables and the existing document editor.
+- Import Markdown documents locally with heading levels 1–3, bold and italic text, ordered and unordered lists, blockquotes and simple tables. Raw HTML is escaped, remote images are never fetched, and unsupported links, images or code formatting are identified in a local import warning.
 - Browse a document outline of Heading 1–3 paragraphs, search headings and jump to a selected section.
 - Find text locally and use Find next, Replace and Replace all, with match-case and whole-word options.
 - Use the Home style gallery for Normal, No Spacing, Heading 1, Title, Heading 2 and Subtitle paragraph styles.
