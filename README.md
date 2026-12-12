@@ -61,6 +61,7 @@ Linux packages also use the canonical Brightdesk desktop-entry identity `org.bri
 - Move between ribbon tabs with the Left/Right Arrow keys, or jump to the first/last tab with Home and End.
 - Write and format documents with headings, lists, tables and the existing document editor.
 - Import Markdown documents locally with heading levels 1–3, bold and italic text, ordered and unordered lists, blockquotes and simple tables. Raw HTML is escaped, remote images are never fetched, and unsupported links, images or code formatting are identified in a local import warning.
+- Open supported DOCX, TXT, Markdown, HTML and Pages-containing Brightdesk project files from Finder, File Explorer or Linux Open With when the corresponding desktop integration is installed. Pages asks before replacing existing work. File associations add Open With choices only; they do not set or silently change the default app. Native packaged OS acceptance remains outstanding.
 - Choose from a safe set of local system font families and point sizes, apply text colour or highlight, align paragraphs and increase/decrease indentation from the Home ribbon.
 - Home ribbon formatting keeps the selected text available while focus moves to a ribbon control; supported formatting is stored with the local document.
 - Check the live Pages status bar for the current page, total page count, word count and document zoom; zoom in, zoom out or return to 100% from the bar.
