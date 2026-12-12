@@ -34,6 +34,20 @@ if (!appNames[appId]) {
 
 const appName = appNames[appId];
 const appSlug = appSlugs[appId];
+const buildPlatform = process.env.BRIGHTDESK_BUILD_PLATFORM;
+const nativeHelperResources = [];
+if (appId === 'pages' && buildPlatform === 'win') {
+  nativeHelperResources.push({
+    from: path.join('src', 'native', 'windows', 'printer-capabilities.ps1'),
+    to: path.join('native', 'windows', 'printer-capabilities.ps1')
+  });
+}
+if (appId === 'pages' && buildPlatform === 'mac') {
+  nativeHelperResources.push({
+    from: path.join('release', 'native', 'macos', 'brightdesk-printer-capabilities'),
+    to: path.join('native', 'macos', 'brightdesk-printer-capabilities')
+  });
+}
 
 const pagesDocumentAssociations = [
   {
@@ -65,7 +79,8 @@ module.exports = {
   productName: 'Brightdesk ' + appName,
   extraMetadata: { brightdeskAppId: appId, productName: 'Brightdesk ' + appName, desktopName: `org.brightdesk.${appId}.desktop` },
   asar: true,
-  files: ['src/**/*', 'package.json', 'LICENSE', 'THIRD_PARTY_NOTICES.md', 'TERMS_AND_CONDITIONS.txt'],
+  files: ['src/**/*', '!src/native/**', 'package.json', 'LICENSE', 'THIRD_PARTY_NOTICES.md', 'TERMS_AND_CONDITIONS.txt'],
+  extraResources: nativeHelperResources,
   directories: { output: path.join('release', 'apps', appId) },
   publish: [],
   win: {
