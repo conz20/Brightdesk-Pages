@@ -30,7 +30,7 @@ No row becomes “complete” based only on its appearance in a mock-up or a pas
 | New blank document | P0 | On main | New document has correct defaults, unique local identity and safe initial save flow |
 | New from built-in templates | P1 | Missing / unverified | Original Brightdesk letter, report, résumé, memo, agenda, newsletter and academic layouts; template preview; template updates never overwrite user files |
 | User-created local templates | P1 | Missing / unverified | Save a document as a template, browse local templates and start a copy without changing the source |
-| Recent documents | P0 | Missing / partial | Local-only list, open/pin/remove/clear, missing-file handling and no document content in logs |
+| Recent documents | P0 | Implemented in draft PR; native end-to-end validation pending | Local-only list, open/pin/remove/clear, missing-file handling, bounded history and no full paths exposed to the renderer |
 | File backstage | P0 | Open PR #186; not on main | Start, New, Open, Save, Save As, Export, Print, Info, Options and Help routes are real and keyboard-testable |
 | Open local file | P0 | On main / partial | Native file picker, format filters, read-only/unsupported preview and import warnings |
 | OS file associations and Open With | P1 | Missing / unverified — tracked in [#218](https://github.com/conz20/Brightdesk-Pages/issues/218) | Register only supported Pages formats; user-controlled default-app choice; handle cold launch and already-running app on Windows/macOS/Linux; validate file path and format; preserve unsaved work; do not overwrite or steal defaults; verify installer and uninstall behaviour without assuming administrator access |
