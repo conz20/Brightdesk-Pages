@@ -40,6 +40,10 @@ The selected workspace includes `control-key`, `doc`, `docbin`, `docx`, `fonts`,
 
 The existing Brightdesk Pages Electron/Node application has not been replaced or connected to this source snapshot. Ordinary customer document editing must remain local/offline; these pinned GitHub dependencies are for source builds only.
 
+## Brightdesk integration plan
+
+See [WORDCRAFT_BRIGHTDESK_INTEGRATION_PLAN.md](../../docs/WORDCRAFT_BRIGHTDESK_INTEGRATION_PLAN.md) for the selected crate scope, shared-engine architecture, dependency boundaries, PDF exclusion and verification gates.
+
 ## Validation status
 
 The upstream Git tree comparison confirms complete file coverage for the ten selected WordCraft crates. The English dictionary files and OFL font assets have also been copied with their notices. The GitHub-hosted workflow generates a workspace-specific `Cargo.lock` and runs the selected Rust workspace tests using Rust 1.100.1. The lockfile must be reviewed and retained from that run before treating the source handover as complete.
