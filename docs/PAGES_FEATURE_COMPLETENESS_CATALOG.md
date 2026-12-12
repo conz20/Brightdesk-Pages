@@ -93,14 +93,14 @@ No row becomes “complete” based only on its appearance in a mock-up or a pas
 | Cut/Copy/Paste | P0 | Partial | Text and supported object formats, paste options and safe clipboard boundaries |
 | Paste Special | P1 | Missing / unverified | Choose text/plain, formatted text and supported object forms; preview where ambiguity exists |
 | Drag/drop text | P1 | Missing / unverified | Move/copy selection predictably with undo and keyboard alternative |
-| Font family and size | P0 | Open PR #187; not on main | Safe installed-font catalogue, size validation, mixed-script fallback and persistence |
+| Font family and size | P0 | Draft PR #282; automated checks pending | Safe local system-font catalogue, bounded point sizes, selected-text formatting and persistence; mixed-script fallback and native review remain pending |
 | Bold/italic/underline/strike | P0 | Partial / branch | Selection-safe character formatting |
 | Subscript/superscript | P1 | Missing / unverified | Semantic formatting and DOCX round-trip |
-| Font colour/highlight | P0 | Branch / partial | Accessible colour choices, custom palette and clear formatting |
+| Font colour/highlight | P0 | Draft PR #282; automated checks pending | Accessible colour picker and highlight; CSS allowlist preserves only validated colour values |
 | Character spacing/effects | P2 | Missing / unverified | Safe supported effects, kerning and fidelity warnings |
 | Change Case/Clear Formatting | P1 | Missing / unverified | Unicode-aware case conversion and explicit selection boundaries |
-| Paragraph alignment | P0 | Partial / branch | Left, centre, right, justified and distributed where supported |
-| Indents/tabs | P1 | Partial | Left/right/first-line/hanging indents, tab stops and leaders with accessible ruler alternatives |
+| Paragraph alignment | P0 | Draft PR #282; automated checks pending | Left, centre, right and justified alignment through the Home ribbon |
+| Indents/tabs | P1 | Draft PR #282; automated checks pending | Increase/decrease paragraph indentation; tab stops and leaders remain outstanding |
 | Paragraph spacing/line spacing | P0 | Partial / branch | Before/after, exact/multiple/at-least, presets and style linkage |
 | Borders/shading | P1 | Partial / unverified | Paragraph/cell borders, shading and supported DOCX mapping |
 | Formatting marks | P1 | Missing / unverified | Show/hide spaces, tabs, paragraph marks, breaks and section markers |
