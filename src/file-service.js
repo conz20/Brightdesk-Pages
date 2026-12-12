@@ -33,6 +33,158 @@ function decodeUtf8(buffer, errorMessage) {
   }
 }
 
+function escapeMarkdownHtml(value) {
+  return String(value).replace(/[&<>"']/g, character => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;'
+  })[character]);
+}
+
+function renderMarkdownInline(value, warnings) {
+  let text = String(value);
+  if (/<\\/?[a-z][^>]*>|<!--/i.test(text)) {
+    warnings.add('Raw HTML is displayed as text and is never executed during Markdown import.');
+  }
+  text = text.replace(/!\\[([^\\]]*)\\]\\(([^)\\r\\n]*)\\)/g, (_match, altText) => {
+    warnings.add('Markdown images are not imported; only their alternative text is retained. Remote images are never fetched.');
+    return altText;
+  });
+  text = text.replace(/\\[([^\\]]+)\\]\\(([^)\\r\\n]*)\\)/g, (_match, label, target) => {
+    warnings.add('Markdown links are retained as text; clickable link conversion is not yet supported.');
+    return target ? label + ' (' + target + ')' : label;
+  });
+  text = text.replace(/`([^`\\n]+)`/g, (_match, code) => {
+    warnings.add('Inline code is retained as plain text; code formatting is not yet supported.');
+    return code;
+  });
+  const escaped = escapeMarkdownHtml(text);
+  return escaped
+    .replace(/\\*\\*([^*\\n]+)\\*\\*/g, '<strong>$1</strong>')
+    .replace(/__([^_\\n]+)__/g, '<strong>$1</strong>')
+    .replace(/(?<!\\*)\\*([^*\\n]+)\\*(?!\\*)/g, '<em>$1</em>')
+    .replace(/(?<!_)_([^_\\n]+)_(?!_)/g, '<em>$1</em>');
+}
+
+function splitMarkdownTableRow(line) {
+  const value = String(line).trim().replace(/^\\|/, '').replace(/\\|$/, '');
+  return value.split(/(?<!\\\\)\\|/).map(cell => cell.trim().replace(/\\\\\\|/g, '|'));
+}
+
+function isMarkdownTableSeparator(line) {
+  const cells = splitMarkdownTableRow(line);
+  return cells.length > 0 && cells.every(cell => /^:?-{3,}:?$/.test(cell));
+}
+
+function markdownToPagesHtml(markdown) {
+  const warnings = new Set();
+  const lines = String(markdown).replace(/\\r\\n?/g, '\\n').split('\\n');
+  const output = [];
+  const isUnorderedList = line => /^\\s*[-*+]\\s+/.test(line);
+  const isOrderedList = line => /^\\s*\\d+[.)]\\s+/.test(line);
+  const isHeading = line => /^#{1,3}\\s+/.test(line);
+  const isBlockQuote = line => /^>\\s?/.test(line);
+  const isTable = index => index + 1 < lines.length && lines[index].includes('|') && isMarkdownTableSeparator(lines[index + 1]);
+  const isSpecial = index => isHeading(lines[index]) || isUnorderedList(lines[index]) ||
+    isOrderedList(lines[index]) || isBlockQuote(lines[index]) ||
+    /^\\s*(?:---+|\\*\\*\\*+|___+)\\s*$/.test(lines[index]) ||
+    /^\\s*```/.test(lines[index]) || isTable(index);
+
+  for (let index = 0; index < lines.length;) {
+    const line = lines[index];
+    if (!line.trim()) { index += 1; continue; }
+
+    const heading = line.match(/^(#{1,3})\\s+(.+?)\\s*#*\\s*$/);
+    if (heading) {
+      const level = heading[1].length;
+      output.push('<h' + level + '>' + renderMarkdownInline(heading[2], warnings) + '</h' + level + '>');
+      index += 1;
+      continue;
+    }
+
+    if (/^\\s*(?:---+|\\*\\*\\*+|___+)\\s*$/.test(line)) {
+      output.push('<hr>');
+      index += 1;
+      continue;
+    }
+
+    if (isTable(index)) {
+      const header = splitMarkdownTableRow(lines[index]);
+      const separator = splitMarkdownTableRow(lines[index + 1]);
+      if (header.length > 0 && header.length <= 100 && header.length === separator.length) {
+        const rows = [];
+        index += 2;
+        while (index < lines.length && lines[index].trim() && lines[index].includes('|') && rows.length < 1000) {
+          rows.push(splitMarkdownTableRow(lines[index]));
+          index += 1;
+        }
+        if (index < lines.length && lines[index].includes('|') && rows.length >= 1000) {
+          warnings.add('A Markdown table exceeded the import row limit; remaining rows are retained as text.');
+        }
+        const renderCells = (cells, tag) => {
+          const normalised = cells.slice(0, header.length);
+          while (normalised.length < header.length) normalised.push('');
+          return '<tr>' + normalised.map(cell => '<' + tag + '>' + renderMarkdownInline(cell, warnings) + '</' + tag + '>').join('') + '</tr>';
+        };
+        output.push('<table><thead>' + renderCells(header, 'th') + '</thead><tbody>' +
+          rows.map(row => renderCells(row, 'td')).join('') + '</tbody></table>');
+        continue;
+      }
+      warnings.add('A Markdown table had an unsupported column layout and is retained as text.');
+    }
+
+    if (isUnorderedList(line) || isOrderedList(line)) {
+      const ordered = isOrderedList(line);
+      const tag = ordered ? 'ol' : 'ul';
+      const matcher = ordered ? /^\\s*\\d+[.)]\\s+/ : /^\\s*[-*+]\\s+/;
+      const items = [];
+      while (index < lines.length && matcher.test(lines[index])) {
+        items.push('<li>' + renderMarkdownInline(lines[index].replace(matcher, ''), warnings) + '</li>');
+        index += 1;
+      }
+      output.push('<' + tag + '>' + items.join('') + '</' + tag + '>');
+      continue;
+    }
+
+    if (isBlockQuote(line)) {
+      const quoted = [];
+      while (index < lines.length && isBlockQuote(lines[index])) {
+        quoted.push(renderMarkdownInline(lines[index].replace(/^>\\s?/, ''), warnings));
+        index += 1;
+      }
+      output.push('<blockquote><p>' + quoted.join('<br>') + '</p></blockquote>');
+      continue;
+    }
+
+    if (/^\\s*```/.test(line)) {
+      index += 1;
+      const codeLines = [];
+      while (index < lines.length && !/^\\s*```\\s*$/.test(lines[index])) {
+        codeLines.push(escapeMarkdownHtml(lines[index]));
+        index += 1;
+      }
+      if (index < lines.length) index += 1;
+      warnings.add('Fenced code blocks are retained as plain text; code formatting is not yet supported.');
+      output.push('<p>' + codeLines.join('<br>') + '</p>');
+      continue;
+    }
+
+    if (isHeading(line) || /^\\s*[-*+]\\s+/.test(line) || /^\\s*\\d+[.)]\\s+/.test(line)) {
+      warnings.add('This Markdown block uses a syntax that Pages cannot fully convert and is retained as text.');
+    }
+    const paragraph = [];
+    while (index < lines.length && lines[index].trim() && !isSpecial(index)) {
+      paragraph.push(renderMarkdownInline(lines[index], warnings));
+      index += 1;
+    }
+    if (paragraph.length) output.push('<p>' + paragraph.join('<br>') + '</p>');
+  }
+
+  return { html: output.join(''), importWarnings: [...warnings] };
+}
+
 function assertDocumentTextLimit(byteLength) {
   if (byteLength > MAX_DOCUMENT_TEXT_BYTES) {
     throw new Error('The imported document exceeds the 10 MB text limit.');
