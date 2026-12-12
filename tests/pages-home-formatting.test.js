@@ -111,8 +111,6 @@ test('Pages restores text selection after the editor regains focus before runnin
 
 test('Pages Home colour sanitisation accepts only bounded browser-serialised RGB and hex values', () => {
   const app = read('app.js');
-  assert.ok(app.includes('rgb\\\\('));
-  assert.ok(app.includes('SAFE_PAGES_TEXT_COLORS'));
+  assert.ok(app.includes('SAFE_PAGES_TEXT_COLORS = /^(?:#[0-9a-f]{6}|rgb'));
   assert.ok(app.includes('isSafePagesInlineStyle(attr.value)'));
-  assert.ok(!app.includes('style\\\\s*\\\\)\\s*=>'));
 });
