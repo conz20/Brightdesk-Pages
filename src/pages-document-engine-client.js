@@ -154,8 +154,8 @@
       getCapabilities,
       createDocument,
       openDocument,
-      snapshotDocument: () => invoke('document.snapshot', withActiveDocument()),
-      replaceText: input => {
+      snapshotDocument: async () => invoke('document.snapshot', withActiveDocument()),
+      replaceText: async input => {
         if (!isRecord(input) || !Number.isInteger(input.paragraphIndex) || input.paragraphIndex < 0
             || !Number.isInteger(input.startOffset) || input.startOffset < 0
             || typeof input.expectedText !== 'string' || !input.expectedText
@@ -165,10 +165,10 @@
         }
         return invoke('document.replaceText', withActiveDocument(input));
       },
-      undo: () => invoke('document.undo', withActiveDocument()),
-      redo: () => invoke('document.redo', withActiveDocument()),
-      layout: () => invoke('document.layout', withActiveDocument()),
-      renderPage: (pageIndex = 0, scale = 1) => {
+      undo: async () => invoke('document.undo', withActiveDocument()),
+      redo: async () => invoke('document.redo', withActiveDocument()),
+      layout: async () => invoke('document.layout', withActiveDocument()),
+      renderPage: async (pageIndex = 0, scale = 1) => {
         if (!Number.isInteger(pageIndex) || pageIndex < 0 || !Number.isFinite(scale) || scale < 0.25 || scale > 1.5) {
           throw engineError('RENDER_OPTIONS_INVALID', 'The page index or preview scale is invalid.');
         }
