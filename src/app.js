@@ -980,9 +980,10 @@ function finishPagesFormattingChange() {
 }
 
 function applyPagesInlineFormat(property, value) {
-  if (property === 'font-family' && !Object.values(SAFE_PAGES_FONT_FAMILIES).includes(value)) return false;
+  if (property === 'font-family' && !Object.hasOwn(SAFE_PAGES_FONT_FAMILIES, value)) return false;
   if (property === 'font-size' && !SAFE_PAGES_FONT_SIZES.has(value)) return false;
   if (!['font-family', 'font-size'].includes(property)) return false;
+  const styleValue = property === 'font-family' ? SAFE_PAGES_FONT_FAMILIES[value] : value;
 
   editor.focus();
   if (!restorePagesEditorSelection()) {
@@ -1014,7 +1015,7 @@ function applyPagesInlineFormat(property, value) {
     segment.setStart(textNode, start);
     segment.setEnd(textNode, end);
     const span = document.createElement('span');
-    span.style.setProperty(property, value);
+    span.style.setProperty(property, styleValue);
     segment.surroundContents(span);
     wrappers.push(span);
   }
