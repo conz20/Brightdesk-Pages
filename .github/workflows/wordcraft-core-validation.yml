@@ -14,7 +14,12 @@ on:
   push:
     branches: [main]
     paths:
-      - 'vendor/wordcraft-core/**'
+      - 'vendor/wordcraft-core/Cargo.toml'
+      - 'vendor/wordcraft-core/Cargo.lock'
+      - 'vendor/wordcraft-core/crates/**'
+      - 'vendor/wordcraft-core/craft-libs/**'
+      - 'vendor/wordcraft-core/craft-i18n/**'
+      - 'vendor/wordcraft-core/assets/fonts/**'
       - '.github/workflows/wordcraft-core-validation.yml'
   workflow_dispatch:
 
