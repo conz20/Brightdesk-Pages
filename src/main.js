@@ -15,6 +15,7 @@ const { DocxPackageStore } = require('./docx-package-store');
 const { getDocxExportWarning } = require('./docx-export-policy');
 const { createDocxSourceParagraphBindings, buildDocxTextEditsFromProjection } = require('./docx-edit-map');
 const { DOCUMENT_ENGINE_PROTOCOL_VERSION } = require('./document-engine-contract');
+const { DocumentEngineProcess, resolveDocumentEnginePath } = require('./document-engine-process');
 let mainWindow;
 let agreementWindow;
 let termsAccepted = false;
@@ -25,6 +26,7 @@ let lastUpdateCheckAt = 0;
 let dictionaryService;
 let recoveryService;
 let docxPackageStore;
+let documentEngineProcess;
 let speechMicrophoneArmedUntil = 0;
 function speechMicrophoneIsArmed() { return Date.now() < speechMicrophoneArmedUntil; }
 const productNames = {
@@ -36,6 +38,22 @@ const supportedProducts = new Set(Object.keys(PRODUCT_SLUGS));
 const selectedProductId = packageConfig.brightdeskAppId || null;
 if (selectedProductId && !supportedProducts.has(selectedProductId)) {
   throw new Error(`Unsupported Brightdesk product: ${selectedProductId}`);
+}
+
+function getDocumentEngineProcess() {
+  if (selectedProductId !== 'pages' || process.env.BRIGHTDESK_DOCUMENT_ENGINE_ENABLED !== '1') return null;
+  if (!documentEngineProcess) {
+    documentEngineProcess = new DocumentEngineProcess({
+      executablePath: resolveDocumentEnginePath({
+        isPackaged: app.isPackaged,
+        resourcesPath: process.resourcesPath,
+        projectRoot: app.getAppPath(),
+        platform: process.platform,
+        arch: process.arch
+      })
+    });
+  }
+  return documentEngineProcess;
 }
 
 function sendUpdateState(state) { if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('updates:state', state); }
@@ -141,16 +159,28 @@ ipcMain.handle('terms:decline', event => {
   return { ok: true };
 });
 ipcMain.handle('app:version', event => { if (!senderIsMain(event)) throw new Error('Invalid sender.'); return app.getVersion(); });
-ipcMain.handle('document-engine:capabilities', event => {
+ipcMain.handle('document-engine:capabilities', async event => {
   if (!senderIsMainFrame(event)) throw new Error('Invalid document engine capability request.');
   if (selectedProductId !== 'pages') throw new Error('The document engine is available only in Brightdesk Pages.');
-  return {
-    protocolVersion: DOCUMENT_ENGINE_PROTOCOL_VERSION,
-    state: 'disabled',
-    enabled: false,
-    operations: [],
-    reason: 'NATIVE_ADAPTER_NOT_CONNECTED'
-  };
+  const engine = getDocumentEngineProcess();
+  if (!engine) {
+    return { protocolVersion: DOCUMENT_ENGINE_PROTOCOL_VERSION, state: 'disabled', enabled: false, operations: [], reason: 'NATIVE_ADAPTER_NOT_CONNECTED' };
+  }
+  try {
+    const capabilities = await engine.start();
+    return { protocolVersion: DOCUMENT_ENGINE_PROTOCOL_VERSION, state: 'ready', enabled: true, operations: capabilities.operations.filter(operation => operation !== 'engine.capabilities'), reason: null };
+  } catch {
+    engine.close();
+    return { protocolVersion: DOCUMENT_ENGINE_PROTOCOL_VERSION, state: 'disabled', enabled: false, operations: [], reason: 'ADAPTER_START_FAILED' };
+  }
+});
+ipcMain.handle('document-engine:request', async (event, operation, payload) => {
+  if (!senderIsMainFrame(event)) throw new Error('Invalid document engine request.');
+  if (selectedProductId !== 'pages') throw new Error('The document engine is available only in Brightdesk Pages.');
+  const engine = getDocumentEngineProcess();
+  if (!engine) throw new Error('The native document engine is disabled.');
+  await engine.start();
+  return engine.request(operation, payload);
 });
 ipcMain.handle('speech:arm-microphone', event => {
   if (!senderIsMainFrame(event)) throw new Error('Invalid speech permission request.');
@@ -532,4 +562,5 @@ ipcMain.handle('updates:download', async event => { if (!senderIsMain(event)) th
 ipcMain.handle('updates:install', async event => { if (!senderIsMain(event)) throw new Error('Invalid sender.'); if (!autoUpdater) return { ok: false }; autoUpdater.quitAndInstall(); return { ok: true }; });
 
 app.whenReady().then(async () => { app.setName(packageConfig.productName || 'Brightdesk'); docxPackageStore = new DocxPackageStore(app.getPath('userData')); dictionaryService = new DictionaryService(app.getPath('userData')); recoveryService = new RecoveryService(app.getPath('userData')); Menu.setApplicationMenu(null); termsAccepted = await hasCurrentTermsAcceptance(); if (termsAccepted) { createWindow(); initUpdater(); } else { createAgreementWindow(); } app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) { if (termsAccepted) createWindow(); else createAgreementWindow(); } }); });
+app.on('before-quit', () => { documentEngineProcess?.close(); });
 app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });

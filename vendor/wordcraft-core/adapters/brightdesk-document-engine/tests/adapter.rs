@@ -116,7 +116,7 @@ fn rejects_unknown_operations_invalid_document_models_and_missing_document_ids()
     assert_eq!(invalid["ok"], false);
     assert_eq!(invalid["error"]["code"], "DOCUMENT_MODEL_INVALID");
 
-    let missing = send(&mut engine, "missing-doc", "document.snapshot", json!({"documentId": "no-such-document"}));
+    let missing = send(&mut engine, "missing-doc", "document.snapshot", json!({"documentId": "pages-doc-999999"}));
     assert_eq!(missing["ok"], false);
     assert_eq!(missing["error"]["code"], "DOCUMENT_NOT_FOUND");
 }

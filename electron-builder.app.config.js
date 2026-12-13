@@ -41,6 +41,7 @@ module.exports = {
   extraMetadata: { brightdeskAppId: appId, productName: 'Brightdesk ' + appName },
   asar: true,
   files: ['src/**/*', 'package.json', 'LICENSE', 'THIRD_PARTY_NOTICES.md', 'TERMS_AND_CONDITIONS.txt'],
+  ...(appId === 'pages' ? { extraResources: [{ from: 'release/document-engine', to: 'document-engine', filter: ['**/*'] }] } : {}),
   directories: { output: path.join('release', 'apps', appId) },
   publish: [],
   win: {

@@ -18,6 +18,14 @@ if (!apps.has(appId) || !targets[platform]) {
   process.exit(2);
 }
 
+if (appId === 'pages') {
+  const engineBuild = spawnSync(process.execPath, [path.join(__dirname, 'build-document-engine.js'), platform], {
+    cwd: path.resolve(__dirname, '..'), stdio: 'inherit', shell: false
+  });
+  if (engineBuild.error) throw engineBuild.error;
+  if (engineBuild.status !== 0) process.exit(engineBuild.status ?? 1);
+}
+
 const npmExec = process.platform === 'win32' ? 'npx.cmd' : 'npx';
 const result = spawnSync(npmExec, ['electron-builder', ...targets[platform], '--publish', 'never', '--config', path.resolve(__dirname, '..', 'electron-builder.app.config.js')], {
   cwd: path.resolve(__dirname, '..'),
