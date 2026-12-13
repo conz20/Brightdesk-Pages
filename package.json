@@ -74,7 +74,9 @@
       "package.json",
       "LICENSE",
       "THIRD_PARTY_NOTICES.md",
-      "TERMS_AND_CONDITIONS.txt"
+      "TERMS_AND_CONDITIONS.txt",
+      "vendor/wordcraft-core/assets/fonts/*.ttf",
+      "vendor/wordcraft-core/assets/fonts/OFL-*.txt"
     ],
     "directories": {
       "output": "release"

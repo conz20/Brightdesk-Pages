@@ -37,7 +37,7 @@ The curated Cargo workspace builds the first nine groups. The engine source is r
 - Craft support libraries are pinned to `storytold/craft-libs` commit `823197fcff9ec689f6e09abca9d6976f64f06f84`.
 - Offline English proofing resources include Australian, Canadian, British and US English from `storytold/craft-i18n` revision `02f5956811881daad9ea25c87501671b1e140a97`.
 - German, Polish, Portuguese and Italian hyphenation pattern files are retained with original licence and copyright metadata.
-- The font engine's 16 bundled OFL reference font binaries and accompanying OFL licence texts are preserved as vendor/source-test assets. They are not Brightdesk product fonts or a Brightdesk brand identity.
+- The font engine's 16 bundled OFL font binaries and accompanying OFL licence texts are preserved unchanged under `assets/fonts/`. Brightdesk Pages now uses these same local files for its Inter, Source Sans 3, Source Serif 4 and JetBrains Mono UI/document font choices and packages the original OFL notices with the application. This does not adopt WordCraft branding, and it does not yet connect the Rust font-shaping crate to the Pages layout/render pipeline.
 
 ### Additional application, tooling and technical references
 

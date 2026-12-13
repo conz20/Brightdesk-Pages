@@ -6,6 +6,19 @@ Brightdesk itself is licensed under the MIT License; see `LICENSE`. This invento
 
 Packages checked: 462
 
+## Bundled font software
+
+Brightdesk Pages bundles the following unmodified font software from the pinned WordCraft 0.21.0 source snapshot. These font files are licensed separately from Brightdesk's MIT-licensed application code under the SIL Open Font License (OFL) version 1.1.
+
+| Font family | Bundled faces | Copyright / reserved-name notice | Full licence text |
+|---|---:|---|---|
+| Inter | 6 | Copyright (c) 2016 The Inter Project Authors | `vendor/wordcraft-core/assets/fonts/OFL-Inter.txt` |
+| Source Sans 3 | 4 | Copyright 2010–2024 Adobe; Reserved Font Name 'Source' | `vendor/wordcraft-core/assets/fonts/OFL-SourceSans3.txt` |
+| Source Serif 4 | 5 | Copyright 2014–2023 Adobe; Reserved Font Name 'Source' | `vendor/wordcraft-core/assets/fonts/OFL-SourceSerif4.txt` |
+| JetBrains Mono | 1 | Copyright 2020 The JetBrains Mono Project Authors | `vendor/wordcraft-core/assets/fonts/OFL-JetBrainsMono.txt` |
+
+All 16 original TTF files and all four complete OFL 1.1 licence texts are shipped locally with Brightdesk Pages. The font software is not sold by itself, has not been renamed or modified, and remains subject to its original licence and any applicable Reserved Font Name conditions. Documents created using the fonts are not subject to the font software licence. No font file is downloaded from a remote service at runtime and no system-wide font installation is performed.
+
 ## @electron-internal/extract-zip@1.0.8
 
 Declared licence: MIT
