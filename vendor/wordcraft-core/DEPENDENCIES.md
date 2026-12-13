@@ -36,7 +36,7 @@ The upstream font engine's 16 bundled OFL font binaries and four OFL licence tex
 
 ## Product and integration boundaries
 
-The selected workspace includes `control-key`, `doc`, `docbin`, `docx`, `fonts`, `formats`, `geom`, `layout` and `render`. The UI-egui crate, WordCraft desktop app, MCP bridge, Zotero connector, PDF crate, validation harness, ArtCraft branding, product icons, screenshots, installer resources and upstream release workflows were not imported.
+The selected workspace includes `control-key`, `doc`, `docbin`, `docx`, `fonts`, `formats`, `geom`, `layout` and `render`. The MCP and Zotero crates are now preserved as source-only references outside the workspace; they are not built, enabled or connected to Pages. The UI-egui crate, WordCraft desktop app, PDF crate, validation harness, ArtCraft branding, product icons, screenshots, installer resources and upstream release workflows were not imported.
 
 The existing Brightdesk Pages Electron/Node application has not been replaced or connected to this source snapshot. Ordinary customer document editing must remain local/offline; these pinned GitHub dependencies are for source builds only.
 
