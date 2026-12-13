@@ -70,7 +70,7 @@ test('Pages loads the four local WordCraft font families before its application 
   assert.match(html, /href="fonts\.css"/);
   assert.ok(html.indexOf('fonts.css') < html.indexOf('styles.css'), 'font faces must be registered before the application stylesheet');
   assert.match(html, /font-src 'self'/);
-  for (const family of ['Inter', 'Source Sans 3', 'Source Serif 4', 'JetBrains Mono', 'Archivo', 'Geist Mono']) {
+  for (const family of ['Inter', 'Source Sans 3', 'Source Serif 4', 'JetBrains Mono', 'Archivo', 'Geist Mono', 'Aptos', 'Aptos Display', 'Aptos Mono', 'Aptos Narrow', 'Aptos Serif']) {
     assert.ok(css.includes('font-family: "' + family + '"'), family + ' must have a local @font-face family');
   }
   for (const name of Object.keys(EXPECTED_FONTS)) {
