@@ -17,6 +17,6 @@ No ArtCraft brand assets, WordCraft application icons, screenshots, UI themes or
 
 The curated Cargo workspace includes `control-key`, `doc`, `docbin`, `docx`, `fonts`, `formats`, `geom`, `layout` and `render`. The `engine` source is preserved for later work but not activated as a workspace member because it imports the upstream PDF crate. Brightdesk's no-PDF-conversion requirement must remain in force.
 
-The WordCraft egui UI, desktop app, MCP bridge, Zotero connector, PDF crate, validation harness, ArtCraft branding, screenshots, icons, installer resources and release workflows were not imported. Brightdesk Pages keeps its own Electron/Node application, UI and brand.
+The MCP and Zotero source crates are preserved as isolated, source-only references under `crates/mcp/` and `crates/zotero/`; they are not enabled in the curated Cargo workspace or connected to Pages. The WordCraft egui UI, desktop app, PDF crate, validation harness, ArtCraft branding, screenshots, icons, installer resources and release workflows were not imported. Brightdesk Pages keeps its own Electron/Node application, UI and brand.
 
 The source has not been connected to the Pages application. See [the Brightdesk integration plan](../../docs/WORDCRAFT_BRIGHTDESK_INTEGRATION_PLAN.md) and [DEPENDENCIES.md](DEPENDENCIES.md) for the pinned dependencies, offline proofing data setup and remaining validation work.
