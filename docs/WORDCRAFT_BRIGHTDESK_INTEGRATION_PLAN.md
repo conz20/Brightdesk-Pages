@@ -116,7 +116,7 @@ The archive lists MIT and Apache-2.0 licence texts, ATTRIBUTION, NOTICE, bundled
 
 Before distribution: pin the exact upstream commit; retain applicable licence texts and copyright notices; review each dependency's licence and redistribution conditions; review fonts and language data individually; preserve required attribution; produce and inspect a complete third-party inventory/SBOM; distinguish source/binary redistribution, patent terms, notices, build-time dependencies and runtime dependencies; rerun licence checks after every source or dependency change.
 
-The source import described by [PR #285](https://github.com/conz20/Brightdesk-Pages/pull/285) includes WordCraft licence texts, NOTICE and attribution inventory, curated manifest/lockfile, pinned Craft support dependencies, reference fonts and English proofing data with notices. These remain subject to Brightdesk's complete distribution review.
+The merged source snapshot delivered by [PR #293](https://github.com/conz20/Brightdesk-Pages/pull/293) includes upstream MIT/Apache licence texts, NOTICE and attribution records, a curated manifest and committed Cargo lockfile, pinned Craft support dependencies, reference fonts, English proofing dictionaries, and pinned German/Italian/Polish/Portuguese hyphenation patterns with their original licence headers. These source materials remain subject to Brightdesk's complete distribution and legal review.
 
 ## 8. Security and privacy
 
@@ -158,22 +158,34 @@ This is a proposal, not a claim these adapters exist. Keep the current Pages fal
 
 Track independently for every feature: source inspected; licence cleared; Brightdesk implementation commit; exact-head automated test command/result/SHA; format fidelity; security/privacy; visual/accessibility review; native Windows acceptance; native macOS acceptance; native Linux acceptance; release approval. Passing unit tests do not prove DOCX fidelity, visual correctness, printing, microphone support or installer acceptance.
 
-## 12. Current Pages handover and PR #285
+## 12. Current Pages handover and merged source references
 
-Pages main already contains the Word-first product/parity plan and a narrow DOCX text-edit preservation path. Its parity plan and README remain the authority for what is actually implemented.
+Pages `main` remains the authority for the current Brightdesk product and implementation state. The Word-first product/parity plan and the narrow DOCX text-edit preservation path remain in place; the vendor imports below do not replace the Electron/Node application or establish feature parity.
 
-[PR #285 — Import curated WordCraft core source snapshot](https://github.com/conz20/Brightdesk-Pages/pull/285) is open and describes 489 of 489 selected files copied across document, geometry, fonts, layout, DOCX, formats, rendering, docbin, control-key and engine source areas. It also records licences/attribution, curated Cargo manifest/lockfile, pinned Craft support dependencies, reference fonts, English proofing data and a Rust validation workflow.
+The source and reference work is merged through these pull requests:
 
-PR #285 explicitly describes a source handover only:
-- Source remains isolated under `vendor/wordcraft-core/`.
-- The existing Electron/Node Pages application is not replaced or modified by the source import.
-- The upstream engine is not enabled as a workspace member because it depends on the upstream PDF crate; any adaptation must retain Brightdesk's no-PDF-conversion boundary.
-- Runtime integration, Word/OOXML parity, security review and full distribution licence review are not claimed complete.
-- The PR description returned during this review said the Rust validation workflow result had not yet been confirmed.
+- [PR #293 — Import curated WordCraft core source and resources](https://github.com/conz20/Brightdesk-Pages/pull/293) is merged. It preserves the curated document/geometry/font/layout/DOCX/format/rendering/document-binary/control-key and engine source snapshot under `vendor/wordcraft-core/`, along with pinned dependencies, fonts and licensed language resources. Its Rust workspace validation passed on the reviewed head.
+- [PR #294 — Preserve additional technical references](https://github.com/conz20/Brightdesk-Pages/pull/294) is merged. It adds selected CLI automation/tests, desktop platform modules/tests, web-host portability examples, `xtask` maintenance/parity tools, architecture/format/layout/proofing/recovery/security/release/localization documentation, and inactive packaging/workflow examples under `vendor/wordcraft-core/reference/`.
+- [PR #297 — Preserve generic UI feature source](https://github.com/conz20/Brightdesk-Pages/pull/297) is merged. It adds a 564-file reference-only subset of the generic egui UI crate under `vendor/wordcraft-core/reference/ui-egui/`, including command icons, UI feature modules, dialogs, panes, ribbon/canvas interactions and tests.
 
-**PR #285 is not part of Pages `main` unless and until it is merged.** Do not describe its vendor files as already on main. Do not merge solely to satisfy a documentation milestone; inspect its exact head, CI, security and licence evidence first.
+The superseded [PR #285](https://github.com/conz20/Brightdesk-Pages/pull/285) was closed after PR #293 rebuilt and merged the curated source import against the current `main`.
 
-The existing Pages parity plan contains the broader Microsoft Word feature inventory, product experience blueprint, feature catalogue, print/output requirements, Suite integration contracts and offline speech evaluation. This document complements those records and does not supersede them.
+### What the merge does and does not mean
+
+- All imported source and resource material is isolated under `vendor/wordcraft-core/`; the existing Electron/Node Pages app and Brightdesk UI remain the product implementation.
+- The additional technical docs, packaging scripts and copied workflow examples are inert references. They are not active GitHub Actions workflows, installer scripts or release processes.
+- The egui subset is incomplete and is not a buildable or drop-in Electron frontend. It is included to inspect and selectively adapt generic feature behaviour using Brightdesk-owned components.
+- Upstream app-shell, credits/About and updater UI files, launcher/social-brand icons, product logos/wordmarks, screenshots, themes and installer artwork are excluded. Required copyright, licence and attribution notices are retained as legal provenance.
+- The upstream engine is not enabled as an active workspace member because it depends on the upstream PDF crate. No PDF-to-editable conversion dependency is introduced.
+- No runtime integration, Microsoft Word/OOXML parity, production security approval or complete distribution licence clearance is claimed. Those remain separate implementation and release gates.
+
+### Recorded verification
+
+- PR #293: curated Rust workspace validation, README freshness, Pages checks and archive validation passed before merge.
+- PR #294: curated Rust workspace validation, README freshness, Pages checks and archive validation passed before merge.
+- PR #297: Pages `npm test`, README freshness and archive validation passed before merge. Native installer/release build steps were skipped because the change only adds inert reference material.
+
+The existing Pages parity plan contains the broader Microsoft Word feature inventory, product experience blueprint, feature catalogue, print/output requirements, Suite integration contracts and offline speech evaluation. This integration blueprint complements those records and does not supersede them.
 
 ## 13. Source files to inspect next
 
@@ -185,7 +197,7 @@ The existing Pages parity plan contains the broader Microsoft Word feature inven
 
 **DOCX:** `crates/docx/src/lib.rs`, `model_bridge.rs`, `tests/it/roundtrip.rs`, `passthrough.rs`, `content_controls.rs`, `malformed.rs`, `privacy.rs`, `word_xml.rs`, `drawing_payload.rs`, `citations.rs`, `settings_merge.rs`.
 
-**Apps/CI:** `apps/wordcraft/src/main.rs`, `prefs.rs`, `profile_root.rs`, `launch_profile.rs`, `native_menu.rs`, `default_apps.rs`; CLI `main.rs` and `script.rs`; web `api.rs`; workflows `ci.yml`, `release.yml`, `printing.yml`, `packaging-lint.yml`, `windows-arm64.yml`, `nix.yml`.
+**Apps/CI and reference UI:** selected desktop/CLI/web-host modules and tests are now preserved under `vendor/wordcraft-core/reference/apps/`; the generic UI feature subset is under `vendor/wordcraft-core/reference/ui-egui/` with an explicit exclusion list in its README. Selected upstream workflows and packaging examples are inert references under `reference/workflows/` and `reference/packaging/`.
 
 ## 14. Research references
 
