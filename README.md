@@ -58,6 +58,7 @@ These are configured build targets, not confirmation that a package has passed i
 - Collapse or expand the ribbon with its control or Ctrl+F1; the display preference is stored locally on this device.
 - Move between ribbon tabs with the Left/Right Arrow keys, or jump to the first/last tab with Home and End.
 - Write and format documents with headings, lists, tables and the existing document editor.
+- Four WordCraft-sourced font families are being prepared for local/offline use in Pages: Inter, Source Sans 3, Source Serif 4 and JetBrains Mono. The original 16 font files and their SIL Open Font Licence notices are retained under `vendor/wordcraft-core/assets/fonts/`.
 - Browse a document outline of Heading 1–3 paragraphs, search headings and jump to a selected section.
 - Find text locally and use Find next, Replace and Replace all, with match-case and whole-word options.
 - Use the Home style gallery for Normal, No Spacing, Heading 1, Title, Heading 2 and Subtitle paragraph styles.
