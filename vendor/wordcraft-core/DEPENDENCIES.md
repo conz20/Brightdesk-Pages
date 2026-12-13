@@ -46,6 +46,6 @@ See [WORDCRAFT_BRIGHTDESK_INTEGRATION_PLAN.md](../../docs/WORDCRAFT_BRIGHTDESK_I
 
 ## Validation status
 
-The upstream Git tree comparison confirms complete file coverage for the ten selected WordCraft crates. The English dictionaries, Polish hyphenation patterns and OFL font assets have also been copied with their notices. The GitHub-hosted workflow uses the committed workspace `Cargo.lock`, Rust 1.100.1 and the pinned language data to run the selected Rust workspace tests with `--locked`. The lockfile must be reviewed and retained from that run before treating the source handover as complete.
+The upstream Git tree comparison confirms complete file coverage for the ten selected WordCraft crates. The English dictionaries, Polish hyphenation patterns and OFL font assets have also been copied with their notices. The GitHub-hosted workflow uses the committed workspace `Cargo.lock`, Rust 1.100.1 and the pinned language data to run the selected Rust workspace tests with `--locked`. The committed lockfile is the fixed build input; the exact-head test log is the evidence for the run. Any lockfile regeneration or change must be reviewed and committed separately.
 
 No Pages application integration, security review or full third-party distribution licence review has been completed.
