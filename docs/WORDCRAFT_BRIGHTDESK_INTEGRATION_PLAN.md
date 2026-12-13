@@ -111,3 +111,13 @@ Do not add the upstream PDF crate, PDF conversion features or the upstream engin
 ## Current status
 
 **Curated source snapshot complete; runtime integration not started.** The 489 selected WordCraft source/test files, dual licence texts, NOTICE, attribution, pinned Craft dependency revision, four English proofing packs and 16 OFL reference fonts are preserved in the existing import PR. The upstream PDF crate and PDF-dependent engine are not enabled. The next safe step is an isolated shared-engine dependency/licence review and compile-only proof; no Pages application feature is claimed complete.
+
+
+## Additional upstream source preserved without product branding
+
+The pinned WordCraft 0.21.0 revision also contains two useful source modules outside the initial compiled workspace. Their source and tests are now preserved under the vendor tree:
+
+- `crates/zotero/`: Zotero word-processor wire protocol, peer/client handling, field mapping, rich-text conversion and bounded protocol tests. This is source-only reference material; it is not enabled in the Pages runtime or exposed to the network. A later Brightdesk implementation may use a local, explicitly user-enabled Zotero connection after protocol, privacy and security review.
+- `crates/mcp/`: command/tool bridge, headless server and live/remote control backends, with automation-root tests. This is source-only reference material; it is not enabled, started, or connected to a hosted AI service. Any future Brightdesk adaptation must be local-only, opt-in, bounded to approved local folders and compatible with the no-remote-AI/no-document-upload boundary. The upstream remote bridge is not approved for automatic adoption.
+
+These additions preserve non-branding technical functionality for review without importing the upstream product interface, icons, screenshots, identity or release assets. They are intentionally outside the selected Cargo workspace and are not claimed to compile or function in Brightdesk yet.
