@@ -165,13 +165,19 @@ The Pages Controller runs on standard GitHub-hosted runners; it does not require
 
 ## WordCraft reference plan
 
-The [Microsoft Word parity matrix](docs/MICROSOFT_WORD_PARITY_MATRIX.md) tracks current Pages coverage, gaps and acceptance requirements. The [WordCraft reference and Pages implementation plan](docs/WORDCRAFT_PARITY_PLAN.md) records supporting workflows, local-first constraints and staged engineering work. These documents are research and planning references, not a claim of complete Word feature parity.
+The [Microsoft Word parity matrix](docs/MICROSOFT_WORD_PARITY_MATRIX.md) tracks current Pages coverage, gaps and acceptance requirements. The [WordCraft reference and Pages implementation plan](docs/WORDCRAFT_PARITY_PLAN.md) records supporting workflows and product priorities. The [Brightdesk document-engine integration blueprint](docs/WORDCRAFT_BRIGHTDESK_INTEGRATION_PLAN.md) records the curated source scope, adapter architecture, licensing/security gates and staged verification plan. These documents are research and planning references, not a claim of complete Word feature parity.
 
 The [offline speech engine evaluation](docs/PAGES_OFFLINE_SPEECH_ENGINE_EVALUATION.md) records the current offline dictation/transcription research and the cross-platform proof-of-concept requirements. Offline dictation is not implemented or verified yet. The Electron microphone permission path is default-deny and can only be armed by a direct Pages user gesture for an audio-only request from the trusted main frame; this security groundwork does not itself capture audio or provide dictation.
 
 ## Current desktop runtime
 
 Brightdesk Pages uses Electron **45.6.0** (stable) with electron-builder **26.18.1**. The development runtime is Node.js **26.14.0 LTS**. Electron bundles Node.js **24.23.0** internally; that embedded runtime is separate from the development runtime. Customers do not need Node.js installed to use the desktop application.
+
+## Vendored document-engine source
+
+A curated, isolated snapshot of reusable document-engine source and regression tests is preserved under `vendor/wordcraft-core/`. It includes document modelling/editing, geometry, font shaping and fallback, pagination/layout, DOCX and other format adapters, rendering, document-binary reading, and source-only engine, MCP and Zotero research modules. Reference fonts and English proofing resources are retained with their applicable notices and licence files.
+
+These are engineering source references, not part of the current Pages runtime. The existing Electron/Node application, Brightdesk UI, product identity and original assets remain unchanged. Upstream application shells, UI themes, branding, product logos/icons, screenshots, installer artwork, release resources and PDF conversion are excluded. MCP and Zotero modules are not built or connected to Pages. See `vendor/wordcraft-core/UPSTREAM.md`, `DEPENDENCIES.md` and the [integration blueprint](docs/WORDCRAFT_BRIGHTDESK_INTEGRATION_PLAN.md) for exact source revisions, dependencies, boundaries and verification gates.
 
 
 ## Imported Microsoft source code
