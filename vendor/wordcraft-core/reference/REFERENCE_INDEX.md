@@ -17,6 +17,7 @@ This directory is an additional technical-reference tranche pinned to the same u
 - `workflows/`: selected upstream CI, platform, printing and packaging-lint examples, deliberately stored outside `.github/workflows/` so they cannot execute as Brightdesk workflows.
 - `project-config/`: upstream Rust, nextest, Clippy and shellcheck examples.
 - `packaging/`: selected FreeBSD/Linux/macOS/Windows package scripts, archive validation, release archive checks and installer-policy tests. These files are inert technical references, not executable Brightdesk packaging or signing steps.
+- `ui-egui/`: 564 files from the upstream UI crate—generic command icons, feature modules, controls, canvas interactions, backstage, dialogs, panes, ribbon, print preview, accessibility/announcements and UI regression tests. This is an incomplete, reference-only subset, not a buildable or integrated UI. The app shell, credits/about module, updater UI, launcher icon and Discord social icons are excluded.
 - `corpus/`: DOCX regression-corpus documentation only; no source corpus documents/fixtures are included here.
 - `docs/ROADMAP.md`, `docs/SECURITY.md` and the selected source release/localization documents are retained for technical context. Their policies and schedules are upstream material, not Brightdesk policy or release promises.
 - Packaging and release examples are documentation/source references only; no installers, signing keys, secrets, brand-specific manifests or runnable release workflows are enabled.
