@@ -35,7 +35,7 @@ const BUNDLED_FONT_NOTICE_LINES = [
   "All 18 original TTF files and all six complete OFL 1.1 licence texts are shipped locally with Brightdesk Pages. The font software is not sold by itself, has not been renamed or modified, and remains subject to its original licence and any applicable Reserved Font Name conditions. Documents created using the fonts are not subject to the font software licence. No font file is downloaded from a remote service at runtime and no system-wide font installation is performed.",
   "",
   "Archivo and Geist Mono are copied byte-for-byte from Brightdesk-Fonts, whose [ArtCraft intake record](https://github.com/conz20/Brightdesk-Fonts/blob/main/docs/artcraft-font-intake-2026-12-14.md) pins the upstream source to `storytold/artcraft` tag `artcraft-v0.41.1`, commit `07ebde1454d4bc99f0d9add90618fb4d871f6b1d`. Brightdesk Pages keeps these separate from the WordCraft vendor snapshot and does not include ArtCraft branding, logos or UI assets.",
-]
+];
 
 function readJson(filePath, label) {
   try {
