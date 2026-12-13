@@ -71,8 +71,21 @@ test('Pages loads the four local WordCraft font families before its application 
   assert.ok(html.indexOf('fonts.css') < html.indexOf('styles.css'), 'font faces must be registered before the application stylesheet');
   assert.match(html, /font-src 'self'/);
   for (const family of ['Inter', 'Source Sans 3', 'Source Serif 4', 'JetBrains Mono', 'Archivo', 'Geist Mono']) {
-    assert.ok(css.includes('font-family: "' + family + '"'), family + ' must have a local @font-face family');
+    assert.ok(css.includes('font-family: "' + family + '"'), family + ' must have a locally bundled @font-face family');
   }
+  // Aptos is a local system-font compatibility choice, not a Brightdesk-bundled font.
+  // It must be selectable by exact family name without adding its binaries or @font-face rules.
+  const app = read('src/app.js');
+  for (const [family, declaration] of [
+    ['Aptos', "'Aptos': 'Aptos'"],
+    ['Aptos Display', "'Aptos Display': '\"Aptos Display\"'"],
+    ['Aptos Mono', "'Aptos Mono': '\"Aptos Mono\"'"],
+    ['Aptos Narrow', "'Aptos Narrow': '\"Aptos Narrow\"'"],
+    ['Aptos Serif', "'Aptos Serif': '\"Aptos Serif\"'"]
+  ]) {
+    assert.ok(app.includes(declaration), family + ' must be selectable using its exact operating-system family name');
+  }
+  assert.doesNotMatch(css, /font-family:\s*["']Aptos(?: Display| Mono| Narrow| Serif)?["']/);
   for (const name of Object.keys(EXPECTED_FONTS)) {
     assert.ok(css.includes('../' + FONT_DIR + '/' + name), name + ' must be loaded from the bundled vendor font directory');
   }
