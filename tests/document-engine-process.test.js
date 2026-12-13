@@ -36,6 +36,9 @@ test('native process starts with an explicit capability handshake and correlates
     const capabilities = await manager.start();
     assert.equal(capabilities.protocolVersion, 1);
     assert.ok(capabilities.operations.includes('document.layout'));
+    assert.ok(capabilities.operations.includes('document.replaceText'));
+    assert.ok(capabilities.operations.includes('document.undo'));
+    assert.ok(capabilities.operations.includes('document.redo'));
     const created = await manager.request('document.create', { title: 'Fixture' });
     assert.equal(created.documentId, 'pages-doc-fixture');
     assert.equal(created.title, 'Fixture');

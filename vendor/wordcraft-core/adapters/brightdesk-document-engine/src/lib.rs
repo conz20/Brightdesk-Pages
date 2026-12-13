@@ -3,7 +3,7 @@ use std::panic::{AssertUnwindSafe, catch_unwind};
 
 use base64::Engine as _;
 use serde_json::{Value, json};
-use wordcraft_doc::Document;
+use wordcraft_doc::{CharProps, Document, Pos};
 use wordcraft_fonts::FontDb;
 use wordcraft_layout::{LayoutCache, LayoutOptions, layout};
 use wordcraft_render::{RenderOptions, render_page};
@@ -13,6 +13,7 @@ pub const MAX_MESSAGE_BYTES: usize = 1024 * 1024;
 pub const MAX_DOCUMENT_TEXT_BYTES: usize = 200 * 1024;
 pub const MAX_RENDER_PNG_BYTES: usize = 700 * 1024;
 pub const MAX_LAYOUT_PAGE_SUMMARIES: usize = 200;
+const MAX_HISTORY_STEPS: usize = 100;
 
 const OPERATIONS: &[&str] = &[
     "engine.capabilities",
@@ -21,12 +22,17 @@ const OPERATIONS: &[&str] = &[
     "document.snapshot",
     "document.layout",
     "document.render",
+    "document.replaceText",
+    "document.undo",
+    "document.redo",
 ];
 
 struct StoredDocument {
     title: String,
     model: Document,
     layout_cache: LayoutCache,
+    undo: Vec<Document>,
+    redo: Vec<Document>,
 }
 
 struct EngineError {
@@ -120,6 +126,9 @@ impl DocumentEngine {
             "document.snapshot" => self.snapshot_document(payload),
             "document.layout" => self.layout_document(payload),
             "document.render" => self.render_document_page(payload),
+            "document.replaceText" => self.replace_text(payload),
+            "document.undo" => self.undo_document(payload),
+            "document.redo" => self.redo_document(payload),
             _ => Err(EngineError::new("OPERATION_NOT_SUPPORTED", "The requested document-engine operation is not supported.")),
         }
     }
@@ -155,6 +164,100 @@ impl DocumentEngine {
         }
         let document_id = self.insert_document(title.clone(), model);
         Ok(json!({ "documentId": document_id, "title": title, "schemaVersion": 1 }))
+    }
+
+    fn replace_text(&mut self, payload: &Value) -> Result<Value, EngineError> {
+        let document_id = document_id(payload)?;
+        let paragraph_index = payload.get("paragraphIndex").and_then(Value::as_u64)
+            .ok_or_else(|| EngineError::new("PARAGRAPH_INDEX_INVALID", "A top-level paragraph index is required."))? as usize;
+        let start = payload.get("startOffset").and_then(Value::as_u64)
+            .ok_or_else(|| EngineError::new("TEXT_OFFSET_INVALID", "A byte offset is required."))? as usize;
+        let expected = payload.get("expectedText").and_then(Value::as_str)
+            .ok_or_else(|| EngineError::new("PAYLOAD_INVALID", "The expected source text must be a string."))?;
+        let replacement = payload.get("replacementText").and_then(Value::as_str)
+            .ok_or_else(|| EngineError::new("PAYLOAD_INVALID", "The replacement text must be a string."))?;
+        if expected.is_empty() || expected.len() > MAX_DOCUMENT_TEXT_BYTES || replacement.len() > MAX_DOCUMENT_TEXT_BYTES {
+            return Err(EngineError::new("TEXT_CONTENT_TOO_LARGE", "The expected and replacement text must be bounded, and expected text cannot be empty."));
+        }
+        if !valid_edit_text(expected) || !valid_edit_text(replacement) {
+            return Err(EngineError::new("TEXT_CONTENT_INVALID", "Text cannot contain object markers or unsupported control characters."));
+        }
+        let end = start.checked_add(expected.len())
+            .ok_or_else(|| EngineError::new("TEXT_OFFSET_INVALID", "The text range is invalid."))?;
+
+        let stored = self.documents.get_mut(document_id)
+            .ok_or_else(|| EngineError::new("DOCUMENT_NOT_FOUND", "The requested document is not open in this adapter session."))?;
+        let paragraph = stored.model.body.get(paragraph_index)
+            .and_then(|block| block.as_para())
+            .ok_or_else(|| EngineError::new("PARAGRAPH_NOT_FOUND", "The requested top-level paragraph does not exist."))?;
+        if paragraph.text.get(start..end) != Some(expected) {
+            return Err(EngineError::new("TEXT_EXPECTATION_MISMATCH", "The document text no longer matches the expected source range."));
+        }
+        if paragraph.objects_with_offsets().any(|(offset, _)| offset >= start && offset < end) {
+            return Err(EngineError::new("TEXT_RANGE_UNSUPPORTED", "Text replacement cannot include inline objects."));
+        }
+        let mut runs = paragraph.run_ranges().filter(|(range, _)| range.start <= start && end <= range.end);
+        let Some((_, run_props)) = runs.next() else {
+            return Err(EngineError::new("TEXT_RANGE_UNSUPPORTED", "Text replacement must stay inside one existing formatted run."));
+        };
+        let props: CharProps = run_props.clone();
+
+        // Mutate a private clone first: an error never partially changes the live session model.
+        let mut edited = stored.model.clone();
+        let first = Pos::body(paragraph_index, start);
+        let last = Pos::body(paragraph_index, end);
+        edited.delete_range(&first, &last)
+            .map_err(|_| EngineError::new("TEXT_EDIT_REJECTED", "The document engine rejected the selected text range."))?;
+        if !replacement.is_empty() {
+            edited.insert_text(&first, replacement, &props)
+                .map_err(|_| EngineError::new("TEXT_EDIT_REJECTED", "The replacement text could not be inserted."))?;
+        }
+
+        stored.undo.push(stored.model.clone());
+        if stored.undo.len() > MAX_HISTORY_STEPS {
+            stored.undo.remove(0);
+        }
+        stored.redo.clear();
+        stored.model = edited;
+        stored.layout_cache.clear();
+        Ok(json!({
+            "changed": true,
+            "paragraphIndex": paragraph_index,
+            "startOffset": start,
+            "endOffset": start + replacement.len(),
+            "canUndo": true,
+            "canRedo": false
+        }))
+    }
+
+    fn undo_document(&mut self, payload: &Value) -> Result<Value, EngineError> {
+        let document_id = document_id(payload)?;
+        let stored = self.documents.get_mut(document_id)
+            .ok_or_else(|| EngineError::new("DOCUMENT_NOT_FOUND", "The requested document is not open in this adapter session."))?;
+        let changed = if let Some(previous) = stored.undo.pop() {
+            stored.redo.push(stored.model.clone());
+            stored.model = previous;
+            stored.layout_cache.clear();
+            true
+        } else {
+            false
+        };
+        Ok(json!({ "changed": changed, "canUndo": !stored.undo.is_empty(), "canRedo": !stored.redo.is_empty() }))
+    }
+
+    fn redo_document(&mut self, payload: &Value) -> Result<Value, EngineError> {
+        let document_id = document_id(payload)?;
+        let stored = self.documents.get_mut(document_id)
+            .ok_or_else(|| EngineError::new("DOCUMENT_NOT_FOUND", "The requested document is not open in this adapter session."))?;
+        let changed = if let Some(next) = stored.redo.pop() {
+            stored.undo.push(stored.model.clone());
+            stored.model = next;
+            stored.layout_cache.clear();
+            true
+        } else {
+            false
+        };
+        Ok(json!({ "changed": changed, "canUndo": !stored.undo.is_empty(), "canRedo": !stored.redo.is_empty() }))
     }
 
     fn snapshot_document(&self, payload: &Value) -> Result<Value, EngineError> {
@@ -239,6 +342,8 @@ impl DocumentEngine {
             title,
             model,
             layout_cache: LayoutCache::new(),
+            undo: Vec::new(),
+            redo: Vec::new(),
         });
         document_id
     }
@@ -254,6 +359,11 @@ impl Default for DocumentEngine {
     fn default() -> Self {
         Self::new()
     }
+}
+
+fn valid_edit_text(value: &str) -> bool {
+    !value.contains('\u{fffc}')
+        && !value.chars().any(|character| character.is_control() && !matches!(character, '\n' | '\r' | '\t'))
 }
 
 fn validated_title(value: Option<&Value>) -> Result<String, EngineError> {

@@ -8,7 +8,10 @@ const operations = [
   'document.open',
   'document.snapshot',
   'document.layout',
-  'document.render'
+  'document.render',
+  'document.replaceText',
+  'document.undo',
+  'document.redo'
 ];
 
 const input = readline.createInterface({ input: process.stdin, crlfDelay: Infinity });

@@ -2,6 +2,8 @@ use base64::Engine as _;
 use brightdesk_document_engine::DocumentEngine;
 use serde_json::{Value, json};
 use wordcraft_fonts::FontDb;
+use std::sync::Arc;
+use wordcraft_doc::{Block, Document};
 
 fn engine() -> DocumentEngine {
     let _ = FontDb::init_test_fonts();
@@ -43,6 +45,9 @@ fn reports_only_the_brightdesk_owned_operations_that_the_adapter_implements() {
         json!("document.snapshot"),
         json!("document.layout"),
         json!("document.render"),
+        json!("document.replaceText"),
+        json!("document.undo"),
+        json!("document.redo"),
     ]);
 }
 
@@ -132,4 +137,108 @@ fn rejects_oversized_lines_and_malformed_envelopes_without_panicking() {
     let malformed: Value = serde_json::from_str(&engine.handle_line(b"{not-json")).expect("parse error response");
     assert_eq!(malformed["ok"], false);
     assert_eq!(malformed["error"]["code"], "REQUEST_INVALID");
+}
+
+fn open_document_model(engine: &mut DocumentEngine, model: Document) -> String {
+    let response = send(engine, "open-run-doc", "document.open", json!({
+        "title": "Formatted fixture",
+        "model": serde_json::to_value(model).expect("model serializes")
+    }));
+    result(&response)["documentId"].as_str().expect("opened document identifier").to_owned()
+}
+
+fn snapshot_model(engine: &mut DocumentEngine, id: &str, request_id: &str) -> Document {
+    let response = send(engine, request_id, "document.snapshot", json!({"documentId": id}));
+    serde_json::from_value(result(&response)["model"].clone()).expect("structured model deserializes")
+}
+
+#[test]
+fn replaces_text_inside_one_existing_run_and_preserves_that_runs_character_formatting() {
+    let mut engine = engine();
+    let mut model = Document::from_text("Hello world");
+    if let Block::Para(paragraph) = Arc::make_mut(&mut model.body[0]) {
+        paragraph.format(6, 11, &|properties| properties.bold = Some(true)).expect("format source run");
+    } else {
+        panic!("fixture must start with a paragraph");
+    }
+    let id = open_document_model(&mut engine, model);
+
+    let edited = send(&mut engine, "replace-1", "document.replaceText", json!({
+        "documentId": id,
+        "paragraphIndex": 0,
+        "startOffset": 6,
+        "expectedText": "world",
+        "replacementText": "Brightdesk"
+    }));
+    assert_eq!(result(&edited)["changed"], true);
+    assert_eq!(result(&edited)["endOffset"], 16);
+
+    let saved = snapshot_model(&mut engine, &id, "replace-snapshot");
+    let paragraph = saved.body[0].as_para().expect("body paragraph");
+    assert_eq!(paragraph.text, "Hello Brightdesk");
+    assert_eq!(paragraph.props_of_char(6).bold, Some(true));
+}
+
+#[test]
+fn undo_and_redo_restore_the_complete_structured_document_model() {
+    let mut engine = engine();
+    let id = created_id(&mut engine);
+    let edited = send(&mut engine, "history-edit", "document.replaceText", json!({
+        "documentId": id,
+        "paragraphIndex": 0,
+        "startOffset": 0,
+        "expectedText": "A locally",
+        "replacementText": "A Brightdesk"
+    }));
+    assert_eq!(result(&edited)["canUndo"], true);
+    assert_eq!(result(&edited)["canRedo"], false);
+    assert_eq!(snapshot_model(&mut engine, &id, "history-edited").body[0].as_para().expect("paragraph").text,
+        "A Brightdesk rendered page.");
+
+    let undone = send(&mut engine, "history-undo", "document.undo", json!({"documentId": id}));
+    assert_eq!(result(&undone)["changed"], true);
+    assert_eq!(result(&undone)["canUndo"], false);
+    assert_eq!(result(&undone)["canRedo"], true);
+    assert_eq!(snapshot_model(&mut engine, &id, "history-undone").body[0].as_para().expect("paragraph").text,
+        "A locally rendered page.");
+
+    let redone = send(&mut engine, "history-redo", "document.redo", json!({"documentId": id}));
+    assert_eq!(result(&redone)["changed"], true);
+    assert_eq!(snapshot_model(&mut engine, &id, "history-redone").body[0].as_para().expect("paragraph").text,
+        "A Brightdesk rendered page.");
+}
+
+#[test]
+fn rejects_stale_text_ranges_and_replacements_that_cross_formatted_run_boundaries() {
+    let mut engine = engine();
+    let mut model = Document::from_text("Hello world");
+    if let Block::Para(paragraph) = Arc::make_mut(&mut model.body[0]) {
+        paragraph.format(0, 5, &|properties| properties.bold = Some(true)).expect("format first run");
+    }
+    let id = open_document_model(&mut engine, model);
+
+    let stale = send(&mut engine, "stale-range", "document.replaceText", json!({
+        "documentId": id,
+        "paragraphIndex": 0,
+        "startOffset": 6,
+        "expectedText": "earth",
+        "replacementText": "Brightdesk"
+    }));
+    assert_eq!(stale["ok"], false);
+    assert_eq!(stale["error"]["code"], "TEXT_EXPECTATION_MISMATCH");
+
+    let across_runs = send(&mut engine, "cross-run", "document.replaceText", json!({
+        "documentId": id,
+        "paragraphIndex": 0,
+        "startOffset": 3,
+        "expectedText": "lo world",
+        "replacementText": "Brightdesk"
+    }));
+    assert_eq!(across_runs["ok"], false);
+    assert_eq!(across_runs["error"]["code"], "TEXT_RANGE_UNSUPPORTED");
+
+    let unchanged = snapshot_model(&mut engine, &id, "range-still-unchanged");
+    assert_eq!(unchanged.body[0].as_para().expect("paragraph").text, "Hello world");
+    let no_undo = send(&mut engine, "empty-undo", "document.undo", json!({"documentId": id}));
+    assert_eq!(result(&no_undo)["changed"], false);
 }

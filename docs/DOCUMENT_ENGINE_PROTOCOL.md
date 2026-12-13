@@ -31,8 +31,11 @@ A failure response contains `protocolVersion`, the same `requestId`, `ok: false`
 - `document.snapshot`
 - `document.layout`
 - `document.render`
+- `document.replaceText`
+- `document.undo`
+- `document.redo`
 
-The Rust adapter now implements these six operations in a separate, session-local process binary. `document.layout` uses the pinned local font database and pagination engine; `document.render` returns a bounded PNG page preview. These native operations are not yet exposed as active Electron capabilities because Pages does not yet manage or package the sidecar.
+The Rust adapter now implements these nine operations in a separate, session-local process binary. `document.layout` uses the pinned local font database and pagination engine; `document.render` returns a bounded PNG page preview. `document.replaceText` requires exact expected source text and restricts the first edit slice to one existing formatted run with no inline objects; it preserves that run's character formatting. Undo and redo retain bounded in-memory document snapshots. These operations are exposed only through fixed Electron preload methods when the explicit development sidecar gate is enabled; they are not enabled in normal product use.
 
 ## Limits and validation
 
@@ -51,4 +54,4 @@ The trusted Electron main process exposes `document-engine:capabilities` and `do
 
 ## Implementation status
 
-PR #302 now includes a separate Rust adapter crate implementing create/open/snapshot, font-backed layout and bounded page PNG rendering, with Rust acceptance tests. It also includes the Node main-process sidecar supervisor, fixed sender-validated preload methods and Pages-only native build/package scripts. The sidecar remains disabled by default. Native Windows/macOS/Linux builds and installer checks have not yet passed, and document save/reopen integration and end-to-end acceptance are still outstanding. Feature flags must remain off until each slice has exact-head automated and Windows/macOS/Linux acceptance evidence.
+PR #302 now includes a separate Rust adapter crate implementing create/open/snapshot, guarded one-run text replacement with undo/redo, font-backed layout and bounded page PNG rendering, with Rust acceptance tests. It also includes the Node main-process sidecar supervisor, fixed sender-validated preload methods and Pages-only native build/package scripts. The sidecar remains disabled by default. Native Windows/macOS/Linux builds and installer checks have not yet passed, and document save/reopen integration and end-to-end acceptance are still outstanding. Feature flags must remain off until each slice has exact-head automated and Windows/macOS/Linux acceptance evidence.

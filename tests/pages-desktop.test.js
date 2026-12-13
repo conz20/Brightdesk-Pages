@@ -79,7 +79,7 @@ test('Pages native document-engine IPC remains opt-in and uses fixed preload ope
   assert.match(main, /ipcMain\.handle\('document-engine:request', async \(event, operation, payload\) =>/);
   assert.match(main, /if \(!senderIsMainFrame\(event\)\) throw new Error\('Invalid document engine request\.'\)/);
   assert.match(main, /app\.on\('before-quit', \(\) => \{ documentEngineProcess\?\.close\(\); \}\)/);
-  for (const method of ['createNativeDocument', 'openNativeDocument', 'snapshotNativeDocument', 'layoutNativeDocument', 'renderNativeDocumentPage']) {
+  for (const method of ['createNativeDocument', 'openNativeDocument', 'snapshotNativeDocument', 'layoutNativeDocument', 'renderNativeDocumentPage', 'replaceNativeDocumentText', 'undoNativeDocument', 'redoNativeDocument']) {
     assert.ok(preload.includes(method + ': payload => ipcRenderer.invoke('), method + ' must use a fixed main-process IPC operation');
   }
   assert.doesNotMatch(preload, /ipcRenderer\.send\('document-engine:/);
