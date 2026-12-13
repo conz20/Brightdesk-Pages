@@ -1,0 +1,176 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const crypto = require('node:crypto');
+
+const root = path.resolve(__dirname, '..');
+const read = relative => fs.readFileSync(path.join(root, relative), 'utf8');
+const FONT_DIR = 'vendor/wordcraft-core/assets/fonts';
+const ARTCRAFT_FONT_DIR = 'vendor/brightdesk-fonts/assets/fonts';
+const ARTCRAFT_LICENSE_DIR = 'vendor/brightdesk-fonts/licenses';
+
+const ARTCRAFT_EXPECTED_FONTS = {
+  'Archivo-Variable.ttf': { size: 658596, sha256: '0e094a7d3c7c4c25cf1310c4b30014f1dae9332220b1c2c88f4fa996f0b05053' },
+  'GeistMono-Variable.ttf': { size: 171948, sha256: 'd00e590b8eb3a59acc329b2d044fd143ae935090b7da33199ebee27cc7de8196' }
+};
+
+const EXPECTED_FONTS = {
+  'Inter-Bold.ttf': 420428,
+  'Inter-BoldItalic.ttf': 425296,
+  'Inter-Italic.ttf': 417388,
+  'Inter-Medium.ttf': 417300,
+  'Inter-Regular.ttf': 411640,
+  'Inter-SemiBold.ttf': 419744,
+  'SourceSans3-Bold.ttf': 428176,
+  'SourceSans3-It.ttf': 315812,
+  'SourceSans3-Regular.ttf': 431196,
+  'SourceSans3-Semibold.ttf': 425904,
+  'SourceSerif4-Bold.ttf': 271568,
+  'SourceSerif4-BoldIt.ttf': 191832,
+  'SourceSerif4-It.ttf': 187808,
+  'SourceSerif4-Regular.ttf': 261868,
+  'SourceSerif4-Semibold.ttf': 272088,
+  'JetBrainsMono-Regular.ttf': 270224
+};
+
+const FONT_LICENSES = [
+  'OFL-Inter.txt',
+  'OFL-SourceSans3.txt',
+  'OFL-SourceSerif4.txt',
+  'OFL-JetBrainsMono.txt'
+];
+
+test('the complete 16-file WordCraft font set is present and retains its source binaries', () => {
+  assert.equal(Object.keys(EXPECTED_FONTS).length, 16);
+  for (const [name, expectedSize] of Object.entries(EXPECTED_FONTS)) {
+    const file = path.join(root, FONT_DIR, name);
+    const bytes = fs.readFileSync(file);
+    assert.equal(bytes.length, expectedSize, name + ' must match the pinned source file size');
+    assert.deepEqual([...bytes.subarray(0, 4)], [0, 1, 0, 0], name + ' must remain a TrueType font binary');
+  }
+});
+
+test('every bundled WordCraft font family retains its complete SIL Open Font License 1.1 text', () => {
+  for (const name of FONT_LICENSES) {
+    const license = read(path.join(FONT_DIR, name));
+    assert.match(license, /SIL OPEN FONT LICENSE Version 1\.1/);
+    assert.match(license, /PERMISSION AND CONDITIONS|PERMISSION & CONDITIONS/);
+    assert.match(license, /DISCLAIMER/);
+  }
+  assert.match(read(path.join(FONT_DIR, 'OFL-SourceSans3.txt')), /Reserved Font Name 'Source'/);
+  assert.match(read(path.join(FONT_DIR, 'OFL-SourceSerif4.txt')), /Reserved Font Name/);
+});
+
+test('Pages loads the four local WordCraft font families before its application styles', () => {
+  const html = read('src/index.html');
+  const css = read('src/fonts.css');
+  assert.match(html, /href="fonts\.css"/);
+  assert.ok(html.indexOf('fonts.css') < html.indexOf('styles.css'), 'font faces must be registered before the application stylesheet');
+  assert.match(html, /font-src 'self'/);
+  for (const family of ['Inter', 'Source Sans 3', 'Source Serif 4', 'JetBrains Mono', 'Archivo', 'Geist Mono']) {
+    assert.ok(css.includes('font-family: "' + family + '"'), family + ' must have a local @font-face family');
+  }
+  for (const name of Object.keys(EXPECTED_FONTS)) {
+    assert.ok(css.includes('../' + FONT_DIR + '/' + name), name + ' must be loaded from the bundled vendor font directory');
+  }
+  assert.match(css, /font-display:\s*swap/);
+  assert.doesNotMatch(css, /@import|https?:\/\//i);
+});
+
+test('the Pages Home ribbon offers the WordCraft font families and retains the selection through formatting', () => {
+  const app = read('src/app.js');
+  for (const family of ['Inter', 'Source Sans 3', 'Source Serif 4', 'JetBrains Mono', 'Archivo', 'Geist Mono']) {
+    assert.ok(app.includes("'" + family + "'"), family + ' must be included in the approved font selector');
+  }
+  assert.ok(app.includes('function addPagesFontControls(container)'));
+  assert.ok(app.includes('function applyPagesInlineFormat(property, value)'));
+  assert.ok(app.includes('function rememberPagesEditorSelection(clearIfInvalid = false)'));
+  assert.ok(app.includes('function restorePagesEditorSelection()'));
+  assert.ok(app.includes("addPagesFontControls(toolbar)"));
+  assert.ok(app.includes("addChoice('pages-font-family'"));
+  assert.ok(app.includes("addChoice('pages-font-size'"));
+  assert.ok(app.includes("editor.addEventListener('blur', () => rememberPagesEditorSelection())"));
+  assert.ok(app.includes('rememberPagesEditorSelection(true)'));
+  assert.ok(app.includes("property === 'font-family' && !Object.hasOwn(SAFE_PAGES_FONT_FAMILIES, value)"));
+  assert.ok(app.includes("const styleValue = property === 'font-family' ? SAFE_PAGES_FONT_FAMILIES[value] : value"));
+  assert.ok(app.includes('span.style.setProperty(property, styleValue)'));
+  assert.ok(app.includes('activeDoc().html = serializePagesDocument()'));
+  assert.ok(app.includes('schedulePagesPagination()'));
+});
+
+test('the Pages HTML sanitiser preserves only approved font-family and font-size inline styles', () => {
+  const app = read('src/app.js');
+  assert.ok(app.includes('function isSafePagesInlineStyle(value)'));
+  assert.ok(app.includes('SAFE_PAGES_FONT_FAMILIES'));
+  assert.ok(app.includes('SAFE_PAGES_FONT_SIZES'));
+  assert.ok(app.includes("attr.name === 'style' && isSafePagesInlineStyle(attr.value)"));
+  assert.ok(app.includes("property === 'font-family'"));
+  assert.ok(app.includes("property === 'font-size'"));
+});
+
+test('all WordCraft font binaries and their OFL notices are included in desktop application packages', () => {
+  const packageJson = JSON.parse(read('package.json'));
+  const builder = read('electron-builder.app.config.js');
+  const files = packageJson.build.files;
+  assert.ok(files.includes(FONT_DIR + '/*.ttf'));
+  assert.ok(files.includes(FONT_DIR + '/OFL-*.txt'));
+  assert.ok(builder.includes(FONT_DIR + '/*.ttf'));
+  assert.ok(builder.includes(FONT_DIR + '/OFL-*.txt'));
+  assert.ok(files.includes(ARTCRAFT_FONT_DIR + '/*.ttf'));
+  assert.ok(files.includes(ARTCRAFT_LICENSE_DIR + '/OFL-*.txt'));
+  assert.ok(builder.includes(ARTCRAFT_FONT_DIR + '/*.ttf'));
+  assert.ok(builder.includes(ARTCRAFT_LICENSE_DIR + '/OFL-*.txt'));
+});
+
+test('third-party notices and product documentation describe the bundled offline font families', () => {
+  const notices = read('THIRD_PARTY_NOTICES.md');
+  const readme = read('README.md');
+  for (const family of ['Inter', 'Source Sans 3', 'Source Serif 4', 'JetBrains Mono', 'Archivo', 'Geist Mono']) {
+    assert.ok(notices.includes(family), family + ' attribution must be visible in third-party notices');
+    assert.ok(readme.includes(family), family + ' must be documented as available in Pages');
+  }
+  assert.match(notices, /SIL Open Font License 1\.1/);
+  assert.ok(read('scripts/verify-licenses.js').includes('BUNDLED_FONT_NOTICE_LINES'));
+  assert.match(readme, /works offline without a remote font service/i);
+});
+
+test('the ArtCraft-derived Archivo and Geist Mono binaries are byte-identical to the Brightdesk-Fonts intake', () => {
+  assert.equal(Object.keys(ARTCRAFT_EXPECTED_FONTS).length, 2);
+  for (const [name, expected] of Object.entries(ARTCRAFT_EXPECTED_FONTS)) {
+    const bytes = fs.readFileSync(path.join(root, ARTCRAFT_FONT_DIR, name));
+    assert.equal(bytes.length, expected.size, name + ' must match the pinned source byte length');
+    assert.equal(crypto.createHash('sha256').update(bytes).digest('hex'), expected.sha256, name + ' must match the pinned source SHA-256');
+    assert.deepEqual([...bytes.subarray(0, 4)], [0, 1, 0, 0], name + ' must remain an unmodified TrueType binary');
+  }
+});
+
+test('Archivo and Geist Mono retain their complete OFL notices and original variable-font metadata', () => {
+  const archivoLicense = read(path.join(ARTCRAFT_LICENSE_DIR, 'OFL-Archivo.txt'));
+  const geistLicense = read(path.join(ARTCRAFT_LICENSE_DIR, 'OFL-GeistMono.txt'));
+  for (const license of [archivoLicense, geistLicense]) {
+    assert.match(license, /SIL OPEN FONT LICENSE Version 1\.1/);
+    assert.match(license, /PERMISSION & CONDITIONS/);
+    assert.match(license, /DISCLAIMER/);
+  }
+  assert.match(archivoLicense, /Copyright 2020 The Archivo Project Authors/);
+  assert.match(geistLicense, /Copyright 2024 The Geist Project Authors/);
+
+  const css = read('src/fonts.css');
+  assert.match(css, /font-family: "Archivo"/);
+  assert.match(css, /font-family: "Geist Mono"/);
+  assert.ok(css.includes('../' + ARTCRAFT_FONT_DIR + '/Archivo-Variable.ttf'));
+  assert.ok(css.includes('../' + ARTCRAFT_FONT_DIR + '/GeistMono-Variable.ttf'));
+  assert.match(css, /font-weight:\s*100 900/);
+  assert.match(css, /font-stretch:\s*62% 125%/);
+});
+
+test('the Pages Home ribbon and safe HTML format allowlist include both ArtCraft-derived families', () => {
+  const app = read('src/app.js');
+  assert.ok(app.includes("'Archivo': 'Archivo'"));
+  assert.ok(app.includes("'Geist Mono':"));
+  assert.ok(app.includes('SAFE_PAGES_FONT_FAMILIES'));
+  assert.ok(app.includes('function isSafePagesInlineStyle(value)'));
+});
