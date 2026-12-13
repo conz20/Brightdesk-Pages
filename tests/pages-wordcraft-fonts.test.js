@@ -118,5 +118,6 @@ test('third-party notices and product documentation describe the bundled offline
     assert.ok(readme.includes(family), family + ' must be documented as available in Pages');
   }
   assert.match(notices, /SIL Open Font License 1\.1/);
-  assert.match(readme, /font files and their SIL Open Font Licence notices are retained/i);
+  assert.ok(read('scripts/verify-licenses.js').includes('BUNDLED_FONT_NOTICE_LINES'));
+  assert.match(readme, /works offline without a remote font service/i);
 });

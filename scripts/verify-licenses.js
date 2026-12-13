@@ -18,6 +18,21 @@ const REVIEWED_LICENSE_OVERRIDES = {
   }
 };
 
+const BUNDLED_FONT_NOTICE_LINES = [
+  "## Bundled font software",
+  "",
+  "Brightdesk Pages bundles the following unmodified font software from the pinned WordCraft 0.21.0 source snapshot. These font files are licensed separately from Brightdesk's MIT-licensed application code under the SIL Open Font License 1.1 (OFL).",
+  "",
+  "| Font family | Bundled faces | Copyright / reserved-name notice | Full licence text |",
+  "|---|---:|---|---|",
+  "| Inter | 6 | Copyright (c) 2016 The Inter Project Authors | `vendor/wordcraft-core/assets/fonts/OFL-Inter.txt` |",
+  "| Source Sans 3 | 4 | Copyright 2010–2024 Adobe; Reserved Font Name 'Source' | `vendor/wordcraft-core/assets/fonts/OFL-SourceSans3.txt` |",
+  "| Source Serif 4 | 5 | Copyright 2014–2023 Adobe; Reserved Font Name 'Source' | `vendor/wordcraft-core/assets/fonts/OFL-SourceSerif4.txt` |",
+  "| JetBrains Mono | 1 | Copyright 2020 The JetBrains Mono Project Authors | `vendor/wordcraft-core/assets/fonts/OFL-JetBrainsMono.txt` |",
+  "",
+  "All 16 original TTF files and all four complete OFL 1.1 licence texts are shipped locally with Brightdesk Pages. The font software is not sold by itself, has not been renamed or modified, and remains subject to its original licence and any applicable Reserved Font Name conditions. Documents created using the fonts are not subject to the font software licence. No font file is downloaded from a remote service at runtime and no system-wide font installation is performed."
+];
+
 function readJson(filePath, label) {
   try {
     return JSON.parse(fs.readFileSync(filePath, 'utf8'));
@@ -160,6 +175,7 @@ function auditProject({ rootDir, nodeModulesDir, outputPath }) {
     lines.push('');
   }
 
+  lines.push(...BUNDLED_FONT_NOTICE_LINES);
   const report = `${lines.join('\n').trim()}\n`;
   fs.writeFileSync(outputPath, report, 'utf8');
   return { packageCount: packages.length, outputPath, report };

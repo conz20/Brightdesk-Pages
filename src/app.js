@@ -949,8 +949,14 @@ let pagesSavedEditorRange = null;
 
 function rememberPagesEditorSelection() {
   const selection = window.getSelection();
-  if (!selection?.rangeCount || !selection.anchorNode || !selection.focusNode) return false;
-  if (!editor.contains(selection.anchorNode) || !editor.contains(selection.focusNode)) return false;
+  if (!selection?.rangeCount || !selection.anchorNode || !selection.focusNode) {
+    pagesSavedEditorRange = null;
+    return false;
+  }
+  if (!editor.contains(selection.anchorNode) || !editor.contains(selection.focusNode)) {
+    pagesSavedEditorRange = null;
+    return false;
+  }
   pagesSavedEditorRange = selection.getRangeAt(0).cloneRange();
   return true;
 }
