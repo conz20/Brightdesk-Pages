@@ -14,6 +14,7 @@ const { RecoveryService } = require('./recovery-service');
 const { DocxPackageStore } = require('./docx-package-store');
 const { getDocxExportWarning } = require('./docx-export-policy');
 const { createDocxSourceParagraphBindings, buildDocxTextEditsFromProjection } = require('./docx-edit-map');
+const { DOCUMENT_ENGINE_PROTOCOL_VERSION } = require('./document-engine-contract');
 let mainWindow;
 let agreementWindow;
 let termsAccepted = false;
@@ -140,6 +141,17 @@ ipcMain.handle('terms:decline', event => {
   return { ok: true };
 });
 ipcMain.handle('app:version', event => { if (!senderIsMain(event)) throw new Error('Invalid sender.'); return app.getVersion(); });
+ipcMain.handle('document-engine:capabilities', event => {
+  if (!senderIsMainFrame(event)) throw new Error('Invalid document engine capability request.');
+  if (selectedProductId !== 'pages') throw new Error('The document engine is available only in Brightdesk Pages.');
+  return {
+    protocolVersion: DOCUMENT_ENGINE_PROTOCOL_VERSION,
+    state: 'disabled',
+    enabled: false,
+    operations: [],
+    reason: 'NATIVE_ADAPTER_NOT_CONNECTED'
+  };
+});
 ipcMain.handle('speech:arm-microphone', event => {
   if (!senderIsMainFrame(event)) throw new Error('Invalid speech permission request.');
   if (selectedProductId !== 'pages') throw new Error('Microphone access is available only in Brightdesk Pages.');
