@@ -23,7 +23,7 @@ function documentEngineDirectory(platform, arch) {
   if (platform === 'darwin') return 'macos-universal';
   if (platform === 'win32' && arch === 'x64') return 'windows-x64';
   if (platform === 'linux' && arch === 'x64') return 'linux-x64';
-  throw new Error('No Brightdesk document-engine binary is available for this platform.');
+  throw new Error('The Brightdesk document-engine binary is not available for this platform.');
 }
 
 function resolveDocumentEnginePath(options = {}) {
