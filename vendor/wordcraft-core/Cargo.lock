@@ -161,6 +161,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "brightdesk-document-engine"
+version = "0.21.0"
+dependencies = [
+ "base64",
+ "serde",
+ "serde_json",
+ "wordcraft-doc",
+ "wordcraft-fonts",
+ "wordcraft-layout",
+ "wordcraft-render",
+]
+
+[[package]]
 name = "bumpalo"
 version = "3.20.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
