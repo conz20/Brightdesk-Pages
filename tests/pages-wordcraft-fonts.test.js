@@ -79,12 +79,13 @@ test('the Pages Home ribbon offers the WordCraft font families and retains the s
   }
   assert.ok(app.includes('function addPagesFontControls(container)'));
   assert.ok(app.includes('function applyPagesInlineFormat(property, value)'));
-  assert.ok(app.includes('function rememberPagesEditorSelection()'));
+  assert.ok(app.includes('function rememberPagesEditorSelection(clearIfInvalid = false)'));
   assert.ok(app.includes('function restorePagesEditorSelection()'));
   assert.ok(app.includes("addPagesFontControls(toolbar)"));
   assert.ok(app.includes("addChoice('pages-font-family'"));
   assert.ok(app.includes("addChoice('pages-font-size'"));
-  assert.ok(app.includes("editor.addEventListener('blur', rememberPagesEditorSelection)"));
+  assert.ok(app.includes("editor.addEventListener('blur', () => rememberPagesEditorSelection())"));
+  assert.ok(app.includes('rememberPagesEditorSelection(true)'));
   assert.ok(app.includes("property === 'font-family'"));
   assert.ok(app.includes('activeDoc().html = serializePagesDocument()'));
   assert.ok(app.includes('schedulePagesPagination()'));

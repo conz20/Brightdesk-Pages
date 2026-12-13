@@ -947,14 +947,14 @@ function addPagesWatermarkControl(toolbar) {
 
 let pagesSavedEditorRange = null;
 
-function rememberPagesEditorSelection() {
+function rememberPagesEditorSelection(clearIfInvalid = false) {
   const selection = window.getSelection();
   if (!selection?.rangeCount || !selection.anchorNode || !selection.focusNode) {
-    pagesSavedEditorRange = null;
+    if (clearIfInvalid) pagesSavedEditorRange = null;
     return false;
   }
   if (!editor.contains(selection.anchorNode) || !editor.contains(selection.focusNode)) {
-    pagesSavedEditorRange = null;
+    if (clearIfInvalid) pagesSavedEditorRange = null;
     return false;
   }
   pagesSavedEditorRange = selection.getRangeAt(0).cloneRange();
@@ -1054,8 +1054,8 @@ function addPagesFontControls(container) {
       option.textContent = caption;
       select.append(option);
     });
-    select.addEventListener('pointerdown', rememberPagesEditorSelection);
-    select.addEventListener('focus', rememberPagesEditorSelection);
+    select.addEventListener('pointerdown', () => rememberPagesEditorSelection(true));
+    select.addEventListener('focus', () => rememberPagesEditorSelection());
     select.addEventListener('change', () => {
       const value = select.value;
       if (value) applyPagesInlineFormat(property, value);
@@ -1080,7 +1080,7 @@ function renderToolbar() {
   const group = (key) => ribbonGroup(toolbar, label(key));
   const addButton = (container, label, action, title = label) => {
     const button = document.createElement('button'); button.className = 'tool'; button.textContent = label; button.title = title;
-    button.addEventListener('pointerdown', rememberPagesEditorSelection);
+    button.addEventListener('pointerdown', () => rememberPagesEditorSelection(true));
     button.addEventListener('click', action); container.append(button); return button;
   };
   const app = state.app, tab = state.ribbonTab;
@@ -2389,7 +2389,7 @@ $('check-current-document').addEventListener('click',checkCurrentDocumentSpellin
 $('back-to-apps').addEventListener('click',()=>{state.view=state.setupComplete?'workspace':'manager';render();});
 $('finish-app-setup').addEventListener('click',()=>{if(state.setupComplete){state.view='workspace';render();}else completeAppSetup();});
 $('doc-title').addEventListener('change',()=>{activeDoc().title=$('doc-title').value;persist();});
-editor.addEventListener('blur', rememberPagesEditorSelection);
+editor.addEventListener('blur', () => rememberPagesEditorSelection());
 editor.addEventListener('input',()=>{if(state.app==='pages'){activeDoc().html=serializePagesDocument();schedulePagesPagination();}else{activeDoc().html=editor.innerHTML;}persist();refreshPagesOutline();if(!$('pages-find-panel').hidden)refreshPagesFindStatus();});
 $('pages-outline-search').addEventListener('input', refreshPagesOutline);
 document.addEventListener('keydown', event => {
