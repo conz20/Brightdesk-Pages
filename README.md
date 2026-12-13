@@ -175,7 +175,7 @@ Brightdesk Pages uses Electron **45.6.0** (stable) with electron-builder **26.18
 
 ## Vendored WordCraft core reference
 
-Brightdesk Pages keeps a curated copy of reusable WordCraft document-engine source under `vendor/wordcraft-core/`. It includes the document model, editing, layout and pagination, DOCX and text-format support, rendering, font code, regression tests, and English proofing data for Australian, Canadian, British and US English. The original MIT/Apache notices and relevant third-party asset licences are retained beside the copied material.
+Brightdesk Pages keeps a curated copy of reusable WordCraft document-engine source under `vendor/wordcraft-core/`. It includes the document model, editing, layout and pagination, DOCX and text-format support, rendering, font code, regression tests, and English proofing data for Australian, Canadian, British and US English. Isolated source-only references also preserve the Zotero word-processor protocol and MCP command bridge for later review; neither is enabled or connected to the Pages runtime. The original MIT/Apache notices and relevant third-party asset licences are retained beside the copied material.
 
 This is an isolated engineering reference, **not part of the current Pages application or customer runtime**. Pages continues to use its own Electron/Node application, interface, product name and original assets. WordCraft/ArtCraft branding and its egui desktop UI are not included. The Rust workspace is curated to the Brightdesk Rust 1.100.1 baseline; source compilation and integration still require separate validation.
 
