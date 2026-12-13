@@ -175,7 +175,7 @@ Brightdesk Pages uses Electron **45.6.0** (stable) with electron-builder **26.18
 
 ## Vendored document-engine source
 
-A curated, isolated snapshot of reusable document-engine source and regression tests is preserved under `vendor/wordcraft-core/`. It includes document modelling/editing, geometry, font shaping and fallback, pagination/layout, DOCX and other format adapters, rendering, document-binary reading, and source-only engine, MCP and Zotero research modules. Reference fonts, English proofing resources and Polish hyphenation patterns are retained with their applicable notices and licence files.
+A curated, isolated snapshot of reusable document-engine source and regression tests is preserved under `vendor/wordcraft-core/`. It includes document modelling/editing, geometry, font shaping and fallback, pagination/layout, DOCX and other format adapters, rendering, document-binary reading, and source-only engine, MCP and Zotero research modules. Reference fonts, English proofing resources, and German, Italian, Polish and Portuguese hyphenation patterns are retained with their applicable notices and licence files.
 
 These are engineering source references, not part of the current Pages runtime. The existing Electron/Node application, Brightdesk UI, product identity and original assets remain unchanged. Upstream application shells, UI themes, branding, product logos/icons, screenshots, installer artwork, release resources and PDF conversion are excluded. MCP and Zotero modules are not built or connected to Pages. See `vendor/wordcraft-core/UPSTREAM.md`, `DEPENDENCIES.md` and the [integration blueprint](docs/WORDCRAFT_BRIGHTDESK_INTEGRATION_PLAN.md) for exact source revisions, dependencies, boundaries and verification gates.
 

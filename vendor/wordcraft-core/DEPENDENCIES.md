@@ -18,17 +18,17 @@ The selected crates use supporting packages from **storytold/craft-libs**:
 - `UPSTREAM-Cargo.lock` is preserved as the original full-workspace lockfile for reference. The curated workspace has its own committed `Cargo.lock`; CI uses `--locked` and does not push generated lockfile changes to the branch.
 - `crates/engine` is kept as source but is not a workspace member yet: it depends on the upstream PDF crate. Brightdesk's no-PDF-conversion product requirement must be preserved when the engine is adapted.
 
-## Offline English proofing and Polish hyphenation data
+## Offline English proofing and four non-English hyphenation pattern sets
 
-The relevant English language data and Polish TeX hyphenation patterns have been copied into `craft-i18n/language-data/` from:
+The relevant English language data and German, Polish, Portuguese and Italian TeX hyphenation patterns have been copied into `craft-i18n/language-data/` from:
 
 - Repository: https://github.com/storytold/craft-i18n
 - Exact revision: `02f5956811881daad9ea25c87501671b1e140a97`
-- English locales included: Australian (`en-au`), Canadian (`en-ca`), British (`en-gb`) and US (`en-us`). Polish (`pl`) hyphenation patterns are included for language-aware layout and regression tests; the test installs a small synthetic Polish spelling dictionary rather than bundling a full Polish spelling dictionary.
-- Includes spelling dictionaries, affix files, US hyphenation patterns, English supplemental words, variant list, Polish hyphenation patterns and applicable SCOWL/licence attribution texts. The Polish pattern file is unmodified and carries its MIT licence/copyright header; its attribution record is preserved in `craft-i18n/ATTRIBUTION.md`.
+- English locales included: Australian (`en-au`), Canadian (`en-ca`), British (`en-gb`) and US (`en-us`). German (`de`), Polish (`pl`), Portuguese (`pt`) and Italian (`it`) hyphenation patterns are included for language-aware layout and regression tests. The Polish test installs a small synthetic Polish spelling dictionary rather than bundling a full Polish spelling dictionary; no full non-English spelling dictionaries are bundled.
+- Includes spelling dictionaries, affix files, US hyphenation patterns, English supplemental words, variant list, German, Polish, Portuguese and Italian hyphenation patterns and applicable SCOWL/licence attribution texts. The Polish pattern file is unmodified and carries its MIT licence/copyright header; its attribution record is preserved in `craft-i18n/ATTRIBUTION.md`.
 - The language-data `ATTRIBUTION.md`, `LICENSE-MIT` and `language-data/README.md` are preserved alongside the data.
 
-The curated Rust check sets `CRAFT_I18N_DIR` to this `craft-i18n` folder, `CRAFT_PROOF_EMBED=pl` and `CRAFT_I18N_REQUIRED=1`. English data is always embedded by `craft-proof`; `pl` opts in the Polish hyphenation patterns so the multi-language layout regression tests run against the exact pinned resources. Missing required English or Polish data is a build error. Other languages from craft-i18n have not been bundled; do not claim multilingual proofing until additional language packs and their licences are reviewed and imported.
+The curated Rust check sets `CRAFT_I18N_DIR` to this `craft-i18n` folder, `CRAFT_PROOF_EMBED=all` and `CRAFT_I18N_REQUIRED=1`. English data is always embedded by `craft-proof`; `all` opts in every non-English pattern set compiled into this version of `craft-proof` (German, Polish, Portuguese and Italian), while English data is always embedded. Missing any required embedded resource is a build error. Other languages from craft-i18n have not been bundled; do not claim multilingual proofing until additional language packs and their licences are reviewed and imported.
 
 ## Font assets
 
@@ -46,6 +46,6 @@ See [WORDCRAFT_BRIGHTDESK_INTEGRATION_PLAN.md](../../docs/WORDCRAFT_BRIGHTDESK_I
 
 ## Validation status
 
-The upstream Git tree comparison confirms complete file coverage for the ten selected WordCraft crates. The English dictionaries, Polish hyphenation patterns and OFL font assets have also been copied with their notices. The GitHub-hosted workflow uses the committed workspace `Cargo.lock`, Rust 1.100.1 and the pinned language data to run the selected Rust workspace tests with `--locked`. The committed lockfile is the fixed build input; the exact-head test log is the evidence for the run. Any lockfile regeneration or change must be reviewed and committed separately.
+The upstream Git tree comparison confirms complete file coverage for the ten selected WordCraft crates. The English dictionaries, German/Polish/Portuguese/Italian hyphenation patterns and OFL font assets have also been copied with their notices. The GitHub-hosted workflow uses the committed workspace `Cargo.lock`, Rust 1.100.1 and the pinned language data to run the selected Rust workspace tests with `--locked`. The committed lockfile is the fixed build input; the exact-head test log is the evidence for the run. Any lockfile regeneration or change must be reviewed and committed separately.
 
 No Pages application integration, security review or full third-party distribution licence review has been completed.
