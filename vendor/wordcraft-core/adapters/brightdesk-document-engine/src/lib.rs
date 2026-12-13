@@ -187,20 +187,22 @@ impl DocumentEngine {
 
         let stored = self.documents.get_mut(document_id)
             .ok_or_else(|| EngineError::new("DOCUMENT_NOT_FOUND", "The requested document is not open in this adapter session."))?;
-        let paragraph = stored.model.body.get(paragraph_index)
-            .and_then(|block| block.as_para())
-            .ok_or_else(|| EngineError::new("PARAGRAPH_NOT_FOUND", "The requested top-level paragraph does not exist."))?;
-        if paragraph.text.get(start..end) != Some(expected) {
-            return Err(EngineError::new("TEXT_EXPECTATION_MISMATCH", "The document text no longer matches the expected source range."));
-        }
-        if paragraph.objects_with_offsets().any(|(offset, _)| offset >= start && offset < end) {
-            return Err(EngineError::new("TEXT_RANGE_UNSUPPORTED", "Text replacement cannot include inline objects."));
-        }
-        let mut runs = paragraph.run_ranges().filter(|(range, _)| range.start <= start && end <= range.end);
-        let Some((_, run_props)) = runs.next() else {
-            return Err(EngineError::new("TEXT_RANGE_UNSUPPORTED", "Text replacement must stay inside one existing formatted run."));
+        let props: CharProps = {
+            let paragraph = stored.model.body.get(paragraph_index)
+                .and_then(|block| block.as_para())
+                .ok_or_else(|| EngineError::new("PARAGRAPH_NOT_FOUND", "The requested top-level paragraph does not exist."))?;
+            if paragraph.text.get(start..end) != Some(expected) {
+                return Err(EngineError::new("TEXT_EXPECTATION_MISMATCH", "The document text no longer matches the expected source range."));
+            }
+            if paragraph.objects_with_offsets().any(|(offset, _)| offset >= start && offset < end) {
+                return Err(EngineError::new("TEXT_RANGE_UNSUPPORTED", "Text replacement cannot include inline objects."));
+            }
+            let run = paragraph.run_ranges().find(|(range, _)| range.start <= start && end <= range.end);
+            let Some((_, run_props)) = run else {
+                return Err(EngineError::new("TEXT_RANGE_UNSUPPORTED", "Text replacement must stay inside one existing formatted run."));
+            };
+            (*run_props).clone()
         };
-        let props: CharProps = (*run_props).clone();
 
         // Mutate a private clone first: an error never partially changes the live session model.
         let mut edited = stored.model.clone();
