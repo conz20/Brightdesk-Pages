@@ -6,6 +6,8 @@
 
 ## Preserved material
 
+This directory is an additional technical-reference tranche pinned to the same upstream commit as the curated core source. It is deliberately kept outside the Brightdesk application workspace and does not change the Pages app at runtime.
+
 - `apps/cli/`: command-line argument parsing, automation/scripting, document operations and CLI integration tests.
 - `apps/desktop-modules/`: selected desktop platform support modules for preferences, profiles, native menus, process identity, build channel/flavour and Linux environment handling. The upstream desktop app entrypoint, build script, UI shell and brand assets are excluded.
 - `apps/desktop-tests/`: selected platform/argument integration tests.
@@ -15,6 +17,8 @@
 - `workflows/`: selected upstream CI, platform, printing and packaging-lint examples, deliberately stored outside `.github/workflows/` so they cannot execute as Brightdesk workflows.
 - `project-config/`: upstream Rust, nextest, Clippy and shellcheck examples.
 - `corpus/`: DOCX regression-corpus documentation only; no source corpus documents/fixtures are included here.
+- `docs/ROADMAP.md`, `docs/SECURITY.md` and the selected source release/localization documents are retained for technical context. Their policies and schedules are upstream material, not Brightdesk policy or release promises.
+- Packaging and release examples are documentation/source references only; no installers, signing keys, secrets, brand-specific manifests or runnable release workflows are enabled.
 
 ## Exclusions
 
