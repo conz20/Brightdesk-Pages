@@ -69,3 +69,28 @@ test('Pages main process imports the canonical product catalogue before validati
     'the canonical product catalogue must be available before app identity validation'
   );
 });
+
+
+test('Pages native document-engine IPC remains opt-in and uses fixed preload operations', () => {
+  const root = path.resolve(__dirname, '..');
+  const main = fs.readFileSync(path.join(root, 'src', 'main.js'), 'utf8');
+  const preload = fs.readFileSync(path.join(root, 'src', 'preload.js'), 'utf8');
+  assert.match(main, /process\.env\.BRIGHTDESK_DOCUMENT_ENGINE_ENABLED !== '1'/);
+  assert.match(main, /ipcMain\.handle\('document-engine:request', async \(event, operation, payload\) =>/);
+  assert.match(main, /if \(!senderIsMainFrame\(event\)\) throw new Error\('Invalid document engine request\.'\)/);
+  assert.match(main, /app\.on\('before-quit', \(\) => \{ documentEngineProcess\?\.close\(\); \}\)/);
+  for (const method of ['createNativeDocument', 'openNativeDocument', 'snapshotNativeDocument', 'layoutNativeDocument', 'renderNativeDocumentPage']) {
+    assert.ok(preload.includes(method + ': payload => ipcRenderer.invoke('), method + ' must use a fixed main-process IPC operation');
+  }
+  assert.doesNotMatch(preload, /ipcRenderer\.send\('document-engine:/);
+});
+
+test('Pages packages the native document-engine sidecar only for the Pages product', () => {
+  const root = path.resolve(__dirname, '..');
+  const config = fs.readFileSync(path.join(root, 'electron-builder.app.config.js'), 'utf8');
+  const build = fs.readFileSync(path.join(root, 'scripts', 'build-app.js'), 'utf8');
+  assert.match(config, /appId === 'pages'.*extraResources/s);
+  assert.match(config, /release\/document-engine/);
+  assert.match(build, /if \(appId === 'pages'\)/);
+  assert.match(build, /build-document-engine\.js/);
+});
