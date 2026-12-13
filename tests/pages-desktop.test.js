@@ -94,3 +94,16 @@ test('Pages packages the native document-engine sidecar only for the Pages produ
   assert.match(build, /if \(appId === 'pages'\)/);
   assert.match(build, /build-document-engine\.js/);
 });
+
+
+test('Pages loads its fixed document-engine client before the application and negotiates only for standalone Pages', () => {
+  const root = path.resolve(__dirname, '..');
+  const html = fs.readFileSync(path.join(root, 'src', 'index.html'), 'utf8');
+  const app = fs.readFileSync(path.join(root, 'src', 'app.js'), 'utf8');
+  const client = fs.readFileSync(path.join(root, 'src', 'pages-document-engine-client.js'), 'utf8');
+  assert.ok(html.indexOf('pages-document-engine-client.js') < html.indexOf('app.js'));
+  assert.match(app, /window\.BrightdeskPagesDocumentEngine\?\.createClient\(window\.brightdesk\)/);
+  assert.match(app, /launchAppId === 'pages' && pagesDocumentEngineClient/);
+  assert.match(app, /pagesDocumentEngineClient\.getCapabilities\(\)/);
+  assert.match(client, /replaceNativeDocumentText/);
+});

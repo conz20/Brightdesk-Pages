@@ -1,0 +1,90 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { createClient, requiredOperations } = require('../src/pages-document-engine-client');
+
+function readyBridge(overrides = {}) {
+  const calls = [];
+  const bridge = {
+    getDocumentEngineCapabilities: async () => ({
+      protocolVersion: 1,
+      state: 'ready',
+      enabled: true,
+      operations: requiredOperations.slice(),
+      reason: null
+    }),
+    createNativeDocument: async payload => { calls.push(['create', payload]); return { documentId: 'pages-doc-000001', title: payload.title }; },
+    openNativeDocument: async payload => { calls.push(['open', payload]); return { documentId: 'pages-doc-000002', title: payload.title }; },
+    snapshotNativeDocument: async payload => { calls.push(['snapshot', payload]); return { model: { body: [] } }; },
+    replaceNativeDocumentText: async payload => { calls.push(['replaceText', payload]); return { changed: true }; },
+    undoNativeDocument: async payload => { calls.push(['undo', payload]); return { changed: true }; },
+    redoNativeDocument: async payload => { calls.push(['redo', payload]); return { changed: true }; },
+    layoutNativeDocument: async payload => { calls.push(['layout', payload]); return { pageCount: 1 }; },
+    renderNativeDocumentPage: async payload => { calls.push(['render', payload]); return { mediaType: 'image/png' }; },
+    ...overrides
+  };
+  return { bridge, calls };
+}
+
+test('Pages client keeps a disabled sidecar unavailable without calling document operations', async () => {
+  let creates = 0;
+  const { bridge } = readyBridge({
+    getDocumentEngineCapabilities: async () => ({
+      protocolVersion: 1, state: 'disabled', enabled: false, operations: [], reason: 'NATIVE_ADAPTER_NOT_CONNECTED'
+    }),
+    createNativeDocument: async () => { creates++; return { documentId: 'pages-doc-000001' }; }
+  });
+  const client = createClient(bridge);
+  const capabilities = await client.getCapabilities();
+  assert.equal(capabilities.enabled, false);
+  await assert.rejects(client.createDocument({ title: 'Draft', text: 'text' }), error => error.code === 'ADAPTER_DISABLED');
+  assert.equal(creates, 0);
+});
+
+test('Pages client uses fixed methods to create, edit, undo, redo, lay out and render the active document', async () => {
+  const { bridge, calls } = readyBridge();
+  const client = createClient(bridge);
+  const created = await client.createDocument({ title: 'Report', text: 'Hello world' });
+  assert.equal(created.documentId, 'pages-doc-000001');
+  assert.deepEqual(await client.snapshotDocument(), { model: { body: [] } });
+  await client.replaceText({ paragraphIndex: 0, startOffset: 6, expectedText: 'world', replacementText: 'Brightdesk' });
+  await client.undo();
+  await client.redo();
+  await client.layout();
+  await client.renderPage(0, 0.5);
+
+  assert.deepEqual(calls.map(call => call[0]), ['create', 'snapshot', 'replaceText', 'undo', 'redo', 'layout', 'render']);
+  assert.equal(calls[2][1].documentId, 'pages-doc-000001');
+  assert.equal(calls[2][1].expectedText, 'world');
+  assert.equal(calls[6][1].scale, 0.5);
+});
+
+test('Pages client opens only structured models and swaps the active session after a successful open', async () => {
+  const { bridge, calls } = readyBridge();
+  const client = createClient(bridge);
+  const opened = await client.openDocument({ title: 'Imported', model: { body: [] } });
+  assert.equal(opened.documentId, 'pages-doc-000002');
+  assert.equal(client.getActiveDocumentId(), 'pages-doc-000002');
+  assert.equal(calls[0][0], 'open');
+  assert.deepEqual(calls[0][1].model, { body: [] });
+});
+
+test('Pages client validates title, text and render inputs before sending a request', async () => {
+  const { bridge } = readyBridge();
+  const client = createClient(bridge);
+  await assert.rejects(client.createDocument({ title: '', text: 'x' }), error => error.code === 'DOCUMENT_TITLE_INVALID');
+  await assert.rejects(client.createDocument({ title: 'Report', text: 'x'.repeat(200 * 1024 + 1) }), error => error.code === 'DOCUMENT_PAYLOAD_INVALID');
+  await assert.rejects(client.renderPage(-1), error => error.code === 'RENDER_OPTIONS_INVALID');
+  await assert.rejects(client.snapshotDocument(), error => error.code === 'DOCUMENT_NOT_OPEN');
+});
+
+test('Pages client does not change active session when the bridge rejects an open operation', async () => {
+  const { bridge } = readyBridge({
+    openNativeDocument: async () => { throw Object.assign(new Error('invalid document'), { code: 'DOCUMENT_MODEL_INVALID' }); }
+  });
+  const client = createClient(bridge);
+  await client.createDocument({ title: 'Existing', text: 'Hello' });
+  await assert.rejects(client.openDocument({ title: 'Bad', model: { body: [] } }), error => error.code === 'DOCUMENT_MODEL_INVALID');
+  assert.equal(client.getActiveDocumentId(), 'pages-doc-000001');
+});

@@ -27,6 +27,7 @@ const configs = {
 const genericConfigs = Object.fromEntries((window.BrightdeskAppCatalog || []).filter(item => !['pages','sheets','slides','notes'].includes(item.id)).map(item => [item.id, { title: item.name, heading: item.name, desc: item.description }]));
 const fullCatalog = window.BrightdeskAppCatalog || [];
 const launchAppId = window.brightdesk.launchAppId || null;
+const pagesDocumentEngineClient = window.BrightdeskPagesDocumentEngine?.createClient(window.brightdesk) || null;
 if (launchAppId) document.documentElement.classList.add('is-product-window');
 const catalog = fullCatalog;
 const installableCatalog = catalog.filter(item => item.availability === 'available');
@@ -38,8 +39,23 @@ const state = {
   slideTheme: 'lavender', focusMode: false, showRuler: true, theme: 'light', editorZoom: 100, sheetZoom: 100,
   languageCatalog: [], installedLanguagePacks: [], spellCheckerLanguages: [], usesNativeMacSpellChecker: false,
   displayLanguage: 'en-AU', proofingLanguage: 'en-AU',
-  installedDictionaries: [], dictionaryCatalogue: [], selectedDictionary: localStorage.getItem('brightdesk-selected-dictionary') || ''
+  installedDictionaries: [], dictionaryCatalogue: [], selectedDictionary: localStorage.getItem('brightdesk-selected-dictionary') || '',
+  documentEngineCapabilities: null
 };
+if (launchAppId === 'pages' && pagesDocumentEngineClient) {
+  pagesDocumentEngineClient.getCapabilities().then(capabilities => {
+    state.documentEngineCapabilities = capabilities;
+  }).catch(error => {
+    state.documentEngineCapabilities = {
+      protocolVersion: 1,
+      state: 'unavailable',
+      enabled: false,
+      operations: [],
+      reason: error?.code || 'ADAPTER_UNAVAILABLE'
+    };
+    console.warn('The optional native Pages document engine is unavailable.', error);
+  });
+}
 let pagesFileReturnFocus = null;
 let recoveryCandidate = null;
 let recoveryDismissed = false;

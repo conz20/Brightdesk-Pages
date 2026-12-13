@@ -1,0 +1,189 @@
+'use strict';
+
+(function attachDocumentEngineClient(root) {
+  const PROTOCOL_VERSION = 1;
+  const MAX_TITLE_LENGTH = 256;
+  const MAX_TEXT_LENGTH = 200 * 1024;
+  const REQUIRED_OPERATIONS = Object.freeze([
+    'document.create',
+    'document.open',
+    'document.snapshot',
+    'document.replaceText',
+    'document.undo',
+    'document.redo',
+    'document.layout',
+    'document.render'
+  ]);
+
+  function engineError(code, message, reason) {
+    const error = new Error(message);
+    error.code = code;
+    if (reason) error.reason = reason;
+    return error;
+  }
+
+  function isRecord(value) {
+    return value !== null && typeof value === 'object' && !Array.isArray(value);
+  }
+
+  function validateDocumentId(value) {
+    return typeof value === 'string' && /^pages-doc-[0-9]{6,}$/.test(value);
+  }
+
+  function createClient(bridge) {
+    if (!bridge || typeof bridge.getDocumentEngineCapabilities !== 'function') {
+      throw new TypeError('A Brightdesk Pages document-engine bridge is required.');
+    }
+
+    let capabilitiesPromise = null;
+    let activeDocumentId = null;
+
+    async function getCapabilities(options = {}) {
+      if (options.refresh === true) capabilitiesPromise = null;
+      if (!capabilitiesPromise) {
+        capabilitiesPromise = Promise.resolve()
+          .then(() => bridge.getDocumentEngineCapabilities())
+          .then(value => {
+            if (!isRecord(value) || value.protocolVersion !== PROTOCOL_VERSION
+                || typeof value.enabled !== 'boolean'
+                || !Array.isArray(value.operations)
+                || value.operations.some(operation => typeof operation !== 'string')) {
+              throw engineError('CAPABILITIES_INVALID', 'Brightdesk returned an invalid document-engine capability response.');
+            }
+            return Object.freeze({
+              protocolVersion: value.protocolVersion,
+              state: value.state === 'ready' && value.enabled ? 'ready' : 'disabled',
+              enabled: value.enabled === true && value.state === 'ready',
+              operations: Object.freeze(value.operations.slice()),
+              reason: typeof value.reason === 'string' ? value.reason : null
+            });
+          })
+          .catch(error => {
+            capabilitiesPromise = null;
+            throw error;
+          });
+      }
+      return capabilitiesPromise;
+    }
+
+    async function requireOperation(operation) {
+      const capabilities = await getCapabilities();
+      if (!capabilities.enabled) {
+        throw engineError('ADAPTER_DISABLED', 'The native document engine is not enabled.', capabilities.reason || 'ADAPTER_DISABLED');
+      }
+      if (!REQUIRED_OPERATIONS.includes(operation) || !capabilities.operations.includes(operation)) {
+        throw engineError('OPERATION_NOT_SUPPORTED', 'This document-engine operation is not available.');
+      }
+      return capabilities;
+    }
+
+    async function invoke(operation, payload) {
+      await requireOperation(operation);
+      const methods = {
+        'document.create': 'createNativeDocument',
+        'document.open': 'openNativeDocument',
+        'document.snapshot': 'snapshotNativeDocument',
+        'document.replaceText': 'replaceNativeDocumentText',
+        'document.undo': 'undoNativeDocument',
+        'document.redo': 'redoNativeDocument',
+        'document.layout': 'layoutNativeDocument',
+        'document.render': 'renderNativeDocumentPage'
+      };
+      const method = methods[operation];
+      if (typeof bridge[method] !== 'function') {
+        throw engineError('BRIDGE_METHOD_MISSING', 'The Brightdesk preload bridge does not expose this operation.');
+      }
+      try {
+        return await bridge[method](payload);
+      } catch (error) {
+        capabilitiesPromise = null;
+        throw error;
+      }
+    }
+
+    function requireActiveDocument() {
+      if (!validateDocumentId(activeDocumentId)) {
+        throw engineError('DOCUMENT_NOT_OPEN', 'Open or create a document in the native engine first.');
+      }
+      return activeDocumentId;
+    }
+
+    function validateTitle(title) {
+      if (title !== undefined && (typeof title !== 'string' || !title.trim() || title.length > MAX_TITLE_LENGTH)) {
+        throw engineError('DOCUMENT_TITLE_INVALID', 'The document title must contain 1 to 256 characters.');
+      }
+      return title === undefined ? 'Untitled document' : title.trim();
+    }
+
+    async function createDocument(input = {}) {
+      if (!isRecord(input) || (input.text !== undefined && typeof input.text !== 'string')
+          || (input.text && input.text.length > MAX_TEXT_LENGTH)) {
+        throw engineError('DOCUMENT_PAYLOAD_INVALID', 'The document creation payload is invalid or too large.');
+      }
+      const result = await invoke('document.create', {
+        title: validateTitle(input.title),
+        text: input.text || ''
+      });
+      if (!isRecord(result) || !validateDocumentId(result.documentId)) {
+        throw engineError('ADAPTER_RESPONSE_INVALID', 'The native adapter did not return a valid document identifier.');
+      }
+      activeDocumentId = result.documentId;
+      return result;
+    }
+
+    async function openDocument(input = {}) {
+      if (!isRecord(input) || !isRecord(input.model) || !Array.isArray(input.model.body)) {
+        throw engineError('DOCUMENT_MODEL_INVALID', 'A structured document model is required.');
+      }
+      const result = await invoke('document.open', {
+        title: validateTitle(input.title),
+        model: input.model
+      });
+      if (!isRecord(result) || !validateDocumentId(result.documentId)) {
+        throw engineError('ADAPTER_RESPONSE_INVALID', 'The native adapter did not return a valid document identifier.');
+      }
+      activeDocumentId = result.documentId;
+      return result;
+    }
+
+    function withActiveDocument(payload = {}) {
+      return { ...payload, documentId: requireActiveDocument() };
+    }
+
+    return Object.freeze({
+      getCapabilities,
+      createDocument,
+      openDocument,
+      snapshotDocument: () => invoke('document.snapshot', withActiveDocument()),
+      replaceText: input => {
+        if (!isRecord(input) || !Number.isInteger(input.paragraphIndex) || input.paragraphIndex < 0
+            || !Number.isInteger(input.startOffset) || input.startOffset < 0
+            || typeof input.expectedText !== 'string' || !input.expectedText
+            || typeof input.replacementText !== 'string'
+            || input.expectedText.length > MAX_TEXT_LENGTH || input.replacementText.length > MAX_TEXT_LENGTH) {
+          throw engineError('TEXT_EDIT_INVALID', 'The text-edit request is invalid or too large.');
+        }
+        return invoke('document.replaceText', withActiveDocument(input));
+      },
+      undo: () => invoke('document.undo', withActiveDocument()),
+      redo: () => invoke('document.redo', withActiveDocument()),
+      layout: () => invoke('document.layout', withActiveDocument()),
+      renderPage: (pageIndex = 0, scale = 1) => {
+        if (!Number.isInteger(pageIndex) || pageIndex < 0 || !Number.isFinite(scale) || scale < 0.25 || scale > 1.5) {
+          throw engineError('RENDER_OPTIONS_INVALID', 'The page index or preview scale is invalid.');
+        }
+        return invoke('document.render', withActiveDocument({ pageIndex, scale }));
+      },
+      getActiveDocumentId: () => activeDocumentId,
+      clearActiveDocument: () => { activeDocumentId = null; }
+    });
+  }
+
+  const api = Object.freeze({
+    protocolVersion: PROTOCOL_VERSION,
+    requiredOperations: REQUIRED_OPERATIONS,
+    createClient
+  });
+  root.BrightdeskPagesDocumentEngine = api;
+  if (typeof module === 'object' && module.exports) module.exports = api;
+})(typeof window === 'object' ? window : globalThis);
