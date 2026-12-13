@@ -11,7 +11,7 @@ This directory contains a curated, isolated source snapshot from WordCraft for l
 
 The selected WordCraft project is dual-licensed under MIT or Apache-2.0, at the recipient's option. The upstream MIT and Apache licence texts, NOTICE and ATTRIBUTION inventory are retained here.
 
-The supporting Craft library dependencies are pinned to `storytold/craft-libs` commit `823197fcff9ec689f6e09abca9d6976f64f06f84`. The English proofing data (Australian, Canadian, British and US English) is copied from `storytold/craft-i18n` revision `02f5956811881daad9ea25c87501671b1e140a97`, with language attribution/licence materials. The font engine's 16 bundled OFL reference fonts and four licence texts are also preserved.
+The supporting Craft library dependencies are pinned to `storytold/craft-libs` commit `823197fcff9ec689f6e09abca9d6976f64f06f84`. The English proofing data (Australian, Canadian, British and US English) and Polish hyphenation patterns are copied from `storytold/craft-i18n` revision `02f5956811881daad9ea25c87501671b1e140a97`, with language attribution/licence materials. Polish patterns are unmodified hyph-utf8 data under MIT terms; the full copyright/licence metadata is in the pattern file and `craft-i18n/ATTRIBUTION.md`. The font engine's 16 bundled OFL reference fonts and four licence texts are also preserved.
 
 No ArtCraft brand assets, WordCraft application icons, screenshots, UI themes or product identity have been adopted as Brightdesk branding. The vendored fonts are reference/source assets only; Brightdesk's product fonts and visual identity remain separate.
 

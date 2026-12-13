@@ -43,7 +43,7 @@ jobs:
         shell: bash
         env:
           CRAFT_I18N_DIR: ${{ github.workspace }}/vendor/wordcraft-core/craft-i18n
-          CRAFT_PROOF_EMBED: en
+          CRAFT_PROOF_EMBED: pl
           CRAFT_I18N_REQUIRED: '1'
           CARGO_TERM_COLOR: always
         run: cargo test --manifest-path vendor/wordcraft-core/Cargo.toml --workspace --all-targets --locked
