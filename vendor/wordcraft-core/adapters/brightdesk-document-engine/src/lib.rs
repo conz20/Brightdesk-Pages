@@ -1,12 +1,252 @@
-pub struct DocumentEngine;
+use std::collections::BTreeMap;
+use std::panic::{AssertUnwindSafe, catch_unwind};
+
+use base64::Engine as _;
+use serde_json::{Value, json};
+use wordcraft_doc::Document;
+use wordcraft_fonts::FontDb;
+use wordcraft_layout::{LayoutCache, LayoutOptions, layout};
+use wordcraft_render::{RenderOptions, render_page};
+
+pub const PROTOCOL_VERSION: u64 = 1;
+pub const MAX_MESSAGE_BYTES: usize = 1024 * 1024;
+pub const MAX_DOCUMENT_TEXT_BYTES: usize = 200 * 1024;
+pub const MAX_RENDER_PNG_BYTES: usize = 700 * 1024;
+pub const MAX_LAYOUT_PAGE_SUMMARIES: usize = 200;
+
+const OPERATIONS: &[&str] = &[
+    "engine.capabilities",
+    "document.create",
+    "document.open",
+    "document.snapshot",
+    "document.layout",
+    "document.render",
+];
+
+struct StoredDocument {
+    title: String,
+    model: Document,
+    layout_cache: LayoutCache,
+}
+
+struct EngineError {
+    code: &'static str,
+    message: &'static str,
+    retryable: bool,
+}
+
+impl EngineError {
+    fn new(code: &'static str, message: &'static str) -> Self {
+        Self { code, message, retryable: false }
+    }
+}
+
+pub struct DocumentEngine {
+    documents: BTreeMap<String, StoredDocument>,
+    next_document_id: u64,
+}
 
 impl DocumentEngine {
     pub fn new() -> Self {
-        Self
+        Self { documents: BTreeMap::new(), next_document_id: 1 }
     }
 
-    pub fn handle_line(&mut self, _line: &[u8]) -> String {
-        "{}".to_owned()
+    pub fn handle_line(&mut self, line: &[u8]) -> String {
+        if line.len() > MAX_MESSAGE_BYTES {
+            return failure_response("invalid-request", "REQUEST_TOO_LARGE", "The request line exceeds the adapter limit.", false);
+        }
+
+        let envelope: Value = match serde_json::from_slice(line) {
+            Ok(value) => value,
+            Err(_) => return failure_response("invalid-request", "REQUEST_INVALID", "The request is not valid JSON.", false),
+        };
+
+        let request_id = envelope.get("requestId").and_then(Value::as_str).unwrap_or("invalid-request");
+        if !valid_request_id(request_id) {
+            return failure_response("invalid-request", "REQUEST_INVALID", "The request identifier is invalid.", false);
+        }
+
+        if envelope.get("protocolVersion").and_then(Value::as_u64) != Some(PROTOCOL_VERSION) {
+            return failure_response(request_id, "PROTOCOL_VERSION_UNSUPPORTED", "The document-engine protocol version is not supported.", false);
+        }
+
+        let Some(operation) = envelope.get("operation").and_then(Value::as_str) else {
+            return failure_response(request_id, "REQUEST_INVALID", "The operation name is missing.", false);
+        };
+        if !OPERATIONS.contains(&operation) {
+            return failure_response(request_id, "OPERATION_NOT_SUPPORTED", "The requested document-engine operation is not supported.", false);
+        }
+
+        let Some(payload) = envelope.get("payload").filter(|value| value.is_object()) else {
+            return failure_response(request_id, "PAYLOAD_INVALID", "The request payload must be a JSON object.", false);
+        };
+        if payload.to_string().len() > MAX_MESSAGE_BYTES {
+            return failure_response(request_id, "PAYLOAD_TOO_LARGE", "The request payload exceeds the adapter limit.", false);
+        }
+
+        let dispatched = catch_unwind(AssertUnwindSafe(|| self.dispatch(operation, payload)));
+        let response = match dispatched {
+            Ok(Ok(result)) => json!({
+                "protocolVersion": PROTOCOL_VERSION,
+                "requestId": request_id,
+                "ok": true,
+                "result": result
+            }),
+            Ok(Err(error)) => failure_value(request_id, error.code, error.message, error.retryable),
+            Err(_) => failure_value(request_id, "ENGINE_OPERATION_FAILED", "The document-engine operation could not be completed.", false),
+        };
+
+        let encoded = match serde_json::to_string(&response) {
+            Ok(value) => value,
+            Err(_) => return failure_response(request_id, "RESPONSE_INVALID", "The adapter could not encode its response.", false),
+        };
+        if encoded.len() > MAX_MESSAGE_BYTES {
+            return failure_response(request_id, "RESPONSE_TOO_LARGE", "The response exceeds the adapter limit.", false);
+        }
+        encoded
+    }
+
+    fn dispatch(&mut self, operation: &str, payload: &Value) -> Result<Value, EngineError> {
+        match operation {
+            "engine.capabilities" => Ok(json!({
+                "protocolVersion": PROTOCOL_VERSION,
+                "adapterVersion": env!("CARGO_PKG_VERSION"),
+                "operations": OPERATIONS,
+                "storage": "session-memory",
+                "networkAccess": false
+            })),
+            "document.create" => self.create_document(payload),
+            "document.open" => self.open_document(payload),
+            "document.snapshot" => self.snapshot_document(payload),
+            "document.layout" => self.layout_document(payload),
+            "document.render" => self.render_document_page(payload),
+            _ => Err(EngineError::new("OPERATION_NOT_SUPPORTED", "The requested document-engine operation is not supported.")),
+        }
+    }
+
+    fn create_document(&mut self, payload: &Value) -> Result<Value, EngineError> {
+        let title = validated_title(payload.get("title"))?;
+        let text = match payload.get("text") {
+            None => "",
+            Some(value) => value.as_str().ok_or_else(|| EngineError::new("PAYLOAD_INVALID", "Document text must be a string."))?,
+        };
+        if text.len() > MAX_DOCUMENT_TEXT_BYTES {
+            return Err(EngineError::new("DOCUMENT_TOO_LARGE", "The initial document text exceeds the adapter limit."));
+        }
+        let model = Document::from_text(text);
+        let document_id = self.insert_document(title.clone(), model);
+        Ok(json!({ "documentId": document_id, "title": title, "schemaVersion": 1 }))
+    }
+
+    fn open_document(&mut self, payload: &Value) -> Result<Value, EngineError> {
+        let title = validated_title(payload.get("title"))?;
+        let model_value = payload.get("model").filter(|value| value.is_object())
+            .ok_or_else(|| EngineError::new("DOCUMENT_MODEL_INVALID", "A structured document model is required."))?;
+        if !model_value.get("body").is_some_and(Value::is_array) {
+            return Err(EngineError::new("DOCUMENT_MODEL_INVALID", "The document model is missing its block body."));
+        }
+        if model_value.to_string().len() > MAX_MESSAGE_BYTES {
+            return Err(EngineError::new("DOCUMENT_TOO_LARGE", "The structured document model exceeds the adapter limit."));
+        }
+        let model: Document = serde_json::from_value(model_value.clone())
+            .map_err(|_| EngineError::new("DOCUMENT_MODEL_INVALID", "The structured document model is not valid."))?;
+        if model.body.len() > 10_000 {
+            return Err(EngineError::new("DOCUMENT_TOO_LARGE", "The document contains too many top-level blocks."));
+        }
+        let document_id = self.insert_document(title.clone(), model);
+        Ok(json!({ "documentId": document_id, "title": title, "schemaVersion": 1 }))
+    }
+
+    fn snapshot_document(&self, payload: &Value) -> Result<Value, EngineError> {
+        let stored = self.get_document(payload)?;
+        let model = serde_json::to_value(&stored.model)
+            .map_err(|_| EngineError::new("DOCUMENT_SNAPSHOT_FAILED", "The document model could not be serialised."))?;
+        Ok(json!({
+            "schemaVersion": 1,
+            "title": stored.title,
+            "model": model
+        }))
+    }
+
+    fn layout_document(&mut self, payload: &Value) -> Result<Value, EngineError> {
+        let document_id = document_id(payload)?;
+        let stored = self.documents.get_mut(document_id)
+            .ok_or_else(|| EngineError::new("DOCUMENT_NOT_FOUND", "The requested document is not open in this adapter session."))?;
+
+        // Font discovery and text shaping are performed locally by the pinned Rust font engine.
+        let _font_database = FontDb::global();
+        let layout_result = layout(&stored.model, &mut stored.layout_cache, &LayoutOptions::default());
+        let page_count = layout_result.pages.len();
+        let pages: Vec<Value> = layout_result.pages.iter().take(MAX_LAYOUT_PAGE_SUMMARIES).map(|page| {
+            json!({
+                "number": page.number,
+                "widthPoints": page.w,
+                "heightPoints": page.h
+            })
+        }).collect();
+
+        Ok(json!({
+            "pageCount": page_count,
+            "pages": pages,
+            "pagesTruncated": page_count > MAX_LAYOUT_PAGE_SUMMARIES,
+            "layoutMilliseconds": layout_result.ms,
+            "textBoxes": layout_result.text_boxes
+        }))
+    }
+
+    fn render_document_page(&mut self, payload: &Value) -> Result<Value, EngineError> {
+        let document_id = document_id(payload)?;
+        let page_index = payload.get("pageIndex").and_then(Value::as_u64).unwrap_or(0) as usize;
+        let scale = payload.get("scale").and_then(Value::as_f64).unwrap_or(1.0) as f32;
+        if !scale.is_finite() || !(0.25..=1.5).contains(&scale) {
+            return Err(EngineError::new("RENDER_SCALE_INVALID", "The preview scale must be between 0.25 and 1.5."));
+        }
+
+        let stored = self.documents.get_mut(document_id)
+            .ok_or_else(|| EngineError::new("DOCUMENT_NOT_FOUND", "The requested document is not open in this adapter session."))?;
+        let _font_database = FontDb::global();
+        let layout_result = layout(&stored.model, &mut stored.layout_cache, &LayoutOptions::default());
+        let page = layout_result.pages.get(page_index)
+            .ok_or_else(|| EngineError::new("PAGE_NOT_FOUND", "The requested page does not exist."))?;
+
+        let pixel_width = (page.w * scale).ceil().max(1.0) as u64;
+        let pixel_height = (page.h * scale).ceil().max(1.0) as u64;
+        if pixel_width.saturating_mul(pixel_height) > 1_500_000 {
+            return Err(EngineError::new("RENDER_BUDGET_EXCEEDED", "The requested page preview exceeds the pixel budget."));
+        }
+
+        let rendered = render_page(&stored.model, page, scale, &RenderOptions::default());
+        let png = rendered.to_png();
+        if png.is_empty() {
+            return Err(EngineError::new("RENDER_FAILED", "The page could not be rendered."));
+        }
+        if png.len() > MAX_RENDER_PNG_BYTES {
+            return Err(EngineError::new("RENDER_TOO_LARGE", "The PNG preview exceeds the response budget."));
+        }
+        let data_base64 = base64::engine::general_purpose::STANDARD.encode(&png);
+        Ok(json!({
+            "mediaType": "image/png",
+            "width": rendered.width,
+            "height": rendered.height,
+            "dataBase64": data_base64
+        }))
+    }
+
+    fn insert_document(&mut self, title: String, model: Document) -> String {
+        let document_id = format!("pages-doc-{:06}", self.next_document_id);
+        self.next_document_id = self.next_document_id.saturating_add(1);
+        self.documents.insert(document_id.clone(), StoredDocument {
+            title,
+            model,
+            layout_cache: LayoutCache::new(),
+        });
+        document_id
+    }
+
+    fn get_document<'a>(&'a self, payload: &Value) -> Result<&'a StoredDocument, EngineError> {
+        let id = document_id(payload)?;
+        self.documents.get(id)
+            .ok_or_else(|| EngineError::new("DOCUMENT_NOT_FOUND", "The requested document is not open in this adapter session."))
     }
 }
 
@@ -14,4 +254,46 @@ impl Default for DocumentEngine {
     fn default() -> Self {
         Self::new()
     }
+}
+
+fn validated_title(value: Option<&Value>) -> Result<String, EngineError> {
+    let title = match value {
+        None => "Untitled document",
+        Some(value) => value.as_str().ok_or_else(|| EngineError::new("PAYLOAD_INVALID", "The document title must be a string."))?,
+    };
+    let title = title.trim();
+    if title.is_empty() || title.len() > 256 || title.chars().any(char::is_control) {
+        return Err(EngineError::new("DOCUMENT_TITLE_INVALID", "The document title must contain 1 to 256 printable characters."));
+    }
+    Ok(title.to_owned())
+}
+
+fn document_id(payload: &Value) -> Result<&str, EngineError> {
+    payload.get("documentId").and_then(Value::as_str)
+        .filter(|value| value.len() <= 64 && value.starts_with("pages-doc-") && value.bytes().all(|byte| byte.is_ascii_alphanumeric() || byte == b'-'))
+        .ok_or_else(|| EngineError::new("DOCUMENT_ID_INVALID", "A valid Pages document identifier is required."))
+}
+
+fn valid_request_id(value: &str) -> bool {
+    !value.is_empty()
+        && value.len() <= 128
+        && value.as_bytes()[0].is_ascii_alphanumeric()
+        && value.bytes().all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'.' | b'_' | b':' | b'-'))
+}
+
+fn failure_value(request_id: &str, code: &str, message: &str, retryable: bool) -> Value {
+    json!({
+        "protocolVersion": PROTOCOL_VERSION,
+        "requestId": request_id,
+        "ok": false,
+        "error": {
+            "code": code,
+            "message": message,
+            "retryable": retryable
+        }
+    })
+}
+
+fn failure_response(request_id: &str, code: &str, message: &str, retryable: bool) -> String {
+    failure_value(request_id, code, message, retryable).to_string()
 }
