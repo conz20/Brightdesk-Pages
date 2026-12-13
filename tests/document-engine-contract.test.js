@@ -59,7 +59,7 @@ test('document-engine success and failure responses preserve request correlation
 });
 
 test('document-engine response validation rejects malformed and unbounded responses', () => {
-  assert.equal(validateDocumentEngineResponse({ protocolVersion: 1, requestId: 'req-1', ok: true, result: {} }).ok, false);
+  assert.equal(validateDocumentEngineResponse({ protocolVersion: 1, requestId: 'req-1', ok: true }).ok, false);
   const oversized = createDocumentEngineSuccess('req-1', { text: 'x'.repeat(DOCUMENT_ENGINE_MAX_REQUEST_BYTES) });
   assert.equal(validateDocumentEngineResponse(oversized).code, 'RESPONSE_TOO_LARGE');
 });

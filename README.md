@@ -74,6 +74,10 @@ These are configured build targets, not confirmation that a package has passed i
 
 **Known boundaries:** This is not full Word feature parity. A long paragraph, table or table of contents is not split across pages; recovery currently covers the active document only; local Read Aloud voice availability varies by operating system and installed voices. The style gallery is not a complete editable Styles manager. Footnotes, citations, bibliography, tracked changes, comments, document comparison, Zotero, macros, collaboration and customer AI services are not included in this feature slice. DOCX conversion is not a guarantee of perfect round-trip fidelity.
 
+## Document engine integration
+
+Brightdesk Pages is establishing a versioned, Brightdesk-owned contract for a future native document-engine adapter. The first contract slice validates request/response envelopes, allow-listed operation names, request correlation, JSON-only payloads and bounded message sizes. It is a bridge foundation only: the Rust engine is not yet connected to the Electron runtime, and native-engine operations remain disabled. The existing Pages editor, local persistence, recovery and retained-DOCX package workflow remain authoritative while the adapter is built and tested. The imported Rust crates and generic UI references under `vendor/wordcraft-core/` are source material, not a second frontend or proof that those features are active. See the [integration blueprint](docs/WORDCRAFT_BRIGHTDESK_INTEGRATION_PLAN.md) and [document-engine contract](docs/DOCUMENT_ENGINE_PROTOCOL.md) for the staged implementation and current boundaries.
+
 ## Desktop installers
 
 Choose the installer for your computer:
