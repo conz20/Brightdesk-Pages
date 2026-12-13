@@ -200,7 +200,7 @@ impl DocumentEngine {
         let Some((_, run_props)) = runs.next() else {
             return Err(EngineError::new("TEXT_RANGE_UNSUPPORTED", "Text replacement must stay inside one existing formatted run."));
         };
-        let props: CharProps = run_props.clone();
+        let props: CharProps = (*run_props).clone();
 
         // Mutate a private clone first: an error never partially changes the live session model.
         let mut edited = stored.model.clone();
