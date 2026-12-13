@@ -289,6 +289,8 @@ const SAFE_PAGES_FONT_FAMILIES = Object.freeze({
   'Source Sans 3': '"Source Sans 3"',
   'Source Serif 4': '"Source Serif 4"',
   'JetBrains Mono': '"JetBrains Mono"',
+  'Archivo': 'Archivo',
+  'Geist Mono': '"Geist Mono"',
   'Aptos': 'Aptos, Arial, sans-serif',
   'Arial': 'Arial, sans-serif',
   'Calibri': 'Calibri, Arial, sans-serif',

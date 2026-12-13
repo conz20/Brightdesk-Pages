@@ -13843,14 +13843,17 @@ OTHER DEALINGS IN THE SOFTWARE.
 
 ## Bundled font software
 
-Brightdesk Pages bundles the following unmodified font software from the pinned WordCraft 0.21.0 source snapshot. These font files are licensed separately from Brightdesk's MIT-licensed application code under the SIL Open Font License 1.1 (OFL).
+Brightdesk Pages bundles these unmodified font families from the pinned WordCraft 0.21.0 and ArtCraft-derived Brightdesk-Fonts source snapshots. The font files are licensed separately from Brightdesk's MIT-licensed application code under the SIL Open Font License 1.1 (OFL).
 
-| Font family | Bundled faces | Copyright / reserved-name notice | Full licence text |
+| Font family | Bundled files | Copyright / source notice | Full licence text |
 |---|---:|---|---|
-| Inter | 6 | Copyright (c) 2016 The Inter Project Authors | `vendor/wordcraft-core/assets/fonts/OFL-Inter.txt` |
-| Source Sans 3 | 4 | Copyright 2010–2024 Adobe; Reserved Font Name 'Source' | `vendor/wordcraft-core/assets/fonts/OFL-SourceSans3.txt` |
-| Source Serif 4 | 5 | Copyright 2014–2023 Adobe; Reserved Font Name 'Source' | `vendor/wordcraft-core/assets/fonts/OFL-SourceSerif4.txt` |
-| JetBrains Mono | 1 | Copyright 2020 The JetBrains Mono Project Authors | `vendor/wordcraft-core/assets/fonts/OFL-JetBrainsMono.txt` |
+| Inter | 6 | Copyright (c) 2016 The Inter Project Authors; pinned WordCraft source snapshot | `vendor/wordcraft-core/assets/fonts/OFL-Inter.txt` |
+| Source Sans 3 | 4 | Copyright 2010–2024 Adobe; Reserved Font Name 'Source'; pinned WordCraft source snapshot | `vendor/wordcraft-core/assets/fonts/OFL-SourceSans3.txt` |
+| Source Serif 4 | 5 | Copyright 2014–2023 Adobe; Reserved Font Name 'Source'; pinned WordCraft source snapshot | `vendor/wordcraft-core/assets/fonts/OFL-SourceSerif4.txt` |
+| JetBrains Mono | 1 | Copyright 2020 The JetBrains Mono Project Authors; pinned WordCraft source snapshot | `vendor/wordcraft-core/assets/fonts/OFL-JetBrainsMono.txt` |
+| Archivo | 1 variable file | Copyright 2020 The Archivo Project Authors; ArtCraft v0.41.1 source via Brightdesk-Fonts | `vendor/brightdesk-fonts/licenses/OFL-Archivo.txt` |
+| Geist Mono | 1 variable file | Copyright 2024 The Geist Project Authors; ArtCraft v0.41.1 source via Brightdesk-Fonts | `vendor/brightdesk-fonts/licenses/OFL-GeistMono.txt` |
 
-All 16 original TTF files and all four complete OFL 1.1 licence texts are shipped locally with Brightdesk Pages. The font software is not sold by itself, has not been renamed or modified, and remains subject to its original licence and any applicable Reserved Font Name conditions. Documents created using the fonts are not subject to the font software licence. No font file is downloaded from a remote service at runtime and no system-wide font installation is performed.
+All 18 original TTF files and all six complete OFL 1.1 licence texts are shipped locally with Brightdesk Pages. The font software is not sold by itself, has not been renamed or modified, and remains subject to its original licence and any applicable Reserved Font Name conditions. Documents created using the fonts are not subject to the font software licence. No font file is downloaded from a remote service at runtime and no system-wide font installation is performed.
 
+Archivo and Geist Mono are copied byte-for-byte from Brightdesk-Fonts, whose [ArtCraft intake record](https://github.com/conz20/Brightdesk-Fonts/blob/main/docs/artcraft-font-intake-2026-12-14.md) pins the upstream source to `storytold/artcraft` tag `artcraft-v0.41.1`, commit `07ebde1454d4bc99f0d9add90618fb4d871f6b1d`. Brightdesk Pages keeps these separate from the WordCraft vendor snapshot and does not include ArtCraft branding, logos or UI assets.

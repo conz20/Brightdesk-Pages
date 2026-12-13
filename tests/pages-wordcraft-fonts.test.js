@@ -4,10 +4,18 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const crypto = require('node:crypto');
 
 const root = path.resolve(__dirname, '..');
 const read = relative => fs.readFileSync(path.join(root, relative), 'utf8');
 const FONT_DIR = 'vendor/wordcraft-core/assets/fonts';
+const ARTCRAFT_FONT_DIR = 'vendor/brightdesk-fonts/assets/fonts';
+const ARTCRAFT_LICENSE_DIR = 'vendor/brightdesk-fonts/licenses';
+
+const ARTCRAFT_EXPECTED_FONTS = {
+  'Archivo-Variable.ttf': { size: 658596, sha256: '0e094a7d3c7c4c25cf1310c4b30014f1dae9332220b1c2c88f4fa996f0b05053' },
+  'GeistMono-Variable.ttf': { size: 171948, sha256: 'd00e590b8eb3a59acc329b2d044fd143ae935090b7da33199ebee27cc7de8196' }
+};
 
 const EXPECTED_FONTS = {
   'Inter-Bold.ttf': 420428,
@@ -62,7 +70,7 @@ test('Pages loads the four local WordCraft font families before its application 
   assert.match(html, /href="fonts\.css"/);
   assert.ok(html.indexOf('fonts.css') < html.indexOf('styles.css'), 'font faces must be registered before the application stylesheet');
   assert.match(html, /font-src 'self'/);
-  for (const family of ['Inter', 'Source Sans 3', 'Source Serif 4', 'JetBrains Mono']) {
+  for (const family of ['Inter', 'Source Sans 3', 'Source Serif 4', 'JetBrains Mono', 'Archivo', 'Geist Mono']) {
     assert.ok(css.includes('font-family: "' + family + '"'), family + ' must have a local @font-face family');
   }
   for (const name of Object.keys(EXPECTED_FONTS)) {
@@ -111,6 +119,10 @@ test('all WordCraft font binaries and their OFL notices are included in desktop 
   assert.ok(files.includes(FONT_DIR + '/OFL-*.txt'));
   assert.ok(builder.includes(FONT_DIR + '/*.ttf'));
   assert.ok(builder.includes(FONT_DIR + '/OFL-*.txt'));
+  assert.ok(files.includes(ARTCRAFT_FONT_DIR + '/*.ttf'));
+  assert.ok(files.includes(ARTCRAFT_LICENSE_DIR + '/OFL-*.txt'));
+  assert.ok(builder.includes(ARTCRAFT_FONT_DIR + '/*.ttf'));
+  assert.ok(builder.includes(ARTCRAFT_LICENSE_DIR + '/OFL-*.txt'));
 });
 
 test('third-party notices and product documentation describe the bundled offline font families', () => {
@@ -123,4 +135,42 @@ test('third-party notices and product documentation describe the bundled offline
   assert.match(notices, /SIL Open Font License 1\.1/);
   assert.ok(read('scripts/verify-licenses.js').includes('BUNDLED_FONT_NOTICE_LINES'));
   assert.match(readme, /works offline without a remote font service/i);
+});
+
+test('the ArtCraft-derived Archivo and Geist Mono binaries are byte-identical to the Brightdesk-Fonts intake', () => {
+  assert.equal(Object.keys(ARTCRAFT_EXPECTED_FONTS).length, 2);
+  for (const [name, expected] of Object.entries(ARTCRAFT_EXPECTED_FONTS)) {
+    const bytes = fs.readFileSync(path.join(root, ARTCRAFT_FONT_DIR, name));
+    assert.equal(bytes.length, expected.size, name + ' must match the pinned source byte length');
+    assert.equal(crypto.createHash('sha256').update(bytes).digest('hex'), expected.sha256, name + ' must match the pinned source SHA-256');
+    assert.deepEqual([...bytes.subarray(0, 4)], [0, 1, 0, 0], name + ' must remain an unmodified TrueType binary');
+  }
+});
+
+test('Archivo and Geist Mono retain their complete OFL notices and original variable-font metadata', () => {
+  const archivoLicense = read(path.join(ARTCRAFT_LICENSE_DIR, 'OFL-Archivo.txt'));
+  const geistLicense = read(path.join(ARTCRAFT_LICENSE_DIR, 'OFL-GeistMono.txt'));
+  for (const license of [archivoLicense, geistLicense]) {
+    assert.match(license, /SIL OPEN FONT LICENSE Version 1\\.1/);
+    assert.match(license, /PERMISSION & CONDITIONS/);
+    assert.match(license, /DISCLAIMER/);
+  }
+  assert.match(archivoLicense, /Copyright 2020 The Archivo Project Authors/);
+  assert.match(geistLicense, /Copyright 2024 The Geist Project Authors/);
+
+  const css = read('src/fonts.css');
+  assert.match(css, /font-family: "Archivo"/);
+  assert.match(css, /font-family: "Geist Mono"/);
+  assert.ok(css.includes('../' + ARTCRAFT_FONT_DIR + '/Archivo-Variable.ttf'));
+  assert.ok(css.includes('../' + ARTCRAFT_FONT_DIR + '/GeistMono-Variable.ttf'));
+  assert.match(css, /font-weight:\\s*100 900/);
+  assert.match(css, /font-stretch:\\s*62% 125%/);
+});
+
+test('the Pages Home ribbon and safe HTML format allowlist include both ArtCraft-derived families', () => {
+  const app = read('src/app.js');
+  assert.ok(app.includes("'Archivo': 'Archivo'"));
+  assert.ok(app.includes("'Geist Mono': '\\"Geist Mono\\"'"));
+  assert.ok(app.includes('SAFE_PAGES_FONT_FAMILIES'));
+  assert.ok(app.includes('function isSafePagesInlineStyle(value)'));
 });

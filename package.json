@@ -76,7 +76,9 @@
       "THIRD_PARTY_NOTICES.md",
       "TERMS_AND_CONDITIONS.txt",
       "vendor/wordcraft-core/assets/fonts/*.ttf",
-      "vendor/wordcraft-core/assets/fonts/OFL-*.txt"
+      "vendor/wordcraft-core/assets/fonts/OFL-*.txt",
+      "vendor/brightdesk-fonts/assets/fonts/*.ttf",
+      "vendor/brightdesk-fonts/licenses/OFL-*.txt"
     ],
     "directories": {
       "output": "release"

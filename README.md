@@ -58,7 +58,7 @@ These are configured build targets, not confirmation that a package has passed i
 - Collapse or expand the ribbon with its control or Ctrl+F1; the display preference is stored locally on this device.
 - Move between ribbon tabs with the Left/Right Arrow keys, or jump to the first/last tab with Home and End.
 - Write and format documents with headings, lists, tables and the existing document editor.
-- Choose Inter, Source Sans 3, Source Serif 4 or JetBrains Mono from the Home ribbon. Pages loads the original 16 font faces locally from the installed app, saves selected font family and point-size formatting with the document, and works offline without a remote font service or system-wide font installation.
+- Choose Inter, Source Sans 3, Source Serif 4, JetBrains Mono, Archivo or Geist Mono from the Home ribbon. Pages loads 18 original font files locally from the installed app, including the Archivo and Geist Mono variable families, saves selected font family and point-size formatting with the document, and works offline without a remote font service or system-wide font installation.
 - Browse a document outline of Heading 1–3 paragraphs, search headings and jump to a selected section.
 - Find text locally and use Find next, Replace and Replace all, with match-case and whole-word options.
 - Use the Home style gallery for Normal, No Spacing, Heading 1, Title, Heading 2 and Subtitle paragraph styles.
