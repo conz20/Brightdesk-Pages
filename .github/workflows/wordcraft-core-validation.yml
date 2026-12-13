@@ -13,11 +13,12 @@ on:
       - 'vendor/wordcraft-core/assets/fonts/**'
       - '.github/workflows/wordcraft-core-validation.yml'
   push:
-    branches: [main]
+    branches: [main, feat/pages-document-engine-contract-v1]
     paths:
       - 'vendor/wordcraft-core/Cargo.toml'
       - 'vendor/wordcraft-core/Cargo.lock'
       - 'vendor/wordcraft-core/crates/**'
+      - 'vendor/wordcraft-core/adapters/**'
       - 'vendor/wordcraft-core/craft-libs/**'
       - 'vendor/wordcraft-core/craft-i18n/**'
       - 'vendor/wordcraft-core/assets/fonts/**'

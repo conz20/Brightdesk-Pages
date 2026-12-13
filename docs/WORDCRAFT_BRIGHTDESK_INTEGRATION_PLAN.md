@@ -25,3 +25,10 @@ Pages now has a main-process sidecar supervisor in `src/document-engine-process.
 The development-only opt-in is `BRIGHTDESK_DOCUMENT_ENGINE_ENABLED=1`. It is not set by the product or installer. With the variable absent, no native process starts and capability discovery reports disabled. Existing Pages editing, persistence, DOCX retention and recovery remain the active customer-facing path.
 
 The Pages native build path compiles Windows x64, universal macOS (arm64 + x64 combined with `lipo`) and Linux x64 binaries. Electron packaging adds the sidecar as an extra resource for Pages only; the other nine Brightdesk applications do not receive this engine. The build commands and workflow setup are committed, but native platform builds, installer verification and installed-app launch acceptance remain outstanding.
+
+
+## 19. Renderer client and capability negotiation
+
+The renderer now loads \`src/pages-document-engine-client.js\` before the main Pages application script. The client exposes only the named Brightdesk operations through the isolated preload bridge: create/open/snapshot, guarded text replacement, undo/redo, layout and page preview. It validates title/text inputs, active document identifiers and render parameters, caches capability negotiation and rejects operations when the sidecar is disabled or does not advertise the operation.
+
+The standalone Pages renderer negotiates engine capabilities at startup only when it has the Pages product identity. That handshake does not automatically create, open, import, modify or replace the active customer document. The existing DOM editor and document persistence remain authoritative. The next integration slice is an explicit, reversible preview/editor workflow that can compare native layout and rendering with current Pages output before any normal editing path is migrated.
