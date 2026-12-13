@@ -9,7 +9,9 @@ const DOCUMENT_ENGINE_OPERATIONS = Object.freeze([
   'engine.capabilities',
   'document.create',
   'document.open',
-  'document.snapshot'
+  'document.snapshot',
+  'document.layout',
+  'document.render'
 ]);
 const operationSet = new Set(DOCUMENT_ENGINE_OPERATIONS);
 const REQUEST_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;

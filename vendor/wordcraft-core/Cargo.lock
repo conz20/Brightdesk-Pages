@@ -141,6 +141,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "brightdesk-document-engine"
+version = "0.21.0"
+dependencies = [
+ "base64",
+ "serde",
+ "serde_json",
+ "wordcraft-doc",
+ "wordcraft-fonts",
+ "wordcraft-layout",
+ "wordcraft-render",
+]
+
+[[package]]
 name = "brotli-decompressor"
 version = "5.0.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -158,19 +171,6 @@ checksum = "968e28b51837a735d00f25c8d10cca6ab376cec4813a65bb8eab1bbce97502c2"
 dependencies = [
  "alloc-no-stdlib 3.0.0",
  "alloc-stdlib 0.3.0",
-]
-
-[[package]]
-name = "brightdesk-document-engine"
-version = "0.21.0"
-dependencies = [
- "base64",
- "serde",
- "serde_json",
- "wordcraft-doc",
- "wordcraft-fonts",
- "wordcraft-layout",
- "wordcraft-render",
 ]
 
 [[package]]

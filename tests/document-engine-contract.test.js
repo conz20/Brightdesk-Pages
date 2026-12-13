@@ -25,7 +25,7 @@ test('Brightdesk document-engine requests use the versioned envelope and stable 
 });
 
 test('document-engine contract exposes only the approved initial operation catalogue', () => {
-  assert.deepEqual(DOCUMENT_ENGINE_OPERATIONS, ['engine.capabilities', 'document.create', 'document.open', 'document.snapshot']);
+  assert.deepEqual(DOCUMENT_ENGINE_OPERATIONS, ['engine.capabilities', 'document.create', 'document.open', 'document.snapshot', 'document.layout', 'document.render']);
   assert.equal(validateDocumentEngineRequest(createDocumentEngineRequest('document.delete', {})).ok, false);
 });
 

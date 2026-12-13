@@ -7,6 +7,7 @@ on:
       - 'vendor/wordcraft-core/Cargo.toml'
       - 'vendor/wordcraft-core/Cargo.lock'
       - 'vendor/wordcraft-core/crates/**'
+      - 'vendor/wordcraft-core/adapters/**'
       - 'vendor/wordcraft-core/craft-libs/**'
       - 'vendor/wordcraft-core/craft-i18n/**'
       - 'vendor/wordcraft-core/assets/fonts/**'

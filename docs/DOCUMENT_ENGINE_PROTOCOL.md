@@ -29,8 +29,10 @@ A failure response contains `protocolVersion`, the same `requestId`, `ok: false`
 - `document.create`
 - `document.open`
 - `document.snapshot`
+- `document.layout`
+- `document.render`
 
-These names are protocol reservations, not a claim that the native operations are implemented or enabled. No editing, layout, font, rendering or format operation is advertised as active yet.
+The Rust adapter now implements these six operations in a separate, session-local process binary. `document.layout` uses the pinned local font database and pagination engine; `document.render` returns a bounded PNG page preview. These native operations are not yet exposed as active Electron capabilities because Pages does not yet manage or package the sidecar.
 
 ## Limits and validation
 
@@ -49,4 +51,4 @@ The trusted Electron main process exposes `document-engine:capabilities` only to
 
 ## Implementation status
 
-PR #302 implements the pure JavaScript contract, focused tests, sender-validated main-frame Electron IPC, the context-isolated preload method and this protocol documentation. The native Rust adapter and process lifecycle, platform packaging, model/layout/render operations, and end-to-end document acceptance remain future implementation slices. Feature flags must remain off until each slice has exact-head automated and Windows/macOS/Linux acceptance evidence.
+PR #302 now includes a separate Rust adapter crate implementing create/open/snapshot, font-backed layout and page PNG rendering, with Rust acceptance tests. The JavaScript contract and sender-validated Electron capability handshake remain in place, but the handshake deliberately reports the adapter as unavailable: Electron process management, native-binary packaging, document save/reopen integration and end-to-end acceptance are still outstanding. Feature flags must remain off until each slice has exact-head automated and Windows/macOS/Linux acceptance evidence.
