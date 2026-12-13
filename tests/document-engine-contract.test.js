@@ -70,10 +70,10 @@ test('Electron exposes a disabled Pages-only engine capability handshake through
   const root = path.resolve(__dirname, '..');
   const main = fs.readFileSync(path.join(root, 'src', 'main.js'), 'utf8');
   const preload = fs.readFileSync(path.join(root, 'src', 'preload.js'), 'utf8');
-  assert.match(main, /ipcMain\\.handle\\('document-engine:capabilities', event =>/);
-  assert.match(main, /if \\(!senderIsMainFrame\\(event\\)\\) throw new Error\\('Invalid document engine capability request\\.'\\)/);
+  assert.match(main, /ipcMain\.handle\('document-engine:capabilities', event =>/);
+  assert.match(main, /if \(!senderIsMainFrame\(event\)\) throw new Error\('Invalid document engine capability request\.'\)/);
   assert.match(main, /state: 'disabled'/);
   assert.match(main, /reason: 'NATIVE_ADAPTER_NOT_CONNECTED'/);
-  assert.match(preload, /getDocumentEngineCapabilities: \\(\\) => ipcRenderer\\.invoke\\('document-engine:capabilities'\\)/);
-  assert.doesNotMatch(preload, /ipcRenderer\\.send\\('document-engine:/);
+  assert.match(preload, /getDocumentEngineCapabilities: \(\) => ipcRenderer\.invoke\('document-engine:capabilities'\)/);
+  assert.doesNotMatch(preload, /ipcRenderer\.send\('document-engine:/);
 });
