@@ -63,3 +63,17 @@ test('document-engine response validation rejects malformed and unbounded respon
   const oversized = createDocumentEngineSuccess('req-1', { text: 'x'.repeat(DOCUMENT_ENGINE_MAX_REQUEST_BYTES) });
   assert.equal(validateDocumentEngineResponse(oversized).code, 'RESPONSE_TOO_LARGE');
 });
+
+test('Electron exposes a disabled Pages-only engine capability handshake through validated IPC', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const root = path.resolve(__dirname, '..');
+  const main = fs.readFileSync(path.join(root, 'src', 'main.js'), 'utf8');
+  const preload = fs.readFileSync(path.join(root, 'src', 'preload.js'), 'utf8');
+  assert.match(main, /ipcMain\\.handle\\('document-engine:capabilities', event =>/);
+  assert.match(main, /if \\(!senderIsMainFrame\\(event\\)\\) throw new Error\\('Invalid document engine capability request\\.'\\)/);
+  assert.match(main, /state: 'disabled'/);
+  assert.match(main, /reason: 'NATIVE_ADAPTER_NOT_CONNECTED'/);
+  assert.match(preload, /getDocumentEngineCapabilities: \\(\\) => ipcRenderer\\.invoke\\('document-engine:capabilities'\\)/);
+  assert.doesNotMatch(preload, /ipcRenderer\\.send\\('document-engine:/);
+});
