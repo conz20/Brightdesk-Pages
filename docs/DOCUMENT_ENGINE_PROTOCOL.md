@@ -55,3 +55,6 @@ The trusted Electron main process exposes `document-engine:capabilities` and `do
 ## Implementation status
 
 PR #302 now includes a separate Rust adapter crate implementing create/open/snapshot, guarded one-run text replacement with undo/redo, font-backed layout and bounded page PNG rendering, with Rust acceptance tests. It also includes the Node main-process sidecar supervisor, fixed sender-validated preload methods and Pages-only native build/package scripts. The sidecar remains disabled by default. Native Windows/macOS/Linux builds and installer checks have not yet passed, and document save/reopen integration and end-to-end acceptance are still outstanding. Feature flags must remain off until each slice has exact-head automated and Windows/macOS/Linux acceptance evidence.
+
+
+The adapter session is bounded to four open documents. Each document retains at most ten in-memory undo snapshots. A temporary renderer preview must call `document.close` when dismissed; close invalidates that session ID and releases the session slot. These controls bound preview resources and are not a persistent document-storage model.

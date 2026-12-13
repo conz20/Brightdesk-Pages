@@ -20,6 +20,7 @@ function readyBridge(overrides = {}) {
     replaceNativeDocumentText: async payload => { calls.push(['replaceText', payload]); return { changed: true }; },
     undoNativeDocument: async payload => { calls.push(['undo', payload]); return { changed: true }; },
     redoNativeDocument: async payload => { calls.push(['redo', payload]); return { changed: true }; },
+    closeNativeDocument: async payload => { calls.push(['close', payload]); return { closed: true }; },
     layoutNativeDocument: async payload => { calls.push(['layout', payload]); return { pageCount: 1 }; },
     renderNativeDocumentPage: async payload => { calls.push(['render', payload]); return { mediaType: 'image/png' }; },
     ...overrides
@@ -87,4 +88,17 @@ test('Pages client does not change active session when the bridge rejects an ope
   await client.createDocument({ title: 'Existing', text: 'Hello' });
   await assert.rejects(client.openDocument({ title: 'Bad', model: { body: [] } }), error => error.code === 'DOCUMENT_MODEL_INVALID');
   assert.equal(client.getActiveDocumentId(), 'pages-doc-000001');
+});
+
+
+test('Pages client closes its temporary document and clears the active identifier', async () => {
+  const { bridge, calls } = readyBridge();
+  const client = createClient(bridge);
+  await client.createDocument({ title: 'Temporary preview', text: 'Preview text' });
+  const closed = await client.closeDocument();
+  assert.equal(closed.closed, true);
+  assert.equal(client.getActiveDocumentId(), null);
+  assert.equal(calls.at(-1)[0], 'close');
+  assert.equal(calls.at(-1)[1].documentId, 'pages-doc-000001');
+  await assert.rejects(client.snapshotDocument(), error => error.code === 'DOCUMENT_NOT_OPEN');
 });

@@ -191,3 +191,6 @@ This repository preserves selected original source files from Microsoft's MIT-li
 For Pages, selected C# package classes from Microsoft's MIT-licensed Open XML SDK are also preserved under `src/vendor/microsoft/open-xml-sdk/` with the upstream `LICENSE` and `NOTICE`. These are not compiled or integrated into the Electron runtime; the full upstream SDK and its .NET dependencies are larger than the selected source files.
 
 Brightdesk is an independent product; these source imports do not imply Microsoft affiliation.
+
+
+**Optional native layout preview:** A development-only capability can render a temporary, plain-text copy of the current editor through the local Rust engine. It does not change or save the active document. The first preview intentionally does not transfer formatting, tables, images, headers/footers or retained DOCX package parts. The sidecar remains disabled unless explicitly enabled for development.

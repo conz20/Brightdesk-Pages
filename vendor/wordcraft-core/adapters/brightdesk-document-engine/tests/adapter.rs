@@ -48,6 +48,7 @@ fn reports_only_the_brightdesk_owned_operations_that_the_adapter_implements() {
         json!("document.replaceText"),
         json!("document.undo"),
         json!("document.redo"),
+        json!("document.close"),
     ]);
 }
 
@@ -241,4 +242,42 @@ fn rejects_stale_text_ranges_and_replacements_that_cross_formatted_run_boundarie
     assert_eq!(unchanged.body[0].as_para().expect("paragraph").text, "Hello world");
     let no_undo = send(&mut engine, "empty-undo", "document.undo", json!({"documentId": id}));
     assert_eq!(result(&no_undo)["changed"], false);
+}
+
+
+#[test]
+fn closing_a_temporary_document_releases_its_session_slot_and_invalidates_its_id() {
+    let mut engine = engine();
+    let id = created_id(&mut engine);
+    let closed = send(&mut engine, "close-1", "document.close", json!({"documentId": id}));
+    assert_eq!(result(&closed)["closed"], true);
+
+    let closed_again = send(&mut engine, "close-2", "document.close", json!({"documentId": id}));
+    assert_eq!(result(&closed_again)["closed"], false);
+
+    let snapshot = send(&mut engine, "after-close", "document.snapshot", json!({"documentId": id}));
+    assert_eq!(snapshot["ok"], false);
+    assert_eq!(snapshot["error"]["code"], "DOCUMENT_NOT_FOUND");
+}
+
+#[test]
+fn engine_caps_open_session_documents_and_releases_capacity_on_close() {
+    let mut engine = engine();
+    let mut ids = Vec::new();
+    for index in 0..4 {
+        let response = send(&mut engine, &format!("capacity-{index}"), "document.create", json!({
+            "title": format!("Preview {index}"),
+            "text": "Temporary page preview"
+        }));
+        ids.push(result(&response)["documentId"].as_str().expect("document id").to_owned());
+    }
+
+    let limited = send(&mut engine, "capacity-over", "document.create", json!({"title": "One more"}));
+    assert_eq!(limited["ok"], false);
+    assert_eq!(limited["error"]["code"], "SESSION_DOCUMENT_LIMIT");
+
+    let release = send(&mut engine, "capacity-close", "document.close", json!({"documentId": ids[0]}));
+    assert_eq!(result(&release)["closed"], true);
+    let reopened = send(&mut engine, "capacity-reuse", "document.create", json!({"title": "Replacement preview"}));
+    assert_eq!(result(&reopened)["title"], "Replacement preview");
 }

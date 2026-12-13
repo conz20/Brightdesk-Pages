@@ -39,9 +39,22 @@ test('native process starts with an explicit capability handshake and correlates
     assert.ok(capabilities.operations.includes('document.replaceText'));
     assert.ok(capabilities.operations.includes('document.undo'));
     assert.ok(capabilities.operations.includes('document.redo'));
+    assert.ok(capabilities.operations.includes('document.close'));
     const created = await manager.request('document.create', { title: 'Fixture' });
     assert.equal(created.documentId, 'pages-doc-fixture');
     assert.equal(created.title, 'Fixture');
+  } finally {
+    manager.close();
+  }
+});
+
+test('native process closes a document through the fixed operation catalogue', async () => {
+  const manager = createManager();
+  try {
+    await manager.start();
+    const created = await manager.request('document.create', { title: 'Temporary' });
+    const closed = await manager.request('document.close', { documentId: created.documentId });
+    assert.equal(closed.accepted, true);
   } finally {
     manager.close();
   }

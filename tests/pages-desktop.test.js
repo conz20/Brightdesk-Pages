@@ -79,7 +79,7 @@ test('Pages native document-engine IPC remains opt-in and uses fixed preload ope
   assert.match(main, /ipcMain\.handle\('document-engine:request', async \(event, operation, payload\) =>/);
   assert.match(main, /if \(!senderIsMainFrame\(event\)\) throw new Error\('Invalid document engine request\.'\)/);
   assert.match(main, /app\.on\('before-quit', \(\) => \{ documentEngineProcess\?\.close\(\); \}\)/);
-  for (const method of ['createNativeDocument', 'openNativeDocument', 'snapshotNativeDocument', 'layoutNativeDocument', 'renderNativeDocumentPage', 'replaceNativeDocumentText', 'undoNativeDocument', 'redoNativeDocument']) {
+  for (const method of ['createNativeDocument', 'openNativeDocument', 'snapshotNativeDocument', 'layoutNativeDocument', 'renderNativeDocumentPage', 'replaceNativeDocumentText', 'undoNativeDocument', 'redoNativeDocument', 'closeNativeDocument']) {
     assert.ok(preload.includes(method + ': payload => ipcRenderer.invoke('), method + ' must use a fixed main-process IPC operation');
   }
   assert.doesNotMatch(preload, /ipcRenderer\.send\('document-engine:/);
@@ -106,4 +106,17 @@ test('Pages loads its fixed document-engine client before the application and ne
   assert.match(app, /launchAppId === 'pages' && pagesDocumentEngineClient/);
   assert.match(app, /pagesDocumentEngineClient\.getCapabilities\(\)/);
   assert.match(client, /replaceNativeDocumentText/);
+});
+
+
+test('Pages exposes the native preview only after the opt-in engine capability is ready', () => {
+  const root = path.resolve(__dirname, '..');
+  const app = fs.readFileSync(path.join(root, 'src', 'app.js'), 'utf8');
+  assert.match(app, /state\.documentEngineCapabilities\?\.enabled === true/);
+  assert.match(app, /function openPagesNativeEnginePreview\(\)/);
+  assert.match(app, /await pagesDocumentEngineClient\.createDocument/);
+  assert.match(app, /await pagesDocumentEngineClient\.layout\(\)/);
+  assert.match(app, /await pagesDocumentEngineClient\.renderPage\(0, 0\.5\)/);
+  assert.match(app, /await pagesDocumentEngineClient\.closeDocument\(\)/);
+  assert.match(app, /Text-only preview/);
 });

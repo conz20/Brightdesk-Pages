@@ -45,6 +45,7 @@ const state = {
 if (launchAppId === 'pages' && pagesDocumentEngineClient) {
   pagesDocumentEngineClient.getCapabilities().then(capabilities => {
     state.documentEngineCapabilities = capabilities;
+    if (state.app === 'pages' && state.view === 'workspace') renderToolbar();
   }).catch(error => {
     state.documentEngineCapabilities = {
       protocolVersion: 1,
@@ -54,6 +55,7 @@ if (launchAppId === 'pages' && pagesDocumentEngineClient) {
       reason: error?.code || 'ADAPTER_UNAVAILABLE'
     };
     console.warn('The optional native Pages document engine is unavailable.', error);
+    if (state.app === 'pages' && state.view === 'workspace') renderToolbar();
   });
 }
 let pagesFileReturnFocus = null;
@@ -924,6 +926,90 @@ function addPagesWatermarkControl(toolbar) {
   commands.append(settings);
 }
 
+let pagesNativePreviewInProgress = false;
+
+async function openPagesNativeEnginePreview() {
+  if (state.app !== 'pages' || state.documentEngineCapabilities?.enabled !== true || !pagesDocumentEngineClient) {
+    setStatus('The optional native document engine is not enabled.');
+    return;
+  }
+  if (pagesNativePreviewInProgress) return;
+  pagesNativePreviewInProgress = true;
+  let hasTemporaryDocument = false;
+  let dialog = null;
+  try {
+    const sourceText = String(editor?.innerText || '').slice(0, 200 * 1024);
+    if (!sourceText.trim()) {
+      pagesNativePreviewInProgress = false;
+      setStatus('Write some text before opening a native preview.');
+      return;
+    }
+    const created = await pagesDocumentEngineClient.createDocument({
+      title: String(activeDoc().title || 'Untitled document').slice(0, 256),
+      text: sourceText
+    });
+    hasTemporaryDocument = true;
+    const layout = await pagesDocumentEngineClient.layout();
+    const preview = await pagesDocumentEngineClient.renderPage(0, 0.5);
+    if (!preview || preview.mediaType !== 'image/png'
+        || typeof preview.dataBase64 !== 'string'
+        || preview.dataBase64.length > 940000
+        || !/^[A-Za-z0-9+/]+={0,2}$/.test(preview.dataBase64)) {
+      throw new Error('The native engine returned an invalid page preview.');
+    }
+
+    dialog = document.createElement('dialog');
+    dialog.className = 'pages-native-preview-dialog';
+    dialog.setAttribute('aria-labelledby', 'pages-native-preview-title');
+    dialog.setAttribute('aria-describedby', 'pages-native-preview-description');
+    const heading = document.createElement('h2');
+    heading.id = 'pages-native-preview-title';
+    heading.textContent = 'Brightdesk Pages — native layout preview';
+    const description = document.createElement('p');
+    description.id = 'pages-native-preview-description';
+    description.textContent = 'Text-only preview of ' + created.title + '. The local engine laid out '
+      + layout.pageCount + ' page(s). Your original document has not been changed.';
+    const note = document.createElement('p');
+    note.className = 'pages-native-preview-note';
+    note.textContent = 'This preview uses plain text only. Formatting, tables, images, headers, footers and retained DOCX package parts are not transferred in this test.';
+    const image = document.createElement('img');
+    image.className = 'pages-native-preview-image';
+    image.alt = 'First page rendered by the optional local document engine';
+    image.src = 'data:image/png;base64,' + preview.dataBase64;
+    const close = document.createElement('button');
+    close.type = 'button';
+    close.className = 'tool';
+    close.textContent = 'Close preview';
+    close.addEventListener('click', () => dialog.close());
+    dialog.append(heading, description, note, image, close);
+    dialog.addEventListener('close', async () => {
+      dialog?.remove();
+      dialog = null;
+      if (hasTemporaryDocument) {
+        hasTemporaryDocument = false;
+        await pagesDocumentEngineClient.closeDocument().catch(error => {
+          console.warn('The temporary native preview document could not be closed.', error);
+        });
+      }
+      pagesNativePreviewInProgress = false;
+      setStatus('Native preview closed. Your document remains unchanged.');
+    }, { once: true });
+    document.body.append(dialog);
+    dialog.showModal();
+    close.focus();
+    setStatus('Native preview ready · ' + layout.pageCount + ' page(s)');
+  } catch (error) {
+    console.warn('The optional native Pages preview could not be created.', error);
+    if (hasTemporaryDocument) {
+      await pagesDocumentEngineClient.closeDocument().catch(() => {});
+      hasTemporaryDocument = false;
+    }
+    dialog?.remove();
+    pagesNativePreviewInProgress = false;
+    setStatus('Native preview unavailable. Your document remains unchanged.');
+  }
+}
+
 function renderToolbar() {
   const toolbar = $('toolbar'); toolbar.innerHTML = ''; renderRibbonTabs();
   const label = (key) => t(`common.${key}`);
@@ -985,6 +1071,9 @@ function renderToolbar() {
       addButton(aloud, 'Stop', () => stopPagesReadAloud(), 'Stop reading the document');
     } else {
       const view = group('zoom');
+      if (state.documentEngineCapabilities?.enabled === true) {
+        addButton(view, 'Native text preview', openPagesNativeEnginePreview, 'Render a temporary plain-text copy using the optional local document engine. The original document is not changed.');
+      }
       const themeButton = addButton(view, state.theme === 'dark' ? 'Light mode' : 'Dark mode', togglePagesTheme, 'Switch the Pages workspace between light and dark themes');
       themeButton.setAttribute('aria-pressed', String(state.theme === 'dark'));
       addButton(view, label('zoomOut'), () => changeEditorZoom(-10)); addButton(view, '100%', () => { state.editorZoom = 100; applyEditorZoom(); }); addButton(view, label('zoomIn'), () => changeEditorZoom(10));

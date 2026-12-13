@@ -139,7 +139,8 @@ class DocumentEngineProcess {
           || !operations.includes('document.render')
           || !operations.includes('document.replaceText')
           || !operations.includes('document.undo')
-          || !operations.includes('document.redo')) {
+          || !operations.includes('document.redo')
+          || !operations.includes('document.close')) {
         throw protocolError('The native adapter did not return the required Brightdesk capabilities.', 'ADAPTER_CAPABILITIES_INVALID');
       }
       this.capabilities = { protocolVersion: response.protocolVersion, operations: operations.slice() };

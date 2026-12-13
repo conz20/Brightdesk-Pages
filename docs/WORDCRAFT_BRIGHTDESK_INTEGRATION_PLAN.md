@@ -32,3 +32,12 @@ The Pages native build path compiles Windows x64, universal macOS (arm64 + x64 c
 The renderer now loads \`src/pages-document-engine-client.js\` before the main Pages application script. The client exposes only the named Brightdesk operations through the isolated preload bridge: create/open/snapshot, guarded text replacement, undo/redo, layout and page preview. It validates title/text inputs, active document identifiers and render parameters, caches capability negotiation and rejects operations when the sidecar is disabled or does not advertise the operation.
 
 The standalone Pages renderer negotiates engine capabilities at startup only when it has the Pages product identity. That handshake does not automatically create, open, import, modify or replace the active customer document. The existing DOM editor and document persistence remain authoritative. The next integration slice is an explicit, reversible preview/editor workflow that can compare native layout and rendering with current Pages output before any normal editing path is migrated.
+
+
+## 20. Temporary native preview and session lifecycle
+
+The adapter supports `document.close` and bounds a session to four open documents with ten undo snapshots per document. The renderer client exposes `closeDocument()` and clears its active ID after a successful close.
+
+The Pages View ribbon adds **Native text preview** only when the opt-in sidecar reports the required capabilities. The command sends the editor's plain text to a temporary in-memory engine document, asks the Rust layout engine for pagination, renders the first page as a local PNG and displays it in an accessible dialog. Closing the dialog calls `document.close`; preview errors also attempt cleanup. The current editor content, saved HTML, recovery state and retained DOCX package are not changed.
+
+This is deliberately a plain-text renderer experiment, not a migration of customer documents. Formatting, tables, images, headers/footers, styles, comments, references and other complex document parts remain outside the preview contract.

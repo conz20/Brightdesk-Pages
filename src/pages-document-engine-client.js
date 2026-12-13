@@ -12,7 +12,8 @@
     'document.undo',
     'document.redo',
     'document.layout',
-    'document.render'
+    'document.render',
+    'document.close'
   ]);
 
   function engineError(code, message, reason) {
@@ -155,6 +156,12 @@
       createDocument,
       openDocument,
       snapshotDocument: async () => invoke('document.snapshot', withActiveDocument()),
+      closeDocument: async () => {
+        const documentId = requireActiveDocument();
+        const result = await invoke('document.close', { documentId });
+        activeDocumentId = null;
+        return result;
+      },
       replaceText: async input => {
         if (!isRecord(input) || !Number.isInteger(input.paragraphIndex) || input.paragraphIndex < 0
             || !Number.isInteger(input.startOffset) || input.startOffset < 0

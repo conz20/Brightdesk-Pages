@@ -11,7 +11,8 @@ const operations = [
   'document.render',
   'document.replaceText',
   'document.undo',
-  'document.redo'
+  'document.redo',
+  'document.close'
 ];
 
 const input = readline.createInterface({ input: process.stdin, crlfDelay: Infinity });

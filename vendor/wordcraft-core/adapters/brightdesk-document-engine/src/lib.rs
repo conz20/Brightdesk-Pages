@@ -13,7 +13,8 @@ pub const MAX_MESSAGE_BYTES: usize = 1024 * 1024;
 pub const MAX_DOCUMENT_TEXT_BYTES: usize = 200 * 1024;
 pub const MAX_RENDER_PNG_BYTES: usize = 700 * 1024;
 pub const MAX_LAYOUT_PAGE_SUMMARIES: usize = 200;
-const MAX_HISTORY_STEPS: usize = 100;
+const MAX_OPEN_DOCUMENTS: usize = 4;
+const MAX_HISTORY_STEPS: usize = 10;
 
 const OPERATIONS: &[&str] = &[
     "engine.capabilities",
@@ -25,6 +26,7 @@ const OPERATIONS: &[&str] = &[
     "document.replaceText",
     "document.undo",
     "document.redo",
+    "document.close",
 ];
 
 struct StoredDocument {
@@ -129,11 +131,13 @@ impl DocumentEngine {
             "document.replaceText" => self.replace_text(payload),
             "document.undo" => self.undo_document(payload),
             "document.redo" => self.redo_document(payload),
+            "document.close" => self.close_document(payload),
             _ => Err(EngineError::new("OPERATION_NOT_SUPPORTED", "The requested document-engine operation is not supported.")),
         }
     }
 
     fn create_document(&mut self, payload: &Value) -> Result<Value, EngineError> {
+        self.ensure_document_capacity()?;
         let title = validated_title(payload.get("title"))?;
         let text = match payload.get("text") {
             None => "",
@@ -148,6 +152,7 @@ impl DocumentEngine {
     }
 
     fn open_document(&mut self, payload: &Value) -> Result<Value, EngineError> {
+        self.ensure_document_capacity()?;
         let title = validated_title(payload.get("title"))?;
         let model_value = payload.get("model").filter(|value| value.is_object())
             .ok_or_else(|| EngineError::new("DOCUMENT_MODEL_INVALID", "A structured document model is required."))?;
@@ -260,6 +265,19 @@ impl DocumentEngine {
             false
         };
         Ok(json!({ "changed": changed, "canUndo": !stored.undo.is_empty(), "canRedo": !stored.redo.is_empty() }))
+    }
+
+    fn close_document(&mut self, payload: &Value) -> Result<Value, EngineError> {
+        let id = document_id(payload)?;
+        let removed = self.documents.remove(id).is_some();
+        Ok(json!({ "closed": removed }))
+    }
+
+    fn ensure_document_capacity(&self) -> Result<(), EngineError> {
+        if self.documents.len() >= MAX_OPEN_DOCUMENTS {
+            return Err(EngineError::new("SESSION_DOCUMENT_LIMIT", "Close a preview document before opening another one in this engine session."));
+        }
+        Ok(())
     }
 
     fn snapshot_document(&self, payload: &Value) -> Result<Value, EngineError> {
