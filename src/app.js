@@ -291,7 +291,12 @@ const SAFE_PAGES_FONT_FAMILIES = Object.freeze({
   'JetBrains Mono': '"JetBrains Mono"',
   'Archivo': 'Archivo',
   'Geist Mono': '"Geist Mono"',
-  'Aptos': 'Aptos, Arial, sans-serif',
+  // Microsoft Aptos is OS-installed only; Brightdesk must not bundle or embed these binaries.
+  'Aptos': 'Aptos',
+  'Aptos Display': '"Aptos Display"',
+  'Aptos Mono': '"Aptos Mono"',
+  'Aptos Narrow': '"Aptos Narrow"',
+  'Aptos Serif': '"Aptos Serif"',
   'Arial': 'Arial, sans-serif',
   'Calibri': 'Calibri, Arial, sans-serif',
   'Courier New': '"Courier New", monospace',
