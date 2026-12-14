@@ -26,13 +26,13 @@ test('archive job covers exactly the 28 non-archive repositories', () => {
   assert.ok(repositories.includes('Brightdesk-Resource-Delivery'));
 });
 
-test('source allowlist matches the current 13-public / 15-private split', () => {
+test('source allowlist matches the current 14-public / 14-private working split', () => {
   const repositories = readList('repos');
   const privateRepositories = readList('private_repos');
-  assert.equal(privateRepositories.length, 15);
-  assert.equal(new Set(privateRepositories).size, 15);
+  assert.equal(privateRepositories.length, 14);
+  assert.equal(new Set(privateRepositories).size, 14);
   assert.ok(privateRepositories.every(repository => repositories.includes(repository)));
-  assert.equal(repositories.length - privateRepositories.length, 13);
+  assert.equal(repositories.length - privateRepositories.length, 14);
   assert.ok(privateRepositories.includes('Brightdesk-Resource-Delivery'));
 });
 
@@ -40,7 +40,13 @@ test('mirror workflow mints a short-lived GitHub App token for source reads only
   assert.match(workflow, /actions\/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3\.4\.0/);
   assert.match(workflow, /client-id: \$\{\{ vars\.BRIGHTDESK_APP_ID \}\}/);
   assert.match(workflow, /private-key: \$\{\{ secrets\.BRIGHTDESK_APP_PRIVATE_KEY \}\}/);
-  assert.match(workflow, /repositories:\s*\|[\s\S]*Brightdesk-Notes[\s\S]*Brightdesk-Resource-Delivery/);
+  const sourceTokenStep = workflow.split('      - name: Create a short-lived Contents read-only token for the 14 private source repositories')[1]
+    ?.split('      - name: Configure the Archive-only SSH deploy key')[0] ?? '';
+  assert.ok(sourceTokenStep, 'The mirror must request a token specifically for its 14 private sources');
+  const sourceTokenRepositories = sourceTokenStep.match(/^\s+Brightdesk-[^\r\n]+$/gm) ?? [];
+  assert.equal(sourceTokenRepositories.length, 14);
+  assert.ok(sourceTokenRepositories.includes('            Brightdesk-Resource-Delivery'));
+  assert.ok(!sourceTokenRepositories.includes('            Brightdesk-Developer-Tools'));
   assert.match(workflow, /permission-contents: read/);
   assert.doesNotMatch(workflow, /repositories: Brightdesk-Archives[\s\S]*permission-contents: write/);
   assert.match(workflow, /secrets\.BRIGHTDESK_ARCHIVE_DEPLOY_KEY/);
@@ -670,7 +676,7 @@ test('archive App-token diagnostics validate private source access before enabli
   assert.match(diagnostic, /Brightdesk-Release-Tools/);
 });
 
-test('archive App-token diagnostic covers all 15 private source repositories including Resource Delivery', () => {
+test('archive App-token diagnostic covers all 14 private source repositories including Resource Delivery', () => {
   const scriptPath = path.join(root, 'scripts', 'brightdesk-archive', 'diagnose-write-access.sh');
   const workflowPath = path.join(root, '.github', 'workflows', 'brightdesk-archive-write-diagnostic.yml');
   const diagnostic = fs.readFileSync(scriptPath, 'utf8');
@@ -678,11 +684,11 @@ test('archive App-token diagnostic covers all 15 private source repositories inc
   const match = diagnostic.match(/private_repos=\(([\s\S]*?)\)/);
   assert.ok(match, 'The private source repository list must be explicit');
   const privateRepositories = match[1].trim().split(/\s+/);
-  assert.equal(privateRepositories.length, 15);
-  assert.equal(new Set(privateRepositories).size, 15);
+  assert.equal(privateRepositories.length, 14);
+  assert.equal(new Set(privateRepositories).size, 14);
   assert.ok(privateRepositories.includes('Brightdesk-Resource-Delivery'));
   assert.match(diagnostic, /Verify each private source repository separately/);
-  assert.match(diagnostic, /All 15 private source repositories are readable/);
+  assert.match(diagnostic, /All 14 private source repositories are readable/);
   assert.match(source, /repositories:[\s\S]*Brightdesk-Resource-Delivery/);
 });
 
@@ -704,7 +710,6 @@ test('archive App-token diagnostic isolates each private source and continues af
     'Brightdesk-Engine',
     'Brightdesk-Common-Libs',
     'Brightdesk-Common-Actions',
-    'Brightdesk-Developer-Tools',
     'Brightdesk-Release-Tools',
     'Brightdesk-Resource-Delivery',
     'Brightdesk-Services',
@@ -737,7 +742,7 @@ test('archive App-token diagnostic isolates each private source and continues af
 
   assert.ok(workflow.includes('SOURCE_READ_TOKEN_BRIGHTDESK_RESOURCE_DELIVERY:'));
   assert.ok(script.includes('token_variable="SOURCE_READ_TOKEN_${repository^^}"'));
-  assert.ok(script.includes('Source repository App access: $source_passed/15 readable.'));
+  assert.ok(script.includes('Source repository App access: $source_passed/14 readable.'));
   assert.ok(script.includes('echo "- Brightdesk-Archives: Contents write and custom refs/archive write/read/delete passed"'));
   assert.ok(script.includes('echo "- Brightdesk-Release-Tools: Contents write probe passed"'));
 });

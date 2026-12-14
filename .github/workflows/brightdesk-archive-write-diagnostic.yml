@@ -108,16 +108,6 @@ jobs:
           owner: ${{ github.repository_owner }}
           repositories: Brightdesk-Common-Actions
           permission-contents: read
-      - name: Create a short-lived Contents read-only token for Brightdesk-Developer-Tools
-        id: source_developer_tools
-        continue-on-error: true
-        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
-        with:
-          client-id: ${{ vars.BRIGHTDESK_APP_ID }}
-          private-key: ${{ secrets.BRIGHTDESK_APP_PRIVATE_KEY }}
-          owner: ${{ github.repository_owner }}
-          repositories: Brightdesk-Developer-Tools
-          permission-contents: read
       - name: Create a short-lived Contents read-only token for Brightdesk-Release-Tools
         id: source_release_tools
         continue-on-error: true
@@ -209,7 +199,6 @@ jobs:
           SOURCE_READ_TOKEN_BRIGHTDESK_ENGINE: ${{ steps.source_engine.outputs.token }}
           SOURCE_READ_TOKEN_BRIGHTDESK_COMMON_LIBS: ${{ steps.source_common_libs.outputs.token }}
           SOURCE_READ_TOKEN_BRIGHTDESK_COMMON_ACTIONS: ${{ steps.source_common_actions.outputs.token }}
-          SOURCE_READ_TOKEN_BRIGHTDESK_DEVELOPER_TOOLS: ${{ steps.source_developer_tools.outputs.token }}
           SOURCE_READ_TOKEN_BRIGHTDESK_RELEASE_TOOLS: ${{ steps.source_release_tools.outputs.token }}
           SOURCE_READ_TOKEN_BRIGHTDESK_RESOURCE_DELIVERY: ${{ steps.source_resource_delivery.outputs.token }}
           SOURCE_READ_TOKEN_BRIGHTDESK_SERVICES: ${{ steps.source_services.outputs.token }}
