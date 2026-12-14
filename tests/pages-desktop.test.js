@@ -318,3 +318,22 @@ test('WordCraft can edit a retained Microsoft Word DOCX and export a separate ed
     'WordCraft DOCX export must not be limited to Pages HTML sessions');
   assert.match(app, /The retained original Word package and Pages document remain unchanged/);
 });
+
+test('Pages packaged-app smoke test covers first-run acceptance and restart on each desktop platform', () => {
+  const root = path.resolve(__dirname, '..');
+  const smoke = fs.readFileSync(path.join(root, 'scripts', 'smoke-packaged-pages-app.js'), 'utf8');
+  const workflow = fs.readFileSync(path.join(root, '.github', 'workflows', 'desktop-installers.yml'), 'utf8');
+  for (const fragment of [
+    'Brightdesk Pages.exe',
+    'Brightdesk Pages.app',
+    'linux-unpacked',
+    'remote-debugging-port=',
+    'terms.html',
+    "document.querySelector('#agree')",
+    "document.querySelector('#accept').click()",
+    "document.querySelector('#app-title')",
+    'Terms prompt reappeared after acceptance'
+  ]) assert.ok(smoke.includes(fragment), 'packaged launch smoke test must include ' + fragment);
+  assert.match(workflow, /smoke-packaged-pages-app\.js \$\{\{ matrix\.platform \}\} release\/apps\/pages/);
+  assert.match(workflow, /xvfb-run -a node scripts\/smoke-packaged-pages-app\.js linux release\/apps\/pages/);
+});
