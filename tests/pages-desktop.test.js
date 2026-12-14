@@ -219,7 +219,9 @@ test('Pages WordCraft models use a separate content-bound local store behind fix
   assert.match(app, /pagesDocumentEngineClient\.writeStoredModel/);
   assert.match(app, /sourceHtml: currentDocument\.html/);
   assert.match(store, /sourceHtmlSha256/);
+  assert.match(store, /pageSettingsSha256/);
   assert.match(store, /modelSha256/);
+  assert.match(app, /pageSettings: cachePageSettings/);
   assert.match(store, /O_NOFOLLOW/);
   assert.match(store, /pages-wordcraft-models/);
   assert.doesNotMatch(store, /DocxPackageStore/);
