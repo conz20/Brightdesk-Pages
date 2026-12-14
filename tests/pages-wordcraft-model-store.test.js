@@ -1,0 +1,122 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs/promises');
+const os = require('node:os');
+const path = require('node:path');
+const {
+  PagesWordcraftModelStore,
+  MAX_PAGES_WORDCRAFT_MODEL_FILE_BYTES
+} = require('../src/pages-wordcraft-model-store');
+
+async function withStore(run, options = {}) {
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'brightdesk-pages-wordcraft-'));
+  try { await run(new PagesWordcraftModelStore(directory, options), directory); }
+  finally { await fs.rm(directory, { recursive: true, force: true }); }
+}
+
+function documentId() {
+  return '8b4b4a44-2cb7-4d6b-8b88-74e0a6483a55';
+}
+
+function sampleModel(text = 'Hello from WordCraft') {
+  return {
+    body: [{ kind: 'para', text, runs: [{ len: Buffer.byteLength(text), props: {} }] }],
+    parts: {},
+    styles: {},
+    numbering: {}
+  };
+}
+
+test('Pages WordCraft model store retains a model beside the stable Pages document identity', async () => {
+  await withStore(async store => {
+    const sourceHtml = '<p>Hello from Pages</p>';
+    const model = sampleModel();
+    await store.write({ documentId: documentId(), sourceHtml, model });
+    const saved = await store.read(documentId(), sourceHtml);
+
+    assert.deepEqual(saved.model, model);
+    assert.equal(saved.schemaVersion, 1);
+    assert.match(saved.sourceHtmlSha256, /^[a-f0-9]{64}$/);
+    assert.match(saved.modelSha256, /^[a-f0-9]{64}$/);
+    assert.equal(saved.documentId, documentId());
+  });
+});
+
+test('Pages WordCraft model store returns a cache miss when the Pages HTML has changed', async () => {
+  await withStore(async store => {
+    await store.write({ documentId: documentId(), sourceHtml: '<p>Before</p>', model: sampleModel('Before') });
+    assert.equal(await store.read(documentId(), '<p>After</p>'), null);
+  });
+});
+
+test('Pages WordCraft model store replaces a stale model for the same Pages document', async () => {
+  await withStore(async store => {
+    await store.write({ documentId: documentId(), sourceHtml: '<p>Before</p>', model: sampleModel('Before') });
+    await store.write({ documentId: documentId(), sourceHtml: '<p>After</p>', model: sampleModel('After') });
+
+    assert.equal(await store.read(documentId(), '<p>Before</p>'), null);
+    assert.deepEqual((await store.read(documentId(), '<p>After</p>')).model, sampleModel('After'));
+  });
+});
+
+test('Pages WordCraft model store rejects invalid document identities, source HTML and document models', async () => {
+  await withStore(async store => {
+    await assert.rejects(store.write({ documentId: '../escape', sourceHtml: '<p>x</p>', model: sampleModel() }), /document identifier/i);
+    await assert.rejects(store.write({ documentId: documentId(), sourceHtml: '', model: sampleModel() }), /source HTML/i);
+    await assert.rejects(store.write({ documentId: documentId(), sourceHtml: '<p>x</p>', model: { body: 'not blocks' } }), /document model/i);
+  });
+});
+
+test('Pages WordCraft model store rejects unsafe object keys and excessive nesting', async () => {
+  await withStore(async store => {
+    const unsafe = sampleModel();
+    Object.defineProperty(unsafe, '__proto__', { value: { polluted: true }, enumerable: true });
+    await assert.rejects(store.write({ documentId: documentId(), sourceHtml: '<p>x</p>', model: unsafe }), /unsafe|invalid/i);
+
+    const deep = sampleModel();
+    let cursor = deep.body[0];
+    for (let index = 0; index < 70; index++) {
+      cursor.child = {};
+      cursor = cursor.child;
+    }
+    await assert.rejects(store.write({ documentId: documentId(), sourceHtml: '<p>x</p>', model: deep }), /depth|complexity/i);
+  });
+});
+
+test('Pages WordCraft model store enforces the per-model byte limit', async () => {
+  await withStore(async store => {
+    const large = sampleModel('x'.repeat(MAX_PAGES_WORDCRAFT_MODEL_FILE_BYTES));
+    await assert.rejects(store.write({ documentId: documentId(), sourceHtml: '<p>x</p>', model: large }), /size limit|too large/i);
+  });
+});
+
+test('Pages WordCraft model store rejects a modified cache rather than returning unverified model data', async () => {
+  await withStore(async store => {
+    await store.write({ documentId: documentId(), sourceHtml: '<p>Source</p>', model: sampleModel() });
+    await fs.writeFile(store.filePath(documentId()), JSON.stringify({ schemaVersion: 1, model: sampleModel() }));
+    await assert.rejects(store.read(documentId(), '<p>Source</p>'), /integrity|metadata|invalid/i);
+  });
+});
+
+test('Pages WordCraft model store rejects symbolic-link cache files', async () => {
+  await withStore(async store => {
+    await store.write({ documentId: documentId(), sourceHtml: '<p>Source</p>', model: sampleModel() });
+    const target = path.join(path.dirname(store.filePath(documentId())), 'target.json');
+    await fs.writeFile(target, JSON.stringify({ safe: true }));
+    await fs.unlink(store.filePath(documentId()));
+    await fs.symlink(target, store.filePath(documentId()));
+    await assert.rejects(store.read(documentId(), '<p>Source</p>'), /symbolic link|regular file/i);
+  });
+});
+
+test('Pages WordCraft model store caps aggregate local storage and deletes a cached model', async () => {
+  await withStore(async store => {
+    await store.write({ documentId: documentId(), sourceHtml: '<p>Source</p>', model: sampleModel() });
+    assert.ok(await store.readDirectoryUsage() > 0);
+    assert.equal(await store.remove(documentId()), true);
+    assert.equal(await store.remove(documentId()), false);
+    assert.equal(await store.readDirectoryUsage(), 0);
+  }, { maxTotalBytes: 1024 * 1024 });
+});
