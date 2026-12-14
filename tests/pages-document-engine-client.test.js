@@ -126,6 +126,10 @@ test('Pages client imports the current HTML into a structured WordCraft document
     importNativeHtmlDocument: async payload => {
       calls.push(['importHtml', payload]);
       return { documentId: 'pages-doc-000004', title: payload.title, importedFrom: 'html' };
+    },
+    exportNativeHtmlDocument: async payload => {
+      calls.push(['exportHtml', payload]);
+      return { html: '<p>Round-trip content</p>', mediaType: 'text/html', schemaVersion: 1 };
     }
   });
   const client = createClient(bridge);
@@ -137,6 +141,10 @@ test('Pages client imports the current HTML into a structured WordCraft document
   assert.equal(imported.importedFrom, 'html');
   assert.equal(client.getActiveDocumentId(), 'pages-doc-000004');
   assert.deepEqual(calls[0], ['importHtml', { title: 'Quarterly report', html, pageSettings }]);
+  const exported = await client.exportHtmlDocument();
+  assert.equal(exported.html, '<p>Round-trip content</p>');
+  assert.equal(exported.mediaType, 'text/html');
+  assert.deepEqual(calls[1], ['exportHtml', { documentId: 'pages-doc-000004' }]);
   await assert.rejects(
     client.importHtmlDocument({ title: 'Too large', html: 'x'.repeat(700 * 1024 + 1) }),
     error => error.code === 'DOCUMENT_HTML_TOO_LARGE'
