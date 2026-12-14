@@ -22,7 +22,8 @@
     'document.importDocx.chunk',
     'document.importDocx.finish',
     'document.importDocx.cancel',
-    'document.importHtml'
+    'document.importHtml',
+    'document.exportHtml'
   ]);
 
   function engineError(code, message, reason) {
@@ -99,7 +100,8 @@
         'document.layout': 'layoutNativeDocument',
         'document.render': 'renderNativeDocumentPage',
         'document.close': 'closeNativeDocument',
-        'document.importHtml': 'importNativeHtmlDocument'
+        'document.importHtml': 'importNativeHtmlDocument',
+        'document.exportHtml': 'exportNativeHtmlDocument'
       };
       const method = methods[operation];
       if (typeof bridge[method] !== 'function') {
@@ -233,6 +235,16 @@
       openDocument,
       importDocxSource,
       importHtmlDocument,
+      exportHtmlDocument: async () => {
+        const result = await invoke('document.exportHtml', withActiveDocument());
+        if (!isRecord(result) || result.mediaType !== 'text/html'
+            || typeof result.html !== 'string'
+            || typeof TextEncoder !== 'function'
+            || new TextEncoder().encode(result.html).byteLength > MAX_HTML_BYTES) {
+          throw engineError('ADAPTER_RESPONSE_INVALID', 'The native adapter did not return bounded Pages HTML.');
+        }
+        return result;
+      },
       snapshotDocument: async () => invoke('document.snapshot', withActiveDocument()),
       closeDocument: async () => {
         const documentId = requireActiveDocument();
