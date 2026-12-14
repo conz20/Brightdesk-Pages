@@ -60,6 +60,7 @@ fn reports_only_the_brightdesk_owned_operations_that_the_adapter_implements() {
         json!("document.importDocx.cancel"),
         json!("document.importHtml"),
         json!("document.exportHtml"),
+        json!("document.exportDocx"),
     ]);
 }
 
