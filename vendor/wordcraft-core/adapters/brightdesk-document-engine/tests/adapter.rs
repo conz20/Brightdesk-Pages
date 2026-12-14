@@ -192,6 +192,22 @@ fn replaces_text_inside_one_existing_run_and_preserves_that_runs_character_forma
 }
 
 #[test]
+fn replaces_multibyte_text_using_utf8_byte_offsets() {
+    let mut engine = engine();
+    let id = open_document_model(&mut engine, Document::from_text("A café"));
+    let edited = send(&mut engine, "unicode-edit", "document.replaceText", json!({
+        "documentId": id,
+        "paragraphIndex": 0,
+        "startOffset": 2,
+        "expectedText": "café",
+        "replacementText": "🙂"
+    }));
+    assert_eq!(result(&edited)["changed"], true);
+    let model = snapshot_model(&mut engine, &id, "unicode-snapshot");
+    assert_eq!(model.body[0].as_para().expect("paragraph").text, "A 🙂");
+}
+
+#[test]
 fn undo_and_redo_restore_the_complete_structured_document_model() {
     let mut engine = engine();
     let id = created_id(&mut engine);
