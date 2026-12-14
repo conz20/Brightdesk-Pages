@@ -4,6 +4,7 @@ const fs = require('node:fs/promises');
 const fsConstants = require('node:fs').constants;
 const path = require('node:path');
 const crypto = require('node:crypto');
+const { normalizePageLayout } = require('./page-layout');
 
 const WORDCRAFT_MODEL_FORMAT_VERSION = 1;
 const MAX_PAGES_WORDCRAFT_MODEL_FILE_BYTES = 32 * 1024 * 1024;
@@ -67,17 +68,18 @@ function assertPlainJsonValue(value, state, depth = 0) {
 }
 
 function validatePageSettings(value) {
-  const settings = value === undefined ? {} : value;
-  if (!settings || typeof settings !== 'object' || Array.isArray(settings)
-      || Object.getPrototypeOf(settings) !== Object.prototype) {
+  const input = value === undefined ? {} : value;
+  if (!input || typeof input !== 'object' || Array.isArray(input)
+      || Object.getPrototypeOf(input) !== Object.prototype) {
     throw new Error('The Pages WordCraft page settings are invalid.');
   }
-  assertPlainJsonValue(settings, { nodes: 0, bytes: 0, ancestors: new WeakSet() });
+  assertPlainJsonValue(input, { nodes: 0, bytes: 0, ancestors: new WeakSet() });
+  const settings = normalizePageLayout(input);
   const json = JSON.stringify(settings);
   if (typeof json !== 'string' || Buffer.byteLength(json, 'utf8') > 4096) {
     throw new Error('The Pages WordCraft page settings exceed their size limit.');
   }
-  return { settings: JSON.parse(json), json };
+  return { settings, json };
 }
 
 function validateModel(value) {
