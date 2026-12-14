@@ -1147,9 +1147,14 @@ async function openPagesNativeEnginePreview(sourceKind = 'html') {
     }
     hasTemporaryDocument = true;
 
-    const startingSnapshot = previewMode === 'html'
-      ? await pagesDocumentEngineClient.snapshotDocument()
-      : null;
+    let startingSnapshot = null;
+    if (previewMode === 'html') {
+      try {
+        startingSnapshot = await pagesDocumentEngineClient.snapshotDocument();
+      } catch (error) {
+        console.warn('The native document snapshot is unavailable; opening the read-only preview.', error);
+      }
+    }
     const layout = await pagesDocumentEngineClient.layout();
     let pageCount = Number.isSafeInteger(layout.pageCount) && layout.pageCount > 0 ? layout.pageCount : 1;
     const preview = await pagesDocumentEngineClient.renderPage(0, 0.5);
@@ -1427,8 +1432,11 @@ async function openPagesNativeEnginePreview(sourceKind = 'html') {
     close.className = 'tool';
     close.textContent = 'Close preview';
     close.addEventListener('click', () => dialog.close());
-    if (previewMode === 'html') {
-      await refreshNativeTextControls(startingSnapshot?.model);
+    if (previewMode === 'html' && startingSnapshot?.model) {
+      await refreshNativeTextControls(startingSnapshot.model);
+    } else if (previewMode === 'html') {
+      nativeEditorStatus.textContent = 'Text editing is unavailable for this document snapshot. The read-only WordCraft page preview is still available.';
+      nativeEditorPanel.hidden = true;
     }
     dialog.append(heading, description, note, nativeEditorPanel, pageControls, image, applyChanges, close);
     dialog.addEventListener('close', async () => {
