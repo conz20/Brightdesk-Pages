@@ -50,6 +50,10 @@ fn reports_only_the_brightdesk_owned_operations_that_the_adapter_implements() {
         json!("document.undo"),
         json!("document.redo"),
         json!("document.close"),
+        json!("document.importDocx.start"),
+        json!("document.importDocx.chunk"),
+        json!("document.importDocx.finish"),
+        json!("document.importDocx.cancel"),
     ]);
 }
 
@@ -319,4 +323,34 @@ fn imports_a_retained_docx_package_through_ordered_chunks_and_preserves_its_docu
     let snapshot = send(&mut engine, "docx-snapshot", "document.snapshot", json!({"documentId": document_id}));
     let imported: Document = serde_json::from_value(result(&snapshot)["model"].clone()).expect("imported WordCraft model");
     assert_eq!(imported.body[0].as_para().expect("first paragraph").text, "Imported through the WordCraft DOCX reader.");
+}
+
+
+#[test]
+fn retained_docx_import_rejects_out_of_order_chunks_and_preserves_the_active_transfer() {
+    let mut engine = engine();
+    let transfer_id = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa";
+    let first_bytes = b"first chunk";
+    let sha256 = format!("{:x}", Sha256::digest(b"first chunksecond chunk"));
+
+    let started = send(&mut engine, "order-start", "document.importDocx.start", json!({
+        "transferId": transfer_id,
+        "title": "Ordered source",
+        "totalBytes": b"first chunksecond chunk".len(),
+        "sha256": sha256
+    }));
+    assert_eq!(result(&started)["accepted"], true);
+
+    let out_of_order = send(&mut engine, "order-bad", "document.importDocx.chunk", json!({
+        "transferId": transfer_id,
+        "index": 1,
+        "dataBase64": base64::engine::general_purpose::STANDARD.encode(first_bytes)
+    }));
+    assert_eq!(out_of_order["ok"], false);
+    assert_eq!(out_of_order["error"]["code"], "DOCX_IMPORT_CHUNK_ORDER");
+
+    let cancelled = send(&mut engine, "order-cancel", "document.importDocx.cancel", json!({
+        "transferId": transfer_id
+    }));
+    assert_eq!(result(&cancelled)["cancelled"], true);
 }
