@@ -3,6 +3,7 @@ use std::panic::{AssertUnwindSafe, catch_unwind};
 
 use base64::Engine as _;
 use serde_json::{Value, json};
+use sha2::{Digest, Sha256};
 use wordcraft_doc::{CharProps, Document, Pos};
 use wordcraft_fonts::FontDb;
 use wordcraft_layout::{LayoutCache, LayoutOptions, layout};
@@ -11,6 +12,8 @@ use wordcraft_render::{RenderOptions, render_page};
 pub const PROTOCOL_VERSION: u64 = 1;
 pub const MAX_MESSAGE_BYTES: usize = 1024 * 1024;
 pub const MAX_DOCUMENT_TEXT_BYTES: usize = 200 * 1024;
+pub const MAX_DOCX_IMPORT_BYTES: usize = 50 * 1024 * 1024;
+pub const MAX_DOCX_IMPORT_CHUNK_BYTES: usize = 256 * 1024;
 pub const MAX_RENDER_PNG_BYTES: usize = 700 * 1024;
 pub const MAX_LAYOUT_PAGE_SUMMARIES: usize = 200;
 const MAX_OPEN_DOCUMENTS: usize = 4;
@@ -27,6 +30,10 @@ const OPERATIONS: &[&str] = &[
     "document.undo",
     "document.redo",
     "document.close",
+    "document.importDocx.start",
+    "document.importDocx.chunk",
+    "document.importDocx.finish",
+    "document.importDocx.cancel",
 ];
 
 struct StoredDocument {
@@ -35,6 +42,15 @@ struct StoredDocument {
     layout_cache: LayoutCache,
     undo: Vec<Document>,
     redo: Vec<Document>,
+}
+
+struct PendingDocxImport {
+    transfer_id: String,
+    title: String,
+    expected_bytes: usize,
+    expected_sha256: String,
+    next_chunk_index: usize,
+    bytes: Vec<u8>,
 }
 
 struct EngineError {
@@ -52,11 +68,12 @@ impl EngineError {
 pub struct DocumentEngine {
     documents: BTreeMap<String, StoredDocument>,
     next_document_id: u64,
+    pending_docx_import: Option<PendingDocxImport>,
 }
 
 impl DocumentEngine {
     pub fn new() -> Self {
-        Self { documents: BTreeMap::new(), next_document_id: 1 }
+        Self { documents: BTreeMap::new(), next_document_id: 1, pending_docx_import: None }
     }
 
     pub fn handle_line(&mut self, line: &[u8]) -> String {
@@ -132,8 +149,102 @@ impl DocumentEngine {
             "document.undo" => self.undo_document(payload),
             "document.redo" => self.redo_document(payload),
             "document.close" => self.close_document(payload),
+            "document.importDocx.start" => self.import_docx_start(payload),
+            "document.importDocx.chunk" => self.import_docx_chunk(payload),
+            "document.importDocx.finish" => self.import_docx_finish(payload),
+            "document.importDocx.cancel" => self.import_docx_cancel(payload),
             _ => Err(EngineError::new("OPERATION_NOT_SUPPORTED", "The requested document-engine operation is not supported.")),
         }
+    }
+
+    fn import_docx_start(&mut self, payload: &Value) -> Result<Value, EngineError> {
+        self.ensure_document_capacity()?;
+        if self.pending_docx_import.is_some() {
+            return Err(EngineError::new("DOCX_IMPORT_BUSY", "Another retained DOCX import is already in progress."));
+        }
+        let transfer_id = validated_transfer_id(payload.get("transferId"))?;
+        let title = validated_title(payload.get("title"))?;
+        let total_bytes = payload.get("totalBytes").and_then(Value::as_u64)
+            .and_then(|value| usize::try_from(value).ok())
+            .filter(|value| *value > 0 && *value <= MAX_DOCX_IMPORT_BYTES)
+            .ok_or_else(|| EngineError::new("DOCX_IMPORT_SIZE_INVALID", "The retained DOCX package size is invalid or exceeds 50 MB."))?;
+        let expected_sha256 = validated_sha256(payload.get("sha256"))?;
+        self.pending_docx_import = Some(PendingDocxImport {
+            transfer_id: transfer_id.to_owned(),
+            title,
+            expected_bytes: total_bytes,
+            expected_sha256,
+            next_chunk_index: 0,
+            bytes: Vec::with_capacity(total_bytes),
+        });
+        Ok(json!({ "accepted": true, "maxChunkBytes": MAX_DOCX_IMPORT_CHUNK_BYTES }))
+    }
+
+    fn import_docx_chunk(&mut self, payload: &Value) -> Result<Value, EngineError> {
+        let transfer_id = validated_transfer_id(payload.get("transferId"))?;
+        let index = payload.get("index").and_then(Value::as_u64)
+            .and_then(|value| usize::try_from(value).ok())
+            .ok_or_else(|| EngineError::new("DOCX_IMPORT_CHUNK_INVALID", "The retained DOCX chunk index is invalid."))?;
+        let encoded = payload.get("dataBase64").and_then(Value::as_str)
+            .ok_or_else(|| EngineError::new("DOCX_IMPORT_CHUNK_INVALID", "The retained DOCX chunk must be base64 text."))?;
+        if encoded.len() > ((MAX_DOCX_IMPORT_CHUNK_BYTES + 2) / 3) * 4 {
+            return Err(EngineError::new("DOCX_IMPORT_CHUNK_TOO_LARGE", "The retained DOCX chunk exceeds 256 KB."));
+        }
+        let bytes = base64::engine::general_purpose::STANDARD.decode(encoded)
+            .map_err(|_| EngineError::new("DOCX_IMPORT_CHUNK_INVALID", "The retained DOCX chunk is not valid base64."))?;
+        if bytes.is_empty() || bytes.len() > MAX_DOCX_IMPORT_CHUNK_BYTES {
+            return Err(EngineError::new("DOCX_IMPORT_CHUNK_TOO_LARGE", "The retained DOCX chunk must contain 1 to 256 KB."));
+        }
+        let pending = self.pending_docx_import.as_mut()
+            .filter(|pending| pending.transfer_id == transfer_id)
+            .ok_or_else(|| EngineError::new("DOCX_IMPORT_NOT_FOUND", "The retained DOCX transfer is not active."))?;
+        if index != pending.next_chunk_index {
+            return Err(EngineError::new("DOCX_IMPORT_CHUNK_ORDER", "Retained DOCX chunks must arrive once in their original order."));
+        }
+        if pending.bytes.len().saturating_add(bytes.len()) > pending.expected_bytes {
+            return Err(EngineError::new("DOCX_IMPORT_SIZE_MISMATCH", "The retained DOCX transfer exceeds its declared package size."));
+        }
+        pending.bytes.extend_from_slice(&bytes);
+        pending.next_chunk_index = pending.next_chunk_index.saturating_add(1);
+        Ok(json!({ "accepted": true, "nextIndex": pending.next_chunk_index }))
+    }
+
+    fn import_docx_finish(&mut self, payload: &Value) -> Result<Value, EngineError> {
+        let transfer_id = validated_transfer_id(payload.get("transferId"))?.to_owned();
+        let finish_sha256 = validated_sha256(payload.get("sha256"))?;
+        let pending = self.pending_docx_import.take()
+            .filter(|pending| pending.transfer_id == transfer_id)
+            .ok_or_else(|| EngineError::new("DOCX_IMPORT_NOT_FOUND", "The retained DOCX transfer is not active."))?;
+        if finish_sha256 != pending.expected_sha256 || pending.bytes.len() != pending.expected_bytes {
+            return Err(EngineError::new("DOCX_IMPORT_SIZE_MISMATCH", "The retained DOCX package did not match its declared size or SHA-256 identifier."));
+        }
+        let actual_sha256 = format!("{:x}", Sha256::digest(&pending.bytes));
+        if actual_sha256 != pending.expected_sha256 {
+            return Err(EngineError::new("DOCX_IMPORT_INTEGRITY_FAILED", "The retained DOCX package failed its SHA-256 integrity check."));
+        }
+        self.ensure_document_capacity()?;
+        let model = wordcraft_docx::read(&pending.bytes)
+            .map_err(|_| EngineError::new("DOCX_IMPORT_INVALID", "The retained file could not be read as a valid Word document."))?;
+        if model.body.len() > 10_000 {
+            return Err(EngineError::new("DOCUMENT_TOO_LARGE", "The imported Word document contains too many top-level blocks."));
+        }
+        let document_id = self.insert_document(pending.title.clone(), model);
+        Ok(json!({
+            "documentId": document_id,
+            "title": pending.title,
+            "schemaVersion": 1,
+            "importedFrom": "docx"
+        }))
+    }
+
+    fn import_docx_cancel(&mut self, payload: &Value) -> Result<Value, EngineError> {
+        let transfer_id = validated_transfer_id(payload.get("transferId"))?;
+        let cancelled = self.pending_docx_import.as_ref()
+            .is_some_and(|pending| pending.transfer_id == transfer_id);
+        if cancelled {
+            self.pending_docx_import = None;
+        }
+        Ok(json!({ "cancelled": cancelled }))
     }
 
     fn create_document(&mut self, payload: &Value) -> Result<Value, EngineError> {
@@ -384,6 +495,20 @@ impl Default for DocumentEngine {
 fn valid_edit_text(value: &str) -> bool {
     !value.contains('\u{fffc}')
         && !value.chars().any(|character| character.is_control() && !matches!(character, '\n' | '\r' | '\t'))
+}
+
+fn validated_transfer_id(value: Option<&Value>) -> Result<&str, EngineError> {
+    value.and_then(Value::as_str)
+        .filter(|value| (16..=64).contains(&value.len())
+            && value.bytes().all(|byte| byte.is_ascii_hexdigit() || byte == b'-'))
+        .ok_or_else(|| EngineError::new("DOCX_IMPORT_ID_INVALID", "A valid retained DOCX transfer identifier is required."))
+}
+
+fn validated_sha256(value: Option<&Value>) -> Result<String, EngineError> {
+    let digest = value.and_then(Value::as_str)
+        .filter(|value| value.len() == 64 && value.bytes().all(|byte| byte.is_ascii_hexdigit()))
+        .ok_or_else(|| EngineError::new("DOCX_IMPORT_HASH_INVALID", "A 64-character SHA-256 digest is required."))?;
+    Ok(digest.to_ascii_lowercase())
 }
 
 fn validated_title(value: Option<&Value>) -> Result<String, EngineError> {
