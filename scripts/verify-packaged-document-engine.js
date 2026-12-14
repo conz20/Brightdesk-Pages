@@ -112,6 +112,12 @@ function verifyPackagedDocumentEngine({ directory, platform } = {}) {
     throw new Error('The packaged Pages app must contain exactly one Electron app.asar archive.');
   }
 
+  const engineResourcesPath = path.resolve(engines[0], '..', '..', '..');
+  const archiveResourcesPath = path.dirname(archives[0]);
+  if (engineResourcesPath !== archiveResourcesPath) {
+    throw new Error('The native document-engine sidecar and Electron archive must belong to the same Electron app bundle.');
+  }
+
   const enginePath = engines[0];
   const info = fs.lstatSync(enginePath);
   if (!info.isFile() || info.isSymbolicLink() || info.size < 1024) {
