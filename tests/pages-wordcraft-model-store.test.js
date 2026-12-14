@@ -128,3 +128,21 @@ test('Pages WordCraft model store enforces aggregate local storage and deletes a
     assert.equal(await store.readDirectoryUsage(), 0);
   }, { maxTotalBytes: 600 });
 });
+
+
+test('Pages WordCraft model cache expires when page size or orientation changes', async () => {
+  await withStore(async store => {
+    const pageSettings = { size: 'A4', orientation: 'portrait', margin: 'normal' };
+    await store.write({
+      documentId: documentId(),
+      sourceHtml: '<p>Page layout</p>',
+      pageSettings,
+      model: sampleModel('Page layout')
+    });
+    assert.deepEqual(
+      (await store.read(documentId(), '<p>Page layout</p>', pageSettings)).model,
+      sampleModel('Page layout')
+    );
+    assert.equal(await store.read(documentId(), '<p>Page layout</p>', { ...pageSettings, orientation: 'landscape' }), null);
+  });
+});
