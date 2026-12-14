@@ -61,6 +61,8 @@ const pagesTheme = window.BrightdeskPagesTheme;
 const pagesRibbonControls = window.BrightdeskPagesRibbonControls;
 const pagesFontPicker = window.BrightdeskPagesFontPicker;
 if (!pagesFontPicker) throw new Error('Brightdesk Pages shared font picker was not loaded.');
+const pagesFontAvailability = window.BrightdeskPagesFontAvailability;
+if (!pagesFontAvailability) throw new Error('Brightdesk Pages font availability helper was not loaded.');
 const pagesFontStyleSafety = window.BrightdeskPagesFontStyleSafety;
 if (!pagesFontStyleSafety) throw new Error('Brightdesk Pages font style safety module was not loaded.');
 const commonJsonStorage = window.BrightdeskCommonLibs;
@@ -314,6 +316,73 @@ const SAFE_PAGES_FONT_FAMILIES = Object.freeze({
   'Verdana': 'Verdana, sans-serif'
 });
 const SAFE_PAGES_FONT_SIZES = new Set(['8pt','9pt','10pt','11pt','12pt','14pt','16pt','18pt','20pt','24pt','28pt','36pt','48pt','72pt']);
+let pagesSystemFontCollection = null;
+let pagesInstalledAptosFamilies = [];
+
+function updatePagesFontFamilyControl() {
+  const select = $('pages-font-family');
+  if (!select) return;
+  const previousValue = select.value;
+  while (select.options.length > 1) select.remove(1);
+  const choices = pagesFontAvailability.getSelectableFontEntries(SAFE_PAGES_FONT_FAMILIES, pagesSystemFontCollection);
+  for (const [value, caption] of choices) {
+    const option = document.createElement('option');
+    option.value = value;
+    option.textContent = caption;
+    select.append(option);
+  }
+  select.value = choices.some(([value]) => value === previousValue) ? previousValue : '';
+}
+
+function updatePagesAptosFallbackStyles() {
+  const missing = pagesFontAvailability.APTOS_FONT_FAMILIES.filter(
+    family => pagesFontAvailability.getDisplayFallbackFamily(family, pagesInstalledAptosFamilies) === 'Inter'
+  );
+  let style = $('pages-system-font-fallbacks');
+  if (!style) {
+    style = document.createElement('style');
+    style.id = 'pages-system-font-fallbacks';
+    document.head.append(style);
+  }
+
+  const selectors = [];
+  for (const family of missing) {
+    if (family === 'Aptos') {
+      selectors.push(
+        '#editor[style*="font-family: Aptos;"]',
+        '#editor[style$="font-family: Aptos"]',
+        '#editor [style*="font-family: Aptos;"]',
+        '#editor [style$="font-family: Aptos"]'
+      );
+    } else {
+      const exactFamily = '"' + family + '"';
+      selectors.push(
+        "#editor[style*='" + exactFamily + "']",
+        "#editor [style*='" + exactFamily + "']"
+      );
+    }
+  }
+
+  style.textContent = selectors.length
+    ? selectors.join(',') + ' { font-family: Inter, sans-serif !important; }'
+    : '';
+}
+
+async function refreshPagesSystemFontAvailability() {
+  try {
+    pagesSystemFontCollection = typeof window.brightdesk?.discoverSystemFonts === 'function'
+      ? await window.brightdesk.discoverSystemFonts()
+      : null;
+  } catch {
+    pagesSystemFontCollection = null;
+    console.warn('Brightdesk could not confirm local Aptos availability; Aptos stays hidden.');
+  }
+
+  pagesInstalledAptosFamilies = pagesFontAvailability.getInstalledAptosFamilies(pagesSystemFontCollection);
+  updatePagesAptosFallbackStyles();
+  updatePagesFontFamilyControl();
+}
+
 
 function isSafePagesInlineStyle(value) {
   return pagesFontStyleSafety.isSafePagesInlineStyle(value, SAFE_PAGES_FONT_FAMILIES, SAFE_PAGES_FONT_SIZES);
@@ -978,7 +1047,7 @@ function finishPagesFormattingChange() {
 }
 
 function applyPagesInlineFormat(property, value) {
-  if (property === 'font-family' && !Object.hasOwn(SAFE_PAGES_FONT_FAMILIES, value)) return false;
+  if (property === 'font-family' && !pagesFontAvailability.isSelectableFont(value, SAFE_PAGES_FONT_FAMILIES, pagesInstalledAptosFamilies)) return false;
   if (property === 'font-size' && !SAFE_PAGES_FONT_SIZES.has(value)) return false;
   if (!['font-family', 'font-size'].includes(property)) return false;
   const styleValue = property === 'font-family' ? SAFE_PAGES_FONT_FAMILIES[value] : value;
@@ -1172,7 +1241,7 @@ function addPagesFontControls(container) {
     controls.append(select);
   };
 
-  addChoice('pages-font-family', 'Font family', Object.entries(SAFE_PAGES_FONT_FAMILIES), 'font-family', 'pages-font-family-select');
+  addChoice('pages-font-family', 'Font family', pagesFontAvailability.getSelectableFontEntries(SAFE_PAGES_FONT_FAMILIES, pagesSystemFontCollection), 'font-family', 'pages-font-family-select');
   addChoice('pages-font-size', 'Font size', [...SAFE_PAGES_FONT_SIZES].map(size => [size, size.replace('pt', '')]), 'font-size', 'pages-font-size-select');
 
   const caption = document.createElement('span');
@@ -1189,7 +1258,7 @@ function addPagesFontControls(container) {
   advancedBody.className = 'pages-shared-font-picker__body';
   const availabilityNote = document.createElement('p');
   availabilityNote.className = 'pages-shared-font-picker__note';
-  availabilityNote.textContent = 'Choose from the eight locally bundled Brightdesk font families. Aptos remains in the Font family menu when installed on your computer; OS-wide font discovery is not connected to this panel yet. Font downloads are not enabled.';
+  availabilityNote.textContent = 'Choose from the eight locally bundled Brightdesk font families. Aptos appears in the simple Font family menu only when Windows, macOS or Linux confirms it is installed locally. Font downloads are not enabled.';
   const picker = pagesFontPicker.create({
     document,
     initialValue: {
@@ -2754,4 +2823,5 @@ loadLocal();$('platform').textContent=`Desktop app · ${window.brightdesk.platfo
   try { await refreshDictionaries(); } catch(error) { console.error('Spelling dictionaries could not be loaded.',error); }
   try { await refreshRecoveryCandidate(); } catch(error) { console.error('Recovery copies could not be checked.',error); }
   render();
+  void refreshPagesSystemFontAvailability();
 })();
