@@ -1,6 +1,6 @@
 # Brightdesk Fonts source intake for Pages
 
-This directory contains two unmodified, locally bundled variable font binaries from Brightdesk-Fonts. It is separate from `vendor/wordcraft-core/`; do not describe these binaries as WordCraft assets.
+This directory contains unmodified, locally bundled font binaries from Brightdesk-Fonts: five Google Fonts families and the two ArtCraft-derived families Archivo and Geist Mono. It is separate from `vendor/wordcraft-core/`; do not describe these binaries as WordCraft assets.
 
 ## Pinned source
 
@@ -21,3 +21,10 @@ This directory contains two unmodified, locally bundled variable font binaries f
 The complete original SIL Open Font License 1.1 text for each family is retained in `licenses/OFL-Archivo.txt` and `licenses/OFL-GeistMono.txt`. Copyright and family names remain unchanged. Neither family declares an OFL Reserved Font Name in the source notice. The files are bundled with the Pages application, not sold separately, and are not installed system-wide.
 
 The font files are copied byte-for-byte. No ArtCraft wordmark, logo, project branding, UI theme, icon or unrelated asset is included. The Pages font CSS points only to these local files; no CDN, URL, hosted font API or runtime fetch is used.
+
+
+## Additional Google Fonts families
+
+Brightdesk Pages adds five families from the official Google Fonts source at pinned revision `06bfe0d62a98375cb09c942fa18e68bd32cff057`: Roboto (normal/italic variable faces), Open Sans (normal/italic), IBM Plex Sans (normal/italic), Playfair Display (normal/italic) and Carter One (regular). The nine original file names are preserved in the flat `assets/fonts/` directory. Their byte lengths and SHA-256 checksums are asserted in `tests/pages-wordcraft-fonts.test.js`.
+
+The five complete OFL 1.1 notices are `licenses/OFL-Roboto.txt`, `licenses/OFL-OpenSans.txt`, `licenses/OFL-IBMPlexSans.txt`, `licenses/OFL-PlayfairDisplay.txt` and `licenses/OFL-CarterOne.txt`. IBM Plex Sans, Playfair Display and Carter One retain the Reserved Font Name clauses from their original upstream notices. No font binary is modified or renamed.
