@@ -50,9 +50,16 @@ test('the Pages picker vendor sources match pinned Brightdesk repositories exact
   ];
   for (const [file, expected] of files) assert.equal(blobSha(read(file)), expected, file + ' must match its exact upstream Git blob');
   const provenance = JSON.parse(read('src/vendor/brightdesk-font-picker/UPSTREAM.json'));
-  assert.deepEqual(provenance.designSystem, { repository: PINS.designSystem.repository, commit: PINS.designSystem.commit });
-  assert.deepEqual(provenance.typePreview, { repository: PINS.typePreview.repository, commit: PINS.typePreview.commit });
-  assert.deepEqual(provenance.fonts, { repository: PINS.fonts.repository, commit: PINS.fonts.commit });
+  assert.equal(provenance.designSystem.repository, PINS.designSystem.repository);
+  assert.equal(provenance.designSystem.commit, PINS.designSystem.commit);
+  assert.equal(provenance.designSystem.browserBuild, 'src/vendor/brightdesk-design-system/font-picker.browser.js');
+  assert.equal(provenance.typePreview.repository, PINS.typePreview.repository);
+  assert.equal(provenance.typePreview.commit, PINS.typePreview.commit);
+  assert.equal(provenance.typePreview.browserBuild, 'src/vendor/brightdesk-type-preview/type-preview.browser.js');
+  assert.equal(provenance.fonts.repository, PINS.fonts.repository);
+  assert.equal(provenance.fonts.commit, PINS.fonts.commit);
+  assert.equal(provenance.fonts.browserBuild, 'src/vendor/brightdesk-fonts/catalogue-data.js');
+  assert.deepEqual(provenance.fonts.locallyInstalledPackageIds, FONT_IDS);
 });
 
 test('the browser picker bundles only the pinned local component and exposes its public API', () => {
