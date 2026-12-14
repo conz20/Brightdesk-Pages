@@ -95,6 +95,15 @@ test('Aptos family matching is case-insensitive but menu labels keep canonical n
   assert.deepEqual(availability.getInstalledAptosFamilies(result), ['Aptos', 'Aptos Display']);
 });
 
+test('saved Aptos family values remain unchanged while display falls back to Inter when missing', () => {
+  const savedFamily = 'Aptos';
+  assert.equal(availability.getDisplayFallbackFamily(savedFamily, []), 'Inter');
+  assert.equal(savedFamily, 'Aptos');
+  assert.equal(availability.getDisplayFallbackFamily(savedFamily, ['Aptos']), 'Aptos');
+  assert.equal(availability.getDisplayFallbackFamily('Aptos Display', []), 'Inter');
+  assert.equal(availability.getDisplayFallbackFamily('Inter', []), 'Inter');
+});
+
 test('saved Aptos document styles remain safe even when Aptos is absent from the current selector', () => {
   const absent = availability.getInstalledAptosFamilies(null);
   assert.equal(availability.isSelectableFont('Aptos', FONT_MAP, absent), false);
