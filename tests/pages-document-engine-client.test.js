@@ -62,6 +62,21 @@ test('Pages client uses fixed methods to create, edit, undo, redo, lay out and r
   assert.equal(calls[6][1].scale, 0.5);
 });
 
+test('Pages client accepts WordCraft UTF-8 byte offsets for multi-byte text edits', async () => {
+  const { bridge, calls } = readyBridge();
+  const client = createClient(bridge);
+  await client.createDocument({ title: 'Unicode', text: 'A café' });
+  await client.replaceText({
+    paragraphIndex: 0,
+    startOffset: 2,
+    expectedText: 'café',
+    replacementText: '🙂'
+  });
+  assert.equal(calls.at(-1)[1].startOffset, 2);
+  assert.equal(new TextEncoder().encode('café').byteLength, 5);
+  assert.equal(new TextEncoder().encode('🙂').byteLength, 4);
+});
+
 test('Pages client opens only structured models and swaps the active session after a successful open', async () => {
   const { bridge, calls } = readyBridge();
   const client = createClient(bridge);
