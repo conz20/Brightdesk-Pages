@@ -37,6 +37,7 @@ const OPERATIONS: &[&str] = &[
     "document.importDocx.finish",
     "document.importDocx.cancel",
     "document.importHtml",
+    "document.exportHtml",
 ];
 
 struct StoredDocument {
@@ -186,6 +187,7 @@ impl DocumentEngine {
             "document.importDocx.finish" => self.import_docx_finish(payload),
             "document.importDocx.cancel" => self.import_docx_cancel(payload),
             "document.importHtml" => self.import_html_document(payload),
+            "document.exportHtml" => self.export_html_document(payload),
             _ => Err(EngineError::new("OPERATION_NOT_SUPPORTED", "The requested document-engine operation is not supported.")),
         }
     }
@@ -311,6 +313,20 @@ impl DocumentEngine {
             "title": title,
             "schemaVersion": 1,
             "importedFrom": "html"
+        }))
+    }
+
+    fn export_html_document(&self, payload: &Value) -> Result<Value, EngineError> {
+        let stored = self.get_document(payload)?;
+        let html = wordcraft_formats::html::export(&stored.model)
+            .map_err(|_| EngineError::new("DOCUMENT_HTML_EXPORT_FAILED", "The native document could not be exported to Pages HTML."))?;
+        if html.len() > MAX_DOCUMENT_HTML_BYTES {
+            return Err(EngineError::new("DOCUMENT_HTML_TOO_LARGE", "The exported Pages HTML exceeds the 700 KB output limit."));
+        }
+        Ok(json!({
+            "html": html,
+            "mediaType": "text/html",
+            "schemaVersion": 1
         }))
     }
 
