@@ -203,7 +203,21 @@ ipcMain.handle('pages:wordcraft-model:write', async (event, payload) => {
   const engine = getDocumentEngineProcess();
   if (!engine || engine.state !== 'ready') throw new Error('The optional native document engine is not ready.');
   if (!pagesWordcraftModelStore) throw new Error('Local Pages WordCraft model storage is not ready.');
-  return pagesWordcraftModelStore.write(payload);
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload)
+      || typeof payload.engineDocumentId !== 'string' || !/^pages-doc-[0-9]{6,}$/.test(payload.engineDocumentId)) {
+    throw new Error('A live WordCraft engine document identifier is required to retain the model.');
+  }
+  const snapshot = await engine.request('document.snapshot', { documentId: payload.engineDocumentId });
+  if (!snapshot || snapshot.schemaVersion !== 1 || !snapshot.model
+      || JSON.stringify(snapshot.model) !== JSON.stringify(payload.model)) {
+    throw new Error('The requested WordCraft model does not match the live engine session; the cache was not changed.');
+  }
+  return pagesWordcraftModelStore.write({
+    documentId: payload.documentId,
+    sourceHtml: payload.sourceHtml,
+    pageSettings: payload.pageSettings,
+    model: payload.model
+  });
 });
 ipcMain.handle('document-engine:import-docx', async (event, payload) => {
   if (!senderIsMainFrame(event)) throw new Error('Invalid document engine request.');
