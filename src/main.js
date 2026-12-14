@@ -12,6 +12,7 @@ const { createDesktopDownload } = require('./desktop-downloads');
 const { getUpdaterPreferences } = require('./update-policy');
 const { RecoveryService } = require('./recovery-service');
 const { DocxPackageStore, MAX_DOCX_SOURCE_FILE_BYTES } = require('./docx-package-store');
+const { PagesWordcraftModelStore } = require('./pages-wordcraft-model-store');
 const { getDocxExportWarning } = require('./docx-export-policy');
 const { createDocxSourceParagraphBindings, buildDocxTextEditsFromProjection } = require('./docx-edit-map');
 const { DOCUMENT_ENGINE_PROTOCOL_VERSION } = require('./document-engine-contract');
@@ -26,6 +27,7 @@ let lastUpdateCheckAt = 0;
 let dictionaryService;
 let recoveryService;
 let docxPackageStore;
+let pagesWordcraftModelStore;
 let documentEngineProcess;
 let speechMicrophoneArmedUntil = 0;
 function speechMicrophoneIsArmed() { return Date.now() < speechMicrophoneArmedUntil; }
@@ -181,6 +183,27 @@ ipcMain.handle('document-engine:request', async (event, operation, payload) => {
   if (!engine) throw new Error('The native document engine is disabled.');
   await engine.start();
   return engine.request(operation, payload);
+});
+
+ipcMain.handle('pages:wordcraft-model:read', async (event, payload) => {
+  if (!senderIsMainFrame(event)) throw new Error('Invalid Pages WordCraft cache request.');
+  if (selectedProductId !== 'pages') throw new Error('The WordCraft model cache is available only in Brightdesk Pages.');
+  const engine = getDocumentEngineProcess();
+  if (!engine || engine.state !== 'ready') throw new Error('The optional native document engine is not ready.');
+  if (!pagesWordcraftModelStore) throw new Error('Local Pages WordCraft model storage is not ready.');
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
+    throw new Error('The Pages WordCraft cache request is invalid.');
+  }
+  return pagesWordcraftModelStore.read(payload.documentId, payload.sourceHtml);
+});
+
+ipcMain.handle('pages:wordcraft-model:write', async (event, payload) => {
+  if (!senderIsMainFrame(event)) throw new Error('Invalid Pages WordCraft cache request.');
+  if (selectedProductId !== 'pages') throw new Error('The WordCraft model cache is available only in Brightdesk Pages.');
+  const engine = getDocumentEngineProcess();
+  if (!engine || engine.state !== 'ready') throw new Error('The optional native document engine is not ready.');
+  if (!pagesWordcraftModelStore) throw new Error('Local Pages WordCraft model storage is not ready.');
+  return pagesWordcraftModelStore.write(payload);
 });
 ipcMain.handle('document-engine:import-docx', async (event, payload) => {
   if (!senderIsMainFrame(event)) throw new Error('Invalid document engine request.');
@@ -612,6 +635,6 @@ ipcMain.handle('updates:check', async event => { if (!senderIsMain(event)) throw
 ipcMain.handle('updates:download', async event => { if (!senderIsMain(event)) throw new Error('Invalid sender.'); if (!autoUpdater) return { ok: false }; await autoUpdater.downloadUpdate(); return { ok: true }; });
 ipcMain.handle('updates:install', async event => { if (!senderIsMain(event)) throw new Error('Invalid sender.'); if (!autoUpdater) return { ok: false }; autoUpdater.quitAndInstall(); return { ok: true }; });
 
-app.whenReady().then(async () => { app.setName(packageConfig.productName || 'Brightdesk'); docxPackageStore = new DocxPackageStore(app.getPath('userData')); dictionaryService = new DictionaryService(app.getPath('userData')); recoveryService = new RecoveryService(app.getPath('userData')); Menu.setApplicationMenu(null); termsAccepted = await hasCurrentTermsAcceptance(); if (termsAccepted) { createWindow(); initUpdater(); } else { createAgreementWindow(); } app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) { if (termsAccepted) createWindow(); else createAgreementWindow(); } }); });
+app.whenReady().then(async () => { app.setName(packageConfig.productName || 'Brightdesk'); docxPackageStore = new DocxPackageStore(app.getPath('userData')); pagesWordcraftModelStore = new PagesWordcraftModelStore(app.getPath('userData')); dictionaryService = new DictionaryService(app.getPath('userData')); recoveryService = new RecoveryService(app.getPath('userData')); Menu.setApplicationMenu(null); termsAccepted = await hasCurrentTermsAcceptance(); if (termsAccepted) { createWindow(); initUpdater(); } else { createAgreementWindow(); } app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) { if (termsAccepted) createWindow(); else createAgreementWindow(); } }); });
 app.on('before-quit', () => { documentEngineProcess?.close(); });
 app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
