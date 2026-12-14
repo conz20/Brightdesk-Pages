@@ -1352,6 +1352,11 @@ async function openPagesNativeEnginePreview(sourceKind = 'html') {
     applyChanges.textContent = 'Apply changes to Pages';
     applyChanges.disabled = true;
     applyChanges.hidden = previewMode !== 'html';
+    const exportWordDocx = document.createElement('button');
+    exportWordDocx.type = 'button';
+    exportWordDocx.className = 'tool pages-native-preview-export';
+    exportWordDocx.textContent = 'Export DOCX for Microsoft Word';
+    exportWordDocx.hidden = previewMode !== 'html';
 
     function updateNativeHistoryControls() {
       const unavailable = previewDialogClosed || nativeEditBusy || pageRenderInProgress;
@@ -1581,6 +1586,34 @@ async function openPagesNativeEnginePreview(sourceKind = 'html') {
     undoNativeEdit.addEventListener('click', () => { void runNativeHistoryAction('undo'); });
     redoNativeEdit.addEventListener('click', () => { void runNativeHistoryAction('redo'); });
 
+    exportWordDocx.addEventListener('click', async () => {
+      if (previewMode !== 'html' || nativeEditBusy || previewDialogClosed || exportWordDocx.disabled) return;
+      if (state.app !== 'pages' || activeDoc() !== currentDocument) {
+        nativeEditorStatus.textContent = 'This Pages document is no longer active. Reopen the preview before exporting.';
+        return;
+      }
+      nativeEditBusy = true;
+      exportWordDocx.disabled = true;
+      nativeEditorStatus.textContent = 'Preparing a Word-compatible DOCX from the current WordCraft document…';
+      try {
+        const exported = await pagesDocumentEngineClient.exportDocxDocument();
+        const saved = await window.brightdesk.exportFile({
+          kind: 'pages',
+          title: created.title,
+          wordcraftDocxBase64: exported.dataBase64
+        });
+        nativeEditorStatus.textContent = saved?.canceled
+          ? 'DOCX export cancelled. Your Pages and WordCraft documents are unchanged.'
+          : 'Word-compatible DOCX exported. Open that file in Microsoft Word to continue editing.';
+      } catch (error) {
+        nativeEditorStatus.textContent = error?.message || 'The Word DOCX export could not be completed.';
+      } finally {
+        nativeEditBusy = false;
+        exportWordDocx.disabled = false;
+        updateNativeHistoryControls();
+      }
+    });
+
     applyChanges.addEventListener('click', async () => {
       if (previewMode !== 'html' || nativeEditBusy || !hasNativeChanges || applyChanges.disabled) return;
       if (state.app !== 'pages' || activeDoc() !== currentDocument
@@ -1720,7 +1753,7 @@ async function openPagesNativeEnginePreview(sourceKind = 'html') {
       nativeEditorStatus.textContent = 'Text editing is unavailable for this document snapshot. The read-only WordCraft page preview is still available.';
       nativeEditorPanel.hidden = true;
     }
-    dialog.append(heading, description, note, nativeEditorPanel, pageControls, image, applyChanges, ...cacheClearControls, close);
+    dialog.append(heading, description, note, nativeEditorPanel, pageControls, image, exportWordDocx, applyChanges, ...cacheClearControls, close);
     dialog.addEventListener('close', async () => {
       previewDialogClosed = true;
       dialog?.remove();
