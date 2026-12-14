@@ -620,7 +620,7 @@ fn exports_wordcraft_documents_as_integrity_checked_ordered_docx_chunks() {
 }
 
 #[test]
-fn microsoft_word_wordcraft_microsoft_word_round_trip_preserves_supported_formatting_and_tables() {
+fn docx_wordcraft_docx_round_trip_preserves_supported_formatting_and_tables() {
     let mut engine = engine();
     let html = r#"
       <h1>Round-trip heading</h1>
@@ -704,7 +704,7 @@ fn microsoft_word_wordcraft_microsoft_word_round_trip_preserves_supported_format
     }));
     assert_eq!(result(&export_finished)["completed"], true);
 
-    // Reopen the saved DOCX just as Microsoft Word would; verify the supported content survived.
+    // Reopen the exported DOCX with the WordCraft DOCX reader; verify supported content survived.
     let reopened = wordcraft_docx::read(&exported_bytes).expect("exported Word document reopens");
     let paragraphs: Vec<_> = reopened.body.iter().filter_map(|block| block.as_para()).collect();
     assert!(paragraphs.iter().any(|paragraph| paragraph.text == "Round-trip heading"));
