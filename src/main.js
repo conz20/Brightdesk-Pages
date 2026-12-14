@@ -190,18 +190,19 @@ ipcMain.handle('document-engine:import-docx', async (event, payload) => {
       || typeof payload.title !== 'string' || !payload.title.trim() || payload.title.length > 256) {
     throw new Error('The retained DOCX import request is invalid.');
   }
+  const sourceId = payload.sourceId;
   if (!docxPackageStore) throw new Error('Local DOCX package storage is not ready.');
   const engine = getDocumentEngineProcess();
   if (!engine) throw new Error('The native document engine is disabled.');
   await engine.start();
 
   // Read by the package store's SHA-256 identifier. The renderer never supplies a file path or raw package bytes.
-  const packageBytes = await docxPackageStore.read(payload.sourceId);
+  const packageBytes = await docxPackageStore.read(sourceId);
   if (!Buffer.isBuffer(packageBytes) || packageBytes.length === 0 || packageBytes.length > MAX_DOCX_SOURCE_FILE_BYTES) {
     throw new Error('The retained DOCX package is empty or exceeds the 50 MB import limit.');
   }
   const sha256 = crypto.createHash('sha256').update(packageBytes).digest('hex');
-  if (sha256 !== payload.sourceId) throw new Error('The retained DOCX package failed its source integrity check.');
+  if (sha256 !== sourceId) throw new Error('The retained DOCX package failed its source integrity check.');
 
   const transferId = crypto.randomUUID();
   const chunkSize = 256 * 1024;
