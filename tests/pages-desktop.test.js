@@ -144,6 +144,7 @@ test('WordCraft DOCX preview reads only a retained package in the trusted main p
   assert.ok(app.includes('pagesDocumentEngineClient.importDocxSource'));
   assert.ok(app.includes('pagesDocumentEngineClient.importHtmlDocument'));
   assert.ok(app.includes('serializePagesDocument()'));
+  assert.ok(app.includes('pageSettings: pageLayout.normalizePageLayout(currentDocument.pageSettings || {})'));
   assert.ok(app.includes('WordCraft Pages preview'));
   assert.ok(app.includes('Original Word package preview'));
   assert.ok(app.includes('WordCraft DOCX preview'));
