@@ -50,9 +50,20 @@
         || new TextEncoder().encode(input.sourceHtml).byteLength > MAX_HTML_BYTES) {
       throw engineError('WORDCRAFT_CACHE_REQUEST_INVALID', 'The local WordCraft cache identity or source HTML is invalid or too large.');
     }
+    const pageSettings = input.pageSettings === undefined ? {} : input.pageSettings;
+    if (!isRecord(pageSettings)) {
+      throw engineError('WORDCRAFT_CACHE_REQUEST_INVALID', 'The local WordCraft page settings are invalid.');
+    }
+    let settingsJson;
+    try { settingsJson = JSON.stringify(pageSettings); }
+    catch { throw engineError('WORDCRAFT_CACHE_REQUEST_INVALID', 'The local WordCraft page settings are not serialisable.'); }
+    if (typeof settingsJson !== 'string' || new TextEncoder().encode(settingsJson).byteLength > 4096) {
+      throw engineError('WORDCRAFT_CACHE_REQUEST_INVALID', 'The local WordCraft page settings exceed their size limit.');
+    }
     const normalized = {
       documentId: input.documentId.toLowerCase(),
-      sourceHtml: input.sourceHtml
+      sourceHtml: input.sourceHtml,
+      pageSettings
     };
     if (includeModel) {
       if (!isRecord(input.model) || !Array.isArray(input.model.body)) {
