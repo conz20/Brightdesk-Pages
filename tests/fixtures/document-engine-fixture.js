@@ -12,7 +12,11 @@ const operations = [
   'document.replaceText',
   'document.undo',
   'document.redo',
-  'document.close'
+  'document.close',
+  'document.importDocx.start',
+  'document.importDocx.chunk',
+  'document.importDocx.finish',
+  'document.importDocx.cancel'
 ];
 
 const input = readline.createInterface({ input: process.stdin, crlfDelay: Infinity });
