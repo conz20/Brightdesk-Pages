@@ -102,7 +102,7 @@ async function run() {
     let p = await port();
     let child = launch(binary, profile, p);
     try {
-      const terms = await targetAt(p, item => /terms\.html/i.test(item.url));
+      const terms = await targetAt(p, item => item.url.toLowerCase().includes('terms.html'));
       const firstRun = await inspect(terms, "(() => ({ heading: document.querySelector('h1')?.textContent?.trim(), hasCheckbox: !!document.querySelector('#agree') }))()");
       if (firstRun.heading !== 'Welcome to Brightdesk' || !firstRun.hasCheckbox) throw new Error('First-run Terms window did not render.');
       await inspect(terms, "(() => { const box=document.querySelector('#agree'); box.checked=true; box.dispatchEvent(new Event('change',{bubbles:true})); document.querySelector('#accept').click(); return true; })()");
@@ -118,7 +118,7 @@ async function run() {
       const ready = await inspect(main, "(() => ({ title: document.querySelector('#app-title')?.textContent?.trim(), text: document.body.innerText.slice(0,8000) }))()");
       if (ready.title !== 'Brightdesk Pages' || !ready.text.includes('Brightdesk Pages')) throw new Error('Pages did not reopen after restart.');
       const targets = await json('http://127.0.0.1:' + p + '/json/list');
-      if (targets.some(item => /terms\.html/i.test(item.url))) throw new Error('Terms prompt reappeared after acceptance.');
+      if (targets.some(item => item.url.toLowerCase().includes('terms.html'))) throw new Error('Terms prompt reappeared after acceptance.');
     } finally { await stop(child); }
     console.log('Packaged Brightdesk Pages first launch, Terms acceptance, main-window startup and accepted restart passed (' + platform + ').');
   } finally { fs.rmSync(profile, { recursive: true, force: true }); }
