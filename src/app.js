@@ -1257,7 +1257,7 @@ async function openPagesNativeEnginePreview(sourceKind = 'html') {
     const nativeEditorHeading = document.createElement('h3');
     nativeEditorHeading.textContent = 'Edit text in WordCraft';
     const nativeEditorHelp = document.createElement('p');
-    nativeEditorHelp.textContent = 'Make a first-pass text edit to one existing formatting run at a time. Text keeps that run’s formatting. The editor shows at most 200 text runs per preview; tables and advanced objects remain read-only.';
+    nativeEditorHelp.textContent = 'Edit one existing paragraph or table-cell text run at a time. Text keeps that run’s formatting. The editor shows at most 200 runs per preview; advanced objects remain read-only.';
     const nativeEditorStatus = document.createElement('p');
     nativeEditorStatus.className = 'pages-native-editor-status';
     nativeEditorStatus.setAttribute('aria-live', 'polite');
@@ -1312,8 +1312,50 @@ async function openPagesNativeEnginePreview(sourceKind = 'html') {
       let editableRuns = 0;
       let skippedRuns = 0;
       let reachedRunLimit = false;
+      let reachedScanLimit = false;
+      let scannedBlocks = 0;
+      let paragraphNumber = 0;
+      let tableNumber = 0;
+      const MAX_NATIVE_TABLE_DEPTH = 18;
+      const MAX_NATIVE_BLOCKS_TO_SCAN = 5000;
 
-      body.forEach((block, paragraphIndex) => {
+      function visitBlocks(blocks, pathPrefix = [], contextParts = [], tableDepth = 0) {
+        if (!Array.isArray(blocks)) return;
+        for (let blockIndex = 0; blockIndex < blocks.length; blockIndex++) {
+          if (reachedRunLimit || reachedScanLimit) return;
+          scannedBlocks++;
+          if (scannedBlocks > MAX_NATIVE_BLOCKS_TO_SCAN) {
+            reachedScanLimit = true;
+            return;
+          }
+          const block = blocks[blockIndex];
+          const blockPath = [...pathPrefix, blockIndex];
+          if (block?.kind === 'table' && Array.isArray(block.rows)) {
+            if (tableDepth >= MAX_NATIVE_TABLE_DEPTH) {
+              skippedRuns++;
+              continue;
+            }
+            const currentTableNumber = ++tableNumber;
+            block.rows.forEach((row, rowIndex) => {
+              if (reachedRunLimit || reachedScanLimit || !Array.isArray(row?.cells)) return;
+              row.cells.forEach((cell, cellIndex) => {
+                if (reachedRunLimit || reachedScanLimit) return;
+                visitBlocks(
+                  cell?.blocks,
+                  [...blockPath, rowIndex, cellIndex],
+                  contextParts.concat([
+                    'Table ' + currentTableNumber,
+                    'Row ' + (rowIndex + 1),
+                    'Cell ' + (cellIndex + 1)
+                  ]),
+                  tableDepth + 1
+                );
+              });
+            });
+            continue;
+          }
+          if (block?.kind !== 'para' || typeof block.text !== 'string' || !Array.isArray(block.runs)) continue;
+          paragraphNumber++;
         if (block?.kind !== 'para' || typeof block.text !== 'string' || !Array.isArray(block.runs)) return;
         const bytes = encoder.encode(block.text);
         const runByteLength = block.runs.reduce((sum, run) =>
@@ -1348,7 +1390,10 @@ async function openPagesNativeEnginePreview(sourceKind = 'html') {
           const fieldLabel = document.createElement('label');
           fieldLabel.className = 'pages-native-editor-run';
           const caption = document.createElement('span');
-          caption.textContent = 'Paragraph ' + (paragraphIndex + 1) + ' · text run ' + (runIndex + 1);
+          caption.textContent = contextParts.concat([
+            'Paragraph ' + paragraphNumber,
+            'Text run ' + (runIndex + 1)
+          ]).join(' · ');
           const field = document.createElement('textarea');
           field.rows = 2;
           field.maxLength = 200000;
@@ -1377,7 +1422,7 @@ async function openPagesNativeEnginePreview(sourceKind = 'html') {
             nativeEditorStatus.textContent = 'Applying text change in the local WordCraft session…';
             try {
               const history = await pagesDocumentEngineClient.replaceText({
-                paragraphIndex,
+                paragraphPath: blockPath,
                 startOffset,
                 expectedText,
                 replacementText
@@ -1397,15 +1442,18 @@ async function openPagesNativeEnginePreview(sourceKind = 'html') {
           });
           fieldLabel.append(caption, field);
           nativeEditorRuns.append(fieldLabel, saveRun);
-        });
-      });
+        }
+      }
+
+      visitBlocks(body);
 
       if (!editableRuns) {
-        nativeEditorStatus.textContent = 'No editable top-level text runs were found. Empty paragraphs, table cells and advanced inline objects are not editable in this first slice.';
+        nativeEditorStatus.textContent = 'No editable paragraph or table-cell text runs were found. Empty paragraphs and advanced inline objects remain read-only.';
       } else {
-        nativeEditorStatus.textContent = editableRuns + ' text run(s) can be edited individually.'
-          + (skippedRuns ? ' ' + skippedRuns + ' run(s) were left read-only because they contain unsupported objects or characters.' : '')
-          + (reachedRunLimit ? ' The preview is capped at 200 editable runs; remaining runs stay read-only.' : '');
+        nativeEditorStatus.textContent = editableRuns + ' paragraph or table-cell text run(s) can be edited individually.'
+          + (skippedRuns ? ' ' + skippedRuns + ' run(s) were left read-only because they contain unsupported objects, characters or nesting.' : '')
+          + (reachedRunLimit ? ' The preview is capped at 200 editable runs; remaining runs stay read-only.' : '')
+          + (reachedScanLimit ? ' The preview scan stopped at 5,000 blocks; remaining content stays read-only.' : '');
       }
     }
 
