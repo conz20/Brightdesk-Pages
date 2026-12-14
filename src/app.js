@@ -332,7 +332,7 @@ function updatePagesFontFamilyControl() {
 
 function updatePagesAptosFallbackStyles() {
   const missing = pagesFontAvailability.APTOS_FONT_FAMILIES.filter(
-    family => !pagesInstalledAptosFamilies.includes(family)
+    family => pagesFontAvailability.getDisplayFallbackFamily(family, pagesInstalledAptosFamilies) === 'Inter'
   );
   let style = $('pages-system-font-fallbacks');
   if (!style) {
