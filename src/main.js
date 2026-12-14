@@ -58,7 +58,7 @@ const systemFontDiscovery = createSystemFontDiscovery({
   onError: error => console.warn('Brightdesk local system-font discovery failed.', error)
 });
 ipcMain.handle('system-fonts:discover', async event => {
-  if (!senderIsMain(event)) throw new Error('Unauthorized system font discovery request.');
+  if (!senderIsMainFrame(event)) throw new Error('Unauthorized system font discovery request.');
   return systemFontDiscovery.discover();
 });
 function senderIsMainFrame(event) {
