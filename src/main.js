@@ -207,7 +207,8 @@ ipcMain.handle('pages:wordcraft-model:write', async (event, payload) => {
       || typeof payload.engineDocumentId !== 'string' || !/^pages-doc-[0-9]{6,}$/.test(payload.engineDocumentId)) {
     throw new Error('A live WordCraft engine document identifier is required to retain the model.');
   }
-  const snapshot = await engine.request('document.snapshot', { documentId: payload.engineDocumentId });
+  const engineDocumentId = payload.engineDocumentId;
+  const snapshot = await engine.request('document.snapshot', { documentId: engineDocumentId });
   if (!snapshot || snapshot.schemaVersion !== 1 || !snapshot.model
       || JSON.stringify(snapshot.model) !== JSON.stringify(payload.model)) {
     throw new Error('The requested WordCraft model does not match the live engine session; the cache was not changed.');
