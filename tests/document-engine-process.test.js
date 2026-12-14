@@ -40,6 +40,10 @@ test('native process starts with an explicit capability handshake and correlates
     assert.ok(capabilities.operations.includes('document.undo'));
     assert.ok(capabilities.operations.includes('document.redo'));
     assert.ok(capabilities.operations.includes('document.close'));
+    assert.ok(capabilities.operations.includes('document.importDocx.start'));
+    assert.ok(capabilities.operations.includes('document.importDocx.chunk'));
+    assert.ok(capabilities.operations.includes('document.importDocx.finish'));
+    assert.ok(capabilities.operations.includes('document.importDocx.cancel'));
     const created = await manager.request('document.create', { title: 'Fixture' });
     assert.equal(created.documentId, 'pages-doc-fixture');
     assert.equal(created.title, 'Fixture');
