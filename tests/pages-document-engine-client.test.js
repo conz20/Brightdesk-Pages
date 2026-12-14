@@ -24,7 +24,7 @@ function readyBridge(overrides = {}) {
     importNativeDocxDocument: async payload => { calls.push(['importDocx', payload]); return { documentId: 'pages-doc-000003', title: payload.title, importedFrom: 'docx' }; },
     layoutNativeDocument: async payload => { calls.push(['layout', payload]); return { pageCount: 1 }; },
     renderNativeDocumentPage: async payload => { calls.push(['render', payload]); return { mediaType: 'image/png' }; },
-    exportNativeDocxDocument: async payload => { calls.push(['exportDocx', payload]); return { mediaType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', dataBase64: 'UEs=', byteLength: 2 }; },
+    exportNativeDocxDocument: async payload => { calls.push(['exportDocx', payload]); return { exportedWordCraftDocx: true, bytes: 2048, sha256: 'a'.repeat(64) }; },
     ...overrides
   };
   return { bridge, calls };
@@ -34,10 +34,10 @@ test('exports the active WordCraft document as a validated DOCX package for Micr
   const { bridge, calls } = readyBridge();
   const client = createClient(bridge);
   await client.createDocument({ title: 'Word handoff', text: 'Hello' });
-  const exported = await client.exportDocxDocument();
-  assert.equal(exported.mediaType, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
-  assert.equal(exported.dataBase64, 'UEs=');
-  assert.deepEqual(calls.at(-1), ['exportDocx', { documentId: client.getActiveDocumentId() }]);
+  const exported = await client.exportDocxDocument({ title: 'Word handoff' });
+  assert.equal(exported.exportedWordCraftDocx, true);
+  assert.equal(exported.bytes, 2048);
+  assert.deepEqual(calls.at(-1), ['exportDocx', { documentId: client.getActiveDocumentId(), title: 'Word handoff' }]);
 });
 
 test('Pages client keeps a disabled sidecar unavailable without calling document operations', async () => {
