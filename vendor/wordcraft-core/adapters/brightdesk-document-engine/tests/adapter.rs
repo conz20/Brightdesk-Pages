@@ -503,8 +503,10 @@ fn replaces_nested_table_cell_text_by_document_path_without_flattening_the_table
     let mut engine = engine();
     let mut model = Document::from_text("Opening paragraph");
     let mut nested = Table::new(1, 1, 180.0);
-    nested.rows[0].cells[0].blocks[0] =
-        Arc::new(Block::Para(Paragraph::with_text("nested cell text", Default::default())));
+    let mut nested_paragraph = Paragraph::with_text("nested cell text", Default::default());
+    nested_paragraph.format(7, 16, &|properties| properties.bold = Some(true))
+        .expect("format nested cell source run");
+    nested.rows[0].cells[0].blocks[0] = Arc::new(Block::Para(nested_paragraph));
     let mut outer = Table::new(1, 1, 360.0);
     outer.rows[0].cells[0].blocks[0] = Arc::new(Block::Table(nested));
     model.body.push(Arc::new(Block::Table(outer)));
@@ -524,6 +526,7 @@ fn replaces_nested_table_cell_text_by_document_path_without_flattening_the_table
     let nested = outer.rows[0].cells[0].blocks[0].as_table().expect("nested table remains a table");
     let paragraph = nested.rows[0].cells[0].blocks[0].as_para().expect("nested cell paragraph remains a paragraph");
     assert_eq!(paragraph.text, "nested Brightdesk cell");
+    assert_eq!(paragraph.props_of_char(7).bold, Some(true), "nested cell run formatting is preserved");
 }
 
 #[test]
