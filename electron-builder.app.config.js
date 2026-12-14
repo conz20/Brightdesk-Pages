@@ -38,7 +38,7 @@ const appSlug = appSlugs[appId];
 module.exports = {
   appId: `org.brightdesk.${appId}`,
   productName: 'Brightdesk ' + appName,
-  extraMetadata: { brightdeskAppId: appId, productName: 'Brightdesk ' + appName },
+  extraMetadata: { brightdeskAppId: appId, productName: 'Brightdesk ' + appName, desktopName: `org.brightdesk.${appId}.desktop` },
   asar: true,
   files: ['src/**/*', 'vendor/wordcraft-core/assets/fonts/*.ttf', 'vendor/wordcraft-core/assets/fonts/OFL-*.txt', 'vendor/brightdesk-fonts/assets/fonts/*.ttf', 'vendor/brightdesk-fonts/licenses/OFL-*.txt', 'package.json', 'LICENSE', 'THIRD_PARTY_NOTICES.md', 'TERMS_AND_CONDITIONS.txt'],
   directories: { output: path.join('release', 'apps', appId) },
@@ -52,6 +52,8 @@ module.exports = {
     allowToChangeInstallationDirectory: true,
     createDesktopShortcut: true,
     createStartMenuShortcut: true,
+    menuCategory: 'Brightdesk',
+    shortcutName: 'Brightdesk ' + appName,
     license: 'TERMS_AND_CONDITIONS.txt'
   },
   mac: {
@@ -66,6 +68,7 @@ module.exports = {
     installLocation: '/Applications'
   },
   linux: {
+    syncDesktopName: true,
     target: ['AppImage', 'deb'],
     category: 'Office',
     artifactName: 'brightdesk-' + appSlug.toLowerCase() + '-${version}-${arch}.${ext}'
