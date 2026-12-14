@@ -18,7 +18,8 @@ const operations = [
   'document.importDocx.finish',
   'document.importDocx.cancel',
   'document.importHtml',
-  'document.exportHtml'
+  'document.exportHtml',
+  'document.exportDocx'
 ];
 
 const reportedOperations = mode === 'missing-export'
