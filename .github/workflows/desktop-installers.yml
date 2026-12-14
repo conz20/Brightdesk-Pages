@@ -94,7 +94,7 @@ jobs:
         if: matrix.platform == 'linux'
         shell: bash
         run: |
-          restricted="$restricted"
+          restricted=0
           if [[ -r /proc/sys/kernel/apparmor_restrict_unprivileged_userns ]]; then
             restricted="$(cat /proc/sys/kernel/apparmor_restrict_unprivileged_userns)"
           fi
