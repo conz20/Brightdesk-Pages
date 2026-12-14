@@ -33,6 +33,28 @@ function ensureNativeExecutable(filePath, platform, chmod = fs.chmodSync) {
   if (platform !== 'win') chmod(filePath, 0o755);
 }
 
+function assertUniversalMacArchitectures(output) {
+  const architectures = String(output || '').trim().split(/\\s+/).filter(Boolean);
+  if (!architectures.includes('x86_64') || !architectures.includes('arm64')) {
+    throw new Error('The Brightdesk macOS document-engine binary must contain both x86_64 and arm64 architectures.');
+  }
+  return architectures;
+}
+
+function readUniversalMacArchitectures(filePath, options = {}) {
+  const result = spawnSync('lipo', ['-archs', filePath], {
+    cwd: options.cwd,
+    env: options.env,
+    encoding: 'utf8',
+    shell: false
+  });
+  if (result.error) throw result.error;
+  if (result.status !== 0) {
+    throw new Error('lipo -archs failed with exit code ' + String(result.status ?? 1));
+  }
+  return assertUniversalMacArchitectures(result.stdout);
+}
+
 function buildDocumentEngine(platform, rootDir = path.resolve(__dirname, '..')) {
   const plan = getBuildPlan(platform);
   if (process.platform !== plan.host) {
@@ -69,7 +91,7 @@ function buildDocumentEngine(platform, rootDir = path.resolve(__dirname, '..')) 
 
   if (platform === 'mac') {
     run('lipo', ['-create', targetBinary(plan.targets[0]), targetBinary(plan.targets[1]), '-output', destination], { cwd: rootDir, env });
-    run('lipo', ['-info', destination], { cwd: rootDir, env });
+    readUniversalMacArchitectures(destination, { cwd: rootDir, env });
   } else {
     fs.copyFileSync(targetBinary(plan.targets[0]), destination);
   }
@@ -92,4 +114,4 @@ if (require.main === module) {
   }
 }
 
-module.exports = { PLANS, buildDocumentEngine, getBuildPlan, ensureNativeExecutable };
+module.exports = { PLANS, buildDocumentEngine, getBuildPlan, ensureNativeExecutable, assertUniversalMacArchitectures, readUniversalMacArchitectures };
