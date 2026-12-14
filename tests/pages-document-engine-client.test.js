@@ -203,7 +203,7 @@ test('Pages client sends nested WordCraft table-cell paths and rejects malformed
 });
 
 
-test('Pages client reads and writes a WordCraft model cache bound to the local document HTML', async () => {
+test('Pages client reads and writes a WordCraft model cache bound to a live engine session', async () => {
   const wordcraftDocumentId = '8b4b4a44-2cb7-4d6b-8b88-74e0a6483a55';
   const sourceHtml = '<p>Saved Pages content</p>';
   const pageSettings = { size: 'A4', orientation: 'portrait', margin: 'normal' };
@@ -219,14 +219,17 @@ test('Pages client reads and writes a WordCraft model cache bound to the local d
     }
   });
   const client = createClient(bridge);
+  await client.createDocument({ title: 'Cache source', text: 'Saved Pages content' });
+  const engineDocumentId = client.getActiveDocumentId();
   const cached = await client.readStoredModel({ documentId: wordcraftDocumentId, sourceHtml, pageSettings });
   assert.deepEqual(cached.model, model);
-  const written = await client.writeStoredModel({ documentId: wordcraftDocumentId, sourceHtml, pageSettings, model });
+  const written = await client.writeStoredModel({ documentId: wordcraftDocumentId, sourceHtml, pageSettings, engineDocumentId, model });
   assert.equal(written.documentId, wordcraftDocumentId);
-  assert.deepEqual(calls.map(call => call[0]), ['readWordCraftCache', 'writeWordCraftCache']);
-  assert.deepEqual(calls[0][1], { documentId: wordcraftDocumentId, sourceHtml, pageSettings });
-  assert.deepEqual(calls[1][1], { documentId: wordcraftDocumentId, sourceHtml, pageSettings, model });
+  assert.deepEqual(calls.map(call => call[0]), ['create', 'readWordCraftCache', 'writeWordCraftCache']);
+  assert.deepEqual(calls[1][1], { documentId: wordcraftDocumentId, sourceHtml, pageSettings });
+  assert.deepEqual(calls[2][1], { documentId: wordcraftDocumentId, sourceHtml, pageSettings, engineDocumentId, model });
 });
+
 
 test('Pages client rejects malformed WordCraft cache identities and oversized source HTML before IPC', async () => {
   const { bridge, calls } = readyBridge();
@@ -239,4 +242,9 @@ test('Pages client rejects malformed WordCraft cache identities and oversized so
     model: { body: 'not blocks' }
   }), error => error.code === 'WORDCRAFT_CACHE_REQUEST_INVALID');
   assert.equal(calls.length, 0);
+  await assert.rejects(client.writeStoredModel({
+    documentId: '8b4b4a44-2cb7-4d6b-8b88-74e0a6483a55',
+    sourceHtml: '<p>Text</p>',
+    model: { body: [] }
+  }), error => error.code === 'WORDCRAFT_CACHE_REQUEST_INVALID');
 });
