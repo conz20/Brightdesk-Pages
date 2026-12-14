@@ -5,6 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const { PRODUCT_SLUGS } = require('../src/desktop-downloads');
+const { verifySystemFontHelperPackaging } = require('./verify-system-font-helper-packaging');
 
 const PLATFORMS = Object.freeze({
   win: { arch: 'x64', extensions: ['exe'] },
@@ -26,7 +27,7 @@ function expectedFilename(productId, platform, version) {
   return target.extensions.map(extension => `${base}.${extension}`);
 }
 
-function verifyDesktopInstallers({ directory, platform, version, productId = null }) {
+function verifyDesktopInstallers({ directory, platform, version, productId = null, inspectFontHelperArchitectures } = {}) {
   const target = PLATFORMS[platform];
   if (!target) throw new Error(`Unsupported platform: ${platform}`);
   if (typeof version !== 'string' || !/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(version)) {
@@ -58,9 +59,17 @@ function verifyDesktopInstallers({ directory, platform, version, productId = nul
         sha256: sha256File(file)
       };
     });
+    const helperVerification = verifySystemFontHelperPackaging({
+      platform,
+      releaseRoot: productDirectory,
+      expectedBundles: 1,
+      ...(typeof inspectFontHelperArchitectures === 'function'
+        ? { inspectArchitectures: inspectFontHelperArchitectures }
+        : {})
+    });
     const checksumFile = path.join(productDirectory, `Brightdesk-${selectedProductId}-SHA256SUMS-${platform.toUpperCase()}.txt`);
     fs.writeFileSync(checksumFile, `${rows.map(row => `${row.sha256}  ${path.basename(row.file)}`).join('\n')}\n`);
-    productResults.push({ productId: selectedProductId, productName: slug, files: rows, checksumFile });
+    productResults.push({ productId: selectedProductId, productName: slug, files: rows, checksumFile, systemFontHelper: helperVerification.verifiedHelpers[0] });
   }
 
   return {
