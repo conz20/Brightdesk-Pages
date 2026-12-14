@@ -75,7 +75,7 @@ test('rejects a packaged app when its native sidecar is missing', () => {
   }
 });
 
-test('rejects duplicate native sidecars and never follows symbolic links', () => {
+test('rejects duplicate native sidecar candidates', () => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'brightdesk-packaged-engine-duplicate-'));
   try {
     const entry = CASES.find(item => item.platform === 'linux');
@@ -121,6 +121,20 @@ test('rejects the wrong native sidecar architecture folder', () => {
       () => verifyPackagedDocumentEngine({ directory: root, platform: 'mac' }),
       /exactly one native document-engine binary/
     );
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('does not follow symbolic links while scanning packaged resources', { skip: process.platform === 'win32' }, () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'brightdesk-packaged-engine-symlink-'));
+  try {
+    const entry = CASES.find(item => item.platform === 'linux');
+    const binary = createPackagedApp(root, entry);
+    const link = path.join(root, 'linked-copy');
+    fs.symlinkSync(path.dirname(binary), link, 'dir');
+    const result = verifyPackagedDocumentEngine({ directory: root, platform: 'linux' });
+    assert.equal(result.bytes, 2048);
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }
