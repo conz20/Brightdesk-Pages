@@ -287,5 +287,5 @@ test('Pages native preview exposes a Microsoft Word DOCX handoff action', () => 
   assert.match(app, /pagesDocumentEngineClient\.exportDocxDocument\(\)/);
   assert.match(app, /wordcraftDocxBase64: exported\.dataBase64/);
   assert.match(client, /document\.exportDocx/);
-  assert.match(fileService, /WordCraft DOCX export/);
+  assert.match(fileService, /writeWordCraftDocxFromChunks/);\n  const main = fs.readFileSync(path.join(root, 'src', 'main.js'), 'utf8');\n  assert.match(main, /ipcMain\\.handle\\('document-engine:export-docx'/);\n  assert.match(main, /document\\.exportDocx\\.start/);\n  assert.match(main, /document\\.exportDocx\\.chunk/);\n  assert.match(main, /document\\.exportDocx\\.finish/);\n  assert.match(main, /document\\.exportDocx\\.cancel/);
 });
