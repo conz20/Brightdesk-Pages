@@ -21,6 +21,7 @@ function readyBridge(overrides = {}) {
     undoNativeDocument: async payload => { calls.push(['undo', payload]); return { changed: true }; },
     redoNativeDocument: async payload => { calls.push(['redo', payload]); return { changed: true }; },
     closeNativeDocument: async payload => { calls.push(['close', payload]); return { closed: true }; },
+    importNativeDocxDocument: async payload => { calls.push(['importDocx', payload]); return { documentId: 'pages-doc-000003', title: payload.title, importedFrom: 'docx' }; },
     layoutNativeDocument: async payload => { calls.push(['layout', payload]); return { pageCount: 1 }; },
     renderNativeDocumentPage: async payload => { calls.push(['render', payload]); return { mediaType: 'image/png' }; },
     ...overrides
@@ -101,4 +102,20 @@ test('Pages client closes its temporary document and clears the active identifie
   assert.equal(calls.at(-1)[0], 'close');
   assert.equal(calls.at(-1)[1].documentId, 'pages-doc-000001');
   await assert.rejects(client.snapshotDocument(), error => error.code === 'DOCUMENT_NOT_OPEN');
+});
+
+
+test('Pages client imports a retained DOCX source by its validated SHA-256 identifier', async () => {
+  const { bridge, calls } = readyBridge();
+  const client = createClient(bridge);
+  const sourceId = 'a'.repeat(64);
+  const imported = await client.importDocxSource({ sourceId, title: 'Retained Word document' });
+
+  assert.equal(imported.documentId, 'pages-doc-000003');
+  assert.equal(client.getActiveDocumentId(), 'pages-doc-000003');
+  assert.deepEqual(calls[0], ['importDocx', { sourceId, title: 'Retained Word document' }]);
+  await assert.rejects(
+    client.importDocxSource({ sourceId: '../document.docx', title: 'Invalid source' }),
+    error => error.code === 'DOCX_SOURCE_ID_INVALID'
+  );
 });
