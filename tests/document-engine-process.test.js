@@ -46,6 +46,7 @@ test('native process starts with an explicit capability handshake and correlates
     assert.ok(capabilities.operations.includes('document.importDocx.cancel'));
     assert.ok(capabilities.operations.includes('document.importHtml'));
     assert.ok(capabilities.operations.includes('document.exportHtml'));
+    assert.ok(capabilities.operations.includes('document.exportDocx'));
     const created = await manager.request('document.create', { title: 'Fixture' });
     assert.equal(created.documentId, 'pages-doc-fixture');
     assert.equal(created.title, 'Fixture');
@@ -98,6 +99,17 @@ test('native process startup times out cleanly when it never replies to capabili
 
 test('native process fails closed when the adapter omits HTML export capability', async () => {
   const manager = createManager('missing-export');
+  try {
+    await assert.rejects(manager.start(), error => error.code === 'ADAPTER_CAPABILITIES_INVALID');
+    assert.notEqual(manager.state, 'ready');
+    assert.equal(manager.child, null);
+  } finally {
+    manager.close();
+  }
+});
+
+test('native process fails closed when the adapter omits Microsoft Word DOCX export capability', async () => {
+  const manager = createManager('missing-docx-export');
   try {
     await assert.rejects(manager.start(), error => error.code === 'ADAPTER_CAPABILITIES_INVALID');
     assert.notEqual(manager.state, 'ready');
