@@ -64,7 +64,15 @@ struct PendingDocxImport {
     bytes: Vec<u8>,
 }
 
-struct PendingDocxExport {\n    transfer_id: String,\n    expected_bytes: usize,\n    expected_sha256: String,\n    next_chunk_index: usize,\n    bytes: Vec<u8>,\n}\n\nstruct EngineError {
+struct PendingDocxExport {
+    transfer_id: String,
+    expected_bytes: usize,
+    expected_sha256: String,
+    next_chunk_index: usize,
+    bytes: Vec<u8>,
+}
+
+struct EngineError {
     code: &'static str,
     message: &'static str,
     retryable: bool,
