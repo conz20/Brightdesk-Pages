@@ -147,7 +147,11 @@ class DocumentEngineProcess {
           || !operations.includes('document.importDocx.cancel')
           || !operations.includes('document.importHtml')
           || !operations.includes('document.exportHtml')
-          || !operations.includes('document.exportDocx')) {
+          || !operations.includes('document.exportDocx')
+          || !operations.includes('document.exportDocx.start')
+          || !operations.includes('document.exportDocx.chunk')
+          || !operations.includes('document.exportDocx.finish')
+          || !operations.includes('document.exportDocx.cancel')) {
         throw protocolError('The native adapter did not return the required Brightdesk capabilities.', 'ADAPTER_CAPABILITIES_INVALID');
       }
       this.capabilities = { protocolVersion: response.protocolVersion, operations: operations.slice() };
