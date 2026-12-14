@@ -113,12 +113,14 @@ test('Pages exposes the native preview only after the opt-in engine capability i
   const root = path.resolve(__dirname, '..');
   const app = fs.readFileSync(path.join(root, 'src', 'app.js'), 'utf8');
   assert.match(app, /state\.documentEngineCapabilities\?\.enabled === true/);
-  assert.match(app, /function openPagesNativeEnginePreview\(\)/);
-  assert.match(app, /await pagesDocumentEngineClient\.createDocument/);
+  assert.match(app, /function openPagesNativeEnginePreview\(sourceKind = 'html'\)/);
+  assert.match(app, /await pagesDocumentEngineClient\.importHtmlDocument/);
+  assert.match(app, /serializePagesDocument\(\)/);
   assert.match(app, /await pagesDocumentEngineClient\.layout\(\)/);
   assert.match(app, /await pagesDocumentEngineClient\.renderPage\(0, 0\.5\)/);
   assert.match(app, /await pagesDocumentEngineClient\.closeDocument\(\)/);
-  assert.match(app, /Text-only preview/);
+  assert.match(app, /WordCraft Pages preview/);
+  assert.match(app, /Original Word package preview/);
 });
 
 
