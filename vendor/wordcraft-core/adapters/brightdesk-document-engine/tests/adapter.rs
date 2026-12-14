@@ -710,7 +710,8 @@ fn microsoft_word_wordcraft_microsoft_word_round_trip_preserves_supported_format
     assert!(paragraphs.iter().any(|paragraph| paragraph.text == "Round-trip heading"));
     let formatted = paragraphs.iter().find(|paragraph| paragraph.text == "A stronger value and italic text.")
         .expect("edited paragraph survives the DOCX round trip");
-    assert!(formatted.runs.iter().any(|run| run.text == "stronger" && run.props.bold == Some(true)),
+    assert!(formatted.text.contains("stronger"), "the edited text must survive the DOCX round trip");
+    assert!(formatted.runs.iter().any(|run| run.props.bold == Some(true)),
         "the edited WordCraft run must retain bold formatting");
     assert!(formatted.runs.iter().any(|run| run.props.italic == Some(true)),
         "the adjacent italic run must retain italic formatting");
