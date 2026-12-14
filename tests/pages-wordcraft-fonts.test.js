@@ -212,7 +212,7 @@ test('Aptos discovery source and native helper are included without adding Micro
   assert.ok(nativeWorkflow.includes('windows-latest'));
   assert.ok(nativeWorkflow.includes('BRIGHTDESK_REQUIRE_SYSTEM_FONT_HELPER'));
   const vendorPaths = fs.readdirSync(path.join(root, 'vendor', 'brightdesk-type-preview'), { recursive: true }).map(String);
-  assert.doesNotMatch(vendorPaths.join('\\n'), /\\.(?:ttf|otf|ttc|woff2?|eot)$/i);
+  assert.equal(vendorPaths.some(name => /\.(?:ttf|otf|ttc|woff2?|eot)$/i.test(name)), false);
 });
 
 test('third-party notices and product documentation describe the bundled offline font families', () => {
