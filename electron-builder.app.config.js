@@ -70,6 +70,6 @@ module.exports = {
     target: ['AppImage', 'deb'],
     category: 'Office',
     artifactName: 'brightdesk-' + appSlug.toLowerCase() + '-${version}-${arch}.${ext}'
-  }
-,  deb: { depends: ['default', 'libfontconfig1'] }
+  },
+  deb: { depends: ['default', 'libfontconfig1'] }
 };
