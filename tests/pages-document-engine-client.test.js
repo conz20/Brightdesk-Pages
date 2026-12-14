@@ -201,3 +201,41 @@ test('Pages client sends nested WordCraft table-cell paths and rejects malformed
     replacementText: 'Too deep'
   }), error => error.code === 'TEXT_EDIT_INVALID');
 });
+
+
+test('Pages client reads and writes a WordCraft model cache bound to the local document HTML', async () => {
+  const wordcraftDocumentId = '8b4b4a44-2cb7-4d6b-8b88-74e0a6483a55';
+  const sourceHtml = '<p>Saved Pages content</p>';
+  const model = { body: [{ kind: 'para', text: 'Saved Pages content', runs: [{ len: 20, props: {} }] }] };
+  const { bridge, calls } = readyBridge({
+    readCachedWordCraftModel: async payload => {
+      calls.push(['readWordCraftCache', payload]);
+      return { documentId: payload.documentId, schemaVersion: 1, model, modelSha256: 'a'.repeat(64), sourceHtmlSha256: 'b'.repeat(64) };
+    },
+    writeCachedWordCraftModel: async payload => {
+      calls.push(['writeWordCraftCache', payload]);
+      return { documentId: payload.documentId, schemaVersion: 1, modelSha256: 'a'.repeat(64), sourceHtmlSha256: 'b'.repeat(64) };
+    }
+  });
+  const client = createClient(bridge);
+  const cached = await client.readStoredModel({ documentId: wordcraftDocumentId, sourceHtml });
+  assert.deepEqual(cached.model, model);
+  const written = await client.writeStoredModel({ documentId: wordcraftDocumentId, sourceHtml, model });
+  assert.equal(written.documentId, wordcraftDocumentId);
+  assert.deepEqual(calls.map(call => call[0]), ['readWordCraftCache', 'writeWordCraftCache']);
+  assert.deepEqual(calls[0][1], { documentId: wordcraftDocumentId, sourceHtml });
+  assert.deepEqual(calls[1][1], { documentId: wordcraftDocumentId, sourceHtml, model });
+});
+
+test('Pages client rejects malformed WordCraft cache identities and oversized source HTML before IPC', async () => {
+  const { bridge, calls } = readyBridge();
+  const client = createClient(bridge);
+  await assert.rejects(client.readStoredModel({ documentId: '../wrong', sourceHtml: '<p>Text</p>' }), error => error.code === 'WORDCRAFT_CACHE_REQUEST_INVALID');
+  await assert.rejects(client.readStoredModel({ documentId: '8b4b4a44-2cb7-4d6b-8b88-74e0a6483a55', sourceHtml: 'x'.repeat(700 * 1024 + 1) }), error => error.code === 'WORDCRAFT_CACHE_REQUEST_INVALID');
+  await assert.rejects(client.writeStoredModel({
+    documentId: '8b4b4a44-2cb7-4d6b-8b88-74e0a6483a55',
+    sourceHtml: '<p>Text</p>',
+    model: { body: 'not blocks' }
+  }), error => error.code === 'WORDCRAFT_CACHE_REQUEST_INVALID');
+  assert.equal(calls.length, 0);
+});
