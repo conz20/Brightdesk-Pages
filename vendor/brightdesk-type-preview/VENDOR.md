@@ -12,12 +12,14 @@ Pinned to reviewed upstream commit
 | Vendored file | Upstream Git blob SHA-1 |
 |---|---|
 | `src/system-fonts.mjs` | `a6f8e7decbfa473fd4ec87f29a9061822a9efcf8` |
-| `src/native-system-fonts.mjs` | `205f190045956e16c328813ee96565a89ca7f153` |
+| `src/native-system-fonts.mjs` | `b6dcfb57ac5da022164cdd4eb1619320f678f30f` |
 | `src/font-catalogue.mjs` | `f0c6d7ac42e07df7ae20bc291cd1d82ddb1dcf88` |
 
 `src/index.mjs` exports only the metadata normalizer, local system-font adapters and catalogue combiner used by Pages.
 
 ## Native collector source
+
+The pinned Type Preview adapter has one documented Pages-host adaptation: the helper execution timeout is 45 seconds on Windows (15 seconds on macOS/Linux) because the Windows hosted runner exceeded the original 15-second budget during full DirectWrite enumeration. Command arguments remain empty, execution remains shell-free and bounded, and the metadata contract is unchanged.
 
 Pinned to reviewed Type Preview collector commit
 [`82cdccb37a01a6be6eb066b74aafd912aa346432`](https://github.com/conz20/Brightdesk-Type-Preview/commit/82cdccb37a01a6be6eb066b74aafd912aa346432).
