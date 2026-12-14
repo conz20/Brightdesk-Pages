@@ -14,6 +14,7 @@ const { RecoveryService } = require('./recovery-service');
 const { DocxPackageStore } = require('./docx-package-store');
 const { getDocxExportWarning } = require('./docx-export-policy');
 const { createDocxSourceParagraphBindings, buildDocxTextEditsFromProjection } = require('./docx-edit-map');
+const { createSystemFontDiscovery } = require('./system-font-discovery');
 let mainWindow;
 let agreementWindow;
 let termsAccepted = false;
@@ -52,6 +53,14 @@ function createWindow() {
   mainWindow.on('focus', () => { if (autoUpdater) checkForUpdates({ quiet: true }); });
 }
 function senderIsMain(event) { return mainWindow && event.sender === mainWindow.webContents; }
+const systemFontDiscovery = createSystemFontDiscovery({
+  resourcesRoot: app.isPackaged ? process.resourcesPath : path.resolve(__dirname, '..'),
+  onError: error => console.warn('Brightdesk local system-font discovery failed.', error)
+});
+ipcMain.handle('system-fonts:discover', async event => {
+  if (!senderIsMain(event)) throw new Error('Unauthorized system font discovery request.');
+  return systemFontDiscovery.discover();
+});
 function senderIsMainFrame(event) {
   return senderIsMain(event) && event.senderFrame === mainWindow.webContents.mainFrame;
 }
