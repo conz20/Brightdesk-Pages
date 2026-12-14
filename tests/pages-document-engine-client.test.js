@@ -211,11 +211,11 @@ test('Pages client reads and writes a WordCraft model cache bound to the local d
   const { bridge, calls } = readyBridge({
     readCachedWordCraftModel: async payload => {
       calls.push(['readWordCraftCache', payload]);
-      return { documentId: payload.documentId, schemaVersion: 1, model, modelSha256: 'a'.repeat(64), sourceHtmlSha256: 'b'.repeat(64) };
+      return { documentId: payload.documentId, schemaVersion: 1, modelFormatVersion: 1, model, modelSha256: 'a'.repeat(64), sourceHtmlSha256: 'b'.repeat(64) };
     },
     writeCachedWordCraftModel: async payload => {
       calls.push(['writeWordCraftCache', payload]);
-      return { documentId: payload.documentId, schemaVersion: 1, modelSha256: 'a'.repeat(64), sourceHtmlSha256: 'b'.repeat(64) };
+      return { documentId: payload.documentId, schemaVersion: 1, modelFormatVersion: 1, modelSha256: 'a'.repeat(64), sourceHtmlSha256: 'b'.repeat(64) };
     }
   });
   const client = createClient(bridge);
