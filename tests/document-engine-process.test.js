@@ -35,6 +35,7 @@ test('native process starts with an explicit capability handshake and correlates
   try {
     const capabilities = await manager.start();
     assert.equal(capabilities.protocolVersion, 1);
+    assert.equal(capabilities.networkAccess, false);
     assert.ok(capabilities.operations.includes('document.layout'));
     assert.ok(capabilities.operations.includes('document.replaceText'));
     assert.ok(capabilities.operations.includes('document.undo'));
@@ -125,6 +126,29 @@ test('native process fails closed when the adapter omits Microsoft Word DOCX exp
 
 test('native process fails closed when the adapter omits chunked DOCX export capability', async () => {
   const manager = createManager('missing-docx-transfer');
+  try {
+    await assert.rejects(manager.start(), error => error.code === 'ADAPTER_CAPABILITIES_INVALID');
+    assert.notEqual(manager.state, 'ready');
+    assert.equal(manager.child, null);
+  } finally {
+    manager.close();
+  }
+});
+
+
+test('native process refuses adapters that declare network access', async () => {
+  const manager = createManager('network-enabled');
+  try {
+    await assert.rejects(manager.start(), error => error.code === 'ADAPTER_CAPABILITIES_INVALID');
+    assert.notEqual(manager.state, 'ready');
+    assert.equal(manager.child, null);
+  } finally {
+    manager.close();
+  }
+});
+
+test('native process refuses adapters that omit the offline capability declaration', async () => {
+  const manager = createManager('missing-network-status');
   try {
     await assert.rejects(manager.start(), error => error.code === 'ADAPTER_CAPABILITIES_INVALID');
     assert.notEqual(manager.state, 'ready');
