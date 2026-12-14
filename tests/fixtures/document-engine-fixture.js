@@ -24,7 +24,9 @@ const operations = [
 
 const reportedOperations = mode === 'missing-export'
   ? operations.filter(operation => operation !== 'document.exportHtml')
-  : operations;
+  : mode === 'missing-docx-export'
+    ? operations.filter(operation => operation !== 'document.exportDocx')
+    : operations;
 
 const input = readline.createInterface({ input: process.stdin, crlfDelay: Infinity });
 input.on('line', line => {
