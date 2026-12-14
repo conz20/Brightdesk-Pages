@@ -1,6 +1,6 @@
 use std::collections::BTreeMap;
 use std::panic::{AssertUnwindSafe, catch_unwind};
-use std::sync::OnceLock;
+use std::sync::{Arc, OnceLock};
 
 use base64::Engine as _;
 use serde_json::{Value, json};
@@ -295,7 +295,7 @@ impl DocumentEngine {
         }
 
         let page = validated_pages_section(payload.get("pageSettings"))?;
-        let mut model = wordcraft_formats::html::import_on(html, &|_| None, &page)
+        let mut model = wordcraft_formats::html::import_on(html, &load_pages_html_image, &page)
             .map_err(|_| EngineError::new("DOCUMENT_HTML_INVALID", "The Pages HTML could not be converted into a WordCraft document."))?;
         model.ensure_nonempty();
         if model.body.len() > 10_000 {
@@ -559,6 +559,23 @@ impl Default for DocumentEngine {
 fn valid_edit_text(value: &str) -> bool {
     !value.contains('\u{fffc}')
         && !value.chars().any(|character| character.is_control() && !matches!(character, '\n' | '\r' | '\t'))
+}
+
+fn load_pages_html_image(source: &str) -> Option<Arc<Vec<u8>>> {
+    let (header, encoded) = source.split_once(',')?;
+    let header = header.to_ascii_lowercase();
+    let mime = header.strip_prefix("data:")?.strip_suffix(";base64")?;
+    if !matches!(mime, "image/png" | "image/jpeg" | "image/gif" | "image/webp")
+        || encoded.is_empty()
+        || encoded.len() > MAX_DOCUMENT_HTML_BYTES
+    {
+        return None;
+    }
+    let bytes = base64::engine::general_purpose::STANDARD.decode(encoded).ok()?;
+    if bytes.is_empty() || bytes.len() > MAX_DOCUMENT_HTML_BYTES {
+        return None;
+    }
+    Some(Arc::new(bytes))
 }
 
 fn validated_pages_section(value: Option<&Value>) -> Result<SectionProps, EngineError> {
