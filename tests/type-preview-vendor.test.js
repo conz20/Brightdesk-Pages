@@ -10,7 +10,7 @@ const root = path.resolve(__dirname, '..');
 const vendorRoot = path.join(root, 'vendor', 'brightdesk-type-preview');
 const expectedBlobs = {
   'src/system-fonts.mjs': 'a6f8e7decbfa473fd4ec87f29a9061822a9efcf8',
-  'src/native-system-fonts.mjs': '205f190045956e16c328813ee96565a89ca7f153',
+  'src/native-system-fonts.mjs': 'b6dcfb57ac5da022164cdd4eb1619320f678f30f',
   'src/font-catalogue.mjs': 'f0c6d7ac42e07df7ae20bc291cd1d82ddb1dcf88',
   'native/linux-font-discovery/Makefile': '26d61c9b55b62e385a068a4caab3679102a8e27e',
   'native/linux-font-discovery/README.md': '2e93e9ed234ec47f047af7da5daa77fe5e17dfa3',
@@ -27,13 +27,14 @@ const expectedBlobs = {
   'native/windows-font-discovery/test/collector.test.mjs': '1e6d1304e6da1a3705a94164688032b85ae7ed2b'
 };
 
-test('the offline Type Preview snapshot matches every reviewed upstream Git blob', () => {
+test('the offline Type Preview snapshot matches the reviewed source blobs and Windows timeout adaptation', () => {
   const provenance = fs.readFileSync(path.join(vendorRoot, 'VENDOR.md'), 'utf8');
   const pkg = JSON.parse(fs.readFileSync(path.join(vendorRoot, 'package.json'), 'utf8'));
   assert.match(provenance, /911557657bdfc10f034877851a0f90c1bab1c6e2/);
   assert.match(provenance, /82cdccb37a01a6be6eb066b74aafd912aa346432/);
   assert.equal(pkg.private, true);
   assert.equal(pkg.type, 'module');
+  assert.match(fs.readFileSync(path.join(vendorRoot, 'src', 'native-system-fonts.mjs'), 'utf8'), /process\.platform === 'win32' \? 45_000 : 15_000/);
   for (const [relativePath, expected] of Object.entries(expectedBlobs)) {
     const bytes = fs.readFileSync(path.join(vendorRoot, relativePath));
     const actual = crypto.createHash('sha1').update(Buffer.from('blob ' + bytes.length + '\0')).update(bytes).digest('hex');
