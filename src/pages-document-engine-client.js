@@ -66,6 +66,10 @@
       pageSettings
     };
     if (includeModel) {
+      if (typeof input.engineDocumentId !== 'string' || !/^pages-doc-[0-9]{6,}$/.test(input.engineDocumentId)) {
+        throw engineError('WORDCRAFT_CACHE_REQUEST_INVALID', 'A live WordCraft engine document identifier is required to retain the model.');
+      }
+      normalized.engineDocumentId = input.engineDocumentId;
       if (!isRecord(input.model) || !Array.isArray(input.model.body)) {
         throw engineError('WORDCRAFT_CACHE_REQUEST_INVALID', 'The cached WordCraft model must contain a structured body block array.');
       }
