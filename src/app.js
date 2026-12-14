@@ -1138,7 +1138,11 @@ async function openPagesNativeEnginePreview(sourceKind = 'html') {
       });
     } else {
       const html = serializePagesDocument();
-      created = await pagesDocumentEngineClient.importHtmlDocument({ title, html: html || '<p></p>' });
+      created = await pagesDocumentEngineClient.importHtmlDocument({
+        title,
+        html: html || '<p></p>',
+        pageSettings: pageLayout.normalizePageLayout(currentDocument.pageSettings || {})
+      });
     }
     hasTemporaryDocument = true;
 
