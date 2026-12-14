@@ -321,6 +321,21 @@
         }
         return result;
       },
+      removeStoredModel: async input => {
+        if (!isRecord(input)
+            || typeof input.documentId !== 'string'
+            || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(input.documentId)) {
+          throw engineError('WORDCRAFT_CACHE_REQUEST_INVALID', 'The local WordCraft cache document identifier is invalid.');
+        }
+        if (typeof bridge.removeCachedWordCraftModel !== 'function') {
+          throw engineError('BRIDGE_METHOD_MISSING', 'The Brightdesk preload bridge does not expose local WordCraft model removal.');
+        }
+        const removed = await bridge.removeCachedWordCraftModel({ documentId: input.documentId.toLowerCase() });
+        if (typeof removed !== 'boolean') {
+          throw engineError('ADAPTER_RESPONSE_INVALID', 'The local WordCraft model cache returned an invalid deletion result.');
+        }
+        return removed;
+      },
       importHtmlDocument,
       exportHtmlDocument: async () => {
         const result = await invoke('document.exportHtml', withActiveDocument());
