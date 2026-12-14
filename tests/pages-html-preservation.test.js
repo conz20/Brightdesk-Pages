@@ -79,7 +79,7 @@ test('compares attributes independent of their source order', () => {
 
 test('fails closed for missing or malformed DOM nodes', () => {
   assert.throws(() => haveSameStructure(null, text('candidate')), TypeError);
-  assert.throws(() => haveSameStructure(element('p'), { nodeType: 3 }), TypeError);
+  assert.throws(() => haveSameStructure(element('p'), { nodeType: 1, attributes: [], childNodes: [] }), TypeError);
 });
 
 test('Pages loads and applies the strict HTML preservation guard before saving WordCraft edits', () => {
