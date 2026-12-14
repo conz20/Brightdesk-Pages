@@ -23,23 +23,23 @@
       if (separator < 1) return false;
       const property = declaration.slice(0, separator).trim().toLowerCase();
       const rawValue = declaration.slice(separator + 1).trim();
-      const normalValue = rawValue.replace(/'/g, '"').replace(/\\s+/g, ' ').toLowerCase();
+      const normalValue = rawValue.replace(/\s+/g, ' ').toLowerCase();
       if (seen.has(property)) return false;
       seen.add(property);
 
       if (property === 'font-family') {
         return Object.values(safeFontFamilies).some(font =>
-          font.replace(/\\s+/g, ' ').toLowerCase() === normalValue
+          font.replace(/\s+/g, ' ').toLowerCase() === normalValue
         );
       }
       if (property === 'font-size') {
-        const match = /^(\\d{1,2})pt$/.exec(normalValue);
+        const match = /^(\d{1,2})pt$/.exec(normalValue);
         return safeFontSizes.has(normalValue)
           || Boolean(match && Number(match[1]) >= 8 && Number(match[1]) <= 96);
       }
       if (property === 'font-weight') {
         const weight = Number(normalValue);
-        return /^\\d{1,4}(?:\\.\\d+)?$/.test(normalValue)
+        return /^\d{1,4}(?:\.\d+)?$/.test(normalValue)
           && Number.isFinite(weight) && weight >= 1 && weight <= 1000;
       }
       if (property === 'font-style') return ['normal', 'italic', 'oblique'].includes(normalValue);
