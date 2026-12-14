@@ -1,6 +1,7 @@
 use base64::Engine as _;
 use brightdesk_document_engine::DocumentEngine;
 use serde_json::{Value, json};
+use sha2::{Digest, Sha256};
 use wordcraft_fonts::FontDb;
 use std::sync::Arc;
 use wordcraft_doc::{Block, Document};
@@ -280,4 +281,42 @@ fn engine_caps_open_session_documents_and_releases_capacity_on_close() {
     assert_eq!(result(&release)["closed"], true);
     let reopened = send(&mut engine, "capacity-reuse", "document.create", json!({"title": "Replacement preview"}));
     assert_eq!(result(&reopened)["title"], "Replacement preview");
+}
+
+
+#[test]
+fn imports_a_retained_docx_package_through_ordered_chunks_and_preserves_its_document_model() {
+    let mut engine = engine();
+    let original = Document::from_text("Imported through the WordCraft DOCX reader.");
+    let package = wordcraft_docx::write(&original).expect("DOCX fixture serializes");
+    let sha256 = format!("{:x}", Sha256::digest(&package));
+    let transfer_id = "12345678-1234-1234-1234-123456789abc";
+
+    let started = send(&mut engine, "docx-start", "document.importDocx.start", json!({
+        "transferId": transfer_id,
+        "title": "Retained source",
+        "totalBytes": package.len(),
+        "sha256": sha256
+    }));
+    assert_eq!(result(&started)["accepted"], true);
+
+    for (index, chunk) in package.chunks(48 * 1024).enumerate() {
+        let appended = send(&mut engine, &format!("docx-chunk-{index}"), "document.importDocx.chunk", json!({
+            "transferId": transfer_id,
+            "index": index,
+            "dataBase64": base64::engine::general_purpose::STANDARD.encode(chunk)
+        }));
+        assert_eq!(result(&appended)["accepted"], true);
+    }
+
+    let finished = send(&mut engine, "docx-finish", "document.importDocx.finish", json!({
+        "transferId": transfer_id,
+        "sha256": sha256
+    }));
+    let document_id = result(&finished)["documentId"].as_str().expect("imported document id");
+    assert_eq!(result(&finished)["importedFrom"], "docx");
+
+    let snapshot = send(&mut engine, "docx-snapshot", "document.snapshot", json!({"documentId": document_id}));
+    let imported: Document = serde_json::from_value(result(&snapshot)["model"].clone()).expect("imported WordCraft model");
+    assert_eq!(imported.body[0].as_para().expect("first paragraph").text, "Imported through the WordCraft DOCX reader.");
 }
