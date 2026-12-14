@@ -30,7 +30,8 @@ const input = readline.createInterface({ input: process.stdin, crlfDelay: Infini
 input.on('line', line => {
   if (mode === 'silent') return;
   if (mode === 'invalid') {
-    process.stdout.write('{"not":"a protocol response"}\n');
+    process.stdout.write('{"not":"a protocol response"}
+');
     return;
   }
   let request;
@@ -45,5 +46,6 @@ input.on('line', line => {
     requestId: request.requestId,
     ok: true,
     result
-  }) + '\n');
+  }) + '
+');
 });
