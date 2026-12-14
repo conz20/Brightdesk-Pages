@@ -234,45 +234,46 @@ ipcMain.handle('document-engine:import-docx', async (event, payload) => {
   if (!docxPackageStore) throw new Error('Local DOCX package storage is not ready.');
   const engine = getDocumentEngineProcess();
   if (!engine) throw new Error('The native document engine is disabled.');
+
   return runDocxImport(async () => {
     await engine.start();
 
     // Read by the package store's SHA-256 identifier. The renderer never supplies a file path or raw package bytes.
-  const packageBytes = await docxPackageStore.read(sourceId);
-  if (!Buffer.isBuffer(packageBytes) || packageBytes.length === 0 || packageBytes.length > MAX_DOCX_SOURCE_FILE_BYTES) {
-    throw new Error('The retained DOCX package is empty or exceeds the 50 MB import limit.');
-  }
-  const sha256 = crypto.createHash('sha256').update(packageBytes).digest('hex');
-  if (sha256 !== sourceId) throw new Error('The retained DOCX package failed its source integrity check.');
+    const packageBytes = await docxPackageStore.read(sourceId);
+    if (!Buffer.isBuffer(packageBytes) || packageBytes.length === 0 || packageBytes.length > MAX_DOCX_SOURCE_FILE_BYTES) {
+      throw new Error('The retained DOCX package is empty or exceeds the 50 MB import limit.');
+    }
+    const sha256 = crypto.createHash('sha256').update(packageBytes).digest('hex');
+    if (sha256 !== sourceId) throw new Error('The retained DOCX package failed its source integrity check.');
 
-  const transferId = crypto.randomUUID();
-  const chunkSize = 256 * 1024;
-  let transferStarted = false;
-  try {
-    await engine.request('document.importDocx.start', {
-      transferId,
-      title: payload.title.trim(),
-      totalBytes: packageBytes.length,
-      sha256
-    });
-    transferStarted = true;
-    let index = 0;
-    for (let offset = 0; offset < packageBytes.length; offset += chunkSize) {
-      const chunk = packageBytes.subarray(offset, Math.min(offset + chunkSize, packageBytes.length));
-      await engine.request('document.importDocx.chunk', {
+    const transferId = crypto.randomUUID();
+    const chunkSize = 256 * 1024;
+    let transferStarted = false;
+    try {
+      await engine.request('document.importDocx.start', {
         transferId,
-        index,
-        dataBase64: chunk.toString('base64')
+        title: payload.title.trim(),
+        totalBytes: packageBytes.length,
+        sha256
       });
-      index += 1;
+      transferStarted = true;
+      let index = 0;
+      for (let offset = 0; offset < packageBytes.length; offset += chunkSize) {
+        const chunk = packageBytes.subarray(offset, Math.min(offset + chunkSize, packageBytes.length));
+        await engine.request('document.importDocx.chunk', {
+          transferId,
+          index,
+          dataBase64: chunk.toString('base64')
+        });
+        index += 1;
+      }
+      return await engine.request('document.importDocx.finish', { transferId, sha256 });
+    } catch (error) {
+      if (transferStarted) {
+        await engine.request('document.importDocx.cancel', { transferId }).catch(() => {});
+      }
+      throw error;
     }
-    return await engine.request('document.importDocx.finish', { transferId, sha256 });
-  } catch (error) {
-    if (transferStarted) {
-      await engine.request('document.importDocx.cancel', { transferId }).catch(() => {});
-    }
-    throw error;
-  }
   });
 });
 ipcMain.handle('speech:arm-microphone', event => {
