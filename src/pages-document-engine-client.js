@@ -41,6 +41,34 @@
     return typeof value === 'string' && /^pages-doc-[0-9]{6,}$/.test(value);
   }
 
+  function validateStoredModelInput(input, includeModel = false) {
+    if (!isRecord(input)
+        || typeof input.documentId !== 'string'
+        || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(input.documentId)
+        || typeof input.sourceHtml !== 'string' || !input.sourceHtml.trim()
+        || typeof TextEncoder !== 'function'
+        || new TextEncoder().encode(input.sourceHtml).byteLength > MAX_HTML_BYTES) {
+      throw engineError('WORDCRAFT_CACHE_REQUEST_INVALID', 'The local WordCraft cache identity or source HTML is invalid or too large.');
+    }
+    const normalized = {
+      documentId: input.documentId.toLowerCase(),
+      sourceHtml: input.sourceHtml
+    };
+    if (includeModel) {
+      if (!isRecord(input.model) || !Array.isArray(input.model.body)) {
+        throw engineError('WORDCRAFT_CACHE_REQUEST_INVALID', 'The cached WordCraft model must contain a structured body block array.');
+      }
+      let serialized;
+      try { serialized = JSON.stringify(input.model); }
+      catch { throw engineError('WORDCRAFT_CACHE_REQUEST_INVALID', 'The WordCraft model is not serialisable.'); }
+      if (typeof serialized !== 'string' || new TextEncoder().encode(serialized).byteLength > 32 * 1024 * 1024) {
+        throw engineError('WORDCRAFT_CACHE_REQUEST_INVALID', 'The WordCraft model exceeds the local cache size limit.');
+      }
+      normalized.model = input.model;
+    }
+    return normalized;
+  }
+
   function normalizeParagraphPath(input) {
     if (Array.isArray(input.paragraphPath)) {
       const path = input.paragraphPath;
@@ -250,6 +278,33 @@
       createDocument,
       openDocument,
       importDocxSource,
+      readStoredModel: async input => {
+        const payload = validateStoredModelInput(input, false);
+        if (typeof bridge.readCachedWordCraftModel !== 'function') {
+          throw engineError('BRIDGE_METHOD_MISSING', 'The Brightdesk preload bridge does not expose the local WordCraft model cache.');
+        }
+        const result = await bridge.readCachedWordCraftModel(payload);
+        if (result === null) return null;
+        if (!isRecord(result) || result.documentId !== payload.documentId
+            || result.schemaVersion !== 1 || !isRecord(result.model) || !Array.isArray(result.model.body)) {
+          throw engineError('ADAPTER_RESPONSE_INVALID', 'The local WordCraft model cache returned an invalid record.');
+        }
+        return result;
+      },
+      writeStoredModel: async input => {
+        const payload = validateStoredModelInput(input, true);
+        if (typeof bridge.writeCachedWordCraftModel !== 'function') {
+          throw engineError('BRIDGE_METHOD_MISSING', 'The Brightdesk preload bridge does not expose the local WordCraft model cache.');
+        }
+        const result = await bridge.writeCachedWordCraftModel(payload);
+        if (!isRecord(result) || result.documentId !== payload.documentId
+            || result.schemaVersion !== 1
+            || typeof result.modelSha256 !== 'string'
+            || typeof result.sourceHtmlSha256 !== 'string') {
+          throw engineError('ADAPTER_RESPONSE_INVALID', 'The local WordCraft model cache did not confirm a valid stored record.');
+        }
+        return result;
+      },
       importHtmlDocument,
       exportHtmlDocument: async () => {
         const result = await invoke('document.exportHtml', withActiveDocument());
