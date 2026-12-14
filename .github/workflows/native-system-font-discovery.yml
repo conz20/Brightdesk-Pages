@@ -1,0 +1,101 @@
+name: Brightdesk Pages native system-font discovery
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - ".github/workflows/native-system-font-discovery.yml"
+      - "native/**"
+      - "vendor/brightdesk-type-preview/**"
+      - "src/system-font-discovery.js"
+      - "src/pages-font-catalogue.js"
+      - "scripts/build-system-font-discovery.js"
+      - "tests/**"
+      - "package.json"
+      - "package-lock.json"
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/native-system-font-discovery.yml"
+      - "native/**"
+      - "vendor/brightdesk-type-preview/**"
+      - "src/system-font-discovery.js"
+      - "src/pages-font-catalogue.js"
+      - "scripts/build-system-font-discovery.js"
+      - "tests/**"
+      - "package.json"
+      - "package-lock.json"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: brightdesk-pages-native-fonts-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  collectors:
+    name: Build and test ${{ matrix.label }} collector
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            platform: linux
+            label: Linux Fontconfig
+          - os: macos-latest
+            platform: macos
+            label: macOS Core Text
+          - os: windows-latest
+            platform: windows
+            label: Windows DirectWrite
+    steps:
+      - name: Check out Brightdesk Pages
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js 26.14.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "26.14.0"
+          package-manager-cache: false
+
+      - name: Verify exact Node.js version
+        shell: bash
+        run: test "$(node --version)" = "v26.14.0"
+
+      - name: Install locked dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Run Pages tests
+        run: npm test
+
+      - name: Install Linux Fontconfig runtime
+        if: matrix.platform == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends fontconfig libfontconfig1
+
+      - name: Build and stage the system-font helper
+        run: node scripts/build-system-font-discovery.js
+
+      - name: Exercise staged helper through the real Pages host adapter
+        env:
+          BRIGHTDESK_REQUIRE_SYSTEM_FONT_HELPER: "1"
+        run: node --test tests/system-font-discovery-live.test.js
+
+      - name: Run Linux Fontconfig acceptance tests
+        if: matrix.platform == 'linux'
+        run: node --test vendor/brightdesk-type-preview/native/linux-font-discovery/test/collector.test.mjs
+
+      - name: Run macOS Core Text acceptance tests
+        if: matrix.platform == 'macos'
+        run: node --test vendor/brightdesk-type-preview/native/macos-font-discovery/test/collector.test.mjs
+
+      - name: Run Windows DirectWrite acceptance tests
+        if: matrix.platform == 'windows'
+        run: node --test vendor/brightdesk-type-preview/native/windows-font-discovery/test/collector.test.mjs
