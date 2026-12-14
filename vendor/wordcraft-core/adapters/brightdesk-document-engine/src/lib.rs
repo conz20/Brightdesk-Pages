@@ -115,7 +115,9 @@ fn register_brightdesk_document_fonts() {
 pub struct DocumentEngine {
     documents: BTreeMap<String, StoredDocument>,
     next_document_id: u64,
-    pending_docx_import: Option<PendingDocxImport>,\n    pending_docx_export: Option<PendingDocxExport>,\n}
+    pending_docx_import: Option<PendingDocxImport>,
+    pending_docx_export: Option<PendingDocxExport>,
+}
 
 impl DocumentEngine {
     pub fn new() -> Self {
@@ -202,7 +204,11 @@ impl DocumentEngine {
             "document.importDocx.cancel" => self.import_docx_cancel(payload),
             "document.importHtml" => self.import_html_document(payload),
             "document.exportHtml" => self.export_html_document(payload),
-            "document.exportDocx" => self.export_docx_document(payload),\n            "document.exportDocx.start" => self.export_docx_start(payload),\n            "document.exportDocx.chunk" => self.export_docx_chunk(payload),\n            "document.exportDocx.finish" => self.export_docx_finish(payload),\n            "document.exportDocx.cancel" => self.export_docx_cancel(payload),
+            "document.exportDocx" => self.export_docx_document(payload),
+            "document.exportDocx.start" => self.export_docx_start(payload),
+            "document.exportDocx.chunk" => self.export_docx_chunk(payload),
+            "document.exportDocx.finish" => self.export_docx_finish(payload),
+            "document.exportDocx.cancel" => self.export_docx_cancel(payload),
             _ => Err(EngineError::new("OPERATION_NOT_SUPPORTED", "The requested document-engine operation is not supported.")),
         }
     }
@@ -721,8 +727,7 @@ impl Default for DocumentEngine {
 
 fn valid_edit_text(value: &str) -> bool {
     !value.contains('\u{fffc}')
-        && !value.chars().any(|character| character.is_control() && !matches!(character, '
-' | '\r' | '\t'))
+        && !value.chars().any(|character| character.is_control() && !matches!(character, '\n' | '\r' | '\t'))
 }
 
 fn load_pages_html_image(source: &str) -> Option<Arc<Vec<u8>>> {
