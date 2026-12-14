@@ -14,10 +14,8 @@ const executablePath = resolve(
 );
 
 let collection;
-const nativeTestsRequired = process.env.BRIGHTDESK_REQUIRE_SYSTEM_FONT_HELPER === '1';
-const skipNativeTests = !existsSync(executablePath) && !nativeTestsRequired;
 
-test("macOS Core Text helper exists and returns a valid local system-font collection", { skip: skipNativeTests }, () => {
+test("macOS Core Text helper exists and returns a valid local system-font collection", () => {
   assert.ok(
     existsSync(executablePath),
     "Build the helper first with npm run native:build:macos."
@@ -42,7 +40,7 @@ test("macOS Core Text helper exists and returns a valid local system-font collec
   assert.ok(collection.families.length > 0, "Core Text returned no installed font families.");
 });
 
-test("every returned family and face has valid, bounded metadata", { skip: skipNativeTests }, () => {
+test("every returned family and face has valid, bounded metadata", () => {
   assert.ok(collection, "The Core Text collection test must run first.");
 
   for (const family of collection.families) {
@@ -95,7 +93,7 @@ test("every returned family and face has valid, bounded metadata", { skip: skipN
   }
 });
 
-test("system-font metadata contains no font paths, URLs or checksums", { skip: skipNativeTests }, () => {
+test("system-font metadata contains no font paths, URLs or checksums", () => {
   assert.ok(collection, "The Core Text collection test must run first.");
   const serialized = JSON.stringify(collection);
   assert.doesNotMatch(serialized, /"path"\s*:/i);
