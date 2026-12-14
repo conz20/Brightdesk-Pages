@@ -14,6 +14,7 @@ pub const PROTOCOL_VERSION: u64 = 1;
 pub const MAX_MESSAGE_BYTES: usize = 1024 * 1024;
 pub const MAX_DOCUMENT_TEXT_BYTES: usize = 200 * 1024;
 pub const MAX_DOCUMENT_HTML_BYTES: usize = 700 * 1024;
+pub const MAX_DOCUMENT_DOCX_EXPORT_BYTES: usize = 700 * 1024;
 pub const MAX_DOCX_IMPORT_BYTES: usize = 50 * 1024 * 1024;
 pub const MAX_DOCX_IMPORT_CHUNK_BYTES: usize = 256 * 1024;
 pub const MAX_RENDER_PNG_BYTES: usize = 700 * 1024;
@@ -38,6 +39,7 @@ const OPERATIONS: &[&str] = &[
     "document.importDocx.cancel",
     "document.importHtml",
     "document.exportHtml",
+    "document.exportDocx",
 ];
 
 struct StoredDocument {
@@ -188,6 +190,7 @@ impl DocumentEngine {
             "document.importDocx.cancel" => self.import_docx_cancel(payload),
             "document.importHtml" => self.import_html_document(payload),
             "document.exportHtml" => self.export_html_document(payload),
+            "document.exportDocx" => self.export_docx_document(payload),
             _ => Err(EngineError::new("OPERATION_NOT_SUPPORTED", "The requested document-engine operation is not supported.")),
         }
     }
@@ -330,7 +333,7 @@ impl DocumentEngine {
         }))
     }
 
-    fn create_document(&mut self, payload: &Value) -> Result<Value, EngineError> {
+    fn export_docx_document(&self, payload: &Value) -> Result<Value, EngineError> {\n        let stored = self.get_document(payload)?;\n        let bytes = wordcraft_docx::write(&stored.model)\n            .map_err(|_| EngineError::new("DOCUMENT_DOCX_EXPORT_FAILED", "The native document could not be exported as a Word DOCX package."))?;\n        if bytes.is_empty() || bytes.len() > MAX_DOCUMENT_DOCX_EXPORT_BYTES {\n            return Err(EngineError::new("DOCUMENT_DOCX_TOO_LARGE", "The DOCX export exceeds the 700 KB first-pass transfer limit; the document has not been changed."));\n        }\n        Ok(json!({\n            "dataBase64": base64::engine::general_purpose::STANDARD.encode(&bytes),\n            "mediaType": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",\n            "byteLength": bytes.len(),\n            "schemaVersion": 1\n        }))\n    }\n\n    fn create_document(&mut self, payload: &Value) -> Result<Value, EngineError> {
         self.ensure_document_capacity()?;
         let title = validated_title(payload.get("title"))?;
         let text = match payload.get("text") {
