@@ -5,7 +5,7 @@
   const MAX_TITLE_LENGTH = 256;
   const MAX_TEXT_LENGTH = 200 * 1024;
   const MAX_HTML_BYTES = 700 * 1024;
-  const MAX_DOCX_BYTES = 700 * 1024;
+  const MAX_DOCX_BYTES = 50 * 1024 * 1024;
   const PAGE_SIZES = Object.freeze(['A4', 'Letter', 'Legal']);
   const PAGE_ORIENTATIONS = Object.freeze(['portrait', 'landscape']);
   const PAGE_MARGINS = Object.freeze(['narrow', 'normal', 'moderate', 'wide']);
@@ -25,7 +25,11 @@
     'document.importDocx.cancel',
     'document.importHtml',
     'document.exportHtml',
-    'document.exportDocx'
+    'document.exportDocx',
+    'document.exportDocx.start',
+    'document.exportDocx.chunk',
+    'document.exportDocx.finish',
+    'document.exportDocx.cancel'
   ]);
 
   function engineError(code, message, reason) {
@@ -350,13 +354,28 @@
         }
         return result;
       },
-      exportDocxDocument: async () => {
-        const result = await invoke('document.exportDocx', withActiveDocument());
-        if (!isRecord(result) || result.mediaType !== 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
-            || typeof result.dataBase64 !== 'string' || !Number.isSafeInteger(result.byteLength)
-            || result.byteLength < 1 || result.byteLength > MAX_DOCX_BYTES
-            || result.dataBase64.length > Math.ceil(MAX_DOCX_BYTES / 3) * 4) {
-          throw engineError('ADAPTER_RESPONSE_INVALID', 'The native adapter did not return a bounded Word DOCX package.');
+      exportDocxDocument: async (input = {}) => {
+        if (!isRecord(input)) throw engineError('DOCX_EXPORT_REQUEST_INVALID', 'The Word DOCX export request is invalid.');
+        const documentId = requireActiveDocument();
+        const title = validateTitle(input.title);
+        const capabilities = await getCapabilities();
+        if (!capabilities.enabled) {
+          throw engineError('ADAPTER_DISABLED', 'The native document engine is not enabled.', capabilities.reason || 'ADAPTER_DISABLED');
+        }
+        for (const operation of ['document.exportDocx.start', 'document.exportDocx.chunk', 'document.exportDocx.finish', 'document.exportDocx.cancel']) {
+          if (!capabilities.operations.includes(operation)) {
+            throw engineError('OPERATION_NOT_SUPPORTED', 'Chunked Word DOCX export is not available in this adapter build.');
+          }
+        }
+        if (typeof bridge.exportNativeDocxDocument !== 'function') {
+          throw engineError('BRIDGE_METHOD_MISSING', 'The Brightdesk preload bridge does not expose trusted Word DOCX export.');
+        }
+        const result = await bridge.exportNativeDocxDocument({ documentId, title });
+        if (result?.canceled === true) return Object.freeze({ canceled: true });
+        if (!isRecord(result) || result.exportedWordCraftDocx !== true
+            || !Number.isSafeInteger(result.bytes) || result.bytes < 4 || result.bytes > MAX_DOCX_BYTES
+            || typeof result.sha256 !== 'string' || !/^[a-f0-9]{64}$/.test(result.sha256)) {
+          throw engineError('ADAPTER_RESPONSE_INVALID', 'The trusted Word DOCX export did not confirm a valid saved document.');
         }
         return result;
       },
