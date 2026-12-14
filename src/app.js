@@ -86,6 +86,31 @@ if (!pagesTheme) throw new Error('Brightdesk Pages theme helpers were not loaded
 if (!pagesRibbonControls) throw new Error('Brightdesk Pages ribbon controls were not loaded.');
 
 function clone(value) { return commonJsonStorage.cloneJsonValue(value); }
+const WORDCRAFT_PAGES_DOCUMENT_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+function createWordCraftPagesDocumentId() {
+  if (typeof window.crypto?.randomUUID === 'function') return window.crypto.randomUUID();
+  if (typeof window.crypto?.getRandomValues !== 'function') throw new Error('Secure local document identity generation is unavailable.');
+  const bytes = window.crypto.getRandomValues(new Uint8Array(16));
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex = Array.from(bytes, value => value.toString(16).padStart(2, '0')).join('');
+  return [hex.slice(0, 8), hex.slice(8, 12), hex.slice(12, 16), hex.slice(16, 20), hex.slice(20)].join('-');
+}
+function ensurePagesWordCraftDocumentId(doc = state.docs.pages) {
+  if (!doc || typeof doc !== 'object' || Array.isArray(doc)) throw new Error('The active Pages document is invalid.');
+  if (typeof doc.wordcraftDocumentId === 'string' && WORDCRAFT_PAGES_DOCUMENT_ID_PATTERN.test(doc.wordcraftDocumentId)) {
+    return doc.wordcraftDocumentId.toLowerCase();
+  }
+  const documentId = createWordCraftPagesDocumentId();
+  doc.wordcraftDocumentId = documentId;
+  try {
+    commonJsonStorage.writeJsonValue(localStorage, 'brightdesk-docs-v3', state.docs);
+  } catch (error) {
+    // The cache is optional; a failed ID write simply means it cannot be reused after restart.
+    console.warn('The local WordCraft document identity could not be retained.', error);
+  }
+  return documentId;
+}
 function pagesDocxFingerprintInput(doc) {
   return {
     html: String(doc.html || ''),
@@ -276,6 +301,7 @@ function loadLocal() {
       fallbackValue: null
     });
     if (stored && typeof stored === 'object') state.docs = { ...clone(defaults), ...stored };
+    ensurePagesWordCraftDocumentId(state.docs.pages);
     const appSetup = commonJsonStorage.readJsonValue(localStorage, 'brightdesk-app-setup-v1', { fallbackValue: null });
     if (appSetup && Array.isArray(appSetup.installedApps)) {
       state.installedApps = launchAppId ? [launchAppId] : appSetup.installedApps.filter(id => installableCatalog.some(item => item.id === id));
