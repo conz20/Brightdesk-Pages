@@ -159,3 +159,19 @@ test('Pages WordCraft model store invalidates a cache from an unsupported model 
     assert.equal(await store.read(documentId(), sourceHtml), null);
   });
 });
+
+
+test('Pages WordCraft model store fingerprints normalized page settings, not renderer-supplied extras', async () => {
+  await withStore(async store => {
+    await store.write({
+      documentId: documentId(),
+      sourceHtml: '<p>Normalized layout</p>',
+      pageSettings: { size: 'A3', orientation: 'sideways', margin: 'huge', ignored: 'value' },
+      model: sampleModel('Normalized layout')
+    });
+    const cached = await store.read(documentId(), '<p>Normalized layout</p>', {
+      size: 'A4', orientation: 'portrait', margin: 'normal'
+    });
+    assert.deepEqual(cached.model, sampleModel('Normalized layout'));
+  });
+});
