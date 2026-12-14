@@ -257,9 +257,12 @@
             || !Number.isInteger(input.startOffset) || input.startOffset < 0
             || typeof input.expectedText !== 'string' || !input.expectedText
             || typeof input.replacementText !== 'string'
-            || input.expectedText.length > MAX_TEXT_LENGTH || input.replacementText.length > MAX_TEXT_LENGTH) {
+            || typeof TextEncoder !== 'function'
+            || new TextEncoder().encode(input.expectedText).byteLength > MAX_TEXT_LENGTH
+            || new TextEncoder().encode(input.replacementText).byteLength > MAX_TEXT_LENGTH) {
           throw engineError('TEXT_EDIT_INVALID', 'The text-edit request is invalid or too large.');
         }
+        // startOffset is a UTF-8 byte offset, matching WordCraft's paragraph/run model.
         return invoke('document.replaceText', withActiveDocument(input));
       },
       undo: async () => invoke('document.undo', withActiveDocument()),
