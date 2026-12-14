@@ -449,7 +449,7 @@ async function exportOfficeFile(payload, filePath, options = {}) {
     if (bytes.length < 4 || bytes.length > 700 * 1024 || bytes.toString('base64') !== encoded || !bytes.subarray(0, 2).equals(Buffer.from('PK'))) {
       throw new Error('The WordCraft DOCX export is invalid or exceeds the 700 KB first-pass limit.');
     }
-    await fs.writeFile(filePath, bytes, { flag: 'wx' });
+    await fs.writeFile(filePath, bytes);
     return { exportedWordCraftDocx: true, bytes: bytes.length };
   }
   if (kind === 'pages' && ext === '.docx') {
