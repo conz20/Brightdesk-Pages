@@ -40,7 +40,8 @@ module.exports = {
   productName: 'Brightdesk ' + appName,
   extraMetadata: { brightdeskAppId: appId, productName: 'Brightdesk ' + appName },
   asar: true,
-  files: ['src/**/*', 'vendor/wordcraft-core/assets/fonts/*.ttf', 'vendor/wordcraft-core/assets/fonts/OFL-*.txt', 'vendor/brightdesk-fonts/assets/fonts/*.ttf', 'vendor/brightdesk-fonts/licenses/OFL-*.txt', 'package.json', 'LICENSE', 'THIRD_PARTY_NOTICES.md', 'TERMS_AND_CONDITIONS.txt'],
+  files: ['src/**/*', 'vendor/brightdesk-type-preview/src/**/*', 'vendor/wordcraft-core/assets/fonts/*.ttf', 'vendor/wordcraft-core/assets/fonts/OFL-*.txt', 'vendor/brightdesk-fonts/assets/fonts/*.ttf', 'vendor/brightdesk-fonts/licenses/OFL-*.txt', 'package.json', 'LICENSE', 'THIRD_PARTY_NOTICES.md', 'TERMS_AND_CONDITIONS.txt'],
+  extraResources: [{ from: 'native/system-font-discovery', to: 'native/system-font-discovery' }],
   directories: { output: path.join('release', 'apps', appId) },
   publish: [],
   win: {
@@ -69,5 +70,6 @@ module.exports = {
     target: ['AppImage', 'deb'],
     category: 'Office',
     artifactName: 'brightdesk-' + appSlug.toLowerCase() + '-${version}-${arch}.${ext}'
-  }
+  },
+  deb: { depends: ['default', 'libfontconfig1'] }
 };
