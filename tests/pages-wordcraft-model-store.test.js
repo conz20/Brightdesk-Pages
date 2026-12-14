@@ -41,7 +41,8 @@ test('Pages WordCraft model store retains a model beside the stable Pages docume
     const saved = await store.read(documentId(), sourceHtml);
 
     assert.deepEqual(saved.model, model);
-    assert.equal(saved.schemaVersion, 1);\n    assert.equal(saved.modelFormatVersion, 1);
+    assert.equal(saved.schemaVersion, 1);
+    assert.equal(saved.modelFormatVersion, 1);
     assert.match(saved.sourceHtmlSha256, /^[a-f0-9]{64}$/);
     assert.match(saved.modelSha256, /^[a-f0-9]{64}$/);
     assert.equal(saved.documentId, documentId());
