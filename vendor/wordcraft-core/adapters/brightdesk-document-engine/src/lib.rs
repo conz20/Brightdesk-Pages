@@ -5,7 +5,7 @@ use std::sync::OnceLock;
 use base64::Engine as _;
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
-use wordcraft_doc::{CharProps, Document, Pos};
+use wordcraft_doc::{CharProps, Document, Pos, SectionProps};
 use wordcraft_fonts::FontDb;
 use wordcraft_layout::{LayoutCache, LayoutOptions, layout};
 use wordcraft_render::{RenderOptions, render_page};
@@ -294,7 +294,8 @@ impl DocumentEngine {
             return Err(EngineError::new("DOCUMENT_HTML_TOO_LARGE", "The Pages HTML document exceeds the 700 KB import limit."));
         }
 
-        let mut model = wordcraft_formats::html::import(html)
+        let page = validated_pages_section(payload.get("pageSettings"))?;
+        let mut model = wordcraft_formats::html::import_on(html, &|_| None, &page)
             .map_err(|_| EngineError::new("DOCUMENT_HTML_INVALID", "The Pages HTML could not be converted into a WordCraft document."))?;
         model.ensure_nonempty();
         if model.body.len() > 10_000 {
@@ -558,6 +559,48 @@ impl Default for DocumentEngine {
 fn valid_edit_text(value: &str) -> bool {
     !value.contains('\u{fffc}')
         && !value.chars().any(|character| character.is_control() && !matches!(character, '\n' | '\r' | '\t'))
+}
+
+fn validated_pages_section(value: Option<&Value>) -> Result<SectionProps, EngineError> {
+    let settings = value.filter(|value| value.is_object())
+        .ok_or_else(|| EngineError::new("PAGE_SETTINGS_INVALID", "Valid Pages page settings are required for HTML import."))?;
+    let size = settings.get("size").and_then(Value::as_str)
+        .ok_or_else(|| EngineError::new("PAGE_SETTINGS_INVALID", "The Pages paper size is invalid."))?;
+    let orientation = settings.get("orientation").and_then(Value::as_str)
+        .ok_or_else(|| EngineError::new("PAGE_SETTINGS_INVALID", "The Pages page orientation is invalid."))?;
+    let margin = settings.get("margin").and_then(Value::as_str)
+        .ok_or_else(|| EngineError::new("PAGE_SETTINGS_INVALID", "The Pages margin preset is invalid."))?;
+
+    let (mut width, mut height) = match size {
+        "A4" => (595.5, 842.25),
+        "Letter" => (612.0, 792.0),
+        "Legal" => (612.0, 1008.0),
+        _ => return Err(EngineError::new("PAGE_SETTINGS_INVALID", "The Pages paper size is not supported.")),
+    };
+    let landscape = match orientation {
+        "portrait" => false,
+        "landscape" => true,
+        _ => return Err(EngineError::new("PAGE_SETTINGS_INVALID", "The Pages page orientation is not supported.")),
+    };
+    let margin_points = match margin {
+        "narrow" => 36.0,
+        "normal" => 72.0,
+        "moderate" => 54.0,
+        "wide" => 108.0,
+        _ => return Err(EngineError::new("PAGE_SETTINGS_INVALID", "The Pages margin preset is not supported.")),
+    };
+    if landscape {
+        std::mem::swap(&mut width, &mut height);
+    }
+    let mut page = SectionProps::default();
+    page.page_w = width;
+    page.page_h = height;
+    page.landscape = landscape;
+    page.margin_top = margin_points;
+    page.margin_bottom = margin_points;
+    page.margin_left = margin_points;
+    page.margin_right = margin_points;
+    Ok(page)
 }
 
 fn validated_transfer_id(value: Option<&Value>) -> Result<&str, EngineError> {
