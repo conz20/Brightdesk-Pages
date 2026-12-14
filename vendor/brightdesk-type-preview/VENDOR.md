@@ -11,11 +11,10 @@ The trusted system-font metadata normalizer and native helper adapters are pinne
 
 | Vendored source file | Upstream Git blob SHA-1 |
 |---|---|
-| `src/index.mjs` | `8f3b1cef9f2a316262c2d1f1df2f1d2739f1d5d5` |
 | `src/system-fonts.mjs` | `a6f8e7decbfa473fd4ec87f29a9061822a9efcf8` |
 | `src/native-system-fonts.mjs` | `205f190045956e16c328813ee96565a89ca7f153` |
 
-The local `src/index.mjs` deliberately exports only the normalizer and platform adapters needed by Brightdesk Pages.
+The local `src/index.mjs` is a Pages-owned entry point that exports only the normalizer and platform adapters required by this application; it is not copied as an upstream source file.
 
 ## Native collector sources
 
