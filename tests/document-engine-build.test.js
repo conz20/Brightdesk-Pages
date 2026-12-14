@@ -43,3 +43,28 @@ test('native engine executable permission helper applies mode 0755 to an actual 
     fs.rmSync(directory, { recursive: true, force: true });
   }
 });
+
+
+test('universal macOS binary validation requires both Intel and Apple Silicon slices', () => {
+  const { assertUniversalMacArchitectures } = require('../scripts/build-document-engine');
+  assert.deepEqual(
+    assertUniversalMacArchitectures('x86_64 arm64'),
+    ['x86_64', 'arm64']
+  );
+  assert.deepEqual(
+    assertUniversalMacArchitectures('arm64 x86_64'),
+    ['arm64', 'x86_64']
+  );
+  assert.throws(
+    () => assertUniversalMacArchitectures('arm64'),
+    /both x86_64 and arm64/
+  );
+  assert.throws(
+    () => assertUniversalMacArchitectures('x86_64'),
+    /both x86_64 and arm64/
+  );
+  assert.throws(
+    () => assertUniversalMacArchitectures(''),
+    /both x86_64 and arm64/
+  );
+});
