@@ -41,6 +41,22 @@
     return typeof value === 'string' && /^pages-doc-[0-9]{6,}$/.test(value);
   }
 
+  function normalizeParagraphPath(input) {
+    if (Array.isArray(input.paragraphPath)) {
+      const path = input.paragraphPath;
+      if (!path.length || path.length > 55 || (path.length - 1) % 3 !== 0) return null;
+      for (let index = 0; index < path.length; index++) {
+        const value = path[index];
+        const max = index % 3 === 0 ? 9999 : index % 3 === 1 ? 32766 : 62;
+        if (!Number.isSafeInteger(value) || value < 0 || value > max) return null;
+      }
+      return path.slice();
+    }
+    if (input.paragraphPath !== undefined) return null;
+    if (!Number.isSafeInteger(input.paragraphIndex) || input.paragraphIndex < 0 || input.paragraphIndex > 9999) return null;
+    return [input.paragraphIndex];
+  }
+
   function createClient(bridge) {
     if (!bridge || typeof bridge.getDocumentEngineCapabilities !== 'function') {
       throw new TypeError('A Brightdesk Pages document-engine bridge is required.');
@@ -253,8 +269,12 @@
         return result;
       },
       replaceText: async input => {
-        if (!isRecord(input) || !Number.isInteger(input.paragraphIndex) || input.paragraphIndex < 0
-            || !Number.isInteger(input.startOffset) || input.startOffset < 0
+        if (!isRecord(input)) {
+          throw engineError('TEXT_EDIT_INVALID', 'The text-edit request is invalid or too large.');
+        }
+        const paragraphPath = normalizeParagraphPath(input);
+        if (!paragraphPath
+            || !Number.isSafeInteger(input.startOffset) || input.startOffset < 0
             || typeof input.expectedText !== 'string' || !input.expectedText
             || typeof input.replacementText !== 'string'
             || typeof TextEncoder !== 'function'
@@ -262,8 +282,14 @@
             || new TextEncoder().encode(input.replacementText).byteLength > MAX_TEXT_LENGTH) {
           throw engineError('TEXT_EDIT_INVALID', 'The text-edit request is invalid or too large.');
         }
-        // startOffset is a UTF-8 byte offset, matching WordCraft's paragraph/run model.
-        return invoke('document.replaceText', withActiveDocument(input));
+        // Paragraph paths address top-level paragraphs and paragraphs nested in table cells.
+        // startOffset remains a UTF-8 byte offset, matching WordCraft's paragraph/run model.
+        return invoke('document.replaceText', withActiveDocument({
+          paragraphPath,
+          startOffset: input.startOffset,
+          expectedText: input.expectedText,
+          replacementText: input.replacementText
+        }));
       },
       undo: async () => invoke('document.undo', withActiveDocument()),
       redo: async () => invoke('document.redo', withActiveDocument()),
