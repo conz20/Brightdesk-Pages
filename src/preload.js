@@ -21,6 +21,7 @@ contextBridge.exposeInMainWorld('brightdesk', {
   closeNativeDocument: payload => ipcRenderer.invoke('document-engine:request', 'document.close', payload),
   importNativeDocxDocument: payload => ipcRenderer.invoke('document-engine:import-docx', payload),
   importNativeHtmlDocument: payload => ipcRenderer.invoke('document-engine:request', 'document.importHtml', payload),
+  exportNativeHtmlDocument: payload => ipcRenderer.invoke('document-engine:request', 'document.exportHtml', payload),
   armSpeechMicrophone: () => {
     if (typeof window === 'undefined' || window.navigator?.userActivation?.isActive !== true) {
       return Promise.reject(new Error('Start dictation from a direct user action.'));
