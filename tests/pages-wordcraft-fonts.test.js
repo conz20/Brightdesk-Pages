@@ -190,6 +190,31 @@ test('all WordCraft font binaries and their OFL notices are included in desktop 
   assert.ok(builder.includes(ARTCRAFT_LICENSE_DIR + '/OFL-*.txt'));
 });
 
+test('Aptos discovery source and native helper are included without adding Microsoft font binaries', () => {
+  const packageJson = JSON.parse(read('package.json'));
+  const builder = read('electron-builder.app.config.js');
+  const appHtml = read('src/index.html');
+  const nativeWorkflow = read('.github/workflows/native-system-font-discovery.yml');
+  assert.ok(appHtml.indexOf('pages-font-availability.js') < appHtml.indexOf('app.js'));
+  assert.ok(packageJson.build.files.includes('vendor/brightdesk-type-preview/src/**/*'));
+  assert.ok(packageJson.build.extraResources.some(item =>
+    item.from === 'native/system-font-discovery' && item.to === 'native/system-font-discovery'
+  ));
+  assert.ok(builder.includes('vendor/brightdesk-type-preview/src/**/*'));
+  assert.ok(builder.includes("from: 'native/system-font-discovery'"));
+  assert.ok(builder.includes("to: 'native/system-font-discovery'"));
+  for (const script of ['dist', 'dist:win', 'dist:mac', 'dist:linux', 'release',
+    'dist:desktop:win', 'dist:desktop:mac', 'dist:desktop:linux']) {
+    assert.match(packageJson.scripts[script], /native:build/);
+  }
+  assert.ok(nativeWorkflow.includes('ubuntu-latest'));
+  assert.ok(nativeWorkflow.includes('macos-latest'));
+  assert.ok(nativeWorkflow.includes('windows-latest'));
+  assert.ok(nativeWorkflow.includes('BRIGHTDESK_REQUIRE_SYSTEM_FONT_HELPER'));
+  const vendorPaths = fs.readdirSync(path.join(root, 'vendor', 'brightdesk-type-preview'), { recursive: true }).map(String);
+  assert.doesNotMatch(vendorPaths.join('\\n'), /\\.(?:ttf|otf|ttc|woff2?|eot)$/i);
+});
+
 test('third-party notices and product documentation describe the bundled offline font families', () => {
   const notices = read('THIRD_PARTY_NOTICES.md');
   const readme = read('README.md');
