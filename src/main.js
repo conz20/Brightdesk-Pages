@@ -17,6 +17,7 @@ const { getDocxExportWarning } = require('./docx-export-policy');
 const { createDocxSourceParagraphBindings, buildDocxTextEditsFromProjection } = require('./docx-edit-map');
 const { DOCUMENT_ENGINE_PROTOCOL_VERSION } = require('./document-engine-contract');
 const { DocumentEngineProcess, resolveDocumentEnginePath } = require('./document-engine-process');
+const { createSingleFlight } = require('./single-flight');
 let mainWindow;
 let agreementWindow;
 let termsAccepted = false;
@@ -29,6 +30,7 @@ let recoveryService;
 let docxPackageStore;
 let pagesWordcraftModelStore;
 let documentEngineProcess;
+const runDocxImport = createSingleFlight('A retained DOCX import is already in progress.');
 let speechMicrophoneArmedUntil = 0;
 function speechMicrophoneIsArmed() { return Date.now() < speechMicrophoneArmedUntil; }
 const productNames = {
@@ -232,9 +234,10 @@ ipcMain.handle('document-engine:import-docx', async (event, payload) => {
   if (!docxPackageStore) throw new Error('Local DOCX package storage is not ready.');
   const engine = getDocumentEngineProcess();
   if (!engine) throw new Error('The native document engine is disabled.');
-  await engine.start();
+  return runDocxImport(async () => {
+    await engine.start();
 
-  // Read by the package store's SHA-256 identifier. The renderer never supplies a file path or raw package bytes.
+    // Read by the package store's SHA-256 identifier. The renderer never supplies a file path or raw package bytes.
   const packageBytes = await docxPackageStore.read(sourceId);
   if (!Buffer.isBuffer(packageBytes) || packageBytes.length === 0 || packageBytes.length > MAX_DOCX_SOURCE_FILE_BYTES) {
     throw new Error('The retained DOCX package is empty or exceeds the 50 MB import limit.');
@@ -270,6 +273,7 @@ ipcMain.handle('document-engine:import-docx', async (event, payload) => {
     }
     throw error;
   }
+  });
 });
 ipcMain.handle('speech:arm-microphone', event => {
   if (!senderIsMainFrame(event)) throw new Error('Invalid speech permission request.');
