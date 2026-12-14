@@ -408,7 +408,7 @@ test('unchanged DOCX round-trip preserves comments, custom XML and media package
 test('WordCraft DOCX export writes only a bounded canonical DOCX package', async () => {
   const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'brightdesk-wordcraft-docx-export-'));
   const filePath = path.join(directory, 'wordcraft.docx');
-  const bytes = Buffer.from('PK\\u0003\\u0004WordCraft DOCX package');
+  const bytes = Buffer.from([0x50, 0x4b, 0x03, 0x04, ...Buffer.from('WordCraft DOCX package')]);
   try {
     const result = await exportOfficeFile({
       kind: 'pages',
