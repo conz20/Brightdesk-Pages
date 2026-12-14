@@ -56,6 +56,13 @@ const GOOGLE_FONT_EXPECTED = {
   ]
 };
 const GOOGLE_FONT_LICENSES = ['OFL-Roboto.txt','OFL-OpenSans.txt','OFL-IBMPlexSans.txt','OFL-PlayfairDisplay.txt','OFL-CarterOne.txt'];
+const GOOGLE_FONT_LICENSE_SHA = {
+  'OFL-Roboto.txt': '9c48e05a24fa2267e207ecf17560291b5621c197',
+  'OFL-OpenSans.txt': 'd762c3c4629d0950bfcb101ea82dd52b4ebf3707',
+  'OFL-IBMPlexSans.txt': 'c35c4c618fab33da8695177b3a6cefe0810b7b28',
+  'OFL-PlayfairDisplay.txt': '13153890847ba9bde8a852596d1515261156e474',
+  'OFL-CarterOne.txt': '8a562c6ca215661b0cfcb35e11548f6a3e2fb543'
+};
 
 const EXPECTED_FONTS = {
   'Inter-Bold.ttf': 420428,
@@ -104,7 +111,7 @@ test('every bundled WordCraft font family retains its complete SIL Open Font Lic
   assert.match(read(path.join(FONT_DIR, 'OFL-SourceSerif4.txt')), /Reserved Font Name/);
 });
 
-test('Pages loads the four local WordCraft font families before its application styles', () => {
+test('Pages loads all approved bundled font families before its application styles', () => {
   const html = read('src/index.html');
   const css = read('src/fonts.css');
   assert.match(html, /href="fonts\.css"/);
@@ -199,12 +206,21 @@ test('the five added Google Fonts families match canonical binaries and include 
     assert.deepEqual([...bytes.subarray(0, 4)], [0, 1, 0, 0], name + ' must remain an unmodified TrueType binary');
   }
   for (const name of GOOGLE_FONT_LICENSES) {
-    const license = read(path.join(root, ARTCRAFT_LICENSE_DIR, name));
+    const bytes = fs.readFileSync(path.join(root, ARTCRAFT_LICENSE_DIR, name));
+    const gitBlobSha = crypto.createHash('sha1')
+      .update(Buffer.from('blob ' + bytes.length + '\\0'))
+      .update(bytes)
+      .digest('hex');
+    assert.equal(gitBlobSha, GOOGLE_FONT_LICENSE_SHA[name], name + ' must match the exact Brightdesk-Fonts source blob');
+    const license = bytes.toString('utf8');
     assert.ok(license.includes('SIL OPEN FONT LICENSE Version 1.1'), name + ' must contain the complete OFL 1.1 text');
     assert.match(license, /PERMISSION AND CONDITIONS|PERMISSION & CONDITIONS/);
     assert.match(license, /DISCLAIMER/);
   }
   const css = read('src/fonts.css');
+  for (const [name, expected] of Object.entries(GOOGLE_FONT_EXPECTED)) {
+    assert.ok(css.includes('../' + ARTCRAFT_FONT_DIR + '/' + name), name + ' must be loaded from the local font directory');
+  }
   for (const family of ['Roboto', 'Open Sans', 'IBM Plex Sans', 'Playfair Display', 'Carter One']) {
     assert.ok(css.includes('font-family: "' + family + '"'), family + ' must have a local @font-face rule');
   }
