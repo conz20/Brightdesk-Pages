@@ -19,6 +19,7 @@ wordcraft-doc = { workspace = true }
 wordcraft-fonts = { workspace = true }
 wordcraft-layout = { workspace = true }
 wordcraft-render = { workspace = true }
+wordcraft-formats = { workspace = true }
 
 [dev-dependencies]
 wordcraft-fonts = { workspace = true, features = ["test-support"] }
