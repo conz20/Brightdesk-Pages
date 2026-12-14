@@ -1382,10 +1382,29 @@ async function openPagesNativeEnginePreview(sourceKind = 'html') {
       try {
         const exported = await pagesDocumentEngineClient.exportHtmlDocument();
         const parsed = new DOMParser().parseFromString(exported.html, 'text/html');
+        const originalParsed = new DOMParser().parseFromString(sourceHtmlAtOpen, 'text/html');
         const sanitizedHtml = safeHtml(exported.html);
         const normalizedSanitized = new DOMParser().parseFromString(sanitizedHtml, 'text/html').body.innerHTML;
         if (parsed.body.innerHTML !== normalizedSanitized) {
           nativeEditorStatus.textContent = 'Pages cannot safely preserve all of this WordCraft HTML yet. Nothing was copied into your document.';
+          applyChanges.disabled = false;
+          return;
+        }
+        const countFeatures = root => ({
+          paragraphs: root.querySelectorAll('p').length,
+          headings: root.querySelectorAll('h1,h2,h3').length,
+          listStructure: root.querySelectorAll('ul,ol,li').length,
+          tables: root.querySelectorAll('table,tr,td,th').length,
+          inlineFormatting: root.querySelectorAll('strong,b,em,i,u').length,
+          pageBreaks: root.querySelectorAll('hr[data-pages-page-break="true"]').length,
+          tableOfContents: root.querySelectorAll('.pages-toc').length,
+          links: root.querySelectorAll('a[href]').length,
+          inlineStyles: root.querySelectorAll('span[style]').length,
+          docxSourceMarkers: root.querySelectorAll('[data-bd-docx-source-paragraph]').length,
+          images: root.querySelectorAll('img').length
+        });
+        if (JSON.stringify(countFeatures(originalParsed.body)) !== JSON.stringify(countFeatures(parsed.body))) {
+          nativeEditorStatus.textContent = 'The WordCraft conversion changed a Pages structure that this apply step cannot yet verify. Nothing was copied into your document.';
           applyChanges.disabled = false;
           return;
         }
