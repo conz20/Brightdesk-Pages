@@ -206,6 +206,7 @@ test('Pages client sends nested WordCraft table-cell paths and rejects malformed
 test('Pages client reads and writes a WordCraft model cache bound to the local document HTML', async () => {
   const wordcraftDocumentId = '8b4b4a44-2cb7-4d6b-8b88-74e0a6483a55';
   const sourceHtml = '<p>Saved Pages content</p>';
+  const pageSettings = { size: 'A4', orientation: 'portrait', margin: 'normal' };
   const model = { body: [{ kind: 'para', text: 'Saved Pages content', runs: [{ len: 20, props: {} }] }] };
   const { bridge, calls } = readyBridge({
     readCachedWordCraftModel: async payload => {
@@ -218,13 +219,13 @@ test('Pages client reads and writes a WordCraft model cache bound to the local d
     }
   });
   const client = createClient(bridge);
-  const cached = await client.readStoredModel({ documentId: wordcraftDocumentId, sourceHtml });
+  const cached = await client.readStoredModel({ documentId: wordcraftDocumentId, sourceHtml, pageSettings });
   assert.deepEqual(cached.model, model);
-  const written = await client.writeStoredModel({ documentId: wordcraftDocumentId, sourceHtml, model });
+  const written = await client.writeStoredModel({ documentId: wordcraftDocumentId, sourceHtml, pageSettings, model });
   assert.equal(written.documentId, wordcraftDocumentId);
   assert.deepEqual(calls.map(call => call[0]), ['readWordCraftCache', 'writeWordCraftCache']);
-  assert.deepEqual(calls[0][1], { documentId: wordcraftDocumentId, sourceHtml });
-  assert.deepEqual(calls[1][1], { documentId: wordcraftDocumentId, sourceHtml, model });
+  assert.deepEqual(calls[0][1], { documentId: wordcraftDocumentId, sourceHtml, pageSettings });
+  assert.deepEqual(calls[1][1], { documentId: wordcraftDocumentId, sourceHtml, pageSettings, model });
 });
 
 test('Pages client rejects malformed WordCraft cache identities and oversized source HTML before IPC', async () => {
