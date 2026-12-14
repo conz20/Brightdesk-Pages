@@ -19,14 +19,20 @@ const operations = [
   'document.importDocx.cancel',
   'document.importHtml',
   'document.exportHtml',
-  'document.exportDocx'
+  'document.exportDocx',
+  'document.exportDocx.start',
+  'document.exportDocx.chunk',
+  'document.exportDocx.finish',
+  'document.exportDocx.cancel'
 ];
 
 const reportedOperations = mode === 'missing-export'
   ? operations.filter(operation => operation !== 'document.exportHtml')
   : mode === 'missing-docx-export'
     ? operations.filter(operation => operation !== 'document.exportDocx')
-    : operations;
+    : mode === 'missing-docx-transfer'
+      ? operations.filter(operation => operation !== 'document.exportDocx.start')
+      : operations;
 
 const input = readline.createInterface({ input: process.stdin, crlfDelay: Infinity });
 input.on('line', line => {
