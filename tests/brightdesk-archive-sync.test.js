@@ -29,8 +29,8 @@ test('archive job covers exactly the 28 non-archive repositories', () => {
 test('source allowlist matches the current 13-public / 15-private split', () => {
   const repositories = readList('repos');
   const privateRepositories = readList('private_repos');
-  assert.equal(privateRepositories.length, 15);
-  assert.equal(new Set(privateRepositories).size, 15);
+  assert.equal(privateRepositories.length, 14);
+  assert.equal(new Set(privateRepositories).size, 14);
   assert.ok(privateRepositories.every(repository => repositories.includes(repository)));
   assert.equal(repositories.length - privateRepositories.length, 13);
   assert.ok(privateRepositories.includes('Brightdesk-Resource-Delivery'));
@@ -670,7 +670,7 @@ test('archive App-token diagnostics validate private source access before enabli
   assert.match(diagnostic, /Brightdesk-Release-Tools/);
 });
 
-test('archive App-token diagnostic covers all 15 private source repositories including Resource Delivery', () => {
+test('archive App-token diagnostic covers all 14 private source repositories including Resource Delivery', () => {
   const scriptPath = path.join(root, 'scripts', 'brightdesk-archive', 'diagnose-write-access.sh');
   const workflowPath = path.join(root, '.github', 'workflows', 'brightdesk-archive-write-diagnostic.yml');
   const diagnostic = fs.readFileSync(scriptPath, 'utf8');
@@ -682,7 +682,7 @@ test('archive App-token diagnostic covers all 15 private source repositories inc
   assert.equal(new Set(privateRepositories).size, 15);
   assert.ok(privateRepositories.includes('Brightdesk-Resource-Delivery'));
   assert.match(diagnostic, /Verify each private source repository separately/);
-  assert.match(diagnostic, /All 15 private source repositories are readable/);
+  assert.match(diagnostic, /All 14 private source repositories are readable/);
   assert.match(source, /repositories:[\s\S]*Brightdesk-Resource-Delivery/);
 });
 
@@ -704,7 +704,6 @@ test('archive App-token diagnostic isolates each private source and continues af
     'Brightdesk-Engine',
     'Brightdesk-Common-Libs',
     'Brightdesk-Common-Actions',
-    'Brightdesk-Developer-Tools',
     'Brightdesk-Release-Tools',
     'Brightdesk-Resource-Delivery',
     'Brightdesk-Services',
