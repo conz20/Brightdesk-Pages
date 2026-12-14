@@ -54,6 +54,20 @@ function assertPlainJsonValue(value, state, depth = 0) {
   state.ancestors.delete(value);
 }
 
+function validatePageSettings(value) {
+  const settings = value === undefined ? {} : value;
+  if (!settings || typeof settings !== 'object' || Array.isArray(settings)
+      || Object.getPrototypeOf(settings) !== Object.prototype) {
+    throw new Error('The Pages WordCraft page settings are invalid.');
+  }
+  assertPlainJsonValue(settings, { nodes: 0, ancestors: new WeakSet() });
+  const json = JSON.stringify(settings);
+  if (typeof json !== 'string' || Buffer.byteLength(json, 'utf8') > 4096) {
+    throw new Error('The Pages WordCraft page settings exceed their size limit.');
+  }
+  return { settings: JSON.parse(json), json };
+}
+
 function validateModel(value) {
   if (!value || typeof value !== 'object' || Array.isArray(value) || !Array.isArray(value.body)) {
     throw new Error('The WordCraft document model is invalid; a structured body block array is required.');
@@ -126,7 +140,7 @@ class PagesWordcraftModelStore {
     if (!input || typeof input !== 'object' || Array.isArray(input)) {
       return Promise.reject(new Error('A Pages WordCraft model record is required.'));
     }
-    let documentId, sourceHtml, model, modelJson;
+    let documentId, sourceHtml, pageSettings, pageSettingsJson, model, modelJson;
     try {
       documentId = assertDocumentId(input.documentId);
       sourceHtml = input.sourceHtml;
@@ -134,6 +148,7 @@ class PagesWordcraftModelStore {
           || Buffer.byteLength(sourceHtml, 'utf8') > MAX_PAGES_WORDCRAFT_SOURCE_HTML_BYTES) {
         throw new Error('The Pages WordCraft source HTML is invalid or exceeds its size limit.');
       }
+      ({ settings: pageSettings, json: pageSettingsJson } = validatePageSettings(input.pageSettings));
       ({ model, json: modelJson } = validateModel(input.model));
     } catch (error) {
       return Promise.reject(error);
@@ -141,13 +156,13 @@ class PagesWordcraftModelStore {
 
     const sourceHtmlSha256 = sha256Hex(sourceHtml);
     const modelSha256 = sha256Hex(modelJson);
-    const operation = () => this.writeOnce({ documentId, sourceHtmlSha256, model, modelJson, modelSha256 });
+    const pageSettingsSha256 = sha256Hex(pageSettingsJson);\n    const operation = () => this.writeOnce({ documentId, sourceHtmlSha256, pageSettingsSha256, model, modelSha256 });
     const pending = this.writeQueue.then(operation, operation);
     this.writeQueue = pending.then(() => undefined, () => undefined);
     return pending;
   }
 
-  async writeOnce({ documentId, sourceHtmlSha256, model, modelJson, modelSha256 }) {
+  async writeOnce({ documentId, sourceHtmlSha256, pageSettingsSha256, model, modelSha256 }) {
     await this.ensureDirectory();
     const record = {
       schemaVersion: 1,
@@ -194,12 +209,14 @@ class PagesWordcraftModelStore {
     }
   }
 
-  async read(documentId, sourceHtml) {
+  async read(documentId, sourceHtml, pageSettingsInput = undefined) {
     const id = assertDocumentId(documentId);
     if (typeof sourceHtml !== 'string' || !sourceHtml.trim()
         || Buffer.byteLength(sourceHtml, 'utf8') > MAX_PAGES_WORDCRAFT_SOURCE_HTML_BYTES) {
       throw new Error('The Pages WordCraft source HTML is invalid or exceeds its size limit.');
     }
+    const { json: pageSettingsJson } = validatePageSettings(pageSettingsInput);
+    const pageSettingsSha256 = sha256Hex(pageSettingsJson);
     await this.ensureDirectory();
     const destination = this.filePath(id);
     let beforeOpen;
@@ -235,7 +252,7 @@ class PagesWordcraftModelStore {
       if (sha256Hex(json) !== record.modelSha256) {
         throw new Error('The Pages WordCraft model failed its integrity check.');
       }
-      if (sha256Hex(sourceHtml) !== record.sourceHtmlSha256) return null;
+      if (sha256Hex(sourceHtml) !== record.sourceHtmlSha256 || pageSettingsSha256 !== record.pageSettingsSha256) return null;
       return {
         documentId: id,
         schemaVersion: 1,
