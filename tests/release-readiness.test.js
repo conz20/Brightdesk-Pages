@@ -89,3 +89,22 @@ test('lockfile verifier rejects a missing or mismatched lockfile', () => {
     fs.rmSync(directory, { recursive: true, force: true });
   }
 });
+
+
+test('Pages packages preserve WordCraft upstream licences, notices and asset attributions', () => {
+  const root = path.resolve(__dirname, '..');
+  const manifest = require('../package.json');
+  const appBuilder = fs.readFileSync(path.join(root, 'electron-builder.app.config.js'), 'utf8');
+  const required = [
+    'vendor/wordcraft-core/LICENSE-APACHE',
+    'vendor/wordcraft-core/LICENSE-MIT',
+    'vendor/wordcraft-core/NOTICE',
+    'vendor/wordcraft-core/ATTRIBUTION.md'
+  ];
+
+  for (const file of required) {
+    assert.ok(fs.existsSync(path.join(root, file)), file + ' must remain in the vendored source');
+    assert.ok(manifest.build.files.includes(file), file + ' must be included by the package.json build allowlist');
+    assert.ok(appBuilder.includes(file), file + ' must be included by the standalone Pages app build allowlist');
+  }
+});
