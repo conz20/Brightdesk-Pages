@@ -1594,12 +1594,18 @@ async function openPagesNativeEnginePreview(sourceKind = 'html') {
       nativeEditorStatus.textContent = 'Checking the exported document for content Pages can preserve…';
       try {
         const exported = await pagesDocumentEngineClient.exportHtmlDocument();
-        const parsed = new DOMParser().parseFromString(exported.html, 'text/html');
-        const originalParsed = new DOMParser().parseFromString(sourceHtmlAtOpen, 'text/html');
         const sanitizedHtml = safeHtml(exported.html);
+        const originalSanitized = safeHtml(sourceHtmlAtOpen || '<p></p>');
+        const parsed = new DOMParser().parseFromString(exported.html, 'text/html');
+        const originalParsed = new DOMParser().parseFromString(originalSanitized, 'text/html');
         const normalizedSanitized = new DOMParser().parseFromString(sanitizedHtml, 'text/html').body.innerHTML;
         if (parsed.body.innerHTML !== normalizedSanitized) {
           nativeEditorStatus.textContent = 'Pages cannot safely preserve all of this WordCraft HTML yet. Nothing was copied into your document.';
+          applyChanges.disabled = false;
+          return;
+        }
+        if (!window.BrightdeskPagesHtmlPreservation?.haveSameStructure?.(originalParsed.body, parsed.body)) {
+          nativeEditorStatus.textContent = 'The WordCraft export changed element structure, formatting, links, images or document attributes. Nothing was copied into Pages.';
           applyChanges.disabled = false;
           return;
         }
