@@ -1,0 +1,94 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const availability = require('../src/pages-font-availability');
+
+const FONT_MAP = Object.freeze({
+  Inter: 'Inter',
+  'Aptos': 'Aptos',
+  'Aptos Display': '"Aptos Display"',
+  'Aptos Mono': '"Aptos Mono"',
+  'Aptos Narrow': '"Aptos Narrow"',
+  'Aptos Serif': '"Aptos Serif"'
+});
+
+function collection(platform, provider, names) {
+  return {
+    available: true,
+    status: 'available',
+    source: 'system',
+    platform,
+    provider,
+    families: names.map(familyName => ({
+      familyName,
+      faces: [{ faceName: 'Regular', style: 'normal', weight: 400, italic: false, oblique: false, axes: [] }]
+    }))
+  };
+}
+
+test('Aptos choices stay hidden when local discovery is missing or unavailable', () => {
+  assert.deepEqual(availability.getInstalledAptosFamilies(null), []);
+  assert.deepEqual(availability.getInstalledAptosFamilies({
+    available: false,
+    status: 'unavailable',
+    source: 'system',
+    platform: 'windows',
+    provider: 'windows-directwrite',
+    families: []
+  }), []);
+  assert.deepEqual(availability.getSelectableFontEntries(FONT_MAP, null), [['Inter', 'Inter']]);
+});
+
+test('only Aptos families actually reported by Windows DirectWrite are selectable', () => {
+  const result = collection('windows', 'windows-directwrite', ['Aptos', 'Aptos Display', 'Segoe UI']);
+  assert.deepEqual(availability.getInstalledAptosFamilies(result), ['Aptos', 'Aptos Display']);
+  assert.deepEqual(availability.getSelectableFontEntries(FONT_MAP, result), [
+    ['Inter', 'Inter'],
+    ['Aptos', 'Aptos'],
+    ['Aptos Display', '"Aptos Display"']
+  ]);
+});
+
+test('Core Text and Fontconfig results are accepted only for their matching platform providers', () => {
+  assert.deepEqual(
+    availability.getInstalledAptosFamilies(collection('macos', 'macos-coretext', ['Aptos Mono'])),
+    ['Aptos Mono']
+  );
+  assert.deepEqual(
+    availability.getInstalledAptosFamilies(collection('linux', 'linux-fontconfig', ['Aptos Narrow', 'Aptos Serif'])),
+    ['Aptos Narrow', 'Aptos Serif']
+  );
+  assert.deepEqual(
+    availability.getInstalledAptosFamilies(collection('windows', 'macos-coretext', ['Aptos'])),
+    []
+  );
+});
+
+test('unknown, malformed and non-Aptos system families never become Aptos menu entries', () => {
+  const result = {
+    ...collection('windows', 'windows-directwrite', ['Aptos']),
+    families: [
+      { familyName: 'Aptos Display', faces: [] },
+      { familyName: 'Aptos-Display', faces: [{}] },
+      { familyName: 'Aptos Mono', faces: 'not-an-array' },
+      { familyName: 23, faces: [{}] },
+      { path: '/private/font.ttf', familyName: 'Aptos Serif', faces: [{}] }
+    ]
+  };
+  assert.deepEqual(availability.getInstalledAptosFamilies(result), []);
+});
+
+test('Aptos family matching is case-insensitive but menu labels keep canonical names', () => {
+  const result = collection('macos', 'macos-coretext', [' aptos ', 'APTOS DISPLAY']);
+  assert.deepEqual(availability.getInstalledAptosFamilies(result), ['Aptos', 'Aptos Display']);
+});
+
+test('saved Aptos document styles remain safe even when Aptos is absent from the current selector', () => {
+  const absent = availability.getInstalledAptosFamilies(null);
+  assert.equal(availability.isSelectableFont('Aptos', FONT_MAP, absent), false);
+  assert.equal(availability.isSelectableFont('Inter', FONT_MAP, absent), true);
+  const installed = ['Aptos'];
+  assert.equal(availability.isSelectableFont('Aptos', FONT_MAP, installed), true);
+  assert.equal(Object.hasOwn(FONT_MAP, 'Aptos'), true);
+});
