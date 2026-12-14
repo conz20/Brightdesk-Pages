@@ -5,7 +5,7 @@ use std::sync::{Arc, OnceLock};
 use base64::Engine as _;
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
-use wordcraft_doc::{CharProps, Document, Pos, SectionProps};
+use wordcraft_doc::{CharProps, Document, Path, Pos, SectionProps, StoryRef};
 use wordcraft_fonts::FontDb;
 use wordcraft_layout::{LayoutCache, LayoutOptions, layout};
 use wordcraft_render::{RenderOptions, render_page};
@@ -367,8 +367,34 @@ impl DocumentEngine {
 
     fn replace_text(&mut self, payload: &Value) -> Result<Value, EngineError> {
         let document_id = document_id(payload)?;
-        let paragraph_index = payload.get("paragraphIndex").and_then(Value::as_u64)
-            .ok_or_else(|| EngineError::new("PARAGRAPH_INDEX_INVALID", "A top-level paragraph index is required."))? as usize;
+        let path = if let Some(value) = payload.get("paragraphPath") {
+            let components = value.as_array()
+                .ok_or_else(|| EngineError::new("PARAGRAPH_PATH_INVALID", "The paragraph path must be an array of non-negative indexes."))?;
+            if components.is_empty() || (components.len() - 1) % 3 != 0 || components.len() > 55 {
+                return Err(EngineError::new("PARAGRAPH_PATH_INVALID", "The paragraph path must identify a paragraph within the supported table nesting depth."));
+            }
+            let mut indexes = Vec::with_capacity(components.len());
+            for (position, component) in components.iter().enumerate() {
+                let index = component.as_u64()
+                    .and_then(|value| u32::try_from(value).ok())
+                    .ok_or_else(|| EngineError::new("PARAGRAPH_PATH_INVALID", "Paragraph path indexes must be bounded non-negative integers."))?;
+                let max = match position % 3 {
+                    0 => 9_999,
+                    1 => 32_766,
+                    _ => 62,
+                };
+                if index > max {
+                    return Err(EngineError::new("PARAGRAPH_PATH_INVALID", "A paragraph path index exceeds its document-model bound."));
+                }
+                indexes.push(index);
+            }
+            Path(indexes)
+        } else {
+            let index = payload.get("paragraphIndex").and_then(Value::as_u64)
+                .filter(|value| *value <= 9_999)
+                .ok_or_else(|| EngineError::new("PARAGRAPH_INDEX_INVALID", "A bounded top-level paragraph index is required."))?;
+            Path::top(index as usize)
+        };
         let start = payload.get("startOffset").and_then(Value::as_u64)
             .ok_or_else(|| EngineError::new("TEXT_OFFSET_INVALID", "A byte offset is required."))? as usize;
         let expected = payload.get("expectedText").and_then(Value::as_str)
@@ -387,9 +413,8 @@ impl DocumentEngine {
         let stored = self.documents.get_mut(document_id)
             .ok_or_else(|| EngineError::new("DOCUMENT_NOT_FOUND", "The requested document is not open in this adapter session."))?;
         let props: CharProps = {
-            let paragraph = stored.model.body.get(paragraph_index)
-                .and_then(|block| block.as_para())
-                .ok_or_else(|| EngineError::new("PARAGRAPH_NOT_FOUND", "The requested top-level paragraph does not exist."))?;
+            let paragraph = stored.model.para(StoryRef::Body, &path)
+                .ok_or_else(|| EngineError::new("PARAGRAPH_NOT_FOUND", "The requested paragraph path does not identify an editable paragraph."))?;
             if paragraph.text.get(start..end) != Some(expected) {
                 return Err(EngineError::new("TEXT_EXPECTATION_MISMATCH", "The document text no longer matches the expected source range."));
             }
@@ -405,8 +430,8 @@ impl DocumentEngine {
 
         // Mutate a private clone first: an error never partially changes the live session model.
         let mut edited = stored.model.clone();
-        let first = Pos::body(paragraph_index, start);
-        let last = Pos::body(paragraph_index, end);
+        let first = Pos::new(StoryRef::Body, path.clone(), start);
+        let last = Pos::new(StoryRef::Body, path.clone(), end);
         edited.delete_range(&first, &last)
             .map_err(|_| EngineError::new("TEXT_EDIT_REJECTED", "The document engine rejected the selected text range."))?;
         if !replacement.is_empty() {
@@ -423,7 +448,7 @@ impl DocumentEngine {
         stored.layout_cache.clear();
         Ok(json!({
             "changed": true,
-            "paragraphIndex": paragraph_index,
+            "paragraphPath": path.0,
             "startOffset": start,
             "endOffset": start + replacement.len(),
             "canUndo": true,
