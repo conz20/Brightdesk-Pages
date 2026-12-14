@@ -242,7 +242,7 @@ Pages now has a main-process sidecar supervisor in `src/document-engine-process.
 
 The development-only opt-in is `BRIGHTDESK_DOCUMENT_ENGINE_ENABLED=1`. It is not set by the product or installer. With the variable absent, no native process starts and capability discovery reports disabled. Existing Pages editing, persistence, DOCX retention and recovery remain the active customer-facing path.
 
-The Pages native build path compiles Windows x64, universal macOS (arm64 + x64 combined with `lipo`) and Linux x64 binaries. Electron packaging adds the sidecar as an extra resource for Pages only; the other nine Brightdesk applications do not receive this engine. The build commands and workflow setup are committed, but native platform builds, installer verification and installed-app launch acceptance remain outstanding.
+The Pages native build path compiles Windows x64, universal macOS (arm64 + x64 combined with `lipo`) and Linux x64 binaries. Electron packaging adds the sidecar as an extra resource for Pages only; the other nine Brightdesk applications do not receive this engine. Exact-head native builds, unpacked app packaging, sidecar verification, offline local-document layout smoke tests and actual packaged Electron first-run/Terms-acceptance/restart checks passed on all three platforms in the 14 December 2026 run recorded below. Installer artifact creation/installation, upgrade/uninstall validation and full disconnected-device acceptance remain separate release gates.
 
 
 ## 19. Renderer client and capability negotiation
@@ -304,3 +304,14 @@ The findings, required source recovery, PDF-dependency removal, offline/network 
 The Pages installer/app allowlists now explicitly include the vendored WordCraft component's `LICENSE-APACHE`, `LICENSE-MIT`, `NOTICE` and `ATTRIBUTION.md`. Both the general `package.json` build configuration and the standalone `electron-builder.app.config.js` include these files, so the Pages application package carries the upstream dual-licence texts and the upstream third-party asset/notice inventory alongside the native sidecar. A release-readiness regression test verifies that each source file exists and remains present in both packaging allowlists.
 
 This closes the packaging omission for those four WordCraft legal materials; it does **not** complete the wider distribution licence review. Before a public release, still review the complete linked Rust dependency licence set, every bundled font and language-data licence, build-time versus runtime dependencies, the final installed-app file inventory, and the complete third-party inventory/SBOM. Keep Brightdesk's own MIT licence separate from the upstream WordCraft notices. No WordCraft, Craft or ArtCraft product branding is adopted.
+
+
+### Exact-head native platform validation — 14 December 2026
+
+At PR head `dae93dde8827ad0e9cdec2ed90229543e3335f64`, GitHub Actions run [49228714799](https://github.com/conz20/Brightdesk-Pages/actions/runs/49228714799) completed successfully. The exact-head JavaScript job installed the locked dependencies and passed `npm test`: 688 tests, 686 passed, 2 skipped, 0 failed.
+
+The native matrix passed for Windows x64, universal macOS and Linux x64. On each platform the workflow built the native adapter, packaged an unpacked Brightdesk Pages application, verified the included sidecar, and successfully started it for a local document create/snapshot/layout smoke test. The sidecar handshake reported protocol 1 and `networkAccess: false`.
+
+The same packaged Electron application then passed the real first-run Terms display and acceptance, main Pages renderer startup, and restart with the same isolated user profile. The explicit success messages were recorded for `win`, `mac` and `linux`. On the Ubuntu 26.04 runner, where `kernel.apparmor_restrict_unprivileged_userns=1`, an app-specific AppArmor profile granted the packaged Pages executable the `userns` permission; Chromium sandboxing was not disabled.
+
+This verifies the unpacked packaged-app launch path and the sidecar's declared network-disabled protocol mode. It does not verify full operating-system network isolation, public installer creation/installation, upgrade/uninstall behaviour, signing/notarisation, physical printing/audio, or full DOCX fidelity. The WordCraft native sidecar remains opt-in for development and disabled by default in the customer product.
