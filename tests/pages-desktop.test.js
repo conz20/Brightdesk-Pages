@@ -140,6 +140,10 @@ test('WordCraft DOCX preview reads only a retained package in the trusted main p
   assert.ok(preload.includes("importNativeDocxDocument: payload => ipcRenderer.invoke('document-engine:import-docx', payload)"));
   assert.ok(client.includes('importDocxSource'));
   assert.ok(app.includes('pagesDocumentEngineClient.importDocxSource'));
+  assert.ok(app.includes('pagesDocumentEngineClient.importHtmlDocument'));
+  assert.ok(app.includes('serializePagesDocument()'));
+  assert.ok(app.includes('WordCraft Pages preview'));
+  assert.ok(app.includes('Original Word package preview'));
   assert.ok(app.includes('WordCraft DOCX preview'));
   assert.ok(app.includes('pages-native-preview-previous'));
   assert.ok(app.includes('pages-native-preview-next'));
