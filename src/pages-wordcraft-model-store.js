@@ -31,7 +31,14 @@ function assertPlainJsonValue(value, state, depth = 0) {
   if (state.nodes > MAX_MODEL_NODES || depth > MAX_MODEL_DEPTH) {
     throw new Error('The WordCraft document model exceeds its safe depth or complexity limit.');
   }
-  if (value === null || typeof value === 'string' || typeof value === 'boolean') return;
+  if (typeof value === 'string') {
+    state.bytes += Buffer.byteLength(value, 'utf8');
+    if (state.bytes > MAX_PAGES_WORDCRAFT_MODEL_FILE_BYTES) {
+      throw new Error('The WordCraft document model exceeds its serialized size limit.');
+    }
+    return;
+  }
+  if (value === null || typeof value === 'boolean') return;
   if (typeof value === 'number') {
     if (!Number.isFinite(value)) throw new Error('The WordCraft document model contains a non-finite number.');
     return;
@@ -50,6 +57,10 @@ function assertPlainJsonValue(value, state, depth = 0) {
     if (!key || key.length > 256 || FORBIDDEN_KEYS.has(key)) {
       throw new Error('The WordCraft document model contains an unsafe object key.');
     }
+    state.bytes += Buffer.byteLength(key, 'utf8');
+    if (state.bytes > MAX_PAGES_WORDCRAFT_MODEL_FILE_BYTES) {
+      throw new Error('The WordCraft document model exceeds its serialized size limit.');
+    }
     assertPlainJsonValue(child, state, depth + 1);
   }
   state.ancestors.delete(value);
@@ -61,7 +72,7 @@ function validatePageSettings(value) {
       || Object.getPrototypeOf(settings) !== Object.prototype) {
     throw new Error('The Pages WordCraft page settings are invalid.');
   }
-  assertPlainJsonValue(settings, { nodes: 0, ancestors: new WeakSet() });
+  assertPlainJsonValue(settings, { nodes: 0, bytes: 0, ancestors: new WeakSet() });
   const json = JSON.stringify(settings);
   if (typeof json !== 'string' || Buffer.byteLength(json, 'utf8') > 4096) {
     throw new Error('The Pages WordCraft page settings exceed their size limit.');
@@ -76,7 +87,7 @@ function validateModel(value) {
   if (value.body.length > 10_000) {
     throw new Error('The WordCraft document model contains too many top-level blocks.');
   }
-  assertPlainJsonValue(value, { nodes: 0, ancestors: new WeakSet() });
+  assertPlainJsonValue(value, { nodes: 0, bytes: 0, ancestors: new WeakSet() });
   let json;
   try { json = JSON.stringify(value); }
   catch { throw new Error('The WordCraft document model cannot be serialised as JSON.'); }
