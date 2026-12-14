@@ -4,7 +4,7 @@ use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use wordcraft_fonts::FontDb;
 use std::sync::Arc;
-use wordcraft_doc::{Block, Document};
+use wordcraft_doc::{Block, Document, Paragraph, Table};
 
 fn sha256_hex(bytes: &[u8]) -> String {
     Sha256::digest(bytes).iter().map(|byte| format!("{byte:02x}")).collect()
@@ -495,4 +495,49 @@ fn imports_embedded_raster_data_images_without_fetching_external_resources() {
     let snapshot = send(&mut engine, "html-image-snapshot", "document.snapshot", json!({"documentId": id}));
     let model: Document = serde_json::from_value(result(&snapshot)["model"].clone()).expect("WordCraft HTML document");
     assert_eq!(model.media.len(), 1, "only the embedded raster data URI may be loaded");
+}
+
+
+#[test]
+fn replaces_nested_table_cell_text_by_document_path_without_flattening_the_table() {
+    let mut engine = engine();
+    let mut model = Document::from_text("Opening paragraph");
+    let mut nested = Table::new(1, 1, 180.0);
+    nested.rows[0].cells[0].blocks[0] =
+        Arc::new(Block::Para(Paragraph::with_text("nested cell text", Default::default())));
+    let mut outer = Table::new(1, 1, 360.0);
+    outer.rows[0].cells[0].blocks[0] = Arc::new(Block::Table(nested));
+    model.body.push(Arc::new(Block::Table(outer)));
+    let id = open_document_model(&mut engine, model);
+
+    let edited = send(&mut engine, "nested-cell-edit", "document.replaceText", json!({
+        "documentId": id,
+        "paragraphPath": [1, 0, 0, 0, 0, 0, 0],
+        "startOffset": 7,
+        "expectedText": "cell text",
+        "replacementText": "Brightdesk cell"
+    }));
+    assert_eq!(result(&edited)["changed"], true);
+
+    let saved = snapshot_model(&mut engine, &id, "nested-cell-snapshot");
+    let outer = saved.body[1].as_table().expect("outer table remains a table");
+    let nested = outer.rows[0].cells[0].blocks[0].as_table().expect("nested table remains a table");
+    let paragraph = nested.rows[0].cells[0].blocks[0].as_para().expect("nested cell paragraph remains a paragraph");
+    assert_eq!(paragraph.text, "nested Brightdesk cell");
+}
+
+#[test]
+fn rejects_malformed_paragraph_paths_without_changing_the_document() {
+    let mut engine = engine();
+    let id = open_document_model(&mut engine, Document::from_text("Unchanged"));
+    let rejected = send(&mut engine, "bad-paragraph-path", "document.replaceText", json!({
+        "documentId": id,
+        "paragraphPath": [0, 0],
+        "startOffset": 0,
+        "expectedText": "Unchanged",
+        "replacementText": "Changed"
+    }));
+    assert_eq!(rejected["ok"], false);
+    assert_eq!(rejected["error"]["code"], "PARAGRAPH_PATH_INVALID");
+    assert_eq!(snapshot_model(&mut engine, &id, "bad-path-snapshot").body[0].as_para().expect("paragraph").text, "Unchanged");
 }
