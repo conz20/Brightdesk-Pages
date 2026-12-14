@@ -1184,6 +1184,7 @@ function addPagesFontControls(container) {
   const summary = document.createElement('summary');
   summary.textContent = 'Advanced font settings';
   summary.addEventListener('pointerdown', () => rememberPagesEditorSelection(true));
+  summary.addEventListener('focus', () => rememberPagesEditorSelection());
   const advancedBody = document.createElement('div');
   advancedBody.className = 'pages-shared-font-picker__body';
   const availabilityNote = document.createElement('p');
@@ -1205,7 +1206,12 @@ function addPagesFontControls(container) {
   applyButton.type = 'button';
   applyButton.className = 'primary pages-shared-font-picker__apply';
   applyButton.textContent = 'Apply to selected text';
-  applyButton.addEventListener('click', () => applyPagesTypography(picker.getValue()));
+  applyButton.addEventListener('click', () => {
+    const applied = applyPagesTypography(picker.getValue());
+    pickerStatus.textContent = applied
+      ? 'The selected font settings were applied to the document text.'
+      : 'No changes were applied. Select document text and choose an available font face.';
+  });
   const pickerStatus = document.createElement('p');
   pickerStatus.className = 'pages-shared-font-picker__status';
   pickerStatus.setAttribute('role', 'status');
