@@ -60,10 +60,23 @@ test('desktop installer verification can check one Brightdesk product', () => {
     for (const filename of expectedFilename('pages', 'mac', '0.1.0')) {
       fs.writeFileSync(path.join(productDirectory, filename), 'verified test installer');
     }
-    const result = verifyDesktopInstallers({ directory, platform: 'mac', version: '0.1.0', productId: 'pages' });
+    const resourcesDirectory = path.join(productDirectory, 'mac-universal', 'Brightdesk Pages.app', 'Contents', 'Resources');
+    const helperPath = path.join(resourcesDirectory, 'native', 'system-font-discovery', 'brightdesk-font-discovery');
+    fs.mkdirSync(path.dirname(helperPath), { recursive: true });
+    fs.writeFileSync(path.join(resourcesDirectory, 'app.asar'), 'test archive');
+    fs.writeFileSync(helperPath, 'universal test helper');
+    fs.chmodSync(helperPath, 0o755);
+    const result = verifyDesktopInstallers({
+      directory,
+      platform: 'mac',
+      version: '0.1.0',
+      productId: 'pages',
+      inspectFontHelperArchitectures: () => ['arm64', 'x86_64']
+    });
     assert.equal(result.productCount, 1);
     assert.equal(result.products[0].productId, 'pages');
     assert.equal(result.fileCount, 3);
+    assert.equal(result.products[0].systemFontHelper.architectures.join(','), 'arm64,x86_64');
     assert.ok(fs.existsSync(path.join(productDirectory, 'Brightdesk-pages-SHA256SUMS-MAC.txt')));
     assert.throws(() => verifyDesktopInstallers({ directory, platform: 'mac', version: '0.1.0', productId: 'outlook' }), /approved Brightdesk product/);
   } finally {

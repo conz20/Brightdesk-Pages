@@ -1,0 +1,84 @@
+/* Pages integration for the shared, offline Brightdesk typography picker. */
+.pages-shared-font-picker {
+  flex: 1 1 100%;
+  min-width: min(100%, 320px);
+  margin-top: 8px;
+  color: var(--bd-ui-text, #40516a);
+  font-size: 13px;
+}
+
+.pages-shared-font-picker > summary {
+  width: fit-content;
+  padding: 5px 2px;
+  color: var(--bd-ui-ink, #1c2940);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.pages-shared-font-picker > summary:focus-visible {
+  outline: 2px solid var(--bd-ui-focus, #315fce);
+  outline-offset: 3px;
+}
+
+.pages-shared-font-picker__body {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  margin-top: 8px;
+  padding: 12px;
+  border: 1px solid var(--bd-ui-line, #e1e7ef);
+  border-radius: var(--bd-ui-radius, 10px);
+  background: var(--bd-ui-surface, #fff);
+}
+
+.pages-shared-font-picker__note,
+.pages-shared-font-picker__status {
+  margin: 0;
+  color: var(--bd-ui-muted, #718097);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.pages-shared-font-picker__apply {
+  justify-self: start;
+  min-height: 36px;
+  padding: 7px 12px;
+}
+
+@media (max-width: 760px) {
+  .pages-shared-font-picker {
+    min-width: 0;
+  }
+
+  .pages-shared-font-picker__body {
+    padding: 9px;
+  }
+}
+
+/* Keep the expanded typography controls usable inside the ribbon. */
+.pages-font-controls {
+  width: min(100%, 380px);
+  min-width: min(100%, 300px);
+  max-width: 420px;
+}
+
+.pages-shared-font-picker {
+  width: 100%;
+  min-width: 0;
+}
+
+.pages-shared-font-picker__body {
+  width: 100%;
+  max-width: 420px;
+}
+
+@media (max-width: 720px) {
+  .pages-font-controls {
+    width: 340px;
+    min-width: 300px;
+  }
+
+  .pages-shared-font-picker__body {
+    max-width: 340px;
+  }
+}

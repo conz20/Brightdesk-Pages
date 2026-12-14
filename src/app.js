@@ -59,6 +59,12 @@ const pagesReferences = window.BrightdeskPagesReferences;
 const pagesReadAloud = window.BrightdeskPagesReadAloud;
 const pagesTheme = window.BrightdeskPagesTheme;
 const pagesRibbonControls = window.BrightdeskPagesRibbonControls;
+const pagesFontPicker = window.BrightdeskPagesFontPicker;
+if (!pagesFontPicker) throw new Error('Brightdesk Pages shared font picker was not loaded.');
+const pagesFontAvailability = window.BrightdeskPagesFontAvailability;
+if (!pagesFontAvailability) throw new Error('Brightdesk Pages font availability helper was not loaded.');
+const pagesFontStyleSafety = window.BrightdeskPagesFontStyleSafety;
+if (!pagesFontStyleSafety) throw new Error('Brightdesk Pages font style safety module was not loaded.');
 const commonJsonStorage = window.BrightdeskCommonLibs;
 if (!commonJsonStorage) throw new Error('Brightdesk common storage helper was not loaded.');
 if (!pagesStyleSets) throw new Error('Brightdesk Pages style-set definitions were not loaded.');
@@ -310,28 +316,77 @@ const SAFE_PAGES_FONT_FAMILIES = Object.freeze({
   'Verdana': 'Verdana, sans-serif'
 });
 const SAFE_PAGES_FONT_SIZES = new Set(['8pt','9pt','10pt','11pt','12pt','14pt','16pt','18pt','20pt','24pt','28pt','36pt','48pt','72pt']);
+let pagesSystemFontCollection = null;
+let pagesInstalledAptosFamilies = [];
 
-function isSafePagesInlineStyle(value) {
-  if (typeof value !== 'string' || value.length > 256) return false;
-  const declarations = value.split(';').map(item => item.trim()).filter(Boolean);
-  if (!declarations.length || declarations.length > 2) return false;
-  const seen = new Set();
-  return declarations.every(declaration => {
-    const separator = declaration.indexOf(':');
-    if (separator < 1) return false;
-    const property = declaration.slice(0, separator).trim().toLowerCase();
-    const rawValue = declaration.slice(separator + 1).trim();
-    const normalValue = rawValue.replace(/'/g, '"').replace(/\s+/g, ' ').toLowerCase();
-    if (seen.has(property)) return false;
-    seen.add(property);
-    if (property === 'font-family') {
-      return Object.values(SAFE_PAGES_FONT_FAMILIES).some(font => font.replace(/\s+/g, ' ').toLowerCase() === normalValue);
-    }
-    if (property === 'font-size') return SAFE_PAGES_FONT_SIZES.has(normalValue);
-    return false;
-  });
+function updatePagesFontFamilyControl() {
+  const select = $('pages-font-family');
+  if (!select) return;
+  const previousValue = select.value;
+  while (select.options.length > 1) select.remove(1);
+  const choices = pagesFontAvailability.getSelectableFontEntries(SAFE_PAGES_FONT_FAMILIES, pagesSystemFontCollection);
+  for (const [value, caption] of choices) {
+    const option = document.createElement('option');
+    option.value = value;
+    option.textContent = caption;
+    select.append(option);
+  }
+  select.value = choices.some(([value]) => value === previousValue) ? previousValue : '';
 }
 
+function updatePagesAptosFallbackStyles() {
+  const missing = pagesFontAvailability.APTOS_FONT_FAMILIES.filter(
+    family => pagesFontAvailability.getDisplayFallbackFamily(family, pagesInstalledAptosFamilies) === 'Inter'
+  );
+  let style = $('pages-system-font-fallbacks');
+  if (!style) {
+    style = document.createElement('style');
+    style.id = 'pages-system-font-fallbacks';
+    document.head.append(style);
+  }
+
+  const selectors = [];
+  for (const family of missing) {
+    if (family === 'Aptos') {
+      selectors.push(
+        '#editor[style*="font-family: Aptos;"]',
+        '#editor[style$="font-family: Aptos"]',
+        '#editor [style*="font-family: Aptos;"]',
+        '#editor [style$="font-family: Aptos"]'
+      );
+    } else {
+      const exactFamily = '"' + family + '"';
+      selectors.push(
+        "#editor[style*='" + exactFamily + "']",
+        "#editor [style*='" + exactFamily + "']"
+      );
+    }
+  }
+
+  style.textContent = selectors.length
+    ? selectors.join(',') + ' { font-family: Inter, sans-serif !important; }'
+    : '';
+}
+
+async function refreshPagesSystemFontAvailability() {
+  try {
+    pagesSystemFontCollection = typeof window.brightdesk?.discoverSystemFonts === 'function'
+      ? await window.brightdesk.discoverSystemFonts()
+      : null;
+  } catch {
+    pagesSystemFontCollection = null;
+    console.warn('Brightdesk could not confirm local Aptos availability; Aptos stays hidden.');
+  }
+
+  pagesInstalledAptosFamilies = pagesFontAvailability.getInstalledAptosFamilies(pagesSystemFontCollection);
+  updatePagesAptosFallbackStyles();
+  updatePagesFontFamilyControl();
+}
+
+
+function isSafePagesInlineStyle(value) {
+  return pagesFontStyleSafety.isSafePagesInlineStyle(value, SAFE_PAGES_FONT_FAMILIES, SAFE_PAGES_FONT_SIZES);
+}
 function safeHtml(html) {
   const parsed = new DOMParser().parseFromString(String(html || ''), 'text/html');
   const allowed = new Set(['P','DIV','H1','H2','H3','STRONG','B','EM','I','U','UL','OL','LI','BLOCKQUOTE','BR','SPAN','A','TABLE','THEAD','TBODY','TFOOT','TR','TD','TH','HR']);
@@ -992,7 +1047,7 @@ function finishPagesFormattingChange() {
 }
 
 function applyPagesInlineFormat(property, value) {
-  if (property === 'font-family' && !Object.hasOwn(SAFE_PAGES_FONT_FAMILIES, value)) return false;
+  if (property === 'font-family' && !pagesFontAvailability.isSelectableFont(value, SAFE_PAGES_FONT_FAMILIES, pagesInstalledAptosFamilies)) return false;
   if (property === 'font-size' && !SAFE_PAGES_FONT_SIZES.has(value)) return false;
   if (!['font-family', 'font-size'].includes(property)) return false;
   const styleValue = property === 'font-family' ? SAFE_PAGES_FONT_FAMILIES[value] : value;
@@ -1045,6 +1100,115 @@ function applyPagesInlineFormat(property, value) {
   return true;
 }
 
+function applyPagesTypography(value) {
+  const fontPicker = window.BrightdeskPagesFontPicker;
+  if (!fontPicker || !value || typeof value !== 'object') return false;
+  const familyName = typeof value.familyName === 'string' ? value.familyName : '';
+  if (!Object.hasOwn(SAFE_PAGES_FONT_FAMILIES, familyName)) {
+    setStatus('This font is not part of the approved local Pages font collection.');
+    return false;
+  }
+  const family = fontPicker.collection.families.find(item => item.familyName === familyName);
+  if (!family || family.availability === 'download-required') {
+    setStatus('This font is not installed locally in Pages.');
+    return false;
+  }
+  const faceName = typeof value.faceName === 'string' ? value.faceName : '';
+  const face = family.faces.find(item => item.faceName === faceName);
+  if (!face) {
+    setStatus('Choose an available installed font face.');
+    return false;
+  }
+
+  const fontSizePt = Number(value.fontSizePt);
+  const weight = Number(value.weight);
+  const style = value.style;
+  if (!Number.isInteger(fontSizePt) || fontSizePt < 8 || fontSizePt > 96
+    || !Number.isFinite(weight) || weight < 1 || weight > 1000
+    || !['normal', 'italic', 'oblique'].includes(style)) {
+    setStatus('The selected typography settings are outside the supported range.');
+    return false;
+  }
+
+  const axes = value.axes && typeof value.axes === 'object' && !Array.isArray(value.axes) ? value.axes : {};
+  const variationAxes = [];
+  for (const [tag, rawAxisValue] of Object.entries(axes)) {
+    const axis = face.axes.find(item => item.tag === tag);
+    const axisValue = Number(rawAxisValue);
+    if (!axis || !Number.isFinite(axisValue) || axisValue < axis.min || axisValue > axis.max) {
+      setStatus('The selected variable font axis is not supported by this face.');
+      return false;
+    }
+    if (tag === 'wght') {
+      if (Math.abs(axisValue - weight) > 0.001) {
+        setStatus('The font weight and variable weight setting must match.');
+        return false;
+      }
+    } else {
+      variationAxes.push('"' + tag + '" ' + axisValue);
+    }
+  }
+
+  const declarations = [
+    ['font-family', SAFE_PAGES_FONT_FAMILIES[familyName]],
+    ['font-size', fontSizePt + 'pt'],
+    ['font-weight', String(weight)],
+    ['font-style', style]
+  ];
+  if (variationAxes.length) declarations.push(['font-variation-settings', variationAxes.join(', ')]);
+  const inlineStyle = declarations.map(([property, setting]) => property + ': ' + setting).join('; ');
+  if (!isSafePagesInlineStyle(inlineStyle)) {
+    setStatus('The selected typography settings could not be safely applied.');
+    return false;
+  }
+
+  editor.focus();
+  if (!restorePagesEditorSelection()) {
+    setStatus('Select some document text first, then open the advanced font settings.');
+    return false;
+  }
+  const selection = window.getSelection();
+  const range = selection?.rangeCount ? selection.getRangeAt(0) : null;
+  if (!range || range.collapsed || !editor.contains(range.commonAncestorContainer)) {
+    setStatus('Select some document text first, then apply the font settings.');
+    return false;
+  }
+
+  const textNodes = [];
+  const walker = document.createTreeWalker(editor, NodeFilter.SHOW_TEXT);
+  let node;
+  while ((node = walker.nextNode())) {
+    if (node.nodeValue && range.intersectsNode(node)) textNodes.push(node);
+  }
+  if (!textNodes.length) return false;
+
+  const wrappers = [];
+  for (const textNode of textNodes.reverse()) {
+    const start = range.startContainer === textNode ? range.startOffset : 0;
+    const end = range.endContainer === textNode ? range.endOffset : textNode.length;
+    if (end <= start) continue;
+    const segment = document.createRange();
+    segment.setStart(textNode, start);
+    segment.setEnd(textNode, end);
+    const span = document.createElement('span');
+    for (const [property, setting] of declarations) span.style.setProperty(property, setting);
+    segment.surroundContents(span);
+    wrappers.push(span);
+  }
+  if (!wrappers.length) return false;
+
+  wrappers.reverse();
+  const formattedRange = document.createRange();
+  formattedRange.setStartBefore(wrappers[0]);
+  formattedRange.setEndAfter(wrappers[wrappers.length - 1]);
+  selection.removeAllRanges();
+  selection.addRange(formattedRange);
+  pagesSavedEditorRange = formattedRange.cloneRange();
+  finishPagesFormattingChange();
+  setStatus('Font family, face, size and style applied to the selected text.');
+  return true;
+}
+
 function addPagesFontControls(container) {
   const group = document.createElement('div');
   group.className = 'pages-font-controls ribbon-group';
@@ -1077,13 +1241,55 @@ function addPagesFontControls(container) {
     controls.append(select);
   };
 
-  addChoice('pages-font-family', 'Font family', Object.entries(SAFE_PAGES_FONT_FAMILIES), 'font-family', 'pages-font-family-select');
+  addChoice('pages-font-family', 'Font family', pagesFontAvailability.getSelectableFontEntries(SAFE_PAGES_FONT_FAMILIES, pagesSystemFontCollection), 'font-family', 'pages-font-family-select');
   addChoice('pages-font-size', 'Font size', [...SAFE_PAGES_FONT_SIZES].map(size => [size, size.replace('pt', '')]), 'font-size', 'pages-font-size-select');
 
   const caption = document.createElement('span');
   caption.className = 'ribbon-group-label';
   caption.textContent = 'Font';
-  group.append(controls, caption);
+
+  const advanced = document.createElement('details');
+  advanced.className = 'pages-shared-font-picker';
+  const summary = document.createElement('summary');
+  summary.textContent = 'Advanced font settings';
+  summary.addEventListener('pointerdown', () => rememberPagesEditorSelection(true));
+  summary.addEventListener('focus', () => rememberPagesEditorSelection());
+  const advancedBody = document.createElement('div');
+  advancedBody.className = 'pages-shared-font-picker__body';
+  const availabilityNote = document.createElement('p');
+  availabilityNote.className = 'pages-shared-font-picker__note';
+  availabilityNote.textContent = 'Choose from the eight locally bundled Brightdesk font families. Aptos appears in the simple Font family menu only when Windows, macOS or Linux confirms it is installed locally. Font downloads are not enabled.';
+  const picker = pagesFontPicker.create({
+    document,
+    initialValue: {
+      familyName: 'Inter',
+      faceName: 'Inter Regular',
+      fontSizePt: 12,
+      weight: 400,
+      style: 'normal',
+      axes: { opsz: 14, wght: 400 },
+      text: 'The quick brown fox jumps over the lazy dog.'
+    }
+  });
+  const applyButton = document.createElement('button');
+  applyButton.type = 'button';
+  applyButton.className = 'primary pages-shared-font-picker__apply';
+  applyButton.textContent = 'Apply to selected text';
+  applyButton.addEventListener('click', () => {
+    const applied = applyPagesTypography(picker.getValue());
+    pickerStatus.textContent = applied
+      ? 'The selected font settings were applied to the document text.'
+      : 'No changes were applied. Select document text and choose an available font face.';
+  });
+  const pickerStatus = document.createElement('p');
+  pickerStatus.className = 'pages-shared-font-picker__status';
+  pickerStatus.setAttribute('role', 'status');
+  pickerStatus.setAttribute('aria-live', 'polite');
+  pickerStatus.textContent = 'Select document text first, then choose a font and apply it.';
+  advancedBody.append(availabilityNote, picker.element, applyButton, pickerStatus);
+  advanced.append(summary, advancedBody);
+
+  group.append(controls, caption, advanced);
   container.append(group);
 }
 
@@ -2617,4 +2823,5 @@ loadLocal();$('platform').textContent=`Desktop app · ${window.brightdesk.platfo
   try { await refreshDictionaries(); } catch(error) { console.error('Spelling dictionaries could not be loaded.',error); }
   try { await refreshRecoveryCandidate(); } catch(error) { console.error('Recovery copies could not be checked.',error); }
   render();
+  void refreshPagesSystemFontAvailability();
 })();
