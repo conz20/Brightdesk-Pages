@@ -87,6 +87,15 @@
     ));
   }
 
+  function getDisplayFallbackFamily(familyName, installedAptosFamilies = []) {
+    if (typeof familyName !== 'string') return 'Inter';
+    const canonicalName = APTOS_LOOKUP.get(familyName.trim().toLocaleLowerCase('en-US'));
+    if (!canonicalName) return familyName;
+    return Array.isArray(installedAptosFamilies) && installedAptosFamilies.includes(canonicalName)
+      ? canonicalName
+      : 'Inter';
+  }
+
   function isSelectableFont(name, fontMap, installedAptosFamilies = []) {
     if (typeof name !== 'string' || !isRecord(fontMap) || !Object.hasOwn(fontMap, name)) return false;
     const canonicalName = APTOS_LOOKUP.get(name.toLocaleLowerCase('en-US'));
@@ -98,6 +107,7 @@
     APTOS_FONT_FAMILIES,
     getInstalledAptosFamilies,
     getSelectableFontEntries,
+    getDisplayFallbackFamily,
     isSelectableFont
   });
 }));
