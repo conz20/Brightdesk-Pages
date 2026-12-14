@@ -1188,7 +1188,7 @@ function addPagesFontControls(container) {
   advancedBody.className = 'pages-shared-font-picker__body';
   const availabilityNote = document.createElement('p');
   availabilityNote.className = 'pages-shared-font-picker__note';
-  availabilityNote.textContent = 'Choose from the eight locally bundled Brightdesk font families. Aptos and other system fonts remain in the Font family menu. Font downloads are not enabled.';
+  availabilityNote.textContent = 'Choose from the eight locally bundled Brightdesk font families. Aptos remains in the Font family menu when installed on your computer; OS-wide font discovery is not connected to this panel yet. Font downloads are not enabled.';
   const picker = pagesFontPicker.create({
     document,
     initialValue: {
