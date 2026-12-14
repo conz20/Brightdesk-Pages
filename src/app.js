@@ -1151,6 +1151,7 @@ async function openPagesNativeEnginePreview(sourceKind = 'html') {
       : null;
     let created;
     let sourceHtmlAtOpen = null;
+    let wordcraftDocumentId = null;
     const previewMode = sourceKind === 'docx' ? 'docx' : 'html';
 
     if (previewMode === 'docx') {
@@ -1165,11 +1166,31 @@ async function openPagesNativeEnginePreview(sourceKind = 'html') {
       });
     } else {
       sourceHtmlAtOpen = serializePagesDocument();
-      created = await pagesDocumentEngineClient.importHtmlDocument({
-        title,
-        html: sourceHtmlAtOpen || '<p></p>',
-        pageSettings: pageLayout.normalizePageLayout(currentDocument.pageSettings || {})
-      });
+      wordcraftDocumentId = ensurePagesWordCraftDocumentId(currentDocument);
+      const cacheSourceHtml = sourceHtmlAtOpen || '<p></p>';
+      let cachedModel = null;
+      try {
+        cachedModel = await pagesDocumentEngineClient.readStoredModel({
+          documentId: wordcraftDocumentId,
+          sourceHtml: cacheSourceHtml
+        });
+      } catch (error) {
+        console.warn('The local WordCraft model cache could not be read; Pages HTML will be imported instead.', error);
+      }
+      if (cachedModel?.model) {
+        try {
+          created = await pagesDocumentEngineClient.openDocument({ title, model: cachedModel.model });
+        } catch (error) {
+          console.warn('The cached WordCraft model could not be opened; Pages HTML will be imported instead.', error);
+        }
+      }
+      if (!created) {
+        created = await pagesDocumentEngineClient.importHtmlDocument({
+          title,
+          html: cacheSourceHtml,
+          pageSettings: pageLayout.normalizePageLayout(currentDocument.pageSettings || {})
+        });
+      }
     }
     hasTemporaryDocument = true;
 
@@ -1177,6 +1198,16 @@ async function openPagesNativeEnginePreview(sourceKind = 'html') {
     if (previewMode === 'html') {
       try {
         startingSnapshot = await pagesDocumentEngineClient.snapshotDocument();
+        if (startingSnapshot?.model && wordcraftDocumentId) {
+          const cacheSourceHtml = sourceHtmlAtOpen || '<p></p>';
+          await pagesDocumentEngineClient.writeStoredModel({
+            documentId: wordcraftDocumentId,
+            sourceHtml: cacheSourceHtml,
+            model: startingSnapshot.model
+          }).catch(error => {
+            console.warn('The WordCraft model could not be retained locally; the Pages document remains saved.', error);
+          });
+        }
       } catch (error) {
         console.warn('The native document snapshot is unavailable; opening the read-only preview.', error);
       }
@@ -1599,6 +1630,18 @@ async function openPagesNativeEnginePreview(sourceKind = 'html') {
           currentDocument.html = serializePagesDocument();
           // Keep the retained-source fingerprints as the immutable baseline; the changed HTML hash will no longer match.
           if (!persist()) throw new Error('Pages could not save the applied document locally.');
+          if (wordcraftDocumentId) {
+            try {
+              const appliedSnapshot = await pagesDocumentEngineClient.snapshotDocument();
+              await pagesDocumentEngineClient.writeStoredModel({
+                documentId: wordcraftDocumentId,
+                sourceHtml: currentDocument.html || '<p></p>',
+                model: appliedSnapshot.model
+              });
+            } catch (error) {
+              console.warn('The WordCraft model cache could not be updated after applying the Pages document.', error);
+            }
+          }
           refreshPagesOutline();
           if (!$('pages-find-panel').hidden) refreshPagesFindStatus();
           applyChanges.disabled = true;
