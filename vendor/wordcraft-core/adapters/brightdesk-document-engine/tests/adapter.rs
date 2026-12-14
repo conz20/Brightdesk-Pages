@@ -421,3 +421,19 @@ fn rejects_oversized_pages_html_before_importing_a_document() {
     assert_eq!(response["ok"], false);
     assert_eq!(response["error"]["code"], "DOCUMENT_HTML_TOO_LARGE");
 }
+
+
+#[test]
+fn imports_embedded_raster_data_images_without_fetching_external_resources() {
+    let mut engine = engine();
+    let html = r#"<p>Logo: <img alt="Brightdesk mark" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/mioAAAAASUVORK5CYII="></p><p><img alt="Remote image" src="https://example.invalid/image.png"></p>"#;
+    let response = send(&mut engine, "html-image-import", "document.importHtml", json!({
+        "title": "Embedded image",
+        "html": html,
+        "pageSettings": { "size": "A4", "orientation": "portrait", "margin": "normal" }
+    }));
+    let id = result(&response)["documentId"].as_str().expect("imported HTML document id").to_owned();
+    let snapshot = send(&mut engine, "html-image-snapshot", "document.snapshot", json!({"documentId": id}));
+    let model: Document = serde_json::from_value(result(&snapshot)["model"].clone()).expect("WordCraft HTML document");
+    assert_eq!(model.media.len(), 1, "only the embedded raster data URI may be loaded");
+}
