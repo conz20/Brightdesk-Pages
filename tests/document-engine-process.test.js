@@ -95,3 +95,14 @@ test('native process startup times out cleanly when it never replies to capabili
     manager.close();
   }
 });
+
+test('native process fails closed when the adapter omits HTML export capability', async () => {
+  const manager = createManager('missing-export');
+  try {
+    await assert.rejects(manager.start(), error => error.code === 'ADAPTER_CAPABILITIES_INVALID');
+    assert.notEqual(manager.state, 'ready');
+    assert.equal(manager.child, null);
+  } finally {
+    manager.close();
+  }
+});
