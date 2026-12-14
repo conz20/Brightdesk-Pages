@@ -119,3 +119,29 @@ test('Pages client imports a retained DOCX source by its validated SHA-256 ident
     error => error.code === 'DOCX_SOURCE_ID_INVALID'
   );
 });
+
+
+test('Pages client imports the current HTML into a structured WordCraft document', async () => {
+  const { bridge, calls } = readyBridge({
+    importNativeHtmlDocument: async payload => {
+      calls.push(['importHtml', payload]);
+      return { documentId: 'pages-doc-000004', title: payload.title, importedFrom: 'html' };
+    }
+  });
+  const client = createClient(bridge);
+  const html = '<h1>Quarterly report</h1><p><strong>Formatted</strong> content</p>';
+  const imported = await client.importHtmlDocument({ title: 'Quarterly report', html });
+
+  assert.equal(imported.documentId, 'pages-doc-000004');
+  assert.equal(imported.importedFrom, 'html');
+  assert.equal(client.getActiveDocumentId(), 'pages-doc-000004');
+  assert.deepEqual(calls[0], ['importHtml', { title: 'Quarterly report', html }]);
+  await assert.rejects(
+    client.importHtmlDocument({ title: 'Too large', html: 'x'.repeat(700 * 1024 + 1) }),
+    error => error.code === 'DOCUMENT_HTML_TOO_LARGE'
+  );
+  await assert.rejects(
+    client.importHtmlDocument({ title: 'Invalid', html: '' }),
+    error => error.code === 'DOCUMENT_HTML_INVALID'
+  );
+});
