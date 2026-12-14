@@ -620,6 +620,109 @@ fn exports_wordcraft_documents_as_integrity_checked_ordered_docx_chunks() {
 }
 
 #[test]
+fn microsoft_word_wordcraft_microsoft_word_round_trip_preserves_supported_formatting_and_tables() {
+    let mut engine = engine();
+    let html = r#"
+      <h1>Round-trip heading</h1>
+      <p>A <strong>bold</strong> value and <em>italic</em> text.</p>
+      <table><tr><td>Pages</td><td>WordCraft</td></tr></table>
+    "#;
+    let pages_import = send(&mut engine, "three-way-html-import", "document.importHtml", json!({
+        "title": "Three-way DOCX round trip",
+        "html": html,
+        "pageSettings": { "size": "A4", "orientation": "portrait", "margin": "normal" }
+    }));
+    let pages_document_id = result(&pages_import)["documentId"].as_str().expect("Pages document id").to_owned();
+    let pages_snapshot = send(&mut engine, "three-way-pages-snapshot", "document.snapshot", json!({
+        "documentId": pages_document_id
+    }));
+    let pages_model: Document = serde_json::from_value(result(&pages_snapshot)["model"].clone())
+        .expect("Pages content becomes a structured WordCraft document");
+
+    // Create a valid local DOCX handoff, then reopen it through the same path used for a Word file.
+    let original_docx = wordcraft_docx::write(&pages_model).expect("Word-compatible source DOCX");
+    let source_sha256 = sha256_hex(&original_docx);
+    let import_transfer_id = "dddddddd-dddd-dddd-dddd-dddddddddddd";
+    let import_started = send(&mut engine, "three-way-import-start", "document.importDocx.start", json!({
+        "transferId": import_transfer_id,
+        "title": "Three-way DOCX round trip",
+        "totalBytes": original_docx.len(),
+        "sha256": source_sha256
+    }));
+    assert_eq!(result(&import_started)["accepted"], true);
+    for (index, chunk) in original_docx.chunks(48 * 1024).enumerate() {
+        let received = send(&mut engine, &format!("three-way-import-chunk-{index}"), "document.importDocx.chunk", json!({
+            "transferId": import_transfer_id,
+            "index": index,
+            "dataBase64": base64::engine::general_purpose::STANDARD.encode(chunk)
+        }));
+        assert_eq!(result(&received)["accepted"], true);
+    }
+    let imported = send(&mut engine, "three-way-import-finish", "document.importDocx.finish", json!({
+        "transferId": import_transfer_id,
+        "sha256": source_sha256
+    }));
+    let wordcraft_document_id = result(&imported)["documentId"].as_str().expect("WordCraft imported document id").to_owned();
+
+    // Edit one formatted run in WordCraft; the replacement must keep the run's bold property.
+    let edited = send(&mut engine, "three-way-wordcraft-edit", "document.replaceText", json!({
+        "documentId": wordcraft_document_id,
+        "paragraphIndex": 1,
+        "startOffset": 2,
+        "expectedText": "bold",
+        "replacementText": "stronger"
+    }));
+    assert_eq!(result(&edited)["changed"], true);
+
+    // Export through the production chunk interface used by Pages' trusted main process.
+    let export_transfer_id = "eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee";
+    let export_started = send(&mut engine, "three-way-export-start", "document.exportDocx.start", json!({
+        "documentId": wordcraft_document_id,
+        "transferId": export_transfer_id
+    }));
+    let metadata = result(&export_started);
+    assert_eq!(metadata["accepted"], true);
+    let total_bytes = metadata["totalBytes"].as_u64().expect("DOCX size") as usize;
+    let chunk_count = metadata["chunkCount"].as_u64().expect("DOCX chunk count") as usize;
+    let export_sha256 = metadata["sha256"].as_str().expect("DOCX checksum").to_owned();
+    let mut exported_bytes = Vec::with_capacity(total_bytes);
+    for index in 0..chunk_count {
+        let chunk = send(&mut engine, &format!("three-way-export-chunk-{index}"), "document.exportDocx.chunk", json!({
+            "transferId": export_transfer_id,
+            "index": index
+        }));
+        let value = result(&chunk);
+        assert_eq!(value["index"], index);
+        let encoded = value["dataBase64"].as_str().expect("exported DOCX chunk");
+        exported_bytes.extend_from_slice(&base64::engine::general_purpose::STANDARD.decode(encoded).expect("valid base64"));
+    }
+    assert_eq!(exported_bytes.len(), total_bytes);
+    assert_eq!(sha256_hex(&exported_bytes), export_sha256);
+    let export_finished = send(&mut engine, "three-way-export-finish", "document.exportDocx.finish", json!({
+        "transferId": export_transfer_id,
+        "sha256": export_sha256
+    }));
+    assert_eq!(result(&export_finished)["completed"], true);
+
+    // Reopen the saved DOCX just as Microsoft Word would; verify the supported content survived.
+    let reopened = wordcraft_docx::read(&exported_bytes).expect("exported Word document reopens");
+    let paragraphs: Vec<_> = reopened.body.iter().filter_map(|block| block.as_para()).collect();
+    assert!(paragraphs.iter().any(|paragraph| paragraph.text == "Round-trip heading"));
+    let formatted = paragraphs.iter().find(|paragraph| paragraph.text == "A stronger value and italic text.")
+        .expect("edited paragraph survives the DOCX round trip");
+    assert!(formatted.runs.iter().any(|run| run.text == "stronger" && run.props.bold == Some(true)),
+        "the edited WordCraft run must retain bold formatting");
+    assert!(formatted.runs.iter().any(|run| run.props.italic == Some(true)),
+        "the adjacent italic run must retain italic formatting");
+    let table = reopened.body.iter().find_map(|block| block.as_table()).expect("table survives the DOCX round trip");
+    let first_cell = table.rows[0].cells[0].blocks.iter().find_map(|block| block.as_para()).expect("first table cell");
+    let second_cell = table.rows[0].cells[1].blocks.iter().find_map(|block| block.as_para()).expect("second table cell");
+    assert_eq!(first_cell.text, "Pages");
+    assert_eq!(second_cell.text, "WordCraft");
+}
+
+
+#[test]
 fn rejects_out_of_order_docx_export_chunks_and_allows_cancelled_transfer_cleanup() {
     let mut engine = engine();
     let id = created_id(&mut engine);
