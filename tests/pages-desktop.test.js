@@ -124,6 +124,20 @@ test('Pages exposes the native preview only after the opt-in engine capability i
 });
 
 
+test('WordCraft HTML preview exposes guarded native text edits and applies only safe HTML to Pages', () => {
+  const root = path.resolve(__dirname, '..');
+  const app = fs.readFileSync(path.join(root, 'src', 'app.js'), 'utf8');
+  assert.match(app, /pagesDocumentEngineClient\.replaceText/);
+  assert.match(app, /startOffset,/);
+  assert.match(app, /pagesDocumentEngineClient\.exportHtmlDocument/);
+  assert.match(app, /safeHtml\(exported\.html\)/);
+  assert.match(app, /parsed\.body\.innerHTML !== normalizedSanitized/);
+  assert.match(app, /serializePagesDocument\(\) !== sourceHtmlAtOpen/);
+  assert.match(app, /if \(!persist\(\)\) throw new Error/);
+  assert.match(app, /docxSourceFingerprint = null/);
+  assert.match(app, /The retained original Word package is unchanged/);
+});
+
 test('WordCraft DOCX preview reads only a retained package in the trusted main process', () => {
   const root = path.resolve(__dirname, '..');
   const main = fs.readFileSync(path.join(root, 'src', 'main.js'), 'utf8');
