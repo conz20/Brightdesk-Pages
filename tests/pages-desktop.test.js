@@ -303,7 +303,8 @@ test('WordCraft can edit a retained Microsoft Word DOCX and export a separate ed
   const docxImport = app.indexOf('pagesDocumentEngineClient.importDocxSource');
   const snapshot = app.indexOf('startingSnapshot = await pagesDocumentEngineClient.snapshotDocument()', docxImport);
   const editorRefresh = app.indexOf('if (startingSnapshot?.model)', snapshot);
-  const exportHandler = app.indexOf("exportWordDocx.addEventListener('click'", editorRefresh);
+  // The export listener is registered before the initial preview renders its editable controls.
+  const exportHandler = app.indexOf("exportWordDocx.addEventListener('click'", docxImport);
   const exportGuard = app.indexOf('if (nativeEditBusy || previewDialogClosed || exportWordDocx.disabled) return;', exportHandler);
   assert.ok(docxImport >= 0 && snapshot > docxImport,
     'the retained Word DOCX must be opened as a WordCraft document model');
