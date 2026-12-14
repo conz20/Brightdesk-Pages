@@ -1152,6 +1152,7 @@ async function openPagesNativeEnginePreview(sourceKind = 'html') {
     let created;
     let sourceHtmlAtOpen = null;
     let wordcraftDocumentId = null;
+    let cachePageSettings = null;
     const previewMode = sourceKind === 'docx' ? 'docx' : 'html';
 
     if (previewMode === 'docx') {
@@ -1168,7 +1169,7 @@ async function openPagesNativeEnginePreview(sourceKind = 'html') {
       sourceHtmlAtOpen = serializePagesDocument();
       wordcraftDocumentId = ensurePagesWordCraftDocumentId(currentDocument);
       const cacheSourceHtml = sourceHtmlAtOpen || '<p></p>';
-      const cachePageSettings = pageLayout.normalizePageLayout(currentDocument.pageSettings || {});
+      cachePageSettings = pageLayout.normalizePageLayout(currentDocument.pageSettings || {});
       let cachedModel = null;
       try {
         cachedModel = await pagesDocumentEngineClient.readStoredModel({
