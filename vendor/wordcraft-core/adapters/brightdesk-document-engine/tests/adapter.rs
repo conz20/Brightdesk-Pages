@@ -371,3 +371,47 @@ fn retained_docx_import_rejects_out_of_order_chunks_and_preserves_the_active_tra
     }));
     assert_eq!(result(&cancelled)["cancelled"], true);
 }
+
+
+#[test]
+fn imports_brightdesk_pages_html_into_formatted_wordcraft_paragraphs_and_tables() {
+    let mut engine = engine();
+    let html = r#"
+      <html><head><title>Quarterly report</title></head><body>
+        <h1>Quarterly report</h1>
+        <p>A <strong>bold</strong> value and <em>italic</em> text.</p>
+        <table><tr><th>Product</th><th>Sales</th></tr><tr><td>Pages</td><td>42</td></tr></table>
+      </body></html>
+    "#;
+    let response = send(&mut engine, "html-import-1", "document.importHtml", json!({
+        "title": "Quarterly report",
+        "html": html
+    }));
+    assert_eq!(result(&response)["importedFrom"], "html");
+    let id = result(&response)["documentId"].as_str().expect("imported document id").to_owned();
+    let snapshot = send(&mut engine, "html-snapshot-1", "document.snapshot", json!({"documentId": id}));
+    let model: Document = serde_json::from_value(result(&snapshot)["model"].clone()).expect("HTML became a WordCraft document");
+
+    let paragraphs: Vec<_> = model.body.iter().filter_map(|block| block.as_para()).collect();
+    assert!(paragraphs.iter().any(|paragraph| paragraph.text == "Quarterly report"));
+    let formatted = paragraphs.iter().find(|paragraph| paragraph.text.contains("bold")).expect("formatted paragraph");
+    assert!(formatted.runs.iter().any(|run| run.props.bold == Some(true)), "bold HTML must remain a formatted WordCraft run");
+    assert!(formatted.runs.iter().any(|run| run.props.italic == Some(true)), "italic HTML must remain a formatted WordCraft run");
+
+    let table = model.body.iter().find_map(|block| block.as_table()).expect("HTML table becomes a native WordCraft table");
+    assert_eq!(table.rows.len(), 2);
+    let first_cell = table.rows[1].cells[0].blocks.iter().find_map(|block| block.as_para()).expect("table cell paragraph");
+    assert_eq!(first_cell.text, "Pages");
+}
+
+#[test]
+fn rejects_oversized_pages_html_before_importing_a_document() {
+    let mut engine = engine();
+    let html = format!("<p>{}</p>", "x".repeat(700 * 1024));
+    let response = send(&mut engine, "html-too-large", "document.importHtml", json!({
+        "title": "Oversized",
+        "html": html
+    }));
+    assert_eq!(response["ok"], false);
+    assert_eq!(response["error"]["code"], "DOCUMENT_HTML_TOO_LARGE");
+}
