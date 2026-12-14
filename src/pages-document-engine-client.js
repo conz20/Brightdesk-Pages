@@ -88,7 +88,8 @@
         'document.undo': 'undoNativeDocument',
         'document.redo': 'redoNativeDocument',
         'document.layout': 'layoutNativeDocument',
-        'document.render': 'renderNativeDocumentPage'
+        'document.render': 'renderNativeDocumentPage',
+        'document.close': 'closeNativeDocument'
       };
       const method = methods[operation];
       if (typeof bridge[method] !== 'function') {
