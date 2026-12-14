@@ -86,6 +86,21 @@ test('Pages native document-engine IPC remains opt-in and uses fixed preload ope
   assert.doesNotMatch(preload, /ipcRenderer\.send\('document-engine:/);
 });
 
+test('Pages serializes retained DOCX imports to protect the adapter single-transfer slot', () => {
+  const root = path.resolve(__dirname, '..');
+  const main = fs.readFileSync(path.join(root, 'src', 'main.js'), 'utf8');
+  assert.match(main, /const runDocxImport = createSingleFlight\('A retained DOCX import is already in progress\.'\)/);
+  const handlerStart = main.indexOf("ipcMain.handle('document-engine:import-docx'");
+  const guard = main.indexOf('return runDocxImport(async () => {', handlerStart);
+  const packageRead = main.indexOf('docxPackageStore.read(sourceId)', handlerStart);
+  const transferStart = main.indexOf("'document.importDocx.start'", handlerStart);
+  const transferFinish = main.indexOf("'document.importDocx.finish'", handlerStart);
+  const handlerEnd = main.indexOf("ipcMain.handle('speech:arm-microphone'", handlerStart);
+  assert.ok(handlerStart >= 0 && guard > handlerStart && packageRead > guard
+    && transferStart > packageRead && transferFinish > transferStart && handlerEnd > transferFinish,
+    'the single-flight guard must cover package reads and the entire chunked transfer');
+});
+
 test('Pages packages the native document-engine sidecar only for the Pages product', () => {
   const root = path.resolve(__dirname, '..');
   const config = fs.readFileSync(path.join(root, 'electron-builder.app.config.js'), 'utf8');
