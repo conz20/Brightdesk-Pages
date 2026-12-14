@@ -2884,6 +2884,9 @@ function importProject(data){
   if(data?.docs && typeof data.docs === 'object'){
     state.docs={...clone(defaults),...data.docs};
     for (const id of Object.keys(configs)) if (!state.docs[id] || typeof state.docs[id] !== 'object') state.docs[id] = clone(defaults[id]);
+    // A project import is a new local document identity; do not attach another document's cache.
+    delete state.docs.pages.wordcraftDocumentId;
+    ensurePagesWordCraftDocumentId(state.docs.pages);
     state.docs.pages.importWarnings = normalisePagesImportWarnings(state.docs.pages.importWarnings);
     const preferred = configs[state.app] ? state.app : 'pages';
     const target = state.setupComplete && installedApp(preferred) ? preferred : 'pages';
@@ -2899,6 +2902,7 @@ function importProject(data){
     importWarnings:normalisePagesImportWarnings(data.importWarnings),
     ...(typeof data.docxSourceId==='string' && /^[a-f0-9]{64}$/.test(data.docxSourceId) ? { docxSourceId:data.docxSourceId } : {})
   };
+  if(kind==='pages') ensurePagesWordCraftDocumentId(state.docs.pages);
   if(kind==='sheets')state.docs.sheets={title:data.title||'Imported spreadsheet',cells:(data.cells||[]).map(row=>row.map(v=>String(v??'')))};
   if(kind==='slides')state.docs.slides={title:data.title||'Imported presentation',slides:data.slides||clone(defaults.slides.slides),current:0};
   if(kind==='notes')state.docs.notes={title:data.title||'Imported note',text:data.text||''};
@@ -2988,6 +2992,7 @@ async function executePagesFileAction(action) {
       recoveryDismissed = true;
       await clearPageRecoverySnapshot();
       state.docs.pages = clone(defaults.pages);
+      ensurePagesWordCraftDocumentId(state.docs.pages);
       state.fileBackstageOpen = false;
       state.ribbonTab = 'home';
       persist();
