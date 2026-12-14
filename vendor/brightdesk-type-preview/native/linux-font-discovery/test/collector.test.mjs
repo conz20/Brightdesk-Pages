@@ -1,17 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { resolve, dirname } from 'node:path';
 import { normalizeSystemFontCollection } from '../../../src/system-fonts.mjs';
 
 const directory = dirname(fileURLToPath(import.meta.url));
 const executable = resolve(directory, '../build/brightdesk-fontconfig-discovery');
-const nativeTestsRequired = process.env.BRIGHTDESK_REQUIRE_SYSTEM_FONT_HELPER === '1';
-const skipNativeTests = !existsSync(executable) && !nativeTestsRequired;
 
-test('enumerates installed Linux fonts through Fontconfig and emits the shared contract', { skip: skipNativeTests }, () => {
+test('enumerates installed Linux fonts through Fontconfig and emits the shared contract', () => {
   const stdout = execFileSync(executable, [], {
     encoding: 'utf8',
     timeout: 15_000,
@@ -49,7 +46,7 @@ test('enumerates installed Linux fonts through Fontconfig and emits the shared c
   }
 });
 
-test('does not accept arbitrary command-line arguments', { skip: skipNativeTests }, () => {
+test('does not accept arbitrary command-line arguments', () => {
   const result = spawnSync(executable, ['--list-files'], {
     encoding: 'utf8',
     timeout: 5_000
@@ -58,7 +55,7 @@ test('does not accept arbitrary command-line arguments', { skip: skipNativeTests
   assert.match(result.stderr, /Usage:/);
 });
 
-test('does not emit font file paths, cache details or Fontconfig-private properties', { skip: skipNativeTests }, () => {
+test('does not emit font file paths, cache details or Fontconfig-private properties', () => {
   const stdout = execFileSync(executable, [], {
     encoding: 'utf8',
     timeout: 15_000,
