@@ -226,3 +226,19 @@ test('Pages WordCraft models use a separate content-bound local store behind fix
   assert.match(store, /pages-wordcraft-models/);
   assert.doesNotMatch(store, /DocxPackageStore/);
 });
+
+
+test('Pages recovery creates a new local WordCraft cache identity for the recovered document', () => {
+  const root = path.resolve(__dirname, '..');
+  const app = fs.readFileSync(path.join(root, 'src', 'app.js'), 'utf8');
+  const start = app.indexOf("$('recovery-open').addEventListener");
+  const end = app.indexOf("$('recovery-discard').addEventListener", start);
+  assert.ok(start >= 0 && end > start, 'the recovery-open action must exist');
+  const handler = app.slice(start, end);
+  assert.match(handler, /state\.docs\.pages\s*=\s*\{/);
+  assert.match(handler, /ensurePagesWordCraftDocumentId\(state\.docs\.pages\)/);
+  assert.ok(
+    handler.indexOf('ensurePagesWordCraftDocumentId(state.docs.pages)') < handler.indexOf('persist();'),
+    'the recovered Pages document identity must be assigned before persistence'
+  );
+});
