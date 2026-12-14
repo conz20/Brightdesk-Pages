@@ -210,6 +210,8 @@ test('Pages WordCraft models use a separate content-bound local store behind fix
   assert.match(main, /new PagesWordcraftModelStore\(app\.getPath\('userData'\)\)/);
   assert.match(main, /ipcMain\.handle\('pages:wordcraft-model:read'/);
   assert.match(main, /ipcMain\.handle\('pages:wordcraft-model:write'/);
+  assert.match(main, /engine\.request\('document\.snapshot',\s*\{ documentId: engineDocumentId \}\)/);
+  assert.match(main, /JSON\.stringify\(snapshot\.model\) !== JSON\.stringify\(payload\.model\)/);
   assert.match(main, /engine\.state !== 'ready'/);
   assert.match(main, /senderIsMainFrame\(event\)/);
   assert.match(preload, /readCachedWordCraftModel: payload => ipcRenderer\.invoke\('pages:wordcraft-model:read', payload\)/);
