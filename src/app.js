@@ -1383,8 +1383,8 @@ async function openPagesNativeEnginePreview(sourceKind = 'html') {
             const startOffset = byteOffset;
             byteOffset += byteLength;
             if (!expectedText) continue;
-            if (expectedText.includes('\\uFFFC')
-                || [...expectedText].some(character => character.charCodeAt(0) < 32 && !['\\n','\\r','\\t'].includes(character))) {
+            if (expectedText.includes('\uFFFC')
+                || [...expectedText].some(character => character.charCodeAt(0) < 32 && !['\n','\r','\t'].includes(character))) {
               skippedRuns++;
               continue;
             }
@@ -1418,8 +1418,8 @@ async function openPagesNativeEnginePreview(sourceKind = 'html') {
             saveRun.addEventListener('click', async () => {
               const replacementText = field.value;
               if (nativeEditBusy || replacementText === expectedText) return;
-              if (replacementText.includes('\\uFFFC')
-                  || [...replacementText].some(character => character.charCodeAt(0) < 32 && !['\\n','\\r','\\t'].includes(character))) {
+              if (replacementText.includes('\uFFFC')
+                  || [...replacementText].some(character => character.charCodeAt(0) < 32 && !['\n','\r','\t'].includes(character))) {
                 nativeEditorStatus.textContent = 'Remove unsupported control characters before applying this text change.';
                 return;
               }
