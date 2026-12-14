@@ -11,7 +11,7 @@ const { PRODUCT_SLUGS } = require('./desktop-downloads');
 const { createDesktopDownload } = require('./desktop-downloads');
 const { getUpdaterPreferences } = require('./update-policy');
 const { RecoveryService } = require('./recovery-service');
-const { DocxPackageStore } = require('./docx-package-store');
+const { DocxPackageStore, MAX_DOCX_SOURCE_FILE_BYTES } = require('./docx-package-store');
 const { getDocxExportWarning } = require('./docx-export-policy');
 const { createDocxSourceParagraphBindings, buildDocxTextEditsFromProjection } = require('./docx-edit-map');
 const { DOCUMENT_ENGINE_PROTOCOL_VERSION } = require('./document-engine-contract');
@@ -181,6 +181,56 @@ ipcMain.handle('document-engine:request', async (event, operation, payload) => {
   if (!engine) throw new Error('The native document engine is disabled.');
   await engine.start();
   return engine.request(operation, payload);
+});
+ipcMain.handle('document-engine:import-docx', async (event, payload) => {
+  if (!senderIsMainFrame(event)) throw new Error('Invalid document engine request.');
+  if (selectedProductId !== 'pages') throw new Error('The document engine is available only in Brightdesk Pages.');
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload)
+      || typeof payload.sourceId !== 'string' || !/^[a-f0-9]{64}$/.test(payload.sourceId)
+      || typeof payload.title !== 'string' || !payload.title.trim() || payload.title.length > 256) {
+    throw new Error('The retained DOCX import request is invalid.');
+  }
+  if (!docxPackageStore) throw new Error('Local DOCX package storage is not ready.');
+  const engine = getDocumentEngineProcess();
+  if (!engine) throw new Error('The native document engine is disabled.');
+  await engine.start();
+
+  // Read by the package store's SHA-256 identifier. The renderer never supplies a file path or raw package bytes.
+  const packageBytes = await docxPackageStore.read(payload.sourceId);
+  if (!Buffer.isBuffer(packageBytes) || packageBytes.length === 0 || packageBytes.length > MAX_DOCX_SOURCE_FILE_BYTES) {
+    throw new Error('The retained DOCX package is empty or exceeds the 50 MB import limit.');
+  }
+  const sha256 = crypto.createHash('sha256').update(packageBytes).digest('hex');
+  if (sha256 !== payload.sourceId) throw new Error('The retained DOCX package failed its source integrity check.');
+
+  const transferId = crypto.randomUUID();
+  const chunkSize = 256 * 1024;
+  let transferStarted = false;
+  try {
+    await engine.request('document.importDocx.start', {
+      transferId,
+      title: payload.title.trim(),
+      totalBytes: packageBytes.length,
+      sha256
+    });
+    transferStarted = true;
+    let index = 0;
+    for (let offset = 0; offset < packageBytes.length; offset += chunkSize) {
+      const chunk = packageBytes.subarray(offset, Math.min(offset + chunkSize, packageBytes.length));
+      await engine.request('document.importDocx.chunk', {
+        transferId,
+        index,
+        dataBase64: chunk.toString('base64')
+      });
+      index += 1;
+    }
+    return await engine.request('document.importDocx.finish', { transferId, sha256 });
+  } catch (error) {
+    if (transferStarted) {
+      await engine.request('document.importDocx.cancel', { transferId }).catch(() => {});
+    }
+    throw error;
+  }
 });
 ipcMain.handle('speech:arm-microphone', event => {
   if (!senderIsMainFrame(event)) throw new Error('Invalid speech permission request.');
