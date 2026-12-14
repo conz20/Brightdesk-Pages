@@ -38,7 +38,7 @@ The standalone Pages renderer negotiates engine capabilities at startup only whe
 
 The adapter supports `document.close` and bounds a session to four open documents with ten undo snapshots per document. The renderer client exposes `closeDocument()` and clears its active ID after a successful close.
 
-The Pages View ribbon adds **Native text preview** only when the opt-in sidecar reports the required capabilities. The command sends the editor's plain text to a temporary in-memory engine document, asks the Rust layout engine for pagination, renders the first page as a local PNG and displays it in an accessible dialog. Closing the dialog calls `document.close`; preview errors also attempt cleanup. The current editor content, saved HTML, recovery state and retained DOCX package are not changed.
+The Pages View ribbon adds **Native text preview** only when the opt-in sidecar reports the required capabilities. The command sends the editor's plain text to a temporary in-memory engine document, asks the Rust layout engine for pagination, and displays bounded local PNG pages in an accessible dialog with previous/next navigation. Closing the dialog calls `document.close`; preview errors also attempt cleanup. The current editor content, saved HTML, recovery state and retained DOCX package are not changed.
 
 This is deliberately a plain-text renderer experiment, not a migration of customer documents. Formatting, tables, images, headers/footers, styles, comments, references and other complex document parts remain outside the preview contract.
 
