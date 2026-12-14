@@ -43,7 +43,7 @@ test('mirror workflow mints a short-lived GitHub App token for source reads only
   const sourceTokenStep = workflow.split('      - name: Create a short-lived Contents read-only token for the 14 private source repositories')[1]
     ?.split('      - name: Configure the Archive-only SSH deploy key')[0] ?? '';
   assert.ok(sourceTokenStep, 'The mirror must request a token specifically for its 14 private sources');
-  const sourceTokenRepositories = sourceTokenStep.match(/^            Brightdesk-[^\\r\\n]+$/gm) ?? [];
+  const sourceTokenRepositories = sourceTokenStep.match(/^\\s+Brightdesk-[^\\r\\n]+$/gm) ?? [];
   assert.equal(sourceTokenRepositories.length, 14);
   assert.ok(sourceTokenRepositories.includes('            Brightdesk-Resource-Delivery'));
   assert.ok(!sourceTokenRepositories.includes('            Brightdesk-Developer-Tools'));
