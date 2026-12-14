@@ -29,7 +29,7 @@ function readyBridge(overrides = {}) {
   return { bridge, calls };
 }
 
-test('Pages client keeps a disabled sidecar unavailable without calling document operations', async () => {
+test('exports the active WordCraft document as a validated DOCX package for Microsoft Word', async () => {\n  const { client, calls } = createReadyClient();\n  await client.createDocument({ title: 'Word handoff', text: 'Hello' });\n  const exported = await client.exportDocxDocument();\n  assert.equal(exported.mediaType, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');\n  assert.equal(exported.dataBase64, 'UEs=');\n  assert.deepEqual(calls.at(-1), ['exportDocx', { documentId: client.getActiveDocumentId() }]);\n});\n\ntest('Pages client keeps a disabled sidecar unavailable without calling document operations', async () => {
   let creates = 0;
   const { bridge } = readyBridge({
     getDocumentEngineCapabilities: async () => ({
