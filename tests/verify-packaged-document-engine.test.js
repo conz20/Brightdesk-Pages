@@ -141,3 +141,23 @@ test('does not follow symbolic links while scanning packaged resources', { skip:
     fs.rmSync(root, { recursive: true, force: true });
   }
 });
+
+
+test('rejects an expected sidecar when a second architecture binary is also bundled', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'brightdesk-packaged-engine-mixed-arch-'));
+  try {
+    const entry = CASES.find(item => item.platform === 'mac');
+    createPackagedApp(root, entry);
+    const resources = path.join(root, ...entry.bundle, entry.resources);
+    const unexpected = path.join(resources, 'document-engine', 'macos-arm64', entry.binary);
+    fs.mkdirSync(path.dirname(unexpected), { recursive: true });
+    fs.writeFileSync(unexpected, Buffer.alloc(2048, 3));
+    fs.chmodSync(unexpected, 0o755);
+    assert.throws(
+      () => verifyPackagedDocumentEngine({ directory: root, platform: 'mac' }),
+      /exactly one native document-engine binary/
+    );
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
