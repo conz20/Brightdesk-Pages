@@ -41,7 +41,7 @@ test('Pages WordCraft model store retains a model beside the stable Pages docume
     const saved = await store.read(documentId(), sourceHtml);
 
     assert.deepEqual(saved.model, model);
-    assert.equal(saved.schemaVersion, 1);
+    assert.equal(saved.schemaVersion, 1);\n    assert.equal(saved.modelFormatVersion, 1);
     assert.match(saved.sourceHtmlSha256, /^[a-f0-9]{64}$/);
     assert.match(saved.modelSha256, /^[a-f0-9]{64}$/);
     assert.equal(saved.documentId, documentId());
@@ -144,5 +144,18 @@ test('Pages WordCraft model cache expires when page size or orientation changes'
       sampleModel('Page layout')
     );
     assert.equal(await store.read(documentId(), '<p>Page layout</p>', { ...pageSettings, orientation: 'landscape' }), null);
+  });
+});
+
+
+test('Pages WordCraft model store invalidates a cache from an unsupported model format version', async () => {
+  await withStore(async store => {
+    const sourceHtml = '<p>Older model</p>';
+    await store.write({ documentId: documentId(), sourceHtml, model: sampleModel('Older model') });
+    const filePath = store.filePath(documentId());
+    const record = JSON.parse(await fs.readFile(filePath, 'utf8'));
+    record.modelFormatVersion = 0;
+    await fs.writeFile(filePath, JSON.stringify(record));
+    assert.equal(await store.read(documentId(), sourceHtml), null);
   });
 });
