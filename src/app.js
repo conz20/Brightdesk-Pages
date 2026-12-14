@@ -61,6 +61,8 @@ const pagesTheme = window.BrightdeskPagesTheme;
 const pagesRibbonControls = window.BrightdeskPagesRibbonControls;
 const pagesFontPicker = window.BrightdeskPagesFontPicker;
 if (!pagesFontPicker) throw new Error('Brightdesk Pages shared font picker was not loaded.');
+const pagesFontStyleSafety = window.BrightdeskPagesFontStyleSafety;
+if (!pagesFontStyleSafety) throw new Error('Brightdesk Pages font style safety module was not loaded.');
 const commonJsonStorage = window.BrightdeskCommonLibs;
 if (!commonJsonStorage) throw new Error('Brightdesk common storage helper was not loaded.');
 if (!pagesStyleSets) throw new Error('Brightdesk Pages style-set definitions were not loaded.');
@@ -314,34 +316,8 @@ const SAFE_PAGES_FONT_FAMILIES = Object.freeze({
 const SAFE_PAGES_FONT_SIZES = new Set(['8pt','9pt','10pt','11pt','12pt','14pt','16pt','18pt','20pt','24pt','28pt','36pt','48pt','72pt']);
 
 function isSafePagesInlineStyle(value) {
-  if (typeof value !== 'string' || value.length > 512) return false;
-  const declarations = value.split(';').map(item => item.trim()).filter(Boolean);
-  if (!declarations.length || declarations.length > 5) return false;
-  const seen = new Set();
-  return declarations.every(declaration => {
-    const separator = declaration.indexOf(':');
-    if (separator < 1) return false;
-    const property = declaration.slice(0, separator).trim().toLowerCase();
-    const rawValue = declaration.slice(separator + 1).trim();
-    const normalValue = rawValue.replace(/'/g, '"').replace(/\s+/g, ' ').toLowerCase();
-    if (seen.has(property)) return false;
-    seen.add(property);
-    if (property === 'font-family') {
-      return Object.values(SAFE_PAGES_FONT_FAMILIES).some(font => font.replace(/\s+/g, ' ').toLowerCase() === normalValue);
-    }
-    if (property === 'font-size') {
-      const match = /^(\d{1,2})pt$/.exec(normalValue);
-      return SAFE_PAGES_FONT_SIZES.has(normalValue) || Boolean(match && Number(match[1]) >= 8 && Number(match[1]) <= 96);
-    }
-    if (property === 'font-weight') {
-      const weight = Number(normalValue);
-      return /^\d{1,4}(?:\.\d+)?$/.test(normalValue) && Number.isFinite(weight) && weight >= 1 && weight <= 1000;
-    }
-    if (property === 'font-style') return ['normal', 'italic', 'oblique'].includes(normalValue);
-    if (property === 'font-variation-settings') {
-      const allowed = '(?:opsz|wdth|slnt|ital|GRAD)';
-      const expression = new RegExp('^"' + allowed + '"\\s*-?\\d+(?:\\.\\d+)?(?:\\s*,\\s*"' + allowed + '"\\s*-?\\d+(?:\\.\\d+)?)*
-
+  return pagesFontStyleSafety.isSafePagesInlineStyle(value, SAFE_PAGES_FONT_FAMILIES, SAFE_PAGES_FONT_SIZES);
+}
 function safeHtml(html) {
   const parsed = new DOMParser().parseFromString(String(html || ''), 'text/html');
   const allowed = new Set(['P','DIV','H1','H2','H3','STRONG','B','EM','I','U','UL','OL','LI','BLOCKQUOTE','BR','SPAN','A','TABLE','THEAD','TBODY','TFOOT','TR','TD','TH','HR']);
