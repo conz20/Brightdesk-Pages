@@ -319,7 +319,7 @@ test('WordCraft can edit a retained Microsoft Word DOCX and export a separate ed
   assert.match(app, /The retained original Word package and Pages document remain unchanged/);
 });
 
-test('Pages packaged-app smoke test covers first-run acceptance and restart on each desktop platform', () => {
+test('Pages packaged-app smoke test waits for renderer readiness and records launch diagnostics', () => {
   const root = path.resolve(__dirname, '..');
   const smoke = fs.readFileSync(path.join(root, 'scripts', 'smoke-packaged-pages-app.js'), 'utf8');
   const workflow = fs.readFileSync(path.join(root, '.github', 'workflows', 'desktop-installers.yml'), 'utf8');
@@ -332,10 +332,28 @@ test('Pages packaged-app smoke test covers first-run acceptance and restart on e
     "document.querySelector('#agree')",
     "document.querySelector('#accept').click()",
     "document.querySelector('#app-title')",
-    'Terms prompt reappeared after acceptance'
+    'Terms prompt reappeared after acceptance',
+    'async function waitForPage',
+    'document.readyState',
+    'processDiagnostics',
+    'stderr tail'
   ]) assert.ok(smoke.includes(fragment), 'packaged launch smoke test must include ' + fragment);
+  assert.doesNotMatch(smoke, /--no-sandbox/, 'the packaged app test must not disable Electron sandboxing');
   assert.match(workflow, /smoke-packaged-pages-app\.js \$\{\{ matrix\.platform \}\} release\/apps\/pages/);
   assert.match(workflow, /xvfb-run -a node scripts\/smoke-packaged-pages-app\.js linux release\/apps\/pages/);
+});
+
+test('Linux packaged Electron smoke test uses a scoped AppArmor userns rule instead of disabling the Chromium sandbox', () => {
+  const root = path.resolve(__dirname, '..');
+  const workflow = fs.readFileSync(path.join(root, '.github', 'workflows', 'desktop-installers.yml'), 'utf8');
+  const step = workflow.match(/- name: Prepare a scoped AppArmor user-namespace profile for packaged Electron \(Linux\)[\s\S]*?(?=\n      - name: Launch packaged Pages, accept first-run terms and verify restart \(Linux\))/)?.[0];
+  assert.ok(step, 'Linux GUI validation must prepare an AppArmor policy step');
+  assert.match(step, /kernel\.apparmor_restrict_unprivileged_userns/);
+  assert.match(step, /apparmor_parser -r/);
+  assert.match(step, /flags=\(unconfined\)/);
+  assert.match(step, /userns,/);
+  assert.match(step, /linux-unpacked\/brightdesk-pages/);
+  assert.doesNotMatch(step, /sysctl\s+-w|echo\s+0\s*>\s*\/proc\/sys\/kernel\/apparmor_restrict_unprivileged_userns/);
 });
 
 test('Pages desktop validation and installer jobs do not depend on remote npm cache restores', () => {
