@@ -129,15 +129,17 @@ test('WordCraft DOCX preview reads only a retained package in the trusted main p
   const app = fs.readFileSync(path.join(root, 'src', 'app.js'), 'utf8');
   const client = fs.readFileSync(path.join(root, 'src', 'pages-document-engine-client.js'), 'utf8');
 
-  assert.match(main, /ipcMain\\.handle\\('document-engine:import-docx', async \\(event, payload\\) =>/);
-  assert.match(main, /docxPackageStore\\.read\\(sourceId\\)/);
-  assert.match(main, /document\\.importDocx\\.start/);
-  assert.match(main, /document\\.importDocx\\.chunk/);
-  assert.match(main, /document\\.importDocx\\.finish/);
-  assert.match(main, /document\\.importDocx\\.cancel/);
-  assert.match(preload, /importNativeDocxDocument: payload => ipcRenderer\\.invoke\\('document-engine:import-docx', payload\\)/);
-  assert.match(client, /importDocxSource/);
-  assert.match(app, /pagesDocumentEngineClient\\.importDocxSource/);
-  assert.match(app, /WordCraft DOCX preview/);
-  assert.doesNotMatch(main, /payload\\.filePath/);
+  for (const fragment of [
+    "ipcMain.handle('document-engine:import-docx', async (event, payload) =>",
+    'docxPackageStore.read(sourceId)',
+    'document.importDocx.start',
+    'document.importDocx.chunk',
+    'document.importDocx.finish',
+    'document.importDocx.cancel'
+  ]) assert.ok(main.includes(fragment), 'main process must include ' + fragment);
+  assert.ok(preload.includes("importNativeDocxDocument: payload => ipcRenderer.invoke('document-engine:import-docx', payload)"));
+  assert.ok(client.includes('importDocxSource'));
+  assert.ok(app.includes('pagesDocumentEngineClient.importDocxSource'));
+  assert.ok(app.includes('WordCraft DOCX preview'));
+  assert.doesNotMatch(main, /payload\.filePath/);
 });
