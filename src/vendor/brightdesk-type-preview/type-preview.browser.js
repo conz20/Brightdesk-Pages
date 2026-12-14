@@ -121,7 +121,7 @@ function normalizeSystemFontCollection(input) {
 }
 
 /** Run one supplied local native adapter and normalize its installed-font result. */
-export async function discoverSystemFonts(adapter) {
+async function discoverSystemFonts(adapter) {
   if (!isRecord(adapter)) fail('system font adapter must be an object.');
   assertOnlyKeys(adapter, ['platform', 'provider', 'enumerate'], 'system font adapter', 'adapter');
   const expectedProvider = PROVIDERS.get(adapter.platform);
