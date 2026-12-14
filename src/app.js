@@ -1124,6 +1124,7 @@ async function openPagesNativeEnginePreview(sourceKind = 'html') {
       ? currentDocument.docxSourceId
       : null;
     let created;
+    let sourceHtmlAtOpen = null;
     const previewMode = sourceKind === 'docx' ? 'docx' : 'html';
 
     if (previewMode === 'docx') {
@@ -1137,17 +1138,20 @@ async function openPagesNativeEnginePreview(sourceKind = 'html') {
         title
       });
     } else {
-      const html = serializePagesDocument();
+      sourceHtmlAtOpen = serializePagesDocument();
       created = await pagesDocumentEngineClient.importHtmlDocument({
         title,
-        html: html || '<p></p>',
+        html: sourceHtmlAtOpen || '<p></p>',
         pageSettings: pageLayout.normalizePageLayout(currentDocument.pageSettings || {})
       });
     }
     hasTemporaryDocument = true;
 
+    const startingSnapshot = previewMode === 'html'
+      ? await pagesDocumentEngineClient.snapshotDocument()
+      : null;
     const layout = await pagesDocumentEngineClient.layout();
-    const pageCount = Number.isSafeInteger(layout.pageCount) && layout.pageCount > 0 ? layout.pageCount : 1;
+    let pageCount = Number.isSafeInteger(layout.pageCount) && layout.pageCount > 0 ? layout.pageCount : 1;
     const preview = await pagesDocumentEngineClient.renderPage(0, 0.5);
     if (!preview || preview.mediaType !== 'image/png'
         || typeof preview.dataBase64 !== 'string'
@@ -1240,12 +1244,193 @@ async function openPagesNativeEnginePreview(sourceKind = 'html') {
     nextPage.addEventListener('click', () => { void renderPreviewPage(currentPageIndex + 1); });
     pageControls.append(previousPage, pageNumber, nextPage);
 
+    const nativeEditorPanel = document.createElement('section');
+    nativeEditorPanel.className = 'pages-native-editor-panel';
+    nativeEditorPanel.hidden = previewMode !== 'html';
+    const nativeEditorHeading = document.createElement('h3');
+    nativeEditorHeading.textContent = 'Edit text in WordCraft';
+    const nativeEditorHelp = document.createElement('p');
+    nativeEditorHelp.textContent = 'Make a first-pass text edit to one existing formatting run at a time. Text keeps that run’s formatting. Tables and advanced objects are shown in the page preview but are not editable in this first editing slice.';
+    const nativeEditorStatus = document.createElement('p');
+    nativeEditorStatus.className = 'pages-native-editor-status';
+    nativeEditorStatus.setAttribute('aria-live', 'polite');
+    const nativeEditorRuns = document.createElement('div');
+    nativeEditorRuns.className = 'pages-native-editor-runs';
+    nativeEditorPanel.append(nativeEditorHeading, nativeEditorHelp, nativeEditorStatus, nativeEditorRuns);
+
+    let hasNativeChanges = false;
+    let nativeEditBusy = false;
+    const applyChanges = document.createElement('button');
+    applyChanges.type = 'button';
+    applyChanges.className = 'tool pages-native-preview-apply';
+    applyChanges.textContent = 'Apply changes to Pages';
+    applyChanges.disabled = true;
+    applyChanges.hidden = previewMode !== 'html';
+
+    async function refreshNativeTextControls(model = null) {
+      nativeEditorRuns.replaceChildren();
+      const documentModel = model || (await pagesDocumentEngineClient.snapshotDocument()).model;
+      const body = Array.isArray(documentModel?.body) ? documentModel.body : [];
+      const encoder = new TextEncoder();
+      const decoder = new TextDecoder();
+      let editableRuns = 0;
+      let skippedRuns = 0;
+
+      body.forEach((block, paragraphIndex) => {
+        if (block?.kind !== 'para' || typeof block.text !== 'string' || !Array.isArray(block.runs)) return;
+        const bytes = encoder.encode(block.text);
+        let byteOffset = 0;
+        block.runs.forEach((run, runIndex) => {
+          const byteLength = Number.isSafeInteger(run?.len) && run.len >= 0 ? run.len : -1;
+          if (byteLength < 0 || byteOffset + byteLength > bytes.length) {
+            skippedRuns++;
+            return;
+          }
+          const expectedText = decoder.decode(bytes.slice(byteOffset, byteOffset + byteLength));
+          const startOffset = byteOffset;
+          byteOffset += byteLength;
+          if (!expectedText) return;
+          if (expectedText.includes('\uFFFC')
+              || [...expectedText].some(character => character.charCodeAt(0) < 32 && !['\n','\r','\t'].includes(character))) {
+            skippedRuns++;
+            return;
+          }
+
+          editableRuns++;
+          const fieldLabel = document.createElement('label');
+          fieldLabel.className = 'pages-native-editor-run';
+          const caption = document.createElement('span');
+          caption.textContent = 'Paragraph ' + (paragraphIndex + 1) + ' · text run ' + (runIndex + 1);
+          const field = document.createElement('textarea');
+          field.rows = 2;
+          field.maxLength = 200000;
+          field.value = expectedText;
+          field.setAttribute('aria-label', caption.textContent);
+          const saveRun = document.createElement('button');
+          saveRun.type = 'button';
+          saveRun.className = 'tool';
+          saveRun.textContent = 'Save text change';
+          saveRun.disabled = true;
+          field.addEventListener('input', () => {
+            saveRun.disabled = nativeEditBusy || field.value === expectedText;
+          });
+          saveRun.addEventListener('click', async () => {
+            const replacementText = field.value;
+            if (nativeEditBusy || replacementText === expectedText) return;
+            if (replacementText.includes('\uFFFC')
+                || [...replacementText].some(character => character.charCodeAt(0) < 32 && !['\n','\r','\t'].includes(character))) {
+              nativeEditorStatus.textContent = 'Remove unsupported control characters before applying this text change.';
+              return;
+            }
+            nativeEditBusy = true;
+            saveRun.disabled = true;
+            nativeEditorStatus.textContent = 'Applying text change in the local WordCraft session…';
+            try {
+              await pagesDocumentEngineClient.replaceText({
+                paragraphIndex,
+                startOffset,
+                expectedText,
+                replacementText
+              });
+              hasNativeChanges = true;
+              applyChanges.disabled = false;
+              const updatedLayout = await pagesDocumentEngineClient.layout();
+              pageCount = Number.isSafeInteger(updatedLayout.pageCount) && updatedLayout.pageCount > 0
+                ? updatedLayout.pageCount : 1;
+              currentPageIndex = Math.min(currentPageIndex, pageCount - 1);
+              pageNumber.textContent = 'Page ' + (currentPageIndex + 1) + ' of ' + pageCount;
+              previousPage.disabled = currentPageIndex <= 0;
+              nextPage.disabled = currentPageIndex >= pageCount - 1;
+              await renderPreviewPage(currentPageIndex);
+              await refreshNativeTextControls();
+              nativeEditorStatus.textContent = 'Text changed in the temporary WordCraft document. Apply changes to copy the supported result into Pages.';
+            } catch (error) {
+              nativeEditorStatus.textContent = error?.message || 'The text change could not be applied.';
+              saveRun.disabled = false;
+            } finally {
+              nativeEditBusy = false;
+            }
+          });
+          fieldLabel.append(caption, field);
+          nativeEditorRuns.append(fieldLabel, saveRun);
+        });
+      });
+
+      if (!editableRuns) {
+        nativeEditorStatus.textContent = 'No editable top-level text runs were found. Empty paragraphs, table cells and advanced inline objects are not editable in this first slice.';
+      } else {
+        nativeEditorStatus.textContent = editableRuns + ' text run(s) can be edited individually.'
+          + (skippedRuns ? ' ' + skippedRuns + ' run(s) were left read-only because they contain unsupported objects or characters.' : '');
+      }
+    }
+
+    applyChanges.addEventListener('click', async () => {
+      if (previewMode !== 'html' || !hasNativeChanges || applyChanges.disabled) return;
+      if (state.app !== 'pages' || activeDoc() !== currentDocument
+          || serializePagesDocument() !== sourceHtmlAtOpen) {
+        nativeEditorStatus.textContent = 'The Pages document changed while this preview was open. Close the preview and reopen it before applying.';
+        return;
+      }
+      applyChanges.disabled = true;
+      nativeEditorStatus.textContent = 'Checking the exported document for content Pages can preserve…';
+      try {
+        const exported = await pagesDocumentEngineClient.exportHtmlDocument();
+        const parsed = new DOMParser().parseFromString(exported.html, 'text/html');
+        const sanitizedHtml = safeHtml(exported.html);
+        const normalizedSanitized = new DOMParser().parseFromString(sanitizedHtml, 'text/html').body.innerHTML;
+        if (parsed.body.innerHTML !== normalizedSanitized) {
+          nativeEditorStatus.textContent = 'Pages cannot safely preserve all of this WordCraft HTML yet. Nothing was copied into your document.';
+          applyChanges.disabled = false;
+          return;
+        }
+        if (!window.confirm('Apply these WordCraft text changes to the current Brightdesk Pages document? Pages will keep its existing local save and recovery process.')) {
+          applyChanges.disabled = false;
+          nativeEditorStatus.textContent = 'No changes were copied into Pages.';
+          return;
+        }
+
+        const previousDocument = clone(currentDocument);
+        try {
+          currentDocument.html = sanitizedHtml || '<p></p>';
+          editor.innerHTML = currentDocument.html;
+          paginatePagesDocument();
+          currentDocument.html = serializePagesDocument();
+          // A changed HTML projection no longer qualifies for the narrow DOCX source-text fast path.
+          if (currentDocument.docxSourceId) {
+            currentDocument.docxSourceFingerprint = null;
+            currentDocument.docxSourceLayoutFingerprint = null;
+          }
+          if (!persist()) throw new Error('Pages could not save the applied document locally.');
+          refreshPagesOutline();
+          if (!$('pages-find-panel').hidden) refreshPagesFindStatus();
+          applyChanges.disabled = true;
+          nativeEditorStatus.textContent = 'WordCraft changes were copied into Pages and saved on this device.';
+          dialog.close();
+          setStatus('WordCraft changes applied and saved locally. The retained original Word package is unchanged.');
+        } catch (error) {
+          Object.assign(currentDocument, previousDocument);
+          editor.innerHTML = sourceHtmlAtOpen || '<p></p>';
+          paginatePagesDocument();
+          currentDocument.html = serializePagesDocument();
+          persist();
+          throw error;
+        }
+      } catch (error) {
+        console.warn('WordCraft changes could not be applied to Pages.', error);
+        nativeEditorStatus.textContent = error?.message || 'The WordCraft changes could not be applied. Your Pages document remains unchanged.';
+        applyChanges.disabled = false;
+      }
+    });
+
     const close = document.createElement('button');
     close.type = 'button';
     close.className = 'tool';
     close.textContent = 'Close preview';
     close.addEventListener('click', () => dialog.close());
-    dialog.append(heading, description, note, pageControls, image, close);
+    if (previewMode === 'html') {
+      await refreshNativeTextControls(startingSnapshot?.model);
+    }
+    dialog.append(heading, description, note, nativeEditorPanel, pageControls, image, applyChanges, close);
     dialog.addEventListener('close', async () => {
       previewDialogClosed = true;
       dialog?.remove();
