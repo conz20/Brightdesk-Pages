@@ -79,6 +79,17 @@ test('unknown, malformed and non-Aptos system families never become Aptos menu e
   assert.deepEqual(availability.getInstalledAptosFamilies(result), []);
 });
 
+test('rejects unapproved face fields and font file path leakage', () => {
+  const valid = collection('windows', 'windows-directwrite', ['Aptos']);
+  valid.families[0].faces[0].filePath = 'C:\\Windows\\Fonts\\Aptos.ttf';
+  assert.deepEqual(availability.getInstalledAptosFamilies(valid), []);
+  const withExtraCollectionField = {
+    ...collection('windows', 'windows-directwrite', ['Aptos']),
+    fontDirectory: 'C:\\Windows\\Fonts'
+  };
+  assert.deepEqual(availability.getInstalledAptosFamilies(withExtraCollectionField), []);
+});
+
 test('Aptos family matching is case-insensitive but menu labels keep canonical names', () => {
   const result = collection('macos', 'macos-coretext', [' aptos ', 'APTOS DISPLAY']);
   assert.deepEqual(availability.getInstalledAptosFamilies(result), ['Aptos', 'Aptos Display']);
