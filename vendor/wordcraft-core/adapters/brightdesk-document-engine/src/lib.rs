@@ -15,6 +15,7 @@ pub const MAX_MESSAGE_BYTES: usize = 1024 * 1024;
 pub const MAX_DOCUMENT_TEXT_BYTES: usize = 200 * 1024;
 pub const MAX_DOCUMENT_HTML_BYTES: usize = 700 * 1024;
 pub const MAX_DOCUMENT_DOCX_EXPORT_BYTES: usize = 700 * 1024;
+pub const MAX_DOCX_EXPORT_BYTES: usize = 50 * 1024 * 1024;
 pub const MAX_DOCX_IMPORT_BYTES: usize = 50 * 1024 * 1024;
 pub const MAX_DOCX_IMPORT_CHUNK_BYTES: usize = 256 * 1024;
 pub const MAX_RENDER_PNG_BYTES: usize = 700 * 1024;
@@ -40,6 +41,10 @@ const OPERATIONS: &[&str] = &[
     "document.importHtml",
     "document.exportHtml",
     "document.exportDocx",
+    "document.exportDocx.start",
+    "document.exportDocx.chunk",
+    "document.exportDocx.finish",
+    "document.exportDocx.cancel",
 ];
 
 struct StoredDocument {
@@ -59,7 +64,7 @@ struct PendingDocxImport {
     bytes: Vec<u8>,
 }
 
-struct EngineError {
+struct PendingDocxExport {\n    transfer_id: String,\n    expected_bytes: usize,\n    expected_sha256: String,\n    next_chunk_index: usize,\n    bytes: Vec<u8>,\n}\n\nstruct EngineError {
     code: &'static str,
     message: &'static str,
     retryable: bool,
@@ -102,13 +107,12 @@ fn register_brightdesk_document_fonts() {
 pub struct DocumentEngine {
     documents: BTreeMap<String, StoredDocument>,
     next_document_id: u64,
-    pending_docx_import: Option<PendingDocxImport>,
-}
+    pending_docx_import: Option<PendingDocxImport>,\n    pending_docx_export: Option<PendingDocxExport>,\n}
 
 impl DocumentEngine {
     pub fn new() -> Self {
         register_brightdesk_document_fonts();
-        Self { documents: BTreeMap::new(), next_document_id: 1, pending_docx_import: None }
+        Self { documents: BTreeMap::new(), next_document_id: 1, pending_docx_import: None, pending_docx_export: None }
     }
 
     pub fn handle_line(&mut self, line: &[u8]) -> String {
@@ -190,7 +194,7 @@ impl DocumentEngine {
             "document.importDocx.cancel" => self.import_docx_cancel(payload),
             "document.importHtml" => self.import_html_document(payload),
             "document.exportHtml" => self.export_html_document(payload),
-            "document.exportDocx" => self.export_docx_document(payload),
+            "document.exportDocx" => self.export_docx_document(payload),\n            "document.exportDocx.start" => self.export_docx_start(payload),\n            "document.exportDocx.chunk" => self.export_docx_chunk(payload),\n            "document.exportDocx.finish" => self.export_docx_finish(payload),\n            "document.exportDocx.cancel" => self.export_docx_cancel(payload),
             _ => Err(EngineError::new("OPERATION_NOT_SUPPORTED", "The requested document-engine operation is not supported.")),
         }
     }
