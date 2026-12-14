@@ -6,6 +6,10 @@ use wordcraft_fonts::FontDb;
 use std::sync::Arc;
 use wordcraft_doc::{Block, Document};
 
+fn sha256_hex(bytes: &[u8]) -> String {
+    Sha256::digest(bytes).iter().map(|byte| format!("{byte:02x}")).collect()
+}
+
 fn engine() -> DocumentEngine {
     let _ = FontDb::init_test_fonts();
     DocumentEngine::new()
@@ -55,6 +59,7 @@ fn reports_only_the_brightdesk_owned_operations_that_the_adapter_implements() {
         json!("document.importDocx.finish"),
         json!("document.importDocx.cancel"),
         json!("document.importHtml"),
+        json!("document.exportHtml"),
     ]);
 }
 
@@ -311,7 +316,7 @@ fn imports_a_retained_docx_package_through_ordered_chunks_and_preserves_its_docu
     let mut engine = engine();
     let original = Document::from_text("Imported through the WordCraft DOCX reader.");
     let package = wordcraft_docx::write(&original).expect("DOCX fixture serializes");
-    let sha256 = format!("{:x}", Sha256::digest(&package));
+    let sha256 = sha256_hex(&package);
     let transfer_id = "12345678-1234-1234-1234-123456789abc";
 
     let started = send(&mut engine, "docx-start", "document.importDocx.start", json!({
@@ -349,7 +354,7 @@ fn retained_docx_import_rejects_out_of_order_chunks_and_preserves_the_active_tra
     let mut engine = engine();
     let transfer_id = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa";
     let first_bytes = b"first chunk";
-    let sha256 = format!("{:x}", Sha256::digest(b"first chunksecond chunk"));
+    let sha256 = sha256_hex(b"first chunksecond chunk");
 
     let started = send(&mut engine, "order-start", "document.importDocx.start", json!({
         "transferId": transfer_id,
@@ -408,6 +413,44 @@ fn imports_brightdesk_pages_html_into_formatted_wordcraft_paragraphs_and_tables(
     assert_eq!(table.rows.len(), 2);
     let first_cell = table.rows[1].cells[0].blocks.iter().find_map(|block| block.as_para()).expect("table cell paragraph");
     assert_eq!(first_cell.text, "Pages");
+}
+
+#[test]
+fn exports_a_native_wordcraft_document_back_to_bounded_pages_html() {
+    let mut engine = engine();
+    let html = r#"<h1>Quarterly report</h1><p>A <strong>bold</strong> value and <em>italic</em> text.</p><table><tr><td>Pages</td><td>42</td></tr></table>"#;
+    let imported = send(&mut engine, "roundtrip-import", "document.importHtml", json!({
+        "title": "Quarterly report",
+        "html": html,
+        "pageSettings": { "size": "A4", "orientation": "portrait", "margin": "normal" }
+    }));
+    let id = result(&imported)["documentId"].as_str().expect("imported document id").to_owned();
+
+    let exported = send(&mut engine, "roundtrip-export", "document.exportHtml", json!({
+        "documentId": id
+    }));
+    let exported = result(&exported);
+    assert_eq!(exported["mediaType"], "text/html");
+    let exported_html = exported["html"].as_str().expect("exported HTML");
+    assert!(exported_html.len() <= 700 * 1024);
+    assert!(exported_html.contains("Quarterly report"));
+    assert!(exported_html.contains("bold"));
+    assert!(exported_html.contains("Pages"));
+    assert!(exported_html.to_ascii_lowercase().contains("<table"));
+
+    let reopened = send(&mut engine, "roundtrip-reimport", "document.importHtml", json!({
+        "title": "Round-trip report",
+        "html": exported_html,
+        "pageSettings": { "size": "A4", "orientation": "portrait", "margin": "normal" }
+    }));
+    let reopened_id = result(&reopened)["documentId"].as_str().expect("round-trip document id");
+    let snapshot = send(&mut engine, "roundtrip-snapshot", "document.snapshot", json!({
+        "documentId": reopened_id
+    }));
+    let model: Document = serde_json::from_value(result(&snapshot)["model"].clone())
+        .expect("round-trip document model");
+    assert!(model.body.iter().any(|block| block.as_para().is_some_and(|p| p.text == "Quarterly report")));
+    assert!(model.body.iter().find_map(|block| block.as_table()).is_some());
 }
 
 #[test]
