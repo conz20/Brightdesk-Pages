@@ -80,9 +80,10 @@ test('Pages loads the family-choice policy before app.js and filters only the ri
   assert.ok(html.indexOf('pages-font-catalogue.js') < html.indexOf('app.js'));
   assert.match(app, /selectableFontFamilyEntries\(SAFE_PAGES_FONT_FAMILIES/);
   assert.match(app, /discoverSystemFonts/);
-  assert.match(app, /installedSystemFontFamilies/);
+  assert.match(app, /pagesSystemFontCollection/);
   assert.match(app, /function isSafePagesInlineStyle/);
   assert.match(app, /SAFE_PAGES_FONT_FAMILIES/);
+  assert.match(app, /'Aptos': 'Aptos'/, 'the document sanitizer must keep legacy Aptos styles readable');
 });
 
 test('Pages exposes system-font discovery only through an authorised main-frame IPC route', () => {
