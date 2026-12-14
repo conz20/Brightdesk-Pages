@@ -1686,13 +1686,41 @@ async function openPagesNativeEnginePreview(sourceKind = 'html') {
     close.className = 'tool';
     close.textContent = 'Close preview';
     close.addEventListener('click', () => dialog.close());
+    const cacheClearControls = [];
+    if (previewMode === 'html' && wordcraftDocumentId) {
+      const clearCachedModel = document.createElement('button');
+      clearCachedModel.type = 'button';
+      clearCachedModel.className = 'tool pages-wordcraft-cache-remove';
+      clearCachedModel.textContent = 'Forget saved WordCraft model';
+      clearCachedModel.addEventListener('click', async () => {
+        const confirmed = typeof window.confirm === 'function' && window.confirm(
+          'Remove the saved WordCraft model for this Pages document? This only deletes the local WordCraft cache. The Pages document and retained original Word package are unchanged.'
+        );
+        if (!confirmed) return;
+        clearCachedModel.disabled = true;
+        try {
+          const removed = await pagesDocumentEngineClient.removeStoredModel({ documentId: wordcraftDocumentId });
+          const message = removed
+            ? 'Saved WordCraft model removed. The Pages document and retained original Word package are unchanged.'
+            : 'No saved WordCraft model was present. The Pages document and retained original Word package are unchanged.';
+          nativeEditorStatus.textContent = message;
+          setStatus(removed ? 'Local WordCraft model removed.' : 'No local WordCraft model to remove.');
+        } catch (error) {
+          nativeEditorStatus.textContent = error?.message || 'The saved WordCraft model could not be removed.';
+          setStatus('The local WordCraft model could not be removed. Your Pages document remains unchanged.');
+        } finally {
+          clearCachedModel.disabled = false;
+        }
+      });
+      cacheClearControls.push(clearCachedModel);
+    }
     if (previewMode === 'html' && startingSnapshot?.model) {
       await refreshNativeTextControls(startingSnapshot.model);
     } else if (previewMode === 'html') {
       nativeEditorStatus.textContent = 'Text editing is unavailable for this document snapshot. The read-only WordCraft page preview is still available.';
       nativeEditorPanel.hidden = true;
     }
-    dialog.append(heading, description, note, nativeEditorPanel, pageControls, image, applyChanges, close);
+    dialog.append(heading, description, note, nativeEditorPanel, pageControls, image, applyChanges, ...cacheClearControls, close);
     dialog.addEventListener('close', async () => {
       previewDialogClosed = true;
       dialog?.remove();
