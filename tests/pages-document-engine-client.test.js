@@ -130,12 +130,13 @@ test('Pages client imports the current HTML into a structured WordCraft document
   });
   const client = createClient(bridge);
   const html = '<h1>Quarterly report</h1><p><strong>Formatted</strong> content</p>';
-  const imported = await client.importHtmlDocument({ title: 'Quarterly report', html });
+  const pageSettings = { size: 'A4', orientation: 'landscape', margin: 'narrow' };
+  const imported = await client.importHtmlDocument({ title: 'Quarterly report', html, pageSettings });
 
   assert.equal(imported.documentId, 'pages-doc-000004');
   assert.equal(imported.importedFrom, 'html');
   assert.equal(client.getActiveDocumentId(), 'pages-doc-000004');
-  assert.deepEqual(calls[0], ['importHtml', { title: 'Quarterly report', html }]);
+  assert.deepEqual(calls[0], ['importHtml', { title: 'Quarterly report', html, pageSettings }]);
   await assert.rejects(
     client.importHtmlDocument({ title: 'Too large', html: 'x'.repeat(700 * 1024 + 1) }),
     error => error.code === 'DOCUMENT_HTML_TOO_LARGE'
@@ -143,5 +144,9 @@ test('Pages client imports the current HTML into a structured WordCraft document
   await assert.rejects(
     client.importHtmlDocument({ title: 'Invalid', html: '' }),
     error => error.code === 'DOCUMENT_HTML_INVALID'
+  );
+  await assert.rejects(
+    client.importHtmlDocument({ title: 'Invalid page size', html, pageSettings: { size: 'Tabloid', orientation: 'portrait', margin: 'normal' } }),
+    error => error.code === 'PAGE_SETTINGS_INVALID'
   );
 });
