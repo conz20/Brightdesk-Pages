@@ -1469,6 +1469,8 @@ async function openPagesNativeEnginePreview(sourceKind = 'html') {
         nativeEditorStatus.textContent = 'The Pages document changed while this preview was open. Close the preview and reopen it before applying.';
         return;
       }
+      nativeEditBusy = true;
+      updateNativeHistoryControls();
       applyChanges.disabled = true;
       nativeEditorStatus.textContent = 'Checking the exported document for content Pages can preserve…';
       try {
@@ -1533,6 +1535,10 @@ async function openPagesNativeEnginePreview(sourceKind = 'html') {
         console.warn('WordCraft changes could not be applied to Pages.', error);
         nativeEditorStatus.textContent = error?.message || 'The WordCraft changes could not be applied. Your Pages document remains unchanged.';
         applyChanges.disabled = false;
+      } finally {
+        nativeEditBusy = false;
+        updateNativeHistoryControls();
+        applyChanges.disabled = !hasNativeChanges;
       }
     });
 
