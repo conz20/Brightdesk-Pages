@@ -289,3 +289,11 @@ The HTML bridge supports a narrow edit loop: the preview can edit one existing f
 ## 24. Local embedded-image handling for Pages HTML preview
 
 The `document.importHtml` adapter path uses a small image loader for embedded data URIs. It accepts only base64 `data:image/png`, `data:image/jpeg`, `data:image/gif` and `data:image/webp` content, with the decoded payload bounded by the same 700 KiB HTML-import limit. It does not resolve relative paths, `file:` URLs, `blob:` URLs or remote HTTP(S) URLs, and it performs no network request. The images are passed into WordCraft's document media store so the native renderer can lay them out with the imported document. Unsupported image sources remain outside this preview slice rather than being fetched implicitly.
+
+## Embedded WordCraft browser-host integration assessment — 14 December 2026
+
+A further source review found a pinned upstream browser-host app under `apps/wordcraft-web` and a shared `craft-web-host` message contract. Its supported host flow can open documents from a parent Pages page, return saved document bytes to that page, and report ready/dirty/failed state. The WordCraft canvas can also run in same-document host mode using `data-host="page"` and DOM custom events.
+
+This is a promising future route for a genuine embedded WordCraft editor inside Brightdesk Pages. It is **not currently built or integrated**: the local `reference/apps/web-host` and `reference/ui-egui` folders are incomplete reference-only selections; the full upstream web app and required UI source are not in the active curated workspace. The upstream engine manifest also directly depends on `wordcraft-pdf`, which conflicts with Brightdesk's no-PDF-conversion boundary. The `?host=parent` mode requires same-origin framing and refuses opaque origins, so Pages' current `file://` Electron loading cannot be assumed to work. A same-document canvas host is a candidate to test before considering a custom Electron protocol.
+
+The findings, required source recovery, PDF-dependency removal, offline/network restrictions, Electron-origin constraints and proposed implementation/acceptance sequence are recorded in [WORDCRAFT_EMBEDDED_HOST_RESEARCH.md](WORDCRAFT_EMBEDDED_HOST_RESEARCH.md). Treat that document as a feasibility plan only; the current opt-in native document-engine adapter remains the implemented first bridge.
