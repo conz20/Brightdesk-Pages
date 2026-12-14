@@ -285,3 +285,22 @@ test('Pages client rejects invalid WordCraft cache deletion identities before IP
   );
   assert.equal(calls.length, 0);
 });
+
+
+test('connects Microsoft Word DOCX import through WordCraft editing to a separate DOCX export', async () => {
+  const { bridge, calls } = readyBridge();
+  const client = createClient(bridge);
+  const sourceId = 'c'.repeat(64);
+  const imported = await client.importDocxSource({ sourceId, title: 'Word source' });
+  assert.equal(imported.importedFrom, 'docx');
+  const snapshot = await client.snapshotDocument();
+  assert.deepEqual(snapshot.model, { body: [] });
+  await client.replaceText({ paragraphIndex: 0, startOffset: 0, expectedText: 'Word', replacementText: 'Brightdesk' });
+  const exported = await client.exportDocxDocument({ title: 'Edited Word source' });
+  assert.equal(exported.exportedWordCraftDocx, true);
+  assert.deepEqual(calls.map(call => call[0]), ['importDocx', 'snapshot', 'replaceText', 'exportDocx']);
+  assert.deepEqual(calls[0], ['importDocx', { sourceId, title: 'Word source' }]);
+  assert.equal(calls[2][1].documentId, imported.documentId);
+  assert.equal(calls[3][1].documentId, imported.documentId);
+  assert.equal(calls[3][1].title, 'Edited Word source');
+});
