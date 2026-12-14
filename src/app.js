@@ -1426,11 +1426,7 @@ async function openPagesNativeEnginePreview(sourceKind = 'html') {
           editor.innerHTML = currentDocument.html;
           paginatePagesDocument();
           currentDocument.html = serializePagesDocument();
-          // A changed HTML projection no longer qualifies for the narrow DOCX source-text fast path.
-          if (currentDocument.docxSourceId) {
-            currentDocument.docxSourceFingerprint = null;
-            currentDocument.docxSourceLayoutFingerprint = null;
-          }
+          // Keep the retained-source fingerprints as the immutable baseline; the changed HTML hash will no longer match.
           if (!persist()) throw new Error('Pages could not save the applied document locally.');
           refreshPagesOutline();
           if (!$('pages-find-panel').hidden) refreshPagesFindStatus();
