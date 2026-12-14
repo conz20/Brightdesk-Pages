@@ -208,7 +208,7 @@ test('the five added Google Fonts families match canonical binaries and include 
   for (const name of GOOGLE_FONT_LICENSES) {
     const bytes = fs.readFileSync(path.join(root, ARTCRAFT_LICENSE_DIR, name));
     const gitBlobSha = crypto.createHash('sha1')
-      .update(Buffer.from('blob ' + bytes.length + '\\0'))
+      .update(Buffer.from('blob ' + bytes.length + '\0'))
       .update(bytes)
       .digest('hex');
     assert.equal(gitBlobSha, GOOGLE_FONT_LICENSE_SHA[name], name + ' must match the exact Brightdesk-Fonts source blob');
