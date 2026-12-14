@@ -130,6 +130,7 @@ class DocumentEngineProcess {
       const response = await this.sendRequest('engine.capabilities', {});
       const operations = response?.operations;
       if (response?.protocolVersion !== DOCUMENT_ENGINE_PROTOCOL_VERSION
+          || response?.networkAccess !== false
           || !Array.isArray(operations)
           || operations.some(operation => typeof operation !== 'string' || !DOCUMENT_ENGINE_OPERATIONS.includes(operation))
           || !operations.includes('document.create')
@@ -154,7 +155,11 @@ class DocumentEngineProcess {
           || !operations.includes('document.exportDocx.cancel')) {
         throw protocolError('The native adapter did not return the required Brightdesk capabilities.', 'ADAPTER_CAPABILITIES_INVALID');
       }
-      this.capabilities = { protocolVersion: response.protocolVersion, operations: operations.slice() };
+      this.capabilities = {
+        protocolVersion: response.protocolVersion,
+        networkAccess: false,
+        operations: operations.slice()
+      };
       this.state = 'ready';
       return this.capabilities;
     } catch (error) {
