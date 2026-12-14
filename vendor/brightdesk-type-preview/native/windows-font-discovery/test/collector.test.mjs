@@ -12,8 +12,10 @@ const executableCandidates = [
   resolve(directory, '../build/bin/brightdesk-directwrite-discovery.exe')
 ];
 const executable = executableCandidates.find(existsSync) ?? executableCandidates[0];
+const nativeTestsRequired = process.env.BRIGHTDESK_REQUIRE_SYSTEM_FONT_HELPER === '1';
+const skipNativeTests = !executableCandidates.some(existsSync) && !nativeTestsRequired;
 
-test('enumerates Windows system fonts through DirectWrite and emits the shared contract', () => {
+test('enumerates Windows system fonts through DirectWrite and emits the shared contract', { skip: skipNativeTests }, () => {
   const stdout = execFileSync(executable, [], {
     encoding: 'utf8',
     timeout: 15_000,
@@ -55,7 +57,7 @@ test('enumerates Windows system fonts through DirectWrite and emits the shared c
   }
 });
 
-test('does not accept arbitrary command-line arguments', () => {
+test('does not accept arbitrary command-line arguments', { skip: skipNativeTests }, () => {
   const result = spawnSync(executable, ['--list-files'], {
     encoding: 'utf8',
     timeout: 5_000
@@ -64,7 +66,7 @@ test('does not accept arbitrary command-line arguments', () => {
   assert.match(result.stderr, /Usage:/);
 });
 
-test('does not emit font paths, file hashes or remote URLs', () => {
+test('does not emit font paths, file hashes or remote URLs', { skip: skipNativeTests }, () => {
   const payload = JSON.parse(execFileSync(executable, [], {
     encoding: 'utf8',
     timeout: 15_000,
