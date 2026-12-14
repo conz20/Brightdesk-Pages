@@ -121,7 +121,7 @@ test('Pages loads all approved bundled font families before its application styl
     assert.ok(css.includes('font-family: "' + family + '"'), family + ' must have a locally bundled @font-face family');
   }
   // Aptos is a local system-font compatibility choice, not a Brightdesk-bundled font.
-  // It must be selectable by exact family name without adding its binaries or @font-face rules.
+  // It may be selected only after local OS discovery; no binaries or @font-face rules are bundled.
   const app = read('src/app.js');
   for (const [family, declaration] of [
     ['Aptos', "'Aptos': 'Aptos'"],
@@ -130,7 +130,7 @@ test('Pages loads all approved bundled font families before its application styl
     ['Aptos Narrow', "'Aptos Narrow': '\"Aptos Narrow\"'"],
     ['Aptos Serif', "'Aptos Serif': '\"Aptos Serif\"'"]
   ]) {
-    assert.ok(app.includes(declaration), family + ' must be selectable using its exact operating-system family name');
+    assert.ok(app.includes(declaration), family + ' must remain in the safe formatting allowlist');
   }
   assert.doesNotMatch(css, /font-family:\s*["']Aptos(?: Display| Mono| Narrow| Serif)?["']/);
   for (const name of Object.keys(EXPECTED_FONTS)) {
@@ -154,7 +154,12 @@ test('the Pages Home ribbon offers the WordCraft font families and retains the s
   assert.ok(app.includes("addChoice('pages-font-size'"));
   assert.ok(app.includes("editor.addEventListener('blur', () => rememberPagesEditorSelection())"));
   assert.ok(app.includes('rememberPagesEditorSelection(true)'));
-  assert.ok(app.includes("property === 'font-family' && !Object.hasOwn(SAFE_PAGES_FONT_FAMILIES, value)"));
+  assert.ok(app.includes('pagesFontAvailability.isSelectableFont(value, SAFE_PAGES_FONT_FAMILIES, pagesInstalledAptosFamilies)'));
+  assert.ok(app.includes('pagesFontAvailability.getSelectableFontEntries(SAFE_PAGES_FONT_FAMILIES, pagesSystemFontCollection)'));
+  assert.ok(app.includes('void refreshPagesSystemFontAvailability()'));
+  assert.ok(app.includes('updatePagesAptosFallbackStyles()'));
+  const availability = require('../src/pages-font-availability');
+  assert.deepEqual(availability.getSelectableFontEntries({ 'Inter': 'Inter', 'Aptos': 'Aptos' }, null), [['Inter', 'Inter']]);
   assert.ok(app.includes("const styleValue = property === 'font-family' ? SAFE_PAGES_FONT_FAMILIES[value] : value"));
   assert.ok(app.includes('span.style.setProperty(property, styleValue)'));
   assert.ok(app.includes('activeDoc().html = serializePagesDocument()'));
@@ -183,6 +188,31 @@ test('all WordCraft font binaries and their OFL notices are included in desktop 
   assert.ok(files.includes(ARTCRAFT_LICENSE_DIR + '/OFL-*.txt'));
   assert.ok(builder.includes(ARTCRAFT_FONT_DIR + '/*.ttf'));
   assert.ok(builder.includes(ARTCRAFT_LICENSE_DIR + '/OFL-*.txt'));
+});
+
+test('Aptos discovery source and native helper are included without adding Microsoft font binaries', () => {
+  const packageJson = JSON.parse(read('package.json'));
+  const builder = read('electron-builder.app.config.js');
+  const appHtml = read('src/index.html');
+  const nativeWorkflow = read('.github/workflows/native-system-font-discovery.yml');
+  assert.ok(appHtml.indexOf('pages-font-availability.js') < appHtml.indexOf('app.js'));
+  assert.ok(packageJson.build.files.includes('vendor/brightdesk-type-preview/src/**/*'));
+  assert.ok(packageJson.build.extraResources.some(item =>
+    item.from === 'native/system-font-discovery' && item.to === 'native/system-font-discovery'
+  ));
+  assert.ok(builder.includes('vendor/brightdesk-type-preview/src/**/*'));
+  assert.ok(builder.includes("from: 'native/system-font-discovery'"));
+  assert.ok(builder.includes("to: 'native/system-font-discovery'"));
+  for (const script of ['dist', 'dist:win', 'dist:mac', 'dist:linux', 'release',
+    'dist:desktop:win', 'dist:desktop:mac', 'dist:desktop:linux']) {
+    assert.match(packageJson.scripts[script], /native:build/);
+  }
+  assert.ok(nativeWorkflow.includes('ubuntu-latest'));
+  assert.ok(nativeWorkflow.includes('macos-latest'));
+  assert.ok(nativeWorkflow.includes('windows-latest'));
+  assert.ok(nativeWorkflow.includes('BRIGHTDESK_REQUIRE_SYSTEM_FONT_HELPER'));
+  const vendorPaths = fs.readdirSync(path.join(root, 'vendor', 'brightdesk-type-preview'), { recursive: true }).map(String);
+  assert.equal(vendorPaths.some(name => /\.(?:ttf|otf|ttc|woff2?|eot)$/i.test(name)), false);
 });
 
 test('third-party notices and product documentation describe the bundled offline font families', () => {
