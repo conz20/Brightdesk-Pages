@@ -22,4 +22,5 @@ wordcraft-render = { workspace = true }
 wordcraft-formats = { workspace = true }
 
 [dev-dependencies]
+craft-zip = { workspace = true }
 wordcraft-fonts = { workspace = true, features = ["test-support"] }
