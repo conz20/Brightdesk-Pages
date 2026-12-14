@@ -6,6 +6,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const vm = require('node:vm');
+const { isSafePagesInlineStyle } = require('../src/pages-font-style-safety.js');
 
 const root = path.resolve(__dirname, '..');
 const read = relative => fs.readFileSync(path.join(root, relative), 'utf8');
@@ -68,7 +69,8 @@ test('the browser picker bundles only the pinned local component and exposes its
 test('the local Type Preview browser adapter combines the pinned catalogue with bundled font IDs', () => {
   const data = read('src/vendor/brightdesk-fonts/catalogue-data.js');
   const preview = read('src/vendor/brightdesk-type-preview/type-preview.browser.js');
-  const context = { window: {}, globalThis: null };
+  const context = {};
+  context.window = context;
   context.globalThis = context;
   vm.runInNewContext(data, context);
   vm.runInNewContext(preview, context);
@@ -123,18 +125,35 @@ test('Pages preserves the original font dropdown and adds a separate shared typo
   assert.match(app, /finishPagesFormattingChange\(\)/);
 });
 
-test('Pages HTML sanitisation permits only bounded font properties and approved variation axes', () => {
+test('Pages HTML sanitisation permits bounded typography styles but blocks unsafe CSS', () => {
+  const families = { Inter: 'Inter', 'IBM Plex Sans': '"IBM Plex Sans"' };
+  const sizes = new Set(['8pt','9pt','10pt','11pt','12pt','14pt','16pt','18pt','20pt','24pt','28pt','36pt','48pt','72pt']);
+  const valid = 'font-family: "IBM Plex Sans"; font-size: 13pt; font-weight: 650; font-style: italic; font-variation-settings: "opsz" 18, "wdth" 92';
+  assert.equal(isSafePagesInlineStyle(valid, families, sizes), true);
+  assert.equal(isSafePagesInlineStyle('font-family: Inter; font-size: 12pt', families, sizes), true);
+  assert.equal(isSafePagesInlineStyle('font-family: url(https://example.invalid/font);', families, sizes), false);
+  assert.equal(isSafePagesInlineStyle('font-family: Inter; background: url(https://example.invalid/x)', families, sizes), false);
+  assert.equal(isSafePagesInlineStyle('font-weight: 1001', families, sizes), false);
+  assert.equal(isSafePagesInlineStyle('font-weight: 650px', families, sizes), false);
+  assert.equal(isSafePagesInlineStyle('font-size: 97pt', families, sizes), false);
+  assert.equal(isSafePagesInlineStyle('font-variation-settings: "wght" 600', families, sizes), false);
+  assert.equal(isSafePagesInlineStyle('font-variation-settings: "opsz" 18, "opsz" 20', families, sizes), false);
+  assert.equal(isSafePagesInlineStyle('font-variation-settings: "opsz" 18; background: red', families, sizes), false);
+  assert.equal(isSafePagesInlineStyle('font-family: Inter; font-family: "IBM Plex Sans"', families, sizes), false);
+  assert.equal(isSafePagesInlineStyle('font-family: Inter; filter: blur(2px)', families, sizes), false);
+});
+
+test('Pages applies shared picker values only to a selected range and retains the existing simple font controls', () => {
   const app = read('src/app.js');
-  assert.match(app, /font-weight/);
-  assert.match(app, /font-style/);
-  assert.match(app, /font-variation-settings/);
-  assert.match(app, /opsz/);
-  assert.match(app, /wdth/);
-  assert.match(app, /fontSizePt/);
-  assert.match(app, /family\.faces/);
-  assert.match(app, /face\.axes/);
-  assert.match(app, /SAFE_PAGES_FONT_FAMILIES/);
-  assert.match(app, /SAFE_PAGES_FONT_SIZES/);
+  assert.match(app, /function applyPagesTypography\(value\)/);
+  assert.match(app, /pagesFontStyleSafety\.isSafePagesInlineStyle/);
+  assert.match(app, /pages-shared-font-picker/);
+  assert.match(app, /Apply to selected text/);
+  assert.match(app, /addChoice\('pages-font-family'/);
+  assert.match(app, /addChoice\('pages-font-size'/);
+  assert.match(app, /restorePagesEditorSelection\(\)/);
+  assert.match(app, /span\.style\.setProperty\(property, setting\)/);
+  assert.match(app, /finishPagesFormattingChange\(\)/);
 });
 
 test('Pages continues to treat Aptos family names as OS-installed references rather than bundled faces', () => {
