@@ -90,6 +90,28 @@ jobs:
       - name: Launch packaged Pages, accept first-run terms and verify restart (Windows/macOS)
         if: matrix.platform != 'linux'
         run: node scripts/smoke-packaged-pages-app.js ${{ matrix.platform }} release/apps/pages
+      - name: Prepare a scoped AppArmor user-namespace profile for packaged Electron (Linux)
+        if: matrix.platform == 'linux'
+        shell: bash
+        run: |
+          restricted="$restricted"
+          if [[ -r /proc/sys/kernel/apparmor_restrict_unprivileged_userns ]]; then
+            restricted="$(cat /proc/sys/kernel/apparmor_restrict_unprivileged_userns)"
+          fi
+          echo "kernel.apparmor_restrict_unprivileged_userns=$restricted"
+          if [[ "$restricted" == "1" ]]; then
+            if ! command -v apparmor_parser >/dev/null 2>&1; then
+              sudo apt-get update
+              sudo apt-get install -y apparmor
+            fi
+            executable="$(realpath release/apps/pages/linux-unpacked/brightdesk-pages)"
+            profile="$RUNNER_TEMP/brightdesk-pages-electron-ci.apparmor"
+            printf 'abi <abi/4.0>,\n\ninclude <tunables/global>\n\n%s flags=(unconfined) {\n  userns,\n}\n' "$executable" > "$profile"
+            sudo apparmor_parser -r "$profile"
+            echo "Loaded the app-specific AppArmor userns permission for: $executable"
+          else
+            echo "The runner does not restrict unprivileged user namespaces; no AppArmor override is needed."
+          fi
       - name: Launch packaged Pages, accept first-run terms and verify restart (Linux)
         if: matrix.platform == 'linux'
         run: xvfb-run -a node scripts/smoke-packaged-pages-app.js linux release/apps/pages
