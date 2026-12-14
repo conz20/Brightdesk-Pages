@@ -36,14 +36,14 @@ test('the offline Type Preview snapshot matches every reviewed upstream Git blob
   assert.equal(pkg.type, 'module');
   for (const [relativePath, expected] of Object.entries(expectedBlobs)) {
     const bytes = fs.readFileSync(path.join(vendorRoot, relativePath));
-    const actual = crypto.createHash('sha1').update(Buffer.from('blob ' + bytes.length + '\\0')).update(bytes).digest('hex');
+    const actual = crypto.createHash('sha1').update(Buffer.from('blob ' + bytes.length + '\0')).update(bytes).digest('hex');
     assert.equal(actual, expected, relativePath + ' must remain byte-identical to its pinned source.');
   }
 });
 
 test('the source-only snapshot contains no bundled or embeddable font files', () => {
   const paths = fs.readdirSync(vendorRoot, { recursive: true }).map(String);
-  assert.doesNotMatch(paths.join('\\n'), /\\.(?:ttf|otf|ttc|woff2?|eot)$/i);
+  assert.doesNotMatch(paths.join('\n'), /\.(?:ttf|otf|ttc|woff2?|eot)$/i);
 });
 
 test('exports only normalised system font discovery and catalogue functions', async () => {
