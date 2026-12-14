@@ -260,3 +260,20 @@ test('Pages recovery creates a new local WordCraft cache identity for the recove
     'the recovered Pages document identity must be assigned before persistence'
   );
 });
+
+
+test('Pages exposes explicit deletion of the local WordCraft model cache without touching the Pages document', () => {
+  const root = path.resolve(__dirname, '..');
+  const main = fs.readFileSync(path.join(root, 'src', 'main.js'), 'utf8');
+  const preload = fs.readFileSync(path.join(root, 'src', 'preload.js'), 'utf8');
+  const client = fs.readFileSync(path.join(root, 'src', 'pages-document-engine-client.js'), 'utf8');
+  const app = fs.readFileSync(path.join(root, 'src', 'app.js'), 'utf8');
+
+  assert.match(main, /ipcMain\\.handle\\('pages:wordcraft-model:remove'/);
+  assert.match(main, /pagesWordcraftModelStore\\.remove\\(payload\\.documentId\\)/);
+  assert.match(preload, /removeCachedWordCraftModel: payload => ipcRenderer\\.invoke\\('pages:wordcraft-model:remove', payload\\)/);
+  assert.match(client, /removeStoredModel: async input =>/);
+  assert.match(app, /Forget saved WordCraft model/);
+  assert.match(app, /pagesDocumentEngineClient\\.removeStoredModel/);
+  assert.match(app, /The Pages document and retained original Word package are unchanged/);
+});
