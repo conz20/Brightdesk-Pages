@@ -34,8 +34,13 @@ A failure response contains `protocolVersion`, the same `requestId`, `ok: false`
 - `document.replaceText`
 - `document.undo`
 - `document.redo`
+- `document.close`
+- `document.importDocx.start`
+- `document.importDocx.chunk`
+- `document.importDocx.finish`
+- `document.importDocx.cancel`
 
-The Rust adapter now implements these nine operations in a separate, session-local process binary. `document.layout` uses the pinned local font database and pagination engine; `document.render` returns a bounded PNG page preview. `document.replaceText` requires exact expected source text and restricts the first edit slice to one existing formatted run with no inline objects; it preserves that run's character formatting. Undo and redo retain bounded in-memory document snapshots. These operations are exposed only through fixed Electron preload methods when the explicit development sidecar gate is enabled; they are not enabled in normal product use.
+The Rust adapter implements the document operations in a separate, session-local process binary. `document.layout` uses the pinned local font database and pagination engine; `document.render` returns a bounded PNG page preview. `document.replaceText` requires exact expected source text and restricts the first edit slice to one existing formatted run with no inline objects; it preserves that run's character formatting. Undo and redo retain bounded in-memory document snapshots. Retained DOCX import uses a four-step start/chunk/finish/cancel transfer. Pages reads the original package by its validated SHA-256 identifier in the trusted main process, then sends ordered chunks of at most 256 KiB; the Rust adapter caps packages at 50 MiB, verifies the complete package hash and parses it with the pinned local wordcraft-docx reader before creating a temporary document. The renderer receives no file path or package bytes. These operations are exposed only through fixed Electron preload methods when the explicit development sidecar gate is enabled; they are not enabled in normal product use.
 
 ## Limits and validation
 
@@ -54,7 +59,7 @@ The trusted Electron main process exposes `document-engine:capabilities` and `do
 
 ## Implementation status
 
-PR #302 now includes a separate Rust adapter crate implementing create/open/snapshot, guarded one-run text replacement with undo/redo, font-backed layout and bounded page PNG rendering, with Rust acceptance tests. It also includes the Node main-process sidecar supervisor, fixed sender-validated preload methods and Pages-only native build/package scripts. The sidecar remains disabled by default. Native Windows/macOS/Linux builds and installer checks have not yet passed, and document save/reopen integration and end-to-end acceptance are still outstanding. Feature flags must remain off until each slice has exact-head automated and Windows/macOS/Linux acceptance evidence.
+PR #302 includes a separate Rust adapter crate implementing create/open/snapshot, guarded one-run text replacement with undo/redo, font-backed layout, bounded page PNG rendering and read-only import of a retained DOCX package. The import path verifies the original package SHA-256, uses bounded ordered chunks, and invokes the pinned local DOCX reader. Pages exposes it as a temporary WordCraft preview; it does not migrate the active editor, write back to DOCX, or claim complete Word fidelity. Rust and JavaScript acceptance tests cover the adapter and secure bridge. The Node main-process sidecar supervisor, fixed sender-validated preload methods and Pages-only native build/package scripts are included. The sidecar remains disabled by default. Native Windows/macOS/Linux builds, installer checks and installed-app acceptance have not yet passed; persistent document save/reopen integration and full end-to-end editing remain outstanding. Feature flags must remain off until each slice has exact-head automated and Windows/macOS/Linux acceptance evidence.
 
 
 The adapter session is bounded to four open documents. Each document retains at most ten in-memory undo snapshots. A temporary renderer preview must call `document.close` when dismissed; close invalidates that session ID and releases the session slot. These controls bound preview resources and are not a persistent document-storage model.
