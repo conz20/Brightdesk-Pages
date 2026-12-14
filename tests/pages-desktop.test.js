@@ -277,3 +277,15 @@ test('Pages exposes explicit deletion of the local WordCraft model cache without
   assert.match(app, /pagesDocumentEngineClient\.removeStoredModel/);
   assert.match(app, /The Pages document and retained original Word package are unchanged/);
 });
+
+test('Pages native preview exposes a Microsoft Word DOCX handoff action', () => {
+  const root = path.resolve(__dirname, '..');
+  const app = fs.readFileSync(path.join(root, 'src', 'app.js'), 'utf8');
+  const client = fs.readFileSync(path.join(root, 'src', 'pages-document-engine-client.js'), 'utf8');
+  const fileService = fs.readFileSync(path.join(root, 'src', 'file-service.js'), 'utf8');
+  assert.match(app, /Export DOCX for Microsoft Word/);
+  assert.match(app, /pagesDocumentEngineClient\.exportDocxDocument\(\)/);
+  assert.match(app, /wordcraftDocxBase64: exported\.dataBase64/);
+  assert.match(client, /document\.exportDocx/);
+  assert.match(fileService, /WordCraft DOCX export/);
+});
