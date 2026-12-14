@@ -4,7 +4,8 @@
   const PROTOCOL_VERSION = 1;
   const MAX_TITLE_LENGTH = 256;
   const MAX_TEXT_LENGTH = 200 * 1024;
-  const MAX_HTML_BYTES = 700 * 1024;\n  const MAX_DOCX_BYTES = 700 * 1024;
+  const MAX_HTML_BYTES = 700 * 1024;
+  const MAX_DOCX_BYTES = 700 * 1024;
   const PAGE_SIZES = Object.freeze(['A4', 'Letter', 'Legal']);
   const PAGE_ORIENTATIONS = Object.freeze(['portrait', 'landscape']);
   const PAGE_MARGINS = Object.freeze(['narrow', 'normal', 'moderate', 'wide']);
@@ -23,7 +24,8 @@
     'document.importDocx.finish',
     'document.importDocx.cancel',
     'document.importHtml',
-    'document.exportHtml'
+    'document.exportHtml',
+    'document.exportDocx'
   ]);
 
   function engineError(code, message, reason) {
@@ -160,7 +162,8 @@
         'document.render': 'renderNativeDocumentPage',
         'document.close': 'closeNativeDocument',
         'document.importHtml': 'importNativeHtmlDocument',
-        'document.exportHtml': 'exportNativeHtmlDocument',\n        'document.exportDocx': 'exportNativeDocxDocument'
+        'document.exportHtml': 'exportNativeHtmlDocument',
+        'document.exportDocx': 'exportNativeDocxDocument'
       };
       const method = methods[operation];
       if (typeof bridge[method] !== 'function') {
@@ -347,7 +350,17 @@
         }
         return result;
       },
-      exportDocxDocument: async () => {\n        const result = await invoke('document.exportDocx', withActiveDocument());\n        if (!isRecord(result) || result.mediaType !== 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'\n            || typeof result.dataBase64 !== 'string' || !Number.isSafeInteger(result.byteLength)\n            || result.byteLength < 1 || result.byteLength > MAX_DOCX_BYTES\n            || result.dataBase64.length > Math.ceil(MAX_DOCX_BYTES / 3) * 4) {\n          throw engineError('ADAPTER_RESPONSE_INVALID', 'The native adapter did not return a bounded Word DOCX package.');\n        }\n        return result;\n      },\n      snapshotDocument: async () => invoke('document.snapshot', withActiveDocument()),
+      exportDocxDocument: async () => {
+        const result = await invoke('document.exportDocx', withActiveDocument());
+        if (!isRecord(result) || result.mediaType !== 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+            || typeof result.dataBase64 !== 'string' || !Number.isSafeInteger(result.byteLength)
+            || result.byteLength < 1 || result.byteLength > MAX_DOCX_BYTES
+            || result.dataBase64.length > Math.ceil(MAX_DOCX_BYTES / 3) * 4) {
+          throw engineError('ADAPTER_RESPONSE_INVALID', 'The native adapter did not return a bounded Word DOCX package.');
+        }
+        return result;
+      },
+      snapshotDocument: async () => invoke('document.snapshot', withActiveDocument()),
       closeDocument: async () => {
         const documentId = requireActiveDocument();
         const result = await invoke('document.close', { documentId });
