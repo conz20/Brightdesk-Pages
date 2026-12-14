@@ -1207,6 +1207,7 @@ async function openPagesNativeEnginePreview(sourceKind = 'html') {
             documentId: wordcraftDocumentId,
             sourceHtml: cacheSourceHtml,
             pageSettings: cachePageSettings,
+            engineDocumentId: pagesDocumentEngineClient.getActiveDocumentId(),
             model: startingSnapshot.model
           }).catch(error => {
             console.warn('The WordCraft model could not be retained locally; the Pages document remains saved.', error);
@@ -1641,6 +1642,7 @@ async function openPagesNativeEnginePreview(sourceKind = 'html') {
                 documentId: wordcraftDocumentId,
                 sourceHtml: currentDocument.html || '<p></p>',
                 pageSettings: pageLayout.normalizePageLayout(currentDocument.pageSettings || {}),
+                engineDocumentId: pagesDocumentEngineClient.getActiveDocumentId(),
                 model: appliedSnapshot.model
               });
             } catch (error) {
