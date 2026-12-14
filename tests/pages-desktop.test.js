@@ -180,3 +180,18 @@ test('WordCraft DOCX preview reads only a retained package in the trusted main p
   assert.ok(app.includes('pagesDocumentEngineClient.renderPage(pageIndex, 0.5)'));
   assert.doesNotMatch(main, /payload\.filePath/);
 });
+
+test('WordCraft apply excludes concurrent edits until the apply operation exits', () => {
+  const root = path.resolve(__dirname, '..');
+  const app = fs.readFileSync(path.join(root, 'src', 'app.js'), 'utf8');
+  const start = app.indexOf("applyChanges.addEventListener('click'");
+  const end = app.indexOf("\n    const close =", start);
+  assert.ok(start >= 0 && end > start, 'the native apply handler must be present');
+  const handler = app.slice(start, end);
+  const acquire = handler.indexOf('nativeEditBusy = true;');
+  const exportStart = handler.indexOf('pagesDocumentEngineClient.exportHtmlDocument');
+  const release = handler.indexOf('nativeEditBusy = false;');
+  assert.ok(acquire >= 0 && exportStart > acquire, 'apply must acquire the edit lock before exporting');
+  assert.ok(release > exportStart, 'apply must release the edit lock after the export/apply decision');
+  assert.match(handler, /finally\s*\{[\s\S]*nativeEditBusy = false;/);
+});
