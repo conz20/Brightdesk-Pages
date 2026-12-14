@@ -13,7 +13,11 @@
     'document.redo',
     'document.layout',
     'document.render',
-    'document.close'
+    'document.close',
+    'document.importDocx.start',
+    'document.importDocx.chunk',
+    'document.importDocx.finish',
+    'document.importDocx.cancel'
   ]);
 
   function engineError(code, message, reason) {
@@ -152,10 +156,48 @@
       return { ...payload, documentId: requireActiveDocument() };
     }
 
+    async function importDocxSource(input = {}) {
+      if (!isRecord(input) || typeof input.sourceId !== 'string' || !/^[a-f0-9]{64}$/.test(input.sourceId)) {
+        throw engineError('DOCX_SOURCE_ID_INVALID', 'A retained DOCX source identifier must be a SHA-256 value.');
+      }
+      const title = validateTitle(input.title);
+      const capabilities = await getCapabilities();
+      if (!capabilities.enabled) {
+        throw engineError('ADAPTER_DISABLED', 'The native document engine is not enabled.', capabilities.reason || 'ADAPTER_DISABLED');
+      }
+      for (const operation of [
+        'document.importDocx.start',
+        'document.importDocx.chunk',
+        'document.importDocx.finish',
+        'document.importDocx.cancel'
+      ]) {
+        if (!capabilities.operations.includes(operation)) {
+          throw engineError('OPERATION_NOT_SUPPORTED', 'Retained DOCX import is not available in this adapter build.');
+        }
+      }
+      if (typeof bridge.importNativeDocxDocument !== 'function') {
+        throw engineError('BRIDGE_METHOD_MISSING', 'The Brightdesk preload bridge does not expose retained DOCX import.');
+      }
+      let result;
+      try {
+        result = await bridge.importNativeDocxDocument({ sourceId: input.sourceId, title });
+      } catch (error) {
+        capabilitiesPromise = null;
+        throw error;
+      }
+      if (!isRecord(result) || !validateDocumentId(result.documentId) || result.importedFrom !== 'docx') {
+        throw engineError('ADAPTER_RESPONSE_INVALID', 'The native adapter did not return a valid imported DOCX document.');
+      }
+      activeDocumentId = result.documentId;
+      return result;
+    }
+
+
     return Object.freeze({
       getCapabilities,
       createDocument,
       openDocument,
+      importDocxSource,
       snapshotDocument: async () => invoke('document.snapshot', withActiveDocument()),
       closeDocument: async () => {
         const documentId = requireActiveDocument();
