@@ -36,6 +36,10 @@ function installedFamilyKeys(systemFontCollection) {
  * but only expose proprietary local-system families after the OS collector reports
  * those exact installed family names.
  */
+function isLocalSystemOnlyFontFamily(familyName) {
+  return typeof familyName === 'string' && LOCAL_SYSTEM_ONLY_KEYS.has(familyName.trim().toLocaleLowerCase('en-US'));
+}
+
 function selectableFontFamilyEntries(approvedFamilies, systemFontCollection) {
   if (!approvedFamilies || typeof approvedFamilies !== 'object' || Array.isArray(approvedFamilies)) {
     return [];
@@ -51,11 +55,13 @@ function selectableFontFamilyEntries(approvedFamilies, systemFontCollection) {
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     LOCAL_SYSTEM_ONLY_FONT_FAMILIES,
+    isLocalSystemOnlyFontFamily,
     selectableFontFamilyEntries
   };
 } else if (typeof window !== 'undefined') {
   window.BrightdeskPagesFontCatalogue = Object.freeze({
     LOCAL_SYSTEM_ONLY_FONT_FAMILIES,
+    isLocalSystemOnlyFontFamily,
     selectableFontFamilyEntries
   });
 }
