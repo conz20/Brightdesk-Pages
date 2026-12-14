@@ -1596,15 +1596,10 @@ async function openPagesNativeEnginePreview(sourceKind = 'html') {
       exportWordDocx.disabled = true;
       nativeEditorStatus.textContent = 'Preparing a Word-compatible DOCX from the current WordCraft document…';
       try {
-        const exported = await pagesDocumentEngineClient.exportDocxDocument();
-        const saved = await window.brightdesk.exportFile({
-          kind: 'pages',
-          title: created.title,
-          wordcraftDocxBase64: exported.dataBase64
-        });
+        const saved = await pagesDocumentEngineClient.exportDocxDocument({ title: created.title });
         nativeEditorStatus.textContent = saved?.canceled
           ? 'DOCX export cancelled. Your Pages and WordCraft documents are unchanged.'
-          : 'Word-compatible DOCX exported. Open that file in Microsoft Word to continue editing.';
+          : 'Word-compatible DOCX exported (' + saved.bytes.toLocaleString() + ' bytes). Open that file in Microsoft Word to continue editing.';
       } catch (error) {
         nativeEditorStatus.textContent = error?.message || 'The Word DOCX export could not be completed.';
       } finally {
