@@ -87,6 +87,12 @@ jobs:
         run: node scripts/verify-packaged-document-engine.js ${{ matrix.platform }} release/apps/pages
       - name: Start the packaged native sidecar offline and lay out a local document
         run: node scripts/smoke-packaged-document-engine.js ${{ matrix.platform }} release/apps/pages
+      - name: Launch packaged Pages, accept first-run terms and verify restart (Windows/macOS)
+        if: matrix.platform != 'linux'
+        run: node scripts/smoke-packaged-pages-app.js ${{ matrix.platform }} release/apps/pages
+      - name: Launch packaged Pages, accept first-run terms and verify restart (Linux)
+        if: matrix.platform == 'linux'
+        run: xvfb-run -a node scripts/smoke-packaged-pages-app.js linux release/apps/pages
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: Brightdesk-Pages-document-engine-${{ matrix.platform }}
