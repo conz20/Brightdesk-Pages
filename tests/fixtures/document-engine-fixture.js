@@ -44,7 +44,12 @@ input.on('line', line => {
   let request;
   try { request = JSON.parse(line); } catch { return; }
   const result = request.operation === 'engine.capabilities'
-    ? { protocolVersion: 1, operations: reportedOperations, storage: 'session-memory', networkAccess: false }
+    ? {
+      protocolVersion: 1,
+      operations: reportedOperations,
+      storage: 'session-memory',
+      ...(mode === 'missing-network-status' ? {} : { networkAccess: mode === 'network-enabled' })
+    }
     : request.operation === 'document.create'
       ? { documentId: 'pages-doc-fixture', title: request.payload.title || 'Untitled document' }
       : { accepted: true };
