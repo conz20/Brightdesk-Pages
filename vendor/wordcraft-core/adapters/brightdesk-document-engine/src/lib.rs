@@ -333,7 +333,22 @@ impl DocumentEngine {
         }))
     }
 
-    fn export_docx_document(&self, payload: &Value) -> Result<Value, EngineError> {\n        let stored = self.get_document(payload)?;\n        let bytes = wordcraft_docx::write(&stored.model)\n            .map_err(|_| EngineError::new("DOCUMENT_DOCX_EXPORT_FAILED", "The native document could not be exported as a Word DOCX package."))?;\n        if bytes.is_empty() || bytes.len() > MAX_DOCUMENT_DOCX_EXPORT_BYTES {\n            return Err(EngineError::new("DOCUMENT_DOCX_TOO_LARGE", "The DOCX export exceeds the 700 KB first-pass transfer limit; the document has not been changed."));\n        }\n        Ok(json!({\n            "dataBase64": base64::engine::general_purpose::STANDARD.encode(&bytes),\n            "mediaType": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",\n            "byteLength": bytes.len(),\n            "schemaVersion": 1\n        }))\n    }\n\n    fn create_document(&mut self, payload: &Value) -> Result<Value, EngineError> {
+    fn export_docx_document(&self, payload: &Value) -> Result<Value, EngineError> {
+        let stored = self.get_document(payload)?;
+        let bytes = wordcraft_docx::write(&stored.model)
+            .map_err(|_| EngineError::new("DOCUMENT_DOCX_EXPORT_FAILED", "The native document could not be exported as a Word DOCX package."))?;
+        if bytes.is_empty() || bytes.len() > MAX_DOCUMENT_DOCX_EXPORT_BYTES {
+            return Err(EngineError::new("DOCUMENT_DOCX_TOO_LARGE", "The DOCX export exceeds the 700 KB first-pass transfer limit; the document has not been changed."));
+        }
+        Ok(json!({
+            "dataBase64": base64::engine::general_purpose::STANDARD.encode(&bytes),
+            "mediaType": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+            "byteLength": bytes.len(),
+            "schemaVersion": 1
+        }))
+    }
+
+    fn create_document(&mut self, payload: &Value) -> Result<Value, EngineError> {
         self.ensure_document_capacity()?;
         let title = validated_title(payload.get("title"))?;
         let text = match payload.get("text") {
@@ -605,7 +620,8 @@ impl Default for DocumentEngine {
 
 fn valid_edit_text(value: &str) -> bool {
     !value.contains('\u{fffc}')
-        && !value.chars().any(|character| character.is_control() && !matches!(character, '\n' | '\r' | '\t'))
+        && !value.chars().any(|character| character.is_control() && !matches!(character, '
+' | '\r' | '\t'))
 }
 
 fn load_pages_html_image(source: &str) -> Option<Arc<Vec<u8>>> {
