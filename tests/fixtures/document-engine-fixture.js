@@ -16,7 +16,8 @@ const operations = [
   'document.importDocx.start',
   'document.importDocx.chunk',
   'document.importDocx.finish',
-  'document.importDocx.cancel'
+  'document.importDocx.cancel',
+  'document.importHtml'
 ];
 
 const input = readline.createInterface({ input: process.stdin, crlfDelay: Infinity });
