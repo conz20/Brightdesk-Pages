@@ -13,6 +13,7 @@ const { getUpdaterPreferences } = require('./update-policy');
 const { RecoveryService } = require('./recovery-service');
 const { DocxPackageStore } = require('./docx-package-store');
 const { createSystemFontDiscovery } = require('./system-font-discovery');
+const { createSystemFontDiscovery } = require('./system-font-discovery');
 const { getDocxExportWarning } = require('./docx-export-policy');
 const { createDocxSourceParagraphBindings, buildDocxTextEditsFromProjection } = require('./docx-edit-map');
 let mainWindow;
@@ -56,6 +57,12 @@ function senderIsMain(event) { return mainWindow && event.sender === mainWindow.
 function senderIsMainFrame(event) {
   return senderIsMain(event) && event.senderFrame === mainWindow.webContents.mainFrame;
 }
+
+const systemFontDiscovery = createSystemFontDiscovery({
+  platform: process.platform,
+  resourcesRoot: app.isPackaged ? process.resourcesPath : path.resolve(__dirname, '..'),
+  onError: error => console.warn('Brightdesk Pages local system-font discovery failed.', error)
+});
 
 const systemFontDiscovery = createSystemFontDiscovery({
   platform: process.platform,
@@ -147,6 +154,10 @@ ipcMain.handle('terms:decline', event => {
   return { ok: true };
 });
 ipcMain.handle('app:version', event => { if (!senderIsMain(event)) throw new Error('Invalid sender.'); return app.getVersion(); });
+ipcMain.handle('system-fonts:discover', event => {
+  if (!senderIsMainFrame(event)) throw new Error('Unauthorized system font discovery request.');
+  return systemFontDiscovery.discover();
+});
 ipcMain.handle('system-fonts:discover', event => {
   if (!senderIsMainFrame(event)) throw new Error('Unauthorized system font discovery request.');
   return systemFontDiscovery.discover();
