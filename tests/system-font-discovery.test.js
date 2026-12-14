@@ -156,7 +156,7 @@ test('a helper or adapter failure is logged privately and returned as a safe una
 test('the Electron main process authorises font discovery only for registered Brightdesk windows', () => {
   const main = require('node:fs').readFileSync(path.join(root, 'src', 'main.js'), 'utf8');
   assert.match(main, /ipcMain\.handle\('system-fonts:discover', async event => \{/);
-  assert.match(main, /if \(!senderIsMain\(event\)\) throw new Error\('Unauthorized system font discovery request\.'\);/);
+  assert.match(main, /if \(!senderIsMainFrame\(event\)\) throw new Error\('Unauthorized system font discovery request\.'\);/);
   assert.match(main, /return systemFontDiscovery\.discover\(\);/);
 });
 
