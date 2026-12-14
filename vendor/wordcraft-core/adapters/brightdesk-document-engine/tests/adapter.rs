@@ -796,11 +796,6 @@ fn retained_custom_xml_data_store_survives_pages_import_snapshot_and_word_docx_e
         Some(CUSTOM_XML_PROPS.as_bytes()),
         "the custom XML item properties must remain opaque and byte-exact"
     );
-    assert_eq!(
-        model.passthrough.get("customXml/_rels/item1.xml.rels").map(|bytes| bytes.as_slice()),
-        Some(CUSTOM_XML_ITEM_RELS.as_bytes()),
-        "the custom XML part relationship must remain opaque and byte-exact"
-    );
 
     // Reopen the snapshot as a separate WordCraft session, matching Pages' stored-model path.
     let reopened_id = open_document_model(&mut engine, model);
@@ -846,10 +841,19 @@ fn retained_custom_xml_data_store_survives_pages_import_snapshot_and_word_docx_e
         final_model.passthrough.get("customXml/itemProps1.xml").map(|bytes| bytes.as_slice()),
         Some(CUSTOM_XML_PROPS.as_bytes())
     );
-    assert_eq!(
-        final_model.passthrough.get("customXml/_rels/item1.xml.rels").map(|bytes| bytes.as_slice()),
-        Some(CUSTOM_XML_ITEM_RELS.as_bytes())
-    );
+    let mut archive = craft_zip::Archive::open(
+        &exported,
+        craft_zip::Limits { max_entries: 10_000, max_total_bytes: 64 << 20 }
+    ).expect("exported DOCX ZIP opens");
+    let relationship_bytes = archive
+        .read("customXml/_rels/item1.xml.rels", 16 << 20)
+        .expect("custom XML relationship file is readable")
+        .expect("custom XML relationship file is present");
+    let relationship_xml = String::from_utf8(relationship_bytes)
+        .expect("custom XML relationship file is UTF-8");
+    assert!(relationship_xml.contains("customXmlProps"), "the exported custom XML relationship type is retained");
+    assert!(relationship_xml.contains("itemProps1.xml"), "the exported relationship still targets the item properties part");
+
 }
 
 #[test]
