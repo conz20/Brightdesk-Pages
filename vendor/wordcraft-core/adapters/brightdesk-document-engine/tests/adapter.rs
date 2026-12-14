@@ -289,6 +289,23 @@ fn engine_caps_open_session_documents_and_releases_capacity_on_close() {
 
 
 #[test]
+fn native_engine_registers_brightdesk_font_families_for_offline_layout() {
+    let _engine = engine();
+    let fonts = FontDb::global();
+    for family in [
+        "Archivo",
+        "Geist Mono",
+        "Roboto",
+        "Open Sans",
+        "IBM Plex Sans",
+        "Playfair Display",
+        "Carter One",
+    ] {
+        assert!(fonts.is_loaded(family), "Brightdesk bundled font family {family:?} was not registered");
+    }
+}
+
+#[test]
 fn imports_a_retained_docx_package_through_ordered_chunks_and_preserves_its_document_model() {
     let mut engine = engine();
     let original = Document::from_text("Imported through the WordCraft DOCX reader.");

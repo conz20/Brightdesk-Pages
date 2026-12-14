@@ -1,5 +1,6 @@
 use std::collections::BTreeMap;
 use std::panic::{AssertUnwindSafe, catch_unwind};
+use std::sync::OnceLock;
 
 use base64::Engine as _;
 use serde_json::{Value, json};
@@ -65,6 +66,34 @@ impl EngineError {
     }
 }
 
+const BRIGHTDESK_DOCUMENT_FONT_BYTES: &[(&str, &[u8])] = &[
+    ("Archivo", include_bytes!("../../../../brightdesk-fonts/assets/fonts/Archivo-Variable.ttf")),
+    ("Geist Mono", include_bytes!("../../../../brightdesk-fonts/assets/fonts/GeistMono-Variable.ttf")),
+    ("Roboto", include_bytes!("../../../../brightdesk-fonts/assets/fonts/Roboto[wdth,wght].ttf")),
+    ("Roboto", include_bytes!("../../../../brightdesk-fonts/assets/fonts/Roboto-Italic[wdth,wght].ttf")),
+    ("Open Sans", include_bytes!("../../../../brightdesk-fonts/assets/fonts/OpenSans[wdth,wght].ttf")),
+    ("Open Sans", include_bytes!("../../../../brightdesk-fonts/assets/fonts/OpenSans-Italic[wdth,wght].ttf")),
+    ("IBM Plex Sans", include_bytes!("../../../../brightdesk-fonts/assets/fonts/IBMPlexSans[wdth,wght].ttf")),
+    ("IBM Plex Sans", include_bytes!("../../../../brightdesk-fonts/assets/fonts/IBMPlexSans-Italic[wdth,wght].ttf")),
+    ("Playfair Display", include_bytes!("../../../../brightdesk-fonts/assets/fonts/PlayfairDisplay[wght].ttf")),
+    ("Playfair Display", include_bytes!("../../../../brightdesk-fonts/assets/fonts/PlayfairDisplay-Italic[wght].ttf")),
+    ("Carter One", include_bytes!("../../../../brightdesk-fonts/assets/fonts/CarterOne.ttf")),
+];
+
+/// Add the Brightdesk-only font families to the process-local WordCraft font database.
+/// These are the same licensed TTF assets used by the Pages UI, embedded at build time so
+/// native DOCX previews work offline even when the families are not installed on the OS.
+fn register_brightdesk_document_fonts() {
+    static REGISTERED: OnceLock<()> = OnceLock::new();
+    REGISTERED.get_or_init(|| {
+        let files = BRIGHTDESK_DOCUMENT_FONT_BYTES
+            .iter()
+            .map(|(family, bytes)| (bytes.to_vec(), (*family).to_owned()))
+            .collect();
+        let _ = FontDb::global().add_document_fonts(files);
+    });
+}
+
 pub struct DocumentEngine {
     documents: BTreeMap<String, StoredDocument>,
     next_document_id: u64,
@@ -73,6 +102,7 @@ pub struct DocumentEngine {
 
 impl DocumentEngine {
     pub fn new() -> Self {
+        register_brightdesk_document_fonts();
         Self { documents: BTreeMap::new(), next_document_id: 1, pending_docx_import: None }
     }
 

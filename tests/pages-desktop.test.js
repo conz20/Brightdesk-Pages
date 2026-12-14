@@ -141,5 +141,9 @@ test('WordCraft DOCX preview reads only a retained package in the trusted main p
   assert.ok(client.includes('importDocxSource'));
   assert.ok(app.includes('pagesDocumentEngineClient.importDocxSource'));
   assert.ok(app.includes('WordCraft DOCX preview'));
+  assert.ok(app.includes('pages-native-preview-previous'));
+  assert.ok(app.includes('pages-native-preview-next'));
+  assert.ok(app.includes("pageNumber.textContent = 'Page 1 of ' + pageCount"));
+  assert.ok(app.includes('pagesDocumentEngineClient.renderPage(pageIndex, 0.5)'));
   assert.doesNotMatch(main, /payload\.filePath/);
 });

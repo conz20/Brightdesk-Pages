@@ -1144,6 +1144,7 @@ async function openPagesNativeEnginePreview() {
     hasTemporaryDocument = true;
 
     const layout = await pagesDocumentEngineClient.layout();
+    const pageCount = Number.isSafeInteger(layout.pageCount) && layout.pageCount > 0 ? layout.pageCount : 1;
     const preview = await pagesDocumentEngineClient.renderPage(0, 0.5);
     if (!preview || preview.mediaType !== 'image/png'
         || typeof preview.dataBase64 !== 'string'
@@ -1175,15 +1176,75 @@ async function openPagesNativeEnginePreview() {
       : 'This preview uses plain text only. Formatting, tables, images, headers, footers and retained DOCX package parts are not transferred in this test.';
     const image = document.createElement('img');
     image.className = 'pages-native-preview-image';
-    image.alt = 'First page rendered by the optional local document engine';
+    image.alt = 'Page 1 rendered by the optional local document engine';
     image.src = 'data:image/png;base64,' + preview.dataBase64;
+
+    let currentPageIndex = 0;
+    let pageRenderInProgress = false;
+    let previewDialogClosed = false;
+    const pageControls = document.createElement('div');
+    pageControls.className = 'pages-native-preview-controls';
+    const previousPage = document.createElement('button');
+    previousPage.type = 'button';
+    previousPage.className = 'tool pages-native-preview-previous';
+    previousPage.textContent = 'Previous page';
+    previousPage.disabled = true;
+    const pageNumber = document.createElement('p');
+    pageNumber.className = 'pages-native-preview-page-number';
+    pageNumber.setAttribute('aria-live', 'polite');
+    pageNumber.textContent = 'Page 1 of ' + pageCount;
+    const nextPage = document.createElement('button');
+    nextPage.type = 'button';
+    nextPage.className = 'tool pages-native-preview-next';
+    nextPage.textContent = 'Next page';
+    nextPage.disabled = pageCount <= 1;
+
+    async function renderPreviewPage(pageIndex) {
+      if (previewDialogClosed || pageRenderInProgress || !Number.isSafeInteger(pageIndex)
+          || pageIndex < 0 || pageIndex >= pageCount) return;
+      pageRenderInProgress = true;
+      previousPage.disabled = true;
+      nextPage.disabled = true;
+      try {
+        const pagePreview = await pagesDocumentEngineClient.renderPage(pageIndex, 0.5);
+        if (previewDialogClosed) return;
+        if (!pagePreview || pagePreview.mediaType !== 'image/png'
+            || typeof pagePreview.dataBase64 !== 'string'
+            || pagePreview.dataBase64.length > 940000
+            || !/^[A-Za-z0-9+/]+={0,2}$/.test(pagePreview.dataBase64)) {
+          throw new Error('The native engine returned an invalid page preview.');
+        }
+        image.src = 'data:image/png;base64,' + pagePreview.dataBase64;
+        image.alt = 'Page ' + (pageIndex + 1) + ' rendered by the optional local document engine';
+        currentPageIndex = pageIndex;
+        pageNumber.textContent = 'Page ' + (currentPageIndex + 1) + ' of ' + pageCount;
+        setStatus((previewMode === 'docx' ? 'WordCraft preview page ' : 'Native preview page ')
+          + (currentPageIndex + 1) + ' of ' + pageCount);
+      } catch (error) {
+        if (!previewDialogClosed) {
+          console.warn('The requested native preview page could not be rendered.', error);
+          setStatus('Could not render that preview page. Your document remains unchanged.');
+        }
+      } finally {
+        pageRenderInProgress = false;
+        if (!previewDialogClosed) {
+          previousPage.disabled = currentPageIndex <= 0;
+          nextPage.disabled = currentPageIndex >= pageCount - 1;
+        }
+      }
+    }
+    previousPage.addEventListener('click', () => { void renderPreviewPage(currentPageIndex - 1); });
+    nextPage.addEventListener('click', () => { void renderPreviewPage(currentPageIndex + 1); });
+    pageControls.append(previousPage, pageNumber, nextPage);
+
     const close = document.createElement('button');
     close.type = 'button';
     close.className = 'tool';
     close.textContent = 'Close preview';
     close.addEventListener('click', () => dialog.close());
-    dialog.append(heading, description, note, image, close);
+    dialog.append(heading, description, note, pageControls, image, close);
     dialog.addEventListener('close', async () => {
+      previewDialogClosed = true;
       dialog?.remove();
       dialog = null;
       if (hasTemporaryDocument) {

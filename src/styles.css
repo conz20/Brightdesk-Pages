@@ -723,3 +723,20 @@ html.pages-dark-mode .pages-format-select{background:#252b39;color:#e6e9f1;borde
 .pages-native-preview-note{padding:12px;border-radius:8px;background:var(--bd-subtle);font-size:.92rem}
 .pages-native-preview-image{display:block;max-width:100%;max-height:58vh;object-fit:contain;margin:18px auto;border:1px solid var(--bd-line);background:#fff}
 .pages-native-preview-dialog .tool{min-height:36px}
+
+
+.pages-native-preview-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 12px 0;
+}
+
+.pages-native-preview-page-number {
+  min-width: 104px;
+  margin: 0;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
