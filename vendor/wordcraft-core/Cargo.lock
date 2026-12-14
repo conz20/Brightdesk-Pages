@@ -145,6 +145,7 @@ name = "brightdesk-document-engine"
 version = "0.21.0"
 dependencies = [
  "base64",
+ "craft-zip",
  "serde",
  "serde_json",
  "sha2",
