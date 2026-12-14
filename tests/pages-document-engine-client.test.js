@@ -248,3 +248,29 @@ test('Pages client rejects malformed WordCraft cache identities and oversized so
     model: { body: [] }
   }), error => error.code === 'WORDCRAFT_CACHE_REQUEST_INVALID');
 });
+
+
+test('Pages client removes only the requested local WordCraft model cache entry', async () => {
+  const documentId = '8b4b4a44-2cb7-4d6b-8b88-74e0a6483a55';
+  const { bridge, calls } = readyBridge({
+    removeCachedWordCraftModel: async payload => {
+      calls.push(['removeWordCraftCache', payload]);
+      return true;
+    }
+  });
+  const client = createClient(bridge);
+
+  assert.equal(await client.removeStoredModel({ documentId }), true);
+  assert.deepEqual(calls, [['removeWordCraftCache', { documentId }]]);
+});
+
+test('Pages client rejects invalid WordCraft cache deletion identities before IPC', async () => {
+  const { bridge, calls } = readyBridge();
+  const client = createClient(bridge);
+
+  await assert.rejects(
+    client.removeStoredModel({ documentId: '../outside-pages' }),
+    error => error.code === 'WORDCRAFT_CACHE_REQUEST_INVALID'
+  );
+  assert.equal(calls.length, 0);
+});
