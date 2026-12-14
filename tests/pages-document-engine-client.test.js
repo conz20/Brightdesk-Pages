@@ -173,3 +173,31 @@ test('Pages client imports the current HTML into a structured WordCraft document
     error => error.code === 'PAGE_SETTINGS_INVALID'
   );
 });
+
+
+test('Pages client sends nested WordCraft table-cell paths and rejects malformed paths', async () => {
+  const { bridge, calls } = readyBridge();
+  const client = createClient(bridge);
+  await client.createDocument({ title: 'Tables', text: 'Opening' });
+  const paragraphPath = [1, 0, 0, 0, 0, 0, 0];
+  await client.replaceText({
+    paragraphPath,
+    startOffset: 0,
+    expectedText: 'Cell',
+    replacementText: 'Brightdesk cell'
+  });
+  assert.deepEqual(calls.at(-1)[1].paragraphPath, paragraphPath);
+  assert.equal(Object.hasOwn(calls.at(-1)[1], 'paragraphIndex'), false);
+  await assert.rejects(client.replaceText({
+    paragraphPath: [1, 0],
+    startOffset: 0,
+    expectedText: 'Cell',
+    replacementText: 'Broken'
+  }), error => error.code === 'TEXT_EDIT_INVALID');
+  await assert.rejects(client.replaceText({
+    paragraphPath: [1, ...Array(57).fill(0)],
+    startOffset: 0,
+    expectedText: 'Cell',
+    replacementText: 'Too deep'
+  }), error => error.code === 'TEXT_EDIT_INVALID');
+});
