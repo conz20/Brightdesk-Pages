@@ -212,8 +212,10 @@ impl DocumentEngine {
     fn import_docx_finish(&mut self, payload: &Value) -> Result<Value, EngineError> {
         let transfer_id = validated_transfer_id(payload.get("transferId"))?.to_owned();
         let finish_sha256 = validated_sha256(payload.get("sha256"))?;
+        if !self.pending_docx_import.as_ref().is_some_and(|pending| pending.transfer_id == transfer_id) {
+            return Err(EngineError::new("DOCX_IMPORT_NOT_FOUND", "The retained DOCX transfer is not active."));
+        }
         let pending = self.pending_docx_import.take()
-            .filter(|pending| pending.transfer_id == transfer_id)
             .ok_or_else(|| EngineError::new("DOCX_IMPORT_NOT_FOUND", "The retained DOCX transfer is not active."))?;
         if finish_sha256 != pending.expected_sha256 || pending.bytes.len() != pending.expected_bytes {
             return Err(EngineError::new("DOCX_IMPORT_SIZE_MISMATCH", "The retained DOCX package did not match its declared size or SHA-256 identifier."));
