@@ -128,6 +128,14 @@ test('WordCraft HTML preview exposes guarded native text edits and applies only 
   const root = path.resolve(__dirname, '..');
   const app = fs.readFileSync(path.join(root, 'src', 'app.js'), 'utf8');
   assert.match(app, /pagesDocumentEngineClient\.replaceText/);
+  assert.match(app, /Undo WordCraft edit/);
+  assert.match(app, /Redo WordCraft edit/);
+  assert.match(app, /pagesDocumentEngineClient\.undo\(\)/);
+  assert.match(app, /pagesDocumentEngineClient\.redo\(\)/);
+  assert.match(app, /nativeCanUndo/);
+  assert.match(app, /nativeCanRedo/);
+  assert.match(app, /MAX_EDITABLE_NATIVE_RUNS = 200/);
+  assert.match(app, /JSON\.stringify\(latestSnapshot\.model\) !== JSON\.stringify\(startingSnapshot\.model\)/);
   assert.match(app, /startOffset,/);
   assert.match(app, /pagesDocumentEngineClient\.exportHtmlDocument/);
   assert.match(app, /safeHtml\(exported\.html\)/);

@@ -1215,6 +1215,7 @@ async function openPagesNativeEnginePreview(sourceKind = 'html') {
       if (previewDialogClosed || pageRenderInProgress || !Number.isSafeInteger(pageIndex)
           || pageIndex < 0 || pageIndex >= pageCount) return;
       pageRenderInProgress = true;
+      updateNativeHistoryControls();
       previousPage.disabled = true;
       nextPage.disabled = true;
       try {
@@ -1243,6 +1244,7 @@ async function openPagesNativeEnginePreview(sourceKind = 'html') {
           previousPage.disabled = currentPageIndex <= 0;
           nextPage.disabled = currentPageIndex >= pageCount - 1;
         }
+        updateNativeHistoryControls();
       }
     }
     previousPage.addEventListener('click', () => { void renderPreviewPage(currentPageIndex - 1); });
@@ -1255,16 +1257,32 @@ async function openPagesNativeEnginePreview(sourceKind = 'html') {
     const nativeEditorHeading = document.createElement('h3');
     nativeEditorHeading.textContent = 'Edit text in WordCraft';
     const nativeEditorHelp = document.createElement('p');
-    nativeEditorHelp.textContent = 'Make a first-pass text edit to one existing formatting run at a time. Text keeps that run’s formatting. Tables and advanced objects are shown in the page preview but are not editable in this first editing slice.';
+    nativeEditorHelp.textContent = 'Make a first-pass text edit to one existing formatting run at a time. Text keeps that run’s formatting. The editor shows at most 200 text runs per preview; tables and advanced objects remain read-only.';
     const nativeEditorStatus = document.createElement('p');
     nativeEditorStatus.className = 'pages-native-editor-status';
     nativeEditorStatus.setAttribute('aria-live', 'polite');
+    const nativeHistoryControls = document.createElement('div');
+    nativeHistoryControls.className = 'pages-native-editor-history';
+    const undoNativeEdit = document.createElement('button');
+    undoNativeEdit.type = 'button';
+    undoNativeEdit.className = 'tool';
+    undoNativeEdit.textContent = 'Undo WordCraft edit';
+    undoNativeEdit.disabled = true;
+    const redoNativeEdit = document.createElement('button');
+    redoNativeEdit.type = 'button';
+    redoNativeEdit.className = 'tool';
+    redoNativeEdit.textContent = 'Redo WordCraft edit';
+    redoNativeEdit.disabled = true;
+    nativeHistoryControls.append(undoNativeEdit, redoNativeEdit);
     const nativeEditorRuns = document.createElement('div');
     nativeEditorRuns.className = 'pages-native-editor-runs';
-    nativeEditorPanel.append(nativeEditorHeading, nativeEditorHelp, nativeEditorStatus, nativeEditorRuns);
+    nativeEditorPanel.append(nativeEditorHeading, nativeEditorHelp, nativeEditorStatus, nativeHistoryControls, nativeEditorRuns);
 
     let hasNativeChanges = false;
     let nativeEditBusy = false;
+    let nativeCanUndo = false;
+    let nativeCanRedo = false;
+    const MAX_EDITABLE_NATIVE_RUNS = 200;
     let appliedNativeChangesToPages = false;
     const applyChanges = document.createElement('button');
     applyChanges.type = 'button';
@@ -1272,6 +1290,18 @@ async function openPagesNativeEnginePreview(sourceKind = 'html') {
     applyChanges.textContent = 'Apply changes to Pages';
     applyChanges.disabled = true;
     applyChanges.hidden = previewMode !== 'html';
+
+    function updateNativeHistoryControls() {
+      const unavailable = previewDialogClosed || nativeEditBusy || pageRenderInProgress;
+      undoNativeEdit.disabled = unavailable || !nativeCanUndo;
+      redoNativeEdit.disabled = unavailable || !nativeCanRedo;
+    }
+
+    function setNativeHistoryState(history) {
+      if (typeof history?.canUndo === 'boolean') nativeCanUndo = history.canUndo;
+      if (typeof history?.canRedo === 'boolean') nativeCanRedo = history.canRedo;
+      updateNativeHistoryControls();
+    }
 
     async function refreshNativeTextControls(model = null) {
       nativeEditorRuns.replaceChildren();
@@ -1281,6 +1311,7 @@ async function openPagesNativeEnginePreview(sourceKind = 'html') {
       const decoder = new TextDecoder();
       let editableRuns = 0;
       let skippedRuns = 0;
+      let reachedRunLimit = false;
 
       body.forEach((block, paragraphIndex) => {
         if (block?.kind !== 'para' || typeof block.text !== 'string' || !Array.isArray(block.runs)) return;
@@ -1308,6 +1339,11 @@ async function openPagesNativeEnginePreview(sourceKind = 'html') {
             return;
           }
 
+          if (editableRuns >= MAX_EDITABLE_NATIVE_RUNS) {
+            reachedRunLimit = true;
+            skippedRuns++;
+            return;
+          }
           editableRuns++;
           const fieldLabel = document.createElement('label');
           fieldLabel.className = 'pages-native-editor-run';
@@ -1335,32 +1371,28 @@ async function openPagesNativeEnginePreview(sourceKind = 'html') {
               return;
             }
             nativeEditBusy = true;
+            applyChanges.disabled = true;
+            updateNativeHistoryControls();
             saveRun.disabled = true;
             nativeEditorStatus.textContent = 'Applying text change in the local WordCraft session…';
             try {
-              await pagesDocumentEngineClient.replaceText({
+              const history = await pagesDocumentEngineClient.replaceText({
                 paragraphIndex,
                 startOffset,
                 expectedText,
                 replacementText
               });
+              if (history?.changed !== true) throw new Error('WordCraft did not change the selected text.');
               hasNativeChanges = true;
-              applyChanges.disabled = false;
-              const updatedLayout = await pagesDocumentEngineClient.layout();
-              pageCount = Number.isSafeInteger(updatedLayout.pageCount) && updatedLayout.pageCount > 0
-                ? updatedLayout.pageCount : 1;
-              currentPageIndex = Math.min(currentPageIndex, pageCount - 1);
-              pageNumber.textContent = 'Page ' + (currentPageIndex + 1) + ' of ' + pageCount;
-              previousPage.disabled = currentPageIndex <= 0;
-              nextPage.disabled = currentPageIndex >= pageCount - 1;
-              await renderPreviewPage(currentPageIndex);
-              await refreshNativeTextControls();
-              nativeEditorStatus.textContent = 'Text changed in the temporary WordCraft document. Apply changes to copy the supported result into Pages.';
+              await refreshNativeEditorAfterHistory(history);
+              nativeEditorStatus.textContent = 'Text changed in the temporary WordCraft document. Undo or redo here, then apply supported changes to Pages.';
             } catch (error) {
               nativeEditorStatus.textContent = error?.message || 'The text change could not be applied.';
               saveRun.disabled = false;
             } finally {
               nativeEditBusy = false;
+              applyChanges.disabled = !hasNativeChanges;
+              updateNativeHistoryControls();
             }
           });
           fieldLabel.append(caption, field);
@@ -1372,12 +1404,66 @@ async function openPagesNativeEnginePreview(sourceKind = 'html') {
         nativeEditorStatus.textContent = 'No editable top-level text runs were found. Empty paragraphs, table cells and advanced inline objects are not editable in this first slice.';
       } else {
         nativeEditorStatus.textContent = editableRuns + ' text run(s) can be edited individually.'
-          + (skippedRuns ? ' ' + skippedRuns + ' run(s) were left read-only because they contain unsupported objects or characters.' : '');
+          + (skippedRuns ? ' ' + skippedRuns + ' run(s) were left read-only because they contain unsupported objects or characters.' : '')
+          + (reachedRunLimit ? ' The preview is capped at 200 editable runs; remaining runs stay read-only.' : '');
       }
     }
 
+    async function refreshNativeEditorAfterHistory(history) {
+      setNativeHistoryState(history);
+      const latestSnapshot = await pagesDocumentEngineClient.snapshotDocument();
+      hasNativeChanges = JSON.stringify(latestSnapshot.model) !== JSON.stringify(startingSnapshot.model);
+      applyChanges.disabled = !hasNativeChanges || nativeEditBusy;
+      const updatedLayout = await pagesDocumentEngineClient.layout();
+      pageCount = Number.isSafeInteger(updatedLayout.pageCount) && updatedLayout.pageCount > 0
+        ? updatedLayout.pageCount : 1;
+      currentPageIndex = Math.min(currentPageIndex, pageCount - 1);
+      pageNumber.textContent = 'Page ' + (currentPageIndex + 1) + ' of ' + pageCount;
+      previousPage.disabled = currentPageIndex <= 0;
+      nextPage.disabled = currentPageIndex >= pageCount - 1;
+      await renderPreviewPage(currentPageIndex);
+      await refreshNativeTextControls(latestSnapshot.model);
+      setNativeHistoryState(history);
+    }
+
+    async function runNativeHistoryAction(direction) {
+      if (nativeEditBusy || pageRenderInProgress || previewDialogClosed) return;
+      if (direction === 'undo' ? !nativeCanUndo : !nativeCanRedo) return;
+      nativeEditBusy = true;
+      applyChanges.disabled = true;
+      updateNativeHistoryControls();
+      nativeEditorStatus.textContent = direction === 'undo'
+        ? 'Undoing the last WordCraft edit…'
+        : 'Redoing the last WordCraft edit…';
+      try {
+        const history = direction === 'undo'
+          ? await pagesDocumentEngineClient.undo()
+          : await pagesDocumentEngineClient.redo();
+        if (history?.changed !== true) {
+          setNativeHistoryState(history);
+          nativeEditorStatus.textContent = direction === 'undo'
+            ? 'There is no WordCraft edit to undo.'
+            : 'There is no WordCraft edit to redo.';
+          return;
+        }
+        await refreshNativeEditorAfterHistory(history);
+        nativeEditorStatus.textContent = direction === 'undo'
+          ? 'The last WordCraft edit was undone. Apply changes to copy the current result into Pages.'
+          : 'The WordCraft edit was redone. Apply changes to copy the current result into Pages.';
+      } catch (error) {
+        nativeEditorStatus.textContent = error?.message || 'The WordCraft history action could not be completed.';
+      } finally {
+        nativeEditBusy = false;
+        applyChanges.disabled = !hasNativeChanges;
+        updateNativeHistoryControls();
+      }
+    }
+
+    undoNativeEdit.addEventListener('click', () => { void runNativeHistoryAction('undo'); });
+    redoNativeEdit.addEventListener('click', () => { void runNativeHistoryAction('redo'); });
+
     applyChanges.addEventListener('click', async () => {
-      if (previewMode !== 'html' || !hasNativeChanges || applyChanges.disabled) return;
+      if (previewMode !== 'html' || nativeEditBusy || !hasNativeChanges || applyChanges.disabled) return;
       if (state.app !== 'pages' || activeDoc() !== currentDocument
           || serializePagesDocument() !== sourceHtmlAtOpen) {
         nativeEditorStatus.textContent = 'The Pages document changed while this preview was open. Close the preview and reopen it before applying.';
