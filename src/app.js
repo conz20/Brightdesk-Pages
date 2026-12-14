@@ -291,6 +291,11 @@ const SAFE_PAGES_FONT_FAMILIES = Object.freeze({
   'JetBrains Mono': '"JetBrains Mono"',
   'Archivo': 'Archivo',
   'Geist Mono': '"Geist Mono"',
+  'Roboto': 'Roboto',
+  'Open Sans': '"Open Sans"',
+  'IBM Plex Sans': '"IBM Plex Sans"',
+  'Playfair Display': '"Playfair Display"',
+  'Carter One': '"Carter One"',
   // Microsoft Aptos is OS-installed only; Brightdesk must not bundle or embed these binaries.
   'Aptos': 'Aptos',
   'Aptos Display': '"Aptos Display"',

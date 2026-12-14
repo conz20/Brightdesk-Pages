@@ -17,6 +17,46 @@ const ARTCRAFT_EXPECTED_FONTS = {
   'GeistMono-Variable.ttf': { size: 171948, sha256: 'd00e590b8eb3a59acc329b2d044fd143ae935090b7da33199ebee27cc7de8196' }
 };
 
+const GOOGLE_FONT_EXPECTED = {
+  "Roboto[wdth,wght].ttf": [
+    488584,
+    "d7598e12c5dbef095ff8272cfc55da0250bd07fbdecbac8a530b9b277872a134"
+  ],
+  "Roboto-Italic[wdth,wght].ttf": [
+    530944,
+    "9725a847af6b460ffca162ae66d20dad48b01876137947180b42d7dcd7887182"
+  ],
+  "OpenSans[wdth,wght].ttf": [
+    532636,
+    "36643644f318a812aab2d2ed3bb98f8cf0872527f835fe9398d95fe6b9adb878"
+  ],
+  "OpenSans-Italic[wdth,wght].ttf": [
+    583992,
+    "fe269381e992f32e135801740998544d6235061e37c93ec067ad2be3edd5b17b"
+  ],
+  "IBMPlexSans[wdth,wght].ttf": [
+    537244,
+    "3b031aa4216174205bd8471f88a49b91f093169e9e87bd5262242bc5967fe2e3"
+  ],
+  "IBMPlexSans-Italic[wdth,wght].ttf": [
+    599624,
+    "0b94c5e981993764db32bf9c610ecc60cbd34ad77ec2f10ba03c64ab75124d8e"
+  ],
+  "PlayfairDisplay[wght].ttf": [
+    300724,
+    "c40f2293766a503bc70cce9e512ef844a4ccb7cbcde792fe2ea31d191917d8d6"
+  ],
+  "PlayfairDisplay-Italic[wght].ttf": [
+    278688,
+    "a5e26dc5e2e77fb2803a0bf02fd4f81ee136ec8dea863ccdb0c59a263b21378b"
+  ],
+  "CarterOne.ttf": [
+    66532,
+    "9267b32e571924b5977a3bfb068726603a1eecf2af8dadbc4262e943b53959c8"
+  ]
+};
+const GOOGLE_FONT_LICENSES = ['OFL-Roboto.txt','OFL-OpenSans.txt','OFL-IBMPlexSans.txt','OFL-PlayfairDisplay.txt','OFL-CarterOne.txt'];
+
 const EXPECTED_FONTS = {
   'Inter-Bold.ttf': 420428,
   'Inter-BoldItalic.ttf': 425296,
@@ -70,7 +110,7 @@ test('Pages loads the four local WordCraft font families before its application 
   assert.match(html, /href="fonts\.css"/);
   assert.ok(html.indexOf('fonts.css') < html.indexOf('styles.css'), 'font faces must be registered before the application stylesheet');
   assert.match(html, /font-src 'self'/);
-  for (const family of ['Inter', 'Source Sans 3', 'Source Serif 4', 'JetBrains Mono', 'Archivo', 'Geist Mono']) {
+  for (const family of ['Inter', 'Source Sans 3', 'Source Serif 4', 'JetBrains Mono', 'Roboto', 'Open Sans', 'IBM Plex Sans', 'Playfair Display', 'Carter One', 'Archivo', 'Geist Mono']) {
     assert.ok(css.includes('font-family: "' + family + '"'), family + ' must have a locally bundled @font-face family');
   }
   // Aptos is a local system-font compatibility choice, not a Brightdesk-bundled font.
@@ -95,7 +135,7 @@ test('Pages loads the four local WordCraft font families before its application 
 
 test('the Pages Home ribbon offers the WordCraft font families and retains the selection through formatting', () => {
   const app = read('src/app.js');
-  for (const family of ['Inter', 'Source Sans 3', 'Source Serif 4', 'JetBrains Mono', 'Archivo', 'Geist Mono']) {
+  for (const family of ['Inter', 'Source Sans 3', 'Source Serif 4', 'JetBrains Mono', 'Roboto', 'Open Sans', 'IBM Plex Sans', 'Playfair Display', 'Carter One', 'Archivo', 'Geist Mono']) {
     assert.ok(app.includes("'" + family + "'"), family + ' must be included in the approved font selector');
   }
   assert.ok(app.includes('function addPagesFontControls(container)'));
@@ -141,13 +181,33 @@ test('all WordCraft font binaries and their OFL notices are included in desktop 
 test('third-party notices and product documentation describe the bundled offline font families', () => {
   const notices = read('THIRD_PARTY_NOTICES.md');
   const readme = read('README.md');
-  for (const family of ['Inter', 'Source Sans 3', 'Source Serif 4', 'JetBrains Mono', 'Archivo', 'Geist Mono']) {
+  for (const family of ['Inter', 'Source Sans 3', 'Source Serif 4', 'JetBrains Mono', 'Roboto', 'Open Sans', 'IBM Plex Sans', 'Playfair Display', 'Carter One', 'Archivo', 'Geist Mono']) {
     assert.ok(notices.includes(family), family + ' attribution must be visible in third-party notices');
     assert.ok(readme.includes(family), family + ' must be documented as available in Pages');
   }
   assert.match(notices, /SIL Open Font License 1\.1/);
   assert.ok(read('scripts/verify-licenses.js').includes('BUNDLED_FONT_NOTICE_LINES'));
   assert.match(readme, /works offline without a remote font service/i);
+});
+
+
+test('the five added Google Fonts families match canonical binaries and include complete OFL notices', () => {
+  for (const [name, expected] of Object.entries(GOOGLE_FONT_EXPECTED)) {
+    const bytes = fs.readFileSync(path.join(root, ARTCRAFT_FONT_DIR, name));
+    assert.equal(bytes.length, expected[0], name + ' must match the canonical source byte length');
+    assert.equal(crypto.createHash('sha256').update(bytes).digest('hex'), expected[1], name + ' must match the canonical SHA-256');
+    assert.deepEqual([...bytes.subarray(0, 4)], [0, 1, 0, 0], name + ' must remain an unmodified TrueType binary');
+  }
+  for (const name of GOOGLE_FONT_LICENSES) {
+    const license = read(path.join(root, ARTCRAFT_LICENSE_DIR, name));
+    assert.ok(license.includes('SIL OPEN FONT LICENSE Version 1.1'), name + ' must contain the complete OFL 1.1 text');
+    assert.match(license, /PERMISSION AND CONDITIONS|PERMISSION & CONDITIONS/);
+    assert.match(license, /DISCLAIMER/);
+  }
+  const css = read('src/fonts.css');
+  for (const family of ['Roboto', 'Open Sans', 'IBM Plex Sans', 'Playfair Display', 'Carter One']) {
+    assert.ok(css.includes('font-family: "' + family + '"'), family + ' must have a local @font-face rule');
+  }
 });
 
 test('the ArtCraft-derived Archivo and Geist Mono binaries are byte-identical to the Brightdesk-Fonts intake', () => {
