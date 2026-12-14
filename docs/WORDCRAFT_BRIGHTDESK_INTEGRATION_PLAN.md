@@ -247,7 +247,7 @@ The Pages native build path compiles Windows x64, universal macOS (arm64 + x64 c
 
 ## 19. Renderer client and capability negotiation
 
-The renderer now loads \`src/pages-document-engine-client.js\` before the main Pages application script. The client exposes only the named Brightdesk operations through the isolated preload bridge: create/open/snapshot, guarded text replacement, undo/redo, layout, page rendering, temporary document close and retained-DOCX import. It validates title/text inputs, active document identifiers and render parameters, caches capability negotiation and rejects operations when the sidecar is disabled or does not advertise the operation.
+The renderer loads `src/pages-document-engine-client.js` before the main Pages application script. The client exposes only named Brightdesk operations through the isolated preload bridge: create/open/snapshot, guarded text replacement by validated paragraph path, undo/redo, layout, page rendering, temporary document close and retained-DOCX import. It validates title/text inputs, active document identifiers, paragraph-path shape and indexes, and render parameters; it caches capability negotiation and rejects operations when the sidecar is disabled or does not advertise the operation.
 
 The standalone Pages renderer negotiates engine capabilities at startup only when it has the Pages product identity. That handshake does not automatically create, open, import, modify or replace the active customer document. The existing DOM editor and document persistence remain authoritative. The next integration slice is an explicit, reversible preview/editor workflow that can compare native layout and rendering with current Pages output before any normal editing path is migrated.
 
