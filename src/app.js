@@ -3126,6 +3126,7 @@ $('recovery-open').addEventListener('click',async()=>{
         ...(record.docxSourceLayoutFingerprint ? { docxSourceLayoutFingerprint:record.docxSourceLayoutFingerprint } : {})
       } : {})
     };
+    ensurePagesWordCraftDocumentId(state.docs.pages);
     pageRecoveryHasSnapshot=true;
     state.app='pages';state.view='workspace';state.ribbonTab='home';state.focusMode=false;
     recoveryDismissed=true;persist();render();
