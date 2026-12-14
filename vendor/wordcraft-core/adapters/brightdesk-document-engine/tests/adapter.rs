@@ -386,7 +386,8 @@ fn imports_brightdesk_pages_html_into_formatted_wordcraft_paragraphs_and_tables(
     "#;
     let response = send(&mut engine, "html-import-1", "document.importHtml", json!({
         "title": "Quarterly report",
-        "html": html
+        "html": html,
+        "pageSettings": { "size": "A4", "orientation": "landscape", "margin": "narrow" }
     }));
     assert_eq!(result(&response)["importedFrom"], "html");
     let id = result(&response)["documentId"].as_str().expect("imported document id").to_owned();
@@ -398,6 +399,10 @@ fn imports_brightdesk_pages_html_into_formatted_wordcraft_paragraphs_and_tables(
     let formatted = paragraphs.iter().find(|paragraph| paragraph.text.contains("bold")).expect("formatted paragraph");
     assert!(formatted.runs.iter().any(|run| run.props.bold == Some(true)), "bold HTML must remain a formatted WordCraft run");
     assert!(formatted.runs.iter().any(|run| run.props.italic == Some(true)), "italic HTML must remain a formatted WordCraft run");
+    assert!(model.last_section.landscape);
+    assert!(model.last_section.page_w > model.last_section.page_h);
+    assert_eq!(model.last_section.margin_left, 36.0);
+    assert_eq!(model.last_section.margin_right, 36.0);
 
     let table = model.body.iter().find_map(|block| block.as_table()).expect("HTML table becomes a native WordCraft table");
     assert_eq!(table.rows.len(), 2);
