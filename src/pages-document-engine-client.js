@@ -4,6 +4,7 @@
   const PROTOCOL_VERSION = 1;
   const MAX_TITLE_LENGTH = 256;
   const MAX_TEXT_LENGTH = 200 * 1024;
+  const MAX_HTML_BYTES = 700 * 1024;
   const REQUIRED_OPERATIONS = Object.freeze([
     'document.create',
     'document.open',
@@ -17,7 +18,8 @@
     'document.importDocx.start',
     'document.importDocx.chunk',
     'document.importDocx.finish',
-    'document.importDocx.cancel'
+    'document.importDocx.cancel',
+    'document.importHtml'
   ]);
 
   function engineError(code, message, reason) {
@@ -93,7 +95,8 @@
         'document.redo': 'redoNativeDocument',
         'document.layout': 'layoutNativeDocument',
         'document.render': 'renderNativeDocumentPage',
-        'document.close': 'closeNativeDocument'
+        'document.close': 'closeNativeDocument',
+        'document.importHtml': 'importNativeHtmlDocument'
       };
       const method = methods[operation];
       if (typeof bridge[method] !== 'function') {
@@ -156,6 +159,24 @@
       return { ...payload, documentId: requireActiveDocument() };
     }
 
+    async function importHtmlDocument(input = {}) {
+      if (!isRecord(input) || typeof input.html !== 'string' || !input.html.trim()) {
+        throw engineError('DOCUMENT_HTML_INVALID', 'A non-empty Pages HTML document is required.');
+      }
+      if (typeof TextEncoder !== 'function' || new TextEncoder().encode(input.html).byteLength > MAX_HTML_BYTES) {
+        throw engineError('DOCUMENT_HTML_TOO_LARGE', 'The Pages HTML document exceeds the 700 KB import limit.');
+      }
+      const result = await invoke('document.importHtml', {
+        title: validateTitle(input.title),
+        html: input.html
+      });
+      if (!isRecord(result) || !validateDocumentId(result.documentId) || result.importedFrom !== 'html') {
+        throw engineError('ADAPTER_RESPONSE_INVALID', 'The native adapter did not return a valid imported HTML document.');
+      }
+      activeDocumentId = result.documentId;
+      return result;
+    }
+
     async function importDocxSource(input = {}) {
       if (!isRecord(input) || typeof input.sourceId !== 'string' || !/^[a-f0-9]{64}$/.test(input.sourceId)) {
         throw engineError('DOCX_SOURCE_ID_INVALID', 'A retained DOCX source identifier must be a SHA-256 value.');
@@ -198,6 +219,7 @@
       createDocument,
       openDocument,
       importDocxSource,
+      importHtmlDocument,
       snapshotDocument: async () => invoke('document.snapshot', withActiveDocument()),
       closeDocument: async () => {
         const documentId = requireActiveDocument();
