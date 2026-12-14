@@ -61,6 +61,10 @@ fn reports_only_the_brightdesk_owned_operations_that_the_adapter_implements() {
         json!("document.importHtml"),
         json!("document.exportHtml"),
         json!("document.exportDocx"),
+        json!("document.exportDocx.start"),
+        json!("document.exportDocx.chunk"),
+        json!("document.exportDocx.finish"),
+        json!("document.exportDocx.cancel"),
     ]);
 }
 
@@ -572,4 +576,69 @@ fn exports_the_current_wordcraft_document_as_bounded_docx_for_microsoft_word() {
 
     let reopened = wordcraft_docx::read(&bytes).expect("Microsoft Word-compatible DOCX reopens");
     assert_eq!(reopened.body[0].as_para().expect("exported paragraph").text, "A Brightdesk rendered page.");
+}
+
+#[test]
+fn exports_wordcraft_documents_as_integrity_checked_ordered_docx_chunks() {
+    let mut engine = engine();
+    let id = created_id(&mut engine);
+    let transfer_id = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb";
+    let started = send(&mut engine, "docx-chunk-start", "document.exportDocx.start", json!({
+        "documentId": id,
+        "transferId": transfer_id
+    }));
+    let metadata = result(&started);
+    assert_eq!(metadata["accepted"], true);
+    let total_bytes = metadata["totalBytes"].as_u64().expect("DOCX byte count") as usize;
+    let chunk_count = metadata["chunkCount"].as_u64().expect("DOCX chunk count") as usize;
+    let sha256 = metadata["sha256"].as_str().expect("DOCX integrity digest").to_owned();
+    assert!(total_bytes > 0);
+    assert!(total_bytes <= 50 * 1024 * 1024);
+    assert!(chunk_count > 0);
+
+    let mut bytes = Vec::with_capacity(total_bytes);
+    for index in 0..chunk_count {
+        let chunk = send(&mut engine, &format!("docx-chunk-{index}"), "document.exportDocx.chunk", json!({
+            "transferId": transfer_id,
+            "index": index
+        }));
+        let value = result(&chunk);
+        assert_eq!(value["index"], index);
+        let encoded = value["dataBase64"].as_str().expect("DOCX chunk base64");
+        bytes.extend_from_slice(&base64::engine::general_purpose::STANDARD.decode(encoded).expect("valid chunk base64"));
+    }
+    assert_eq!(bytes.len(), total_bytes);
+    assert_eq!(sha256_hex(&bytes), sha256);
+
+    let finished = send(&mut engine, "docx-chunk-finish", "document.exportDocx.finish", json!({
+        "transferId": transfer_id,
+        "sha256": sha256
+    }));
+    assert_eq!(result(&finished)["completed"], true);
+    let reopened = wordcraft_docx::read(&bytes).expect("chunked DOCX package reopens");
+    assert_eq!(reopened.body[0].as_para().expect("exported paragraph").text, "A locally rendered page.");
+}
+
+#[test]
+fn rejects_out_of_order_docx_export_chunks_and_allows_cancelled_transfer_cleanup() {
+    let mut engine = engine();
+    let id = created_id(&mut engine);
+    let transfer_id = "cccccccc-cccc-cccc-cccc-cccccccccccc";
+    let started = send(&mut engine, "docx-order-start", "document.exportDocx.start", json!({
+        "documentId": id,
+        "transferId": transfer_id
+    }));
+    assert_eq!(result(&started)["accepted"], true);
+
+    let out_of_order = send(&mut engine, "docx-order-bad", "document.exportDocx.chunk", json!({
+        "transferId": transfer_id,
+        "index": 1
+    }));
+    assert_eq!(out_of_order["ok"], false);
+    assert_eq!(out_of_order["error"]["code"], "DOCX_EXPORT_CHUNK_ORDER");
+
+    let cancelled = send(&mut engine, "docx-order-cancel", "document.exportDocx.cancel", json!({
+        "transferId": transfer_id
+    }));
+    assert_eq!(result(&cancelled)["cancelled"], true);
 }
