@@ -21,7 +21,8 @@ const DOCUMENT_ENGINE_OPERATIONS = Object.freeze([
   'document.importDocx.finish',
   'document.importDocx.cancel',
   'document.importHtml',
-  'document.exportHtml'
+  'document.exportHtml',
+  'document.exportDocx'
 ]);
 const operationSet = new Set(DOCUMENT_ENGINE_OPERATIONS);
 const REQUEST_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
