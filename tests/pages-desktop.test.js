@@ -295,3 +295,25 @@ test('Pages native preview exposes a Microsoft Word DOCX handoff action', () => 
   assert.match(main, /document\.exportDocx\.finish/);
   assert.match(main, /document\.exportDocx\.cancel/);
 });
+
+
+test('WordCraft can edit a retained Microsoft Word DOCX and export a separate edited DOCX copy', () => {
+  const root = path.resolve(__dirname, '..');
+  const app = fs.readFileSync(path.join(root, 'src', 'app.js'), 'utf8');
+  const docxImport = app.indexOf('pagesDocumentEngineClient.importDocxSource');
+  const snapshot = app.indexOf('startingSnapshot = await pagesDocumentEngineClient.snapshotDocument()', docxImport);
+  const editorRefresh = app.indexOf('if (startingSnapshot?.model)', snapshot);
+  const exportHandler = app.indexOf("exportWordDocx.addEventListener('click'", editorRefresh);
+  const exportGuard = app.indexOf('if (nativeEditBusy || previewDialogClosed || exportWordDocx.disabled) return;', exportHandler);
+  assert.ok(docxImport >= 0 && snapshot > docxImport,
+    'the retained Word DOCX must be opened as a WordCraft document model');
+  assert.ok(editorRefresh > snapshot && app.indexOf('await refreshNativeTextControls(startingSnapshot.model)', editorRefresh) > editorRefresh,
+    'the supported text editor must be available for an imported Word DOCX model');
+  assert.ok(!app.slice(editorRefresh, app.indexOf('dialog.append', editorRefresh)).includes("previewMode === 'html' && startingSnapshot?.model"),
+    'the Word DOCX source mode must not be forced into read-only preview');
+  assert.ok(exportHandler >= 0 && exportGuard > exportHandler,
+    'DOCX export must be available for the edited imported Word document');
+  assert.ok(!app.slice(exportHandler, app.indexOf("applyChanges.addEventListener('click'", exportHandler)).includes("previewMode !== 'html'"),
+    'WordCraft DOCX export must not be limited to Pages HTML sessions');
+  assert.match(app, /The retained original Word package and Pages document remain unchanged/);
+});
