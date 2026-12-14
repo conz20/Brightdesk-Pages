@@ -15,11 +15,11 @@
     "check:node": "node scripts/check-node26.js",
     "start": "electron .",
     "test": "node --test",
-    "dist": "npm run verify:licenses && electron-builder --publish never",
-    "dist:win": "npm run verify:licenses && electron-builder --win nsis --x64 --publish never",
-    "dist:mac": "npm run verify:licenses && electron-builder --mac dmg pkg zip --universal --publish never",
-    "dist:linux": "npm run verify:licenses && electron-builder --linux AppImage deb --x64 --publish never",
-    "release": "npm run verify:licenses && electron-builder --publish never",
+    "dist": "npm run build:system-font-discovery && npm run verify:licenses && electron-builder --publish never",
+    "dist:win": "npm run build:system-font-discovery && npm run verify:licenses && electron-builder --win nsis --x64 --publish never",
+    "dist:mac": "npm run build:system-font-discovery && npm run verify:licenses && electron-builder --mac dmg pkg zip --universal --publish never",
+    "dist:linux": "npm run build:system-font-discovery && npm run verify:licenses && electron-builder --linux AppImage deb --x64 --publish never",
+    "release": "npm run build:system-font-discovery && npm run verify:licenses && electron-builder --publish never",
     "verify:licenses": "node scripts/verify-licenses.js",
     "postinstall": "npm run verify:licenses",
     "release:preflight": "node scripts/release-preflight.js",
@@ -31,12 +31,13 @@
     "lock:verify": "node scripts/verify-lockfile.js",
     "setup:dev": "node scripts/setup/bootstrap-dev.js",
     "rea:inspect": "node scripts/brightdesk-rea.js inspect",
-    "dist:desktop:win": "node scripts/build-app.js pages win",
-    "dist:desktop:mac": "node scripts/build-app.js pages mac",
-    "dist:desktop:linux": "node scripts/build-app.js pages linux",
+    "dist:desktop:win": "npm run build:system-font-discovery && node scripts/build-app.js pages win",
+    "dist:desktop:mac": "npm run build:system-font-discovery && node scripts/build-app.js pages mac",
+    "dist:desktop:linux": "npm run build:system-font-discovery && node scripts/build-app.js pages linux",
     "verify:desktop:win": "node scripts/verify-desktop-installers.js win release/apps pages",
     "verify:desktop:mac": "node scripts/verify-desktop-installers.js mac release/apps pages",
-    "verify:desktop:linux": "node scripts/verify-desktop-installers.js linux release/apps pages"
+    "verify:desktop:linux": "node scripts/verify-desktop-installers.js linux release/apps pages",
+    "build:system-font-discovery": "node scripts/build-system-font-discovery.js"
   },
   "dependencies": {
     "docx": "9.16.2",
@@ -78,7 +79,8 @@
       "vendor/wordcraft-core/assets/fonts/*.ttf",
       "vendor/wordcraft-core/assets/fonts/OFL-*.txt",
       "vendor/brightdesk-fonts/assets/fonts/*.ttf",
-      "vendor/brightdesk-fonts/licenses/OFL-*.txt"
+      "vendor/brightdesk-fonts/licenses/OFL-*.txt",
+      "vendor/brightdesk-type-preview/src/**/*"
     ],
     "directories": {
       "output": "release"
@@ -128,6 +130,21 @@
       "welcome": "installer/mac-welcome.txt",
       "conclusion": "installer/mac-conclusion.txt",
       "installLocation": "/Applications"
+    },
+    "extraResources": [
+      {
+        "from": "native/system-font-discovery",
+        "to": "native/system-font-discovery",
+        "filter": [
+          "**/*"
+        ]
+      }
+    ],
+    "deb": {
+      "depends": [
+        "default",
+        "libfontconfig1"
+      ]
     }
   },
   "brightdeskAppId": "pages"
