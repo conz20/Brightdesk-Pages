@@ -62,7 +62,7 @@ jobs:
           persist-credentials: false
       - name: Check Git LFS is available
         run: git lfs version
-      - name: Create a short-lived Contents read-only token for the 15 private source repositories
+      - name: Create a short-lived Contents read-only token for the 14 private source repositories
         id: source-token
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
@@ -78,7 +78,6 @@ jobs:
             Brightdesk-Engine
             Brightdesk-Common-Libs
             Brightdesk-Common-Actions
-            Brightdesk-Developer-Tools
             Brightdesk-Release-Tools
             Brightdesk-Services
             Brightdesk-Type-Preview
