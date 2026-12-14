@@ -1,6 +1,6 @@
 # Brightdesk Fonts source intake for Pages
 
-This directory contains two unmodified, locally bundled variable font binaries from Brightdesk-Fonts. It is separate from `vendor/wordcraft-core/`; do not describe these binaries as WordCraft assets.
+This directory contains unmodified, locally bundled font binaries from Brightdesk-Fonts: five Google Fonts families and the two ArtCraft-derived families Archivo and Geist Mono. It is separate from `vendor/wordcraft-core/`; do not describe these binaries as WordCraft assets.
 
 ## Pinned source
 
