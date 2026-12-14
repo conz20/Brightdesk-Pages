@@ -337,6 +337,95 @@ impl DocumentEngine {
         }))
     }
 
+    fn export_docx_start(&mut self, payload: &Value) -> Result<Value, EngineError> {
+        if self.pending_docx_export.is_some() {
+            return Err(EngineError::new("DOCX_EXPORT_BUSY", "Another WordCraft DOCX export is already in progress."));
+        }
+        let transfer_id = validated_transfer_id(payload.get("transferId"))?.to_owned();
+        let stored = self.get_document(payload)?;
+        let bytes = wordcraft_docx::write(&stored.model)
+            .map_err(|_| EngineError::new("DOCUMENT_DOCX_EXPORT_FAILED", "The native document could not be exported as a Word DOCX package."))?;
+        if bytes.is_empty() || bytes.len() > MAX_DOCX_EXPORT_BYTES {
+            return Err(EngineError::new("DOCUMENT_DOCX_TOO_LARGE", "The Word document exceeds the 50 MB export limit; the document has not been changed."));
+        }
+        let expected_bytes = bytes.len();
+        let expected_sha256 = Sha256::digest(&bytes)
+            .iter()
+            .map(|byte| format!("{byte:02x}"))
+            .collect::<String>();
+        let chunk_count = expected_bytes.div_ceil(MAX_DOCX_IMPORT_CHUNK_BYTES);
+        self.pending_docx_export = Some(PendingDocxExport {
+            transfer_id: transfer_id.clone(),
+            expected_bytes,
+            expected_sha256: expected_sha256.clone(),
+            next_chunk_index: 0,
+            bytes,
+        });
+        Ok(json!({
+            "accepted": true,
+            "transferId": transfer_id,
+            "totalBytes": expected_bytes,
+            "sha256": expected_sha256,
+            "chunkBytes": MAX_DOCX_IMPORT_CHUNK_BYTES,
+            "chunkCount": chunk_count
+        }))
+    }
+
+    fn export_docx_chunk(&mut self, payload: &Value) -> Result<Value, EngineError> {
+        let transfer_id = validated_transfer_id(payload.get("transferId"))?;
+        let index = payload.get("index").and_then(Value::as_u64)
+            .and_then(|value| usize::try_from(value).ok())
+            .ok_or_else(|| EngineError::new("DOCX_EXPORT_CHUNK_INVALID", "The Word DOCX export chunk index is invalid."))?;
+        let pending = self.pending_docx_export.as_mut()
+            .filter(|pending| pending.transfer_id == transfer_id)
+            .ok_or_else(|| EngineError::new("DOCX_EXPORT_NOT_FOUND", "The Word DOCX export transfer is not active."))?;
+        if index != pending.next_chunk_index {
+            return Err(EngineError::new("DOCX_EXPORT_CHUNK_ORDER", "Word DOCX export chunks must be requested once in their original order."));
+        }
+        let start = index.saturating_mul(MAX_DOCX_IMPORT_CHUNK_BYTES);
+        if start >= pending.expected_bytes {
+            return Err(EngineError::new("DOCX_EXPORT_CHUNK_NOT_FOUND", "There are no more Word DOCX export chunks."));
+        }
+        let end = start.saturating_add(MAX_DOCX_IMPORT_CHUNK_BYTES).min(pending.expected_bytes);
+        let encoded = base64::engine::general_purpose::STANDARD.encode(&pending.bytes[start..end]);
+        pending.next_chunk_index = pending.next_chunk_index.saturating_add(1);
+        Ok(json!({
+            "index": index,
+            "dataBase64": encoded,
+            "nextIndex": pending.next_chunk_index,
+            "complete": pending.next_chunk_index == pending.expected_bytes.div_ceil(MAX_DOCX_IMPORT_CHUNK_BYTES)
+        }))
+    }
+
+    fn export_docx_finish(&mut self, payload: &Value) -> Result<Value, EngineError> {
+        let transfer_id = validated_transfer_id(payload.get("transferId"))?.to_owned();
+        let finish_sha256 = validated_sha256(payload.get("sha256"))?;
+        let pending = self.pending_docx_export.as_ref()
+            .filter(|pending| pending.transfer_id == transfer_id)
+            .ok_or_else(|| EngineError::new("DOCX_EXPORT_NOT_FOUND", "The Word DOCX export transfer is not active."))?;
+        let required_chunks = pending.expected_bytes.div_ceil(MAX_DOCX_IMPORT_CHUNK_BYTES);
+        if pending.next_chunk_index != required_chunks || finish_sha256 != pending.expected_sha256 {
+            return Err(EngineError::new("DOCX_EXPORT_INCOMPLETE", "The Word DOCX export has missing chunks or an invalid integrity digest."));
+        }
+        let completed = self.pending_docx_export.take()
+            .ok_or_else(|| EngineError::new("DOCX_EXPORT_NOT_FOUND", "The Word DOCX export transfer is not active."))?;
+        Ok(json!({
+            "completed": true,
+            "totalBytes": completed.expected_bytes,
+            "sha256": completed.expected_sha256
+        }))
+    }
+
+    fn export_docx_cancel(&mut self, payload: &Value) -> Result<Value, EngineError> {
+        let transfer_id = validated_transfer_id(payload.get("transferId"))?;
+        let cancelled = self.pending_docx_export.as_ref()
+            .is_some_and(|pending| pending.transfer_id == transfer_id);
+        if cancelled {
+            self.pending_docx_export = None;
+        }
+        Ok(json!({ "cancelled": cancelled }))
+    }
+
     fn export_docx_document(&self, payload: &Value) -> Result<Value, EngineError> {
         let stored = self.get_document(payload)?;
         let bytes = wordcraft_docx::write(&stored.model)
