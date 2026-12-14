@@ -253,7 +253,10 @@ impl DocumentEngine {
         if finish_sha256 != pending.expected_sha256 || pending.bytes.len() != pending.expected_bytes {
             return Err(EngineError::new("DOCX_IMPORT_SIZE_MISMATCH", "The retained DOCX package did not match its declared size or SHA-256 identifier."));
         }
-        let actual_sha256 = format!("{:x}", Sha256::digest(&pending.bytes));
+        let actual_sha256 = Sha256::digest(&pending.bytes)
+            .iter()
+            .map(|byte| format!("{byte:02x}"))
+            .collect::<String>();
         if actual_sha256 != pending.expected_sha256 {
             return Err(EngineError::new("DOCX_IMPORT_INTEGRITY_FAILED", "The retained DOCX package failed its SHA-256 integrity check."));
         }
