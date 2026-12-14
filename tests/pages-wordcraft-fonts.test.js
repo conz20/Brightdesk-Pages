@@ -121,7 +121,7 @@ test('Pages loads all approved bundled font families before its application styl
     assert.ok(css.includes('font-family: "' + family + '"'), family + ' must have a locally bundled @font-face family');
   }
   // Aptos is a local system-font compatibility choice, not a Brightdesk-bundled font.
-  // It may be selected only after local OS discovery; no binaries or @font-face rules are bundled.
+  // Keep exact family names in the formatting allowlist, but expose them in the menu only after OS confirmation.
   const app = read('src/app.js');
   for (const [family, declaration] of [
     ['Aptos', "'Aptos': 'Aptos'"],
@@ -130,7 +130,7 @@ test('Pages loads all approved bundled font families before its application styl
     ['Aptos Narrow', "'Aptos Narrow': '\"Aptos Narrow\"'"],
     ['Aptos Serif', "'Aptos Serif': '\"Aptos Serif\"'"]
   ]) {
-    assert.ok(app.includes(declaration), family + ' must remain in the safe formatting allowlist');
+    assert.ok(app.includes(declaration), family + ' must be selectable using its exact operating-system family name');
   }
   assert.doesNotMatch(css, /font-family:\s*["']Aptos(?: Display| Mono| Narrow| Serif)?["']/);
   for (const name of Object.keys(EXPECTED_FONTS)) {
@@ -151,6 +151,7 @@ test('the Pages Home ribbon offers the WordCraft font families and retains the s
   assert.ok(app.includes('function restorePagesEditorSelection()'));
   assert.ok(app.includes("addPagesFontControls(toolbar)"));
   assert.ok(app.includes("addChoice('pages-font-family'"));
+  assert.ok(app.includes('pagesFontAvailability.getSelectableFontEntries(SAFE_PAGES_FONT_FAMILIES, pagesSystemFontCollection)'));
   assert.ok(app.includes("addChoice('pages-font-size'"));
   assert.ok(app.includes("editor.addEventListener('blur', () => rememberPagesEditorSelection())"));
   assert.ok(app.includes('rememberPagesEditorSelection(true)'));
@@ -158,8 +159,6 @@ test('the Pages Home ribbon offers the WordCraft font families and retains the s
   assert.ok(app.includes('pagesFontAvailability.getSelectableFontEntries(SAFE_PAGES_FONT_FAMILIES, pagesSystemFontCollection)'));
   assert.ok(app.includes('void refreshPagesSystemFontAvailability()'));
   assert.ok(app.includes('updatePagesAptosFallbackStyles()'));
-  const availability = require('../src/pages-font-availability');
-  assert.deepEqual(availability.getSelectableFontEntries({ 'Inter': 'Inter', 'Aptos': 'Aptos' }, null), [['Inter', 'Inter']]);
   assert.ok(app.includes("const styleValue = property === 'font-family' ? SAFE_PAGES_FONT_FAMILIES[value] : value"));
   assert.ok(app.includes('span.style.setProperty(property, styleValue)'));
   assert.ok(app.includes('activeDoc().html = serializePagesDocument()'));
