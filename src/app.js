@@ -1336,10 +1336,16 @@ async function openPagesNativeEnginePreview(sourceKind = 'html') {
               continue;
             }
             const currentTableNumber = ++tableNumber;
-            block.rows.forEach((row, rowIndex) => {
-              if (reachedRunLimit || reachedScanLimit || !Array.isArray(row?.cells)) return;
-              row.cells.forEach((cell, cellIndex) => {
-                if (reachedRunLimit || reachedScanLimit) return;
+            for (let rowIndex = 0; rowIndex < block.rows.length; rowIndex++) {
+              const row = block.rows[rowIndex];
+              if (!Array.isArray(row?.cells)) continue;
+              for (let cellIndex = 0; cellIndex < row.cells.length; cellIndex++) {
+                scannedBlocks++;
+                if (scannedBlocks > MAX_NATIVE_BLOCKS_TO_SCAN) {
+                  reachedScanLimit = true;
+                  return;
+                }
+                const cell = row.cells[cellIndex];
                 visitBlocks(
                   cell?.blocks,
                   [...blockPath, rowIndex, cellIndex],
@@ -1350,98 +1356,101 @@ async function openPagesNativeEnginePreview(sourceKind = 'html') {
                   ]),
                   tableDepth + 1
                 );
-              });
-            });
+                if (reachedRunLimit || reachedScanLimit) return;
+              }
+            }
             continue;
           }
           if (block?.kind !== 'para' || typeof block.text !== 'string' || !Array.isArray(block.runs)) continue;
           paragraphNumber++;
-        if (block?.kind !== 'para' || typeof block.text !== 'string' || !Array.isArray(block.runs)) return;
-        const bytes = encoder.encode(block.text);
-        const runByteLength = block.runs.reduce((sum, run) =>
-          Number.isSafeInteger(run?.len) && run.len >= 0 ? sum + run.len : Number.NaN, 0);
-        if (runByteLength !== bytes.length) {
-          skippedRuns += block.runs.length;
-          return;
-        }
-        let byteOffset = 0;
-        block.runs.forEach((run, runIndex) => {
-          const byteLength = Number.isSafeInteger(run?.len) && run.len >= 0 ? run.len : -1;
-          if (byteLength < 0 || byteOffset + byteLength > bytes.length) {
-            skippedRuns++;
-            return;
+          const bytes = encoder.encode(block.text);
+          const runByteLength = block.runs.reduce((sum, run) =>
+            Number.isSafeInteger(run?.len) && run.len >= 0 ? sum + run.len : Number.NaN, 0);
+          if (runByteLength !== bytes.length) {
+            skippedRuns += block.runs.length;
+            continue;
           }
-          const expectedText = decoder.decode(bytes.slice(byteOffset, byteOffset + byteLength));
-          const startOffset = byteOffset;
-          byteOffset += byteLength;
-          if (!expectedText) return;
-          if (expectedText.includes('\uFFFC')
-              || [...expectedText].some(character => character.charCodeAt(0) < 32 && !['\n','\r','\t'].includes(character))) {
-            skippedRuns++;
-            return;
-          }
+          let byteOffset = 0;
+          for (let runIndex = 0; runIndex < block.runs.length; runIndex++) {
+            if (reachedRunLimit) break;
+            const run = block.runs[runIndex];
+            const byteLength = Number.isSafeInteger(run?.len) && run.len >= 0 ? run.len : -1;
+            if (byteLength < 0 || byteOffset + byteLength > bytes.length) {
+              skippedRuns++;
+              continue;
+            }
+            const expectedText = decoder.decode(bytes.slice(byteOffset, byteOffset + byteLength));
+            const startOffset = byteOffset;
+            byteOffset += byteLength;
+            if (!expectedText) continue;
+            if (expectedText.includes('\\uFFFC')
+                || [...expectedText].some(character => character.charCodeAt(0) < 32 && !['\\n','\\r','\\t'].includes(character))) {
+              skippedRuns++;
+              continue;
+            }
 
-          if (editableRuns >= MAX_EDITABLE_NATIVE_RUNS) {
-            reachedRunLimit = true;
-            skippedRuns++;
-            return;
-          }
-          editableRuns++;
-          const fieldLabel = document.createElement('label');
-          fieldLabel.className = 'pages-native-editor-run';
-          const caption = document.createElement('span');
-          caption.textContent = contextParts.concat([
-            'Paragraph ' + paragraphNumber,
-            'Text run ' + (runIndex + 1)
-          ]).join(' · ');
-          const field = document.createElement('textarea');
-          field.rows = 2;
-          field.maxLength = 200000;
-          field.value = expectedText;
-          field.setAttribute('aria-label', caption.textContent);
-          const saveRun = document.createElement('button');
-          saveRun.type = 'button';
-          saveRun.className = 'tool';
-          saveRun.textContent = 'Save text change';
-          saveRun.disabled = true;
-          field.addEventListener('input', () => {
-            saveRun.disabled = nativeEditBusy || field.value === expectedText;
-          });
-          saveRun.addEventListener('click', async () => {
-            const replacementText = field.value;
-            if (nativeEditBusy || replacementText === expectedText) return;
-            if (replacementText.includes('\uFFFC')
-                || [...replacementText].some(character => character.charCodeAt(0) < 32 && !['\n','\r','\t'].includes(character))) {
-              nativeEditorStatus.textContent = 'Remove unsupported control characters before applying this text change.';
-              return;
+            if (editableRuns >= MAX_EDITABLE_NATIVE_RUNS) {
+              reachedRunLimit = true;
+              skippedRuns++;
+              break;
             }
-            nativeEditBusy = true;
-            applyChanges.disabled = true;
-            updateNativeHistoryControls();
+            editableRuns++;
+            const fieldLabel = document.createElement('label');
+            fieldLabel.className = 'pages-native-editor-run';
+            const caption = document.createElement('span');
+            caption.textContent = contextParts.concat([
+              'Paragraph ' + paragraphNumber,
+              'Text run ' + (runIndex + 1)
+            ]).join(' · ');
+            const field = document.createElement('textarea');
+            field.rows = 2;
+            field.maxLength = 200000;
+            field.value = expectedText;
+            field.setAttribute('aria-label', caption.textContent);
+            const saveRun = document.createElement('button');
+            saveRun.type = 'button';
+            saveRun.className = 'tool';
+            saveRun.textContent = 'Save text change';
             saveRun.disabled = true;
-            nativeEditorStatus.textContent = 'Applying text change in the local WordCraft session…';
-            try {
-              const history = await pagesDocumentEngineClient.replaceText({
-                paragraphPath: blockPath,
-                startOffset,
-                expectedText,
-                replacementText
-              });
-              if (history?.changed !== true) throw new Error('WordCraft did not change the selected text.');
-              hasNativeChanges = true;
-              await refreshNativeEditorAfterHistory(history);
-              nativeEditorStatus.textContent = 'Text changed in the temporary WordCraft document. Undo or redo here, then apply supported changes to Pages.';
-            } catch (error) {
-              nativeEditorStatus.textContent = error?.message || 'The text change could not be applied.';
-              saveRun.disabled = false;
-            } finally {
-              nativeEditBusy = false;
-              applyChanges.disabled = !hasNativeChanges;
+            field.addEventListener('input', () => {
+              saveRun.disabled = nativeEditBusy || field.value === expectedText;
+            });
+            saveRun.addEventListener('click', async () => {
+              const replacementText = field.value;
+              if (nativeEditBusy || replacementText === expectedText) return;
+              if (replacementText.includes('\\uFFFC')
+                  || [...replacementText].some(character => character.charCodeAt(0) < 32 && !['\\n','\\r','\\t'].includes(character))) {
+                nativeEditorStatus.textContent = 'Remove unsupported control characters before applying this text change.';
+                return;
+              }
+              nativeEditBusy = true;
+              applyChanges.disabled = true;
               updateNativeHistoryControls();
-            }
-          });
-          fieldLabel.append(caption, field);
-          nativeEditorRuns.append(fieldLabel, saveRun);
+              saveRun.disabled = true;
+              nativeEditorStatus.textContent = 'Applying text change in the local WordCraft session…';
+              try {
+                const history = await pagesDocumentEngineClient.replaceText({
+                  paragraphPath: blockPath,
+                  startOffset,
+                  expectedText,
+                  replacementText
+                });
+                if (history?.changed !== true) throw new Error('WordCraft did not change the selected text.');
+                hasNativeChanges = true;
+                await refreshNativeEditorAfterHistory(history);
+                nativeEditorStatus.textContent = 'Text changed in the temporary WordCraft document. Undo or redo here, then apply supported changes to Pages.';
+              } catch (error) {
+                nativeEditorStatus.textContent = error?.message || 'The text change could not be applied.';
+                saveRun.disabled = false;
+              } finally {
+                nativeEditBusy = false;
+                applyChanges.disabled = !hasNativeChanges;
+                updateNativeHistoryControls();
+              }
+            });
+            fieldLabel.append(caption, field);
+            nativeEditorRuns.append(fieldLabel, saveRun);
+          }
         }
       }
 
