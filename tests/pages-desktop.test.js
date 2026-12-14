@@ -137,7 +137,8 @@ test('WordCraft HTML preview exposes guarded native text edits and applies only 
   assert.match(app, /pages-native-editor-panel/);
   assert.match(app, /serializePagesDocument\(\) !== sourceHtmlAtOpen/);
   assert.match(app, /if \(!persist\(\)\) throw new Error/);
-  assert.match(app, /docxSourceFingerprint = null/);
+  assert.match(app, /Keep the retained-source fingerprints as the immutable baseline/);
+  assert.doesNotMatch(app, /docxSourceFingerprint = null/);
   assert.match(app, /The retained original Word package is unchanged/);
 });
 
