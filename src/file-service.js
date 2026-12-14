@@ -440,6 +440,18 @@ async function exportOfficeFile(payload, filePath, options = {}) {
     await fs.writeFile(filePath, JSON.stringify(project, null, 2));
     return;
   }
+  if (kind === 'pages' && ext === '.docx' && payload.wordcraftDocxBase64 !== undefined) {
+    const encoded = payload.wordcraftDocxBase64;
+    if (typeof encoded !== 'string' || !/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(encoded)) {
+      throw new Error('The WordCraft DOCX export is not valid base64.');
+    }
+    const bytes = Buffer.from(encoded, 'base64');
+    if (bytes.length < 4 || bytes.length > 700 * 1024 || bytes.toString('base64') !== encoded || !bytes.subarray(0, 2).equals(Buffer.from('PK'))) {
+      throw new Error('The WordCraft DOCX export is invalid or exceeds the 700 KB first-pass limit.');
+    }
+    await fs.writeFile(filePath, bytes, { flag: 'wx' });
+    return { exportedWordCraftDocx: true, bytes: bytes.length };
+  }
   if (kind === 'pages' && ext === '.docx') {
     if (payload.docxTextEdits !== undefined) {
       if (!Array.isArray(payload.docxTextEdits) || payload.docxTextEdits.length === 0 ||
