@@ -29,6 +29,10 @@ function getBuildPlan(platform) {
   return plan;
 }
 
+function ensureNativeExecutable(filePath, platform, chmod = fs.chmodSync) {
+  if (platform !== 'win') chmod(filePath, 0o755);
+}
+
 function buildDocumentEngine(platform, rootDir = path.resolve(__dirname, '..')) {
   const plan = getBuildPlan(platform);
   if (process.platform !== plan.host) {
@@ -68,8 +72,8 @@ function buildDocumentEngine(platform, rootDir = path.resolve(__dirname, '..')) 
     run('lipo', ['-info', destination], { cwd: rootDir, env });
   } else {
     fs.copyFileSync(targetBinary(plan.targets[0]), destination);
-    if (platform !== 'win') fs.chmodSync(destination, 0o755);
   }
+  ensureNativeExecutable(destination, platform);
   const info = fs.statSync(destination);
   if (!info.isFile() || info.size < 1024) {
     throw new Error('The Brightdesk document-engine binary was not produced correctly.');
@@ -88,4 +92,4 @@ if (require.main === module) {
   }
 }
 
-module.exports = { PLANS, buildDocumentEngine, getBuildPlan };
+module.exports = { PLANS, buildDocumentEngine, getBuildPlan, ensureNativeExecutable };
