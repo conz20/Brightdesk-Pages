@@ -5,6 +5,7 @@ const fsConstants = require('node:fs').constants;
 const path = require('node:path');
 const crypto = require('node:crypto');
 
+const WORDCRAFT_MODEL_FORMAT_VERSION = 1;
 const MAX_PAGES_WORDCRAFT_MODEL_FILE_BYTES = 32 * 1024 * 1024;
 const MAX_PAGES_WORDCRAFT_MODEL_STORAGE_BYTES = 500 * 1024 * 1024;
 const MAX_PAGES_WORDCRAFT_SOURCE_HTML_BYTES = 700 * 1024;
@@ -167,6 +168,7 @@ class PagesWordcraftModelStore {
     await this.ensureDirectory();
     const record = {
       schemaVersion: 1,
+      modelFormatVersion: WORDCRAFT_MODEL_FORMAT_VERSION,
       productId: 'pages',
       documentId,
       sourceHtmlSha256,
@@ -199,6 +201,7 @@ class PagesWordcraftModelStore {
       return {
         documentId,
         schemaVersion: 1,
+        modelFormatVersion: WORDCRAFT_MODEL_FORMAT_VERSION,
         sourceHtmlSha256,
         pageSettingsSha256,
         modelSha256,
@@ -252,6 +255,7 @@ class PagesWordcraftModelStore {
           || typeof record.savedAt !== 'string' || Number.isNaN(Date.parse(record.savedAt))) {
         throw new Error('The Pages WordCraft model metadata is invalid.');
       }
+      if (record.modelFormatVersion !== WORDCRAFT_MODEL_FORMAT_VERSION) return null;
       const { model, json } = validateModel(record.model);
       if (sha256Hex(json) !== record.modelSha256) {
         throw new Error('The Pages WordCraft model failed its integrity check.');
@@ -260,6 +264,7 @@ class PagesWordcraftModelStore {
       return {
         documentId: id,
         schemaVersion: 1,
+        modelFormatVersion: WORDCRAFT_MODEL_FORMAT_VERSION,
         sourceHtmlSha256: record.sourceHtmlSha256,
         pageSettingsSha256: record.pageSettingsSha256,
         modelSha256: record.modelSha256,
@@ -287,6 +292,7 @@ class PagesWordcraftModelStore {
 
 module.exports = {
   PagesWordcraftModelStore,
+  WORDCRAFT_MODEL_FORMAT_VERSION,
   MAX_PAGES_WORDCRAFT_MODEL_FILE_BYTES,
   MAX_PAGES_WORDCRAFT_MODEL_STORAGE_BYTES,
   MAX_PAGES_WORDCRAFT_SOURCE_HTML_BYTES,
