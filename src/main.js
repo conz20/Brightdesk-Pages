@@ -4,7 +4,7 @@ const { canGrantSpeechMediaPermission, canCheckSpeechMediaPermission } = require
 const path = require('node:path');
 const crypto = require('node:crypto');
 const fs = require('node:fs/promises');
-const { openOfficeFile, exportOfficeFile, cleanFileName, ensureExtension } = require('./file-service');
+const { openOfficeFile, exportOfficeFile, cleanFileName, ensureExtension, writeWordCraftDocxFromChunks } = require('./file-service');
 const { BUILTIN_LANGUAGES, validateLanguagePack, getBuiltinLanguage } = require('./language-service');
 const { DictionaryService } = require('./dictionary-service');
 const { PRODUCT_SLUGS } = require('./desktop-downloads');
@@ -31,6 +31,7 @@ let docxPackageStore;
 let pagesWordcraftModelStore;
 let documentEngineProcess;
 const runDocxImport = createSingleFlight('A retained DOCX import is already in progress.');
+const runDocxExport = createSingleFlight('A WordCraft DOCX export is already in progress.');
 let speechMicrophoneArmedUntil = 0;
 function speechMicrophoneIsArmed() { return Date.now() < speechMicrophoneArmedUntil; }
 const productNames = {
@@ -288,6 +289,84 @@ ipcMain.handle('document-engine:import-docx', async (event, payload) => {
     }
   });
 });
+ipcMain.handle('document-engine:export-docx', async (event, payload) => {
+  if (!senderIsMainFrame(event)) throw new Error('Invalid document engine request.');
+  if (selectedProductId !== 'pages') throw new Error('The document engine is available only in Brightdesk Pages.');
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload)
+      || typeof payload.documentId !== 'string' || !/^pages-doc-[0-9]{6,}$/.test(payload.documentId)
+      || typeof payload.title !== 'string' || !payload.title.trim() || payload.title.length > 256) {
+    throw new Error('The WordCraft DOCX export request is invalid.');
+  }
+  const engine = getDocumentEngineProcess();
+  if (!engine) throw new Error('The native document engine is disabled.');
+
+  return runDocxExport(async () => {
+    const result = await dialog.showSaveDialog(mainWindow, {
+      defaultPath: cleanFileName(payload.title),
+      filters: [{ name: 'DOCX document', extensions: ['docx'] }]
+    });
+    if (result.canceled || !result.filePath) return { canceled: true };
+    const filePath = ensureExtension(result.filePath, 'docx');
+
+    await engine.start();
+    const transferId = crypto.randomUUID();
+    let transferStarted = false;
+    try {
+      const started = await engine.request('document.exportDocx.start', {
+        documentId: payload.documentId,
+        transferId
+      });
+      transferStarted = true;
+      const totalBytes = started?.totalBytes;
+      const expectedSha256 = started?.sha256;
+      const chunkBytes = started?.chunkBytes;
+      const chunkCount = started?.chunkCount;
+      if (started?.accepted !== true
+          || !Number.isSafeInteger(totalBytes) || totalBytes < 4 || totalBytes > MAX_DOCX_SOURCE_FILE_BYTES
+          || typeof expectedSha256 !== 'string' || !/^[a-f0-9]{64}$/.test(expectedSha256)
+          || chunkBytes !== 256 * 1024
+          || !Number.isSafeInteger(chunkCount) || chunkCount !== Math.ceil(totalBytes / chunkBytes)) {
+        throw new Error('The WordCraft DOCX export returned invalid transfer metadata.');
+      }
+
+      async function* readDocxChunks() {
+        for (let index = 0; index < chunkCount; index++) {
+          const value = await engine.request('document.exportDocx.chunk', { transferId, index });
+          if (!value || value.index !== index || typeof value.dataBase64 !== 'string'
+              || !/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(value.dataBase64)) {
+            throw new Error('The WordCraft DOCX export returned an invalid chunk.');
+          }
+          const bytes = Buffer.from(value.dataBase64, 'base64');
+          const expectedChunkBytes = Math.min(chunkBytes, totalBytes - index * chunkBytes);
+          if (bytes.length !== expectedChunkBytes || bytes.toString('base64') !== value.dataBase64) {
+            throw new Error('The WordCraft DOCX export chunk failed its size or encoding check.');
+          }
+          yield bytes;
+        }
+      }
+
+      const saved = await writeWordCraftDocxFromChunks(filePath, {
+        expectedBytes: totalBytes,
+        expectedSha256,
+        chunks: readDocxChunks(),
+        finalize: async () => {
+          const finished = await engine.request('document.exportDocx.finish', { transferId, sha256: expectedSha256 });
+          if (finished?.completed !== true || finished.sha256 !== expectedSha256 || finished.totalBytes !== totalBytes) {
+            throw new Error('The WordCraft DOCX export could not be finalised.');
+          }
+          transferStarted = false;
+        }
+      });
+      return saved;
+    } catch (error) {
+      if (transferStarted) {
+        await engine.request('document.exportDocx.cancel', { transferId }).catch(() => {});
+      }
+      throw error;
+    }
+  });
+});
+
 ipcMain.handle('speech:arm-microphone', event => {
   if (!senderIsMainFrame(event)) throw new Error('Invalid speech permission request.');
   if (selectedProductId !== 'pages') throw new Error('Microphone access is available only in Brightdesk Pages.');
