@@ -132,6 +132,9 @@ test('WordCraft HTML preview exposes guarded native text edits and applies only 
   assert.match(app, /pagesDocumentEngineClient\.exportHtmlDocument/);
   assert.match(app, /safeHtml\(exported\.html\)/);
   assert.match(app, /parsed\.body\.innerHTML !== normalizedSanitized/);
+  assert.match(app, /countFeatures\(originalParsed\.body\)/);
+  assert.match(app, /countFeatures\(parsed\.body\)/);
+  assert.match(app, /pages-native-editor-panel/);
   assert.match(app, /serializePagesDocument\(\) !== sourceHtmlAtOpen/);
   assert.match(app, /if \(!persist\(\)\) throw new Error/);
   assert.match(app, /docxSourceFingerprint = null/);
