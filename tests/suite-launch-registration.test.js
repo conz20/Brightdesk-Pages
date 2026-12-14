@@ -18,6 +18,6 @@ test('Brightdesk Pages installer registration matches the Suite standalone launc
   assert.ok(config.includes("shortcutName: 'Brightdesk ' + appName"));
   assert.ok(config.includes('syncDesktopName: true'));
   assert.ok(readme.includes('macOS bundle ID: `org.brightdesk.pages`'));
-  assert.ok(readme.includes('Windows Start Menu shortcut: `Programs/Brightdesk/Brightdesk Pages.lnk`'));
-  assert.ok(readme.includes('Linux desktop entry: `org.brightdesk.pages.desktop`'));
+  assert.ok(readme.includes('Windows Start Menu shortcut `Programs/Brightdesk/Brightdesk Pages.lnk`'));
+  assert.ok(readme.includes('Linux desktop entry `org.brightdesk.pages.desktop`'));
 });
