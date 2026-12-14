@@ -138,6 +138,7 @@ test('Pages HTML sanitisation permits bounded typography styles but blocks unsaf
   assert.equal(isSafePagesInlineStyle('font-size: 97pt', families, sizes), false);
   assert.equal(isSafePagesInlineStyle('font-variation-settings: "wght" 600', families, sizes), false);
   assert.equal(isSafePagesInlineStyle('font-variation-settings: "opsz" 18, "opsz" 20', families, sizes), false);
+  assert.equal(isSafePagesInlineStyle('font-variation-settings: "opsz" 1001', families, sizes), false);
   assert.equal(isSafePagesInlineStyle('font-variation-settings: "opsz" 18; background: red', families, sizes), false);
   assert.equal(isSafePagesInlineStyle('font-family: Inter; font-family: "IBM Plex Sans"', families, sizes), false);
   assert.equal(isSafePagesInlineStyle('font-family: Inter; filter: blur(2px)', families, sizes), false);
