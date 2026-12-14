@@ -1265,6 +1265,7 @@ async function openPagesNativeEnginePreview(sourceKind = 'html') {
 
     let hasNativeChanges = false;
     let nativeEditBusy = false;
+    let appliedNativeChangesToPages = false;
     const applyChanges = document.createElement('button');
     applyChanges.type = 'button';
     applyChanges.className = 'tool pages-native-preview-apply';
@@ -1410,6 +1411,7 @@ async function openPagesNativeEnginePreview(sourceKind = 'html') {
           if (!$('pages-find-panel').hidden) refreshPagesFindStatus();
           applyChanges.disabled = true;
           nativeEditorStatus.textContent = 'WordCraft changes were copied into Pages and saved on this device.';
+          appliedNativeChangesToPages = true;
           dialog.close();
           setStatus('WordCraft changes applied and saved locally. The retained original Word package is unchanged.');
         } catch (error) {
@@ -1450,7 +1452,9 @@ async function openPagesNativeEnginePreview(sourceKind = 'html') {
         });
       }
       pagesNativePreviewInProgress = false;
-      setStatus('WordCraft preview closed. Your document remains unchanged.');
+      setStatus(appliedNativeChangesToPages
+        ? 'WordCraft changes applied and saved locally. The retained original Word package is unchanged.'
+        : 'WordCraft preview closed. Your document remains unchanged.');
     }, { once: true });
     document.body.append(dialog);
     dialog.showModal();
