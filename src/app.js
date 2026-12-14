@@ -1285,6 +1285,12 @@ async function openPagesNativeEnginePreview(sourceKind = 'html') {
       body.forEach((block, paragraphIndex) => {
         if (block?.kind !== 'para' || typeof block.text !== 'string' || !Array.isArray(block.runs)) return;
         const bytes = encoder.encode(block.text);
+        const runByteLength = block.runs.reduce((sum, run) =>
+          Number.isSafeInteger(run?.len) && run.len >= 0 ? sum + run.len : Number.NaN, 0);
+        if (runByteLength !== bytes.length) {
+          skippedRuns += block.runs.length;
+          return;
+        }
         let byteOffset = 0;
         block.runs.forEach((run, runIndex) => {
           const byteLength = Number.isSafeInteger(run?.len) && run.len >= 0 ? run.len : -1;
