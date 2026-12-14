@@ -40,7 +40,13 @@ test('mirror workflow mints a short-lived GitHub App token for source reads only
   assert.match(workflow, /actions\/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3\.4\.0/);
   assert.match(workflow, /client-id: \$\{\{ vars\.BRIGHTDESK_APP_ID \}\}/);
   assert.match(workflow, /private-key: \$\{\{ secrets\.BRIGHTDESK_APP_PRIVATE_KEY \}\}/);
-  assert.match(workflow, /repositories:\s*\|[\s\S]*Brightdesk-Notes[\s\S]*Brightdesk-Resource-Delivery/);
+  const sourceTokenStep = workflow.split('      - name: Create a short-lived Contents read-only token for the 14 private source repositories')[1]
+    ?.split('      - name: Configure the Archive-only SSH deploy key')[0] ?? '';
+  assert.ok(sourceTokenStep, 'The mirror must request a token specifically for its 14 private sources');
+  const sourceTokenRepositories = sourceTokenStep.match(/^\s+Brightdesk-[^\r\n]+$/gm) ?? [];
+  assert.equal(sourceTokenRepositories.length, 14);
+  assert.ok(sourceTokenRepositories.includes('            Brightdesk-Resource-Delivery'));
+  assert.ok(!sourceTokenRepositories.includes('            Brightdesk-Developer-Tools'));
   assert.match(workflow, /permission-contents: read/);
   assert.doesNotMatch(workflow, /repositories: Brightdesk-Archives[\s\S]*permission-contents: write/);
   assert.match(workflow, /secrets\.BRIGHTDESK_ARCHIVE_DEPLOY_KEY/);
