@@ -85,6 +85,8 @@ jobs:
           BRIGHTDESK_APP_ID: pages
       - name: Verify the packaged Pages app contains its native sidecar
         run: node scripts/verify-packaged-document-engine.js ${{ matrix.platform }} release/apps/pages
+      - name: Start the packaged native sidecar offline and lay out a local document
+        run: node scripts/smoke-packaged-document-engine.js ${{ matrix.platform }} release/apps/pages
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: Brightdesk-Pages-document-engine-${{ matrix.platform }}
