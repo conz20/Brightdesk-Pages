@@ -1112,17 +1112,32 @@ async function openPagesNativeEnginePreview() {
   let hasTemporaryDocument = false;
   let dialog = null;
   try {
-    const sourceText = String(editor?.innerText || '').slice(0, 200 * 1024);
-    if (!sourceText.trim()) {
-      pagesNativePreviewInProgress = false;
-      setStatus('Write some text before opening a native preview.');
-      return;
+    const currentDocument = activeDoc();
+    const title = String(currentDocument.title || 'Untitled document').slice(0, 256);
+    const retainedDocxSourceId = typeof currentDocument.docxSourceId === 'string'
+      && /^[a-f0-9]{64}$/.test(currentDocument.docxSourceId)
+      ? currentDocument.docxSourceId
+      : null;
+    let created;
+    let previewMode = 'text';
+
+    if (retainedDocxSourceId) {
+      created = await pagesDocumentEngineClient.importDocxSource({
+        sourceId: retainedDocxSourceId,
+        title
+      });
+      previewMode = 'docx';
+    } else {
+      const sourceText = String(editor?.innerText || '').slice(0, 200 * 1024);
+      if (!sourceText.trim()) {
+        pagesNativePreviewInProgress = false;
+        setStatus('Write some text before opening a native preview.');
+        return;
+      }
+      created = await pagesDocumentEngineClient.createDocument({ title, text: sourceText });
     }
-    const created = await pagesDocumentEngineClient.createDocument({
-      title: String(activeDoc().title || 'Untitled document').slice(0, 256),
-      text: sourceText
-    });
     hasTemporaryDocument = true;
+
     const layout = await pagesDocumentEngineClient.layout();
     const preview = await pagesDocumentEngineClient.renderPage(0, 0.5);
     if (!preview || preview.mediaType !== 'image/png'
@@ -1138,14 +1153,21 @@ async function openPagesNativeEnginePreview() {
     dialog.setAttribute('aria-describedby', 'pages-native-preview-description');
     const heading = document.createElement('h2');
     heading.id = 'pages-native-preview-title';
-    heading.textContent = 'Brightdesk Pages — native layout preview';
+    heading.textContent = previewMode === 'docx'
+      ? 'Brightdesk Pages — WordCraft DOCX preview'
+      : 'Brightdesk Pages — native layout preview';
     const description = document.createElement('p');
     description.id = 'pages-native-preview-description';
-    description.textContent = 'Text-only preview of ' + created.title + '. The local engine laid out '
-      + layout.pageCount + ' page(s). Your original document has not been changed.';
+    description.textContent = previewMode === 'docx'
+      ? 'WordCraft opened the retained original Word package for ' + created.title + ' and laid out '
+        + layout.pageCount + ' page(s). This read-only preview does not include unsaved edits in the Pages editor.'
+      : 'Text-only preview of ' + created.title + '. The local engine laid out '
+        + layout.pageCount + ' page(s). Your original document has not been changed.';
     const note = document.createElement('p');
     note.className = 'pages-native-preview-note';
-    note.textContent = 'This preview uses plain text only. Formatting, tables, images, headers, footers and retained DOCX package parts are not transferred in this test.';
+    note.textContent = previewMode === 'docx'
+      ? 'The preview is rendered locally from the retained DOCX source. The original file and saved Pages content are not changed. This is an initial renderer comparison, not a guarantee of complete Word layout or feature fidelity.'
+      : 'This preview uses plain text only. Formatting, tables, images, headers, footers and retained DOCX package parts are not transferred in this test.';
     const image = document.createElement('img');
     image.className = 'pages-native-preview-image';
     image.alt = 'First page rendered by the optional local document engine';
@@ -1171,7 +1193,8 @@ async function openPagesNativeEnginePreview() {
     document.body.append(dialog);
     dialog.showModal();
     close.focus();
-    setStatus('Native preview ready · ' + layout.pageCount + ' page(s)');
+    setStatus((previewMode === 'docx' ? 'WordCraft DOCX preview ready · ' : 'Native preview ready · ')
+      + layout.pageCount + ' page(s)');
   } catch (error) {
     console.warn('The optional native Pages preview could not be created.', error);
     if (hasTemporaryDocument) {
@@ -1248,7 +1271,9 @@ function renderToolbar() {
     } else {
       const view = group('zoom');
       if (state.documentEngineCapabilities?.enabled === true) {
-        addButton(view, 'Native text preview', openPagesNativeEnginePreview, 'Render a temporary plain-text copy using the optional local document engine. The original document is not changed.');
+        const retainedDocx = typeof activeDoc().docxSourceId === 'string' && /^[a-f0-9]{64}$/.test(activeDoc().docxSourceId);
+        addButton(view, retainedDocx ? 'WordCraft DOCX preview' : 'Native text preview', openPagesNativeEnginePreview,
+          retainedDocx ? 'Render a read-only preview from the retained original DOCX package.' : 'Render a temporary plain-text copy using the optional local document engine.');
       }
       const themeButton = addButton(view, state.theme === 'dark' ? 'Light mode' : 'Dark mode', togglePagesTheme, 'Switch the Pages workspace between light and dark themes');
       themeButton.setAttribute('aria-pressed', String(state.theme === 'dark'));
