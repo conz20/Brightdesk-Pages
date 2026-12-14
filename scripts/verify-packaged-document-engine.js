@@ -38,6 +38,7 @@ function findPackagedFiles(root, plan) {
   const engineSuffix = ['resources', 'document-engine', plan.directory, plan.binary];
   const archiveSuffix = ['resources', 'app.asar'];
   const engines = [];
+  const expectedEngines = [];
   const archives = [];
   let scannedEntries = 0;
 
@@ -67,13 +68,22 @@ function findPackagedFiles(root, plan) {
       if (!entry.isFile()) continue;
 
       const relativePath = path.relative(root, candidate);
-      if (hasPathSuffix(relativePath, engineSuffix)) engines.push(candidate);
+      const parts = relativePath.split(path.sep).map(part => part.toLowerCase());
+      const engineDirectoryIndex = parts.findIndex((part, index) =>
+        part === 'document-engine' && parts[index - 1] === 'resources'
+      );
+      const isEngineBinary = engineDirectoryIndex >= 0
+        && parts[parts.length - 1] === plan.binary.toLowerCase();
+      if (isEngineBinary) {
+        engines.push(candidate);
+        if (hasPathSuffix(relativePath, engineSuffix)) expectedEngines.push(candidate);
+      }
       if (hasPathSuffix(relativePath, archiveSuffix)) archives.push(candidate);
     }
   }
 
   visit(root, 0);
-  return { engines, archives };
+  return { engines, expectedEngines, archives };
 }
 
 function verifyPackagedDocumentEngine({ directory, platform } = {}) {
@@ -94,8 +104,8 @@ function verifyPackagedDocumentEngine({ directory, platform } = {}) {
     throw new Error('The packaged Pages application path must be a real directory.');
   }
 
-  const { engines, archives } = findPackagedFiles(root, plan);
-  if (engines.length !== 1) {
+  const { engines, expectedEngines, archives } = findPackagedFiles(root, plan);
+  if (engines.length !== 1 || expectedEngines.length !== 1 || engines[0] !== expectedEngines[0]) {
     throw new Error('The packaged Pages app must contain exactly one native document-engine binary for ' + platform + '.');
   }
   if (archives.length !== 1) {
