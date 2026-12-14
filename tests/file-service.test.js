@@ -404,3 +404,22 @@ test('unchanged DOCX round-trip preserves comments, custom XML and media package
     await fs.rm(directory, { recursive: true, force: true });
   }
 });
+
+test('WordCraft DOCX export writes only a bounded canonical DOCX package', async () => {
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'brightdesk-wordcraft-docx-export-'));
+  const filePath = path.join(directory, 'wordcraft.docx');
+  const bytes = Buffer.from('PK\\u0003\\u0004WordCraft DOCX package');
+  try {
+    const result = await exportOfficeFile({
+      kind: 'pages',
+      title: 'WordCraft handoff',
+      wordcraftDocxBase64: bytes.toString('base64')
+    }, filePath);
+    assert.deepEqual(await fs.readFile(filePath), bytes);
+    assert.deepEqual(result, { exportedWordCraftDocx: true, bytes: bytes.length });
+    await assert.rejects(exportOfficeFile({
+      kind: 'pages',
+      wordcraftDocxBase64: 'not base64!'
+    }, path.join(directory, 'invalid.docx')), /valid base64/);
+  } finally { await fs.rm(directory, { recursive: true, force: true }); }
+});
