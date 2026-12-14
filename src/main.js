@@ -154,7 +154,7 @@ ipcMain.handle('terms:decline', event => {
   return { ok: true };
 });
 ipcMain.handle('app:version', event => { if (!senderIsMain(event)) throw new Error('Invalid sender.'); return app.getVersion(); });
-ipcMain.handle('system-fonts:discover', event => {
+ipcMain.handle('system-fonts:discover', async event => {
   if (!senderIsMainFrame(event)) throw new Error('Unauthorized system font discovery request.');
   return systemFontDiscovery.discover();
 });
