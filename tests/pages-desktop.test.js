@@ -284,8 +284,14 @@ test('Pages native preview exposes a Microsoft Word DOCX handoff action', () => 
   const client = fs.readFileSync(path.join(root, 'src', 'pages-document-engine-client.js'), 'utf8');
   const fileService = fs.readFileSync(path.join(root, 'src', 'file-service.js'), 'utf8');
   assert.match(app, /Export DOCX for Microsoft Word/);
-  assert.match(app, /pagesDocumentEngineClient\.exportDocxDocument\(\)/);
-  assert.match(app, /wordcraftDocxBase64: exported\.dataBase64/);
+  assert.match(app, /pagesDocumentEngineClient\.exportDocxDocument\(\{ title: created\.title \}\)/);
+  assert.match(app, /saved\.bytes\.toLocaleString\(\)/);
   assert.match(client, /document\.exportDocx/);
-  assert.match(fileService, /writeWordCraftDocxFromChunks/);\n  const main = fs.readFileSync(path.join(root, 'src', 'main.js'), 'utf8');\n  assert.match(main, /ipcMain\\.handle\\('document-engine:export-docx'/);\n  assert.match(main, /document\\.exportDocx\\.start/);\n  assert.match(main, /document\\.exportDocx\\.chunk/);\n  assert.match(main, /document\\.exportDocx\\.finish/);\n  assert.match(main, /document\\.exportDocx\\.cancel/);
+  assert.match(fileService, /writeWordCraftDocxFromChunks/);
+  const main = fs.readFileSync(path.join(root, 'src', 'main.js'), 'utf8');
+  assert.match(main, /ipcMain\.handle\('document-engine:export-docx'/);
+  assert.match(main, /document\.exportDocx\.start/);
+  assert.match(main, /document\.exportDocx\.chunk/);
+  assert.match(main, /document\.exportDocx\.finish/);
+  assert.match(main, /document\.exportDocx\.cancel/);
 });
