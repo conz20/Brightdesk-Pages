@@ -57,13 +57,13 @@ jobs:
         include:
           - platform: win
             runner: windows-latest
-            package_args: --win dir --x64
+            package_args: --win --dir --x64
           - platform: mac
             runner: macos-latest
-            package_args: --mac dir --universal
+            package_args: --mac --dir --universal
           - platform: linux
             runner: ubuntu-latest
-            package_args: --linux dir --x64
+            package_args: --linux --dir --x64
     runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
