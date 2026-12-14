@@ -22,7 +22,7 @@ contextBridge.exposeInMainWorld('brightdesk', {
   importNativeDocxDocument: payload => ipcRenderer.invoke('document-engine:import-docx', payload),
   importNativeHtmlDocument: payload => ipcRenderer.invoke('document-engine:request', 'document.importHtml', payload),
   exportNativeHtmlDocument: payload => ipcRenderer.invoke('document-engine:request', 'document.exportHtml', payload),
-  exportNativeDocxDocument: payload => ipcRenderer.invoke('document-engine:request', 'document.exportDocx', payload),
+  exportNativeDocxDocument: payload => ipcRenderer.invoke('document-engine:export-docx', payload),
   readCachedWordCraftModel: payload => ipcRenderer.invoke('pages:wordcraft-model:read', payload),
   writeCachedWordCraftModel: payload => ipcRenderer.invoke('pages:wordcraft-model:write', payload),
   removeCachedWordCraftModel: payload => ipcRenderer.invoke('pages:wordcraft-model:remove', payload),
