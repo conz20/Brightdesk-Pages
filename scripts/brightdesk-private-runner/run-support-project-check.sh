@@ -68,7 +68,7 @@ run_safely() {
 }
 
 case "$PROJECT_NAME:$PLATFORM" in
-  Brightdesk-AI:linux|Brightdesk-AI:mac|Brightdesk-Fonts:linux|Brightdesk-Localization:linux|Brightdesk-Engine:mac|Brightdesk-Common-Libs:linux|Brightdesk-Common-Actions:linux|Brightdesk-Developer-Tools:linux|Brightdesk-Release-Tools:linux|Brightdesk-Services:linux|Brightdesk-Type-Preview:mac|Brightdesk-Printing:mac|Brightdesk-Printing:win|Brightdesk-Voice:mac)
+  Brightdesk-AI:linux|Brightdesk-AI:mac|Brightdesk-Fonts:linux|Brightdesk-Localization:linux|Brightdesk-Engine:mac|Brightdesk-Common-Libs:linux|Brightdesk-Common-Actions:linux|Brightdesk-Developer-Tools:linux|Brightdesk-Release-Tools:linux|Brightdesk-Services:linux|Brightdesk-Type-Preview:mac|Brightdesk-Printing:mac|Brightdesk-Printing:win|Brightdesk-Voice:mac|Brightdesk-Resource-Delivery:linux)
     ;;
   *)
     echo "Project/platform pair is not in the support validation allowlist." >&2
@@ -184,6 +184,9 @@ case "$PROJECT_NAME" in
     run_safely "model pack validation" npm run validate:model-packs
     run_safely "voice syntax and policy checks" npm run check
     run_safely "voice regression tests" npm test
+    ;;
+  Brightdesk-Resource-Delivery)
+    run_safely "resource delivery exact-runtime, syntax and security regression checks" npm run verify
     ;;
 esac
 
