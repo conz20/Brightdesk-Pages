@@ -311,6 +311,38 @@ const SAFE_PAGES_FONT_FAMILIES = Object.freeze({
 });
 const SAFE_PAGES_FONT_SIZES = new Set(['8pt','9pt','10pt','11pt','12pt','14pt','16pt','18pt','20pt','24pt','28pt','36pt','48pt','72pt']);
 
+const PAGES_LOCAL_SYSTEM_ONLY_FONT_FAMILIES = new Set([
+  'Aptos', 'Aptos Display', 'Aptos Mono', 'Aptos Narrow', 'Aptos Serif'
+]);
+let pagesSystemFontCollection = null;
+let pagesInitialRenderComplete = false;
+
+function selectablePagesFontFamilyEntries() {
+  const catalogue = window.BrightdeskPagesFontCatalogue;
+  if (catalogue && typeof catalogue.selectableFontFamilyEntries === 'function') {
+    return catalogue.selectableFontFamilyEntries(SAFE_PAGES_FONT_FAMILIES, pagesSystemFontCollection);
+  }
+  // Fail closed if the approved family policy script did not load.
+  return Object.entries(SAFE_PAGES_FONT_FAMILIES)
+    .filter(([family]) => !PAGES_LOCAL_SYSTEM_ONLY_FONT_FAMILIES.has(family));
+}
+
+async function refreshPagesSystemFontAvailability() {
+  if (typeof window.brightdesk?.discoverSystemFonts !== 'function') return;
+  try {
+    const result = await window.brightdesk.discoverSystemFonts();
+    pagesSystemFontCollection = result?.available === true && result?.source === 'system'
+      ? result
+      : null;
+  } catch (error) {
+    pagesSystemFontCollection = null;
+    console.warn('Installed system fonts could not be discovered.', error);
+  }
+  if (pagesInitialRenderComplete && state.app === 'pages' && state.view === 'workspace') {
+    renderToolbar();
+  }
+}
+
 function isSafePagesInlineStyle(value) {
   if (typeof value !== 'string' || value.length > 256) return false;
   const declarations = value.split(';').map(item => item.trim()).filter(Boolean);
@@ -993,6 +1025,8 @@ function finishPagesFormattingChange() {
 
 function applyPagesInlineFormat(property, value) {
   if (property === 'font-family' && !Object.hasOwn(SAFE_PAGES_FONT_FAMILIES, value)) return false;
+  if (property === 'font-family' && PAGES_LOCAL_SYSTEM_ONLY_FONT_FAMILIES.has(value) &&
+      !selectablePagesFontFamilyEntries().some(([family]) => family === value)) return false;
   if (property === 'font-size' && !SAFE_PAGES_FONT_SIZES.has(value)) return false;
   if (!['font-family', 'font-size'].includes(property)) return false;
   const styleValue = property === 'font-family' ? SAFE_PAGES_FONT_FAMILIES[value] : value;
@@ -1077,7 +1111,7 @@ function addPagesFontControls(container) {
     controls.append(select);
   };
 
-  addChoice('pages-font-family', 'Font family', Object.entries(SAFE_PAGES_FONT_FAMILIES), 'font-family', 'pages-font-family-select');
+  addChoice('pages-font-family', 'Font family', selectablePagesFontFamilyEntries(), 'font-family', 'pages-font-family-select');
   addChoice('pages-font-size', 'Font size', [...SAFE_PAGES_FONT_SIZES].map(size => [size, size.replace('pt', '')]), 'font-size', 'pages-font-size-select');
 
   const caption = document.createElement('span');
@@ -2617,4 +2651,6 @@ loadLocal();$('platform').textContent=`Desktop app · ${window.brightdesk.platfo
   try { await refreshDictionaries(); } catch(error) { console.error('Spelling dictionaries could not be loaded.',error); }
   try { await refreshRecoveryCandidate(); } catch(error) { console.error('Recovery copies could not be checked.',error); }
   render();
+  pagesInitialRenderComplete = true;
+  void refreshPagesSystemFontAvailability();
 })();
