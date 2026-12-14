@@ -120,3 +120,24 @@ test('Pages exposes the native preview only after the opt-in engine capability i
   assert.match(app, /await pagesDocumentEngineClient\.closeDocument\(\)/);
   assert.match(app, /Text-only preview/);
 });
+
+
+test('WordCraft DOCX preview reads only a retained package in the trusted main process', () => {
+  const root = path.resolve(__dirname, '..');
+  const main = fs.readFileSync(path.join(root, 'src', 'main.js'), 'utf8');
+  const preload = fs.readFileSync(path.join(root, 'src', 'preload.js'), 'utf8');
+  const app = fs.readFileSync(path.join(root, 'src', 'app.js'), 'utf8');
+  const client = fs.readFileSync(path.join(root, 'src', 'pages-document-engine-client.js'), 'utf8');
+
+  assert.match(main, /ipcMain\\.handle\\('document-engine:import-docx', async \\(event, payload\\) =>/);
+  assert.match(main, /docxPackageStore\\.read\\(sourceId\\)/);
+  assert.match(main, /document\\.importDocx\\.start/);
+  assert.match(main, /document\\.importDocx\\.chunk/);
+  assert.match(main, /document\\.importDocx\\.finish/);
+  assert.match(main, /document\\.importDocx\\.cancel/);
+  assert.match(preload, /importNativeDocxDocument: payload => ipcRenderer\\.invoke\\('document-engine:import-docx', payload\\)/);
+  assert.match(client, /importDocxSource/);
+  assert.match(app, /pagesDocumentEngineClient\\.importDocxSource/);
+  assert.match(app, /WordCraft DOCX preview/);
+  assert.doesNotMatch(main, /payload\\.filePath/);
+});
