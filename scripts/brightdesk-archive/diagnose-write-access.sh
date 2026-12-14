@@ -14,7 +14,7 @@ readonly ARCHIVE_URL="https://github.com/conz20/Brightdesk-Archives.git"
 private_repos=(
   Brightdesk-Notes Brightdesk-AI Brightdesk-Lists Brightdesk-Fonts
   Brightdesk-Localization Brightdesk-Engine Brightdesk-Common-Libs
-  Brightdesk-Common-Actions Brightdesk-Developer-Tools Brightdesk-Release-Tools
+  Brightdesk-Common-Actions Brightdesk-Release-Tools
   Brightdesk-Resource-Delivery Brightdesk-Services Brightdesk-Type-Preview
   Brightdesk-Printing Brightdesk-Voice
 )
@@ -120,9 +120,9 @@ for repository in "${private_repos[@]}"; do
 
   source_passed=$((source_passed + 1))
 done
-echo "Source repository App access: $source_passed/15 readable."
+echo "Source repository App access: $source_passed/14 readable."
 if (( source_failures == 0 )); then
-  echo "All 15 private source repositories are readable."
+  echo "All 14 private source repositories are readable."
 fi
 echo "::endgroup::"
 
@@ -256,7 +256,7 @@ total_failures=$((source_failures + archive_failed + recovery_failed))
 {
   echo "## Brightdesk GitHub App access diagnostic"
   echo
-  echo "- Source repository App access: $source_passed/15 readable"
+  echo "- Source repository App access: $source_passed/14 readable"
   if (( archive_failed == 0 )); then
     echo "- Brightdesk-Archives: Contents write and custom refs/archive write/read/delete passed"
   else
