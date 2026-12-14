@@ -297,7 +297,8 @@
         const result = await bridge.readCachedWordCraftModel(payload);
         if (result === null) return null;
         if (!isRecord(result) || result.documentId !== payload.documentId
-            || result.schemaVersion !== 1 || !isRecord(result.model) || !Array.isArray(result.model.body)) {
+            || result.schemaVersion !== 1 || result.modelFormatVersion !== 1
+            || !isRecord(result.model) || !Array.isArray(result.model.body)) {
           throw engineError('ADAPTER_RESPONSE_INVALID', 'The local WordCraft model cache returned an invalid record.');
         }
         return result;
@@ -309,7 +310,7 @@
         }
         const result = await bridge.writeCachedWordCraftModel(payload);
         if (!isRecord(result) || result.documentId !== payload.documentId
-            || result.schemaVersion !== 1
+            || result.schemaVersion !== 1 || result.modelFormatVersion !== 1
             || typeof result.modelSha256 !== 'string'
             || typeof result.sourceHtmlSha256 !== 'string') {
           throw engineError('ADAPTER_RESPONSE_INVALID', 'The local WordCraft model cache did not confirm a valid stored record.');
