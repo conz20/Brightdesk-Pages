@@ -131,10 +131,12 @@ test('does not follow symbolic links while scanning packaged resources', { skip:
   try {
     const entry = CASES.find(item => item.platform === 'linux');
     const binary = createPackagedApp(root, entry);
-    const link = path.join(root, 'linked-copy');
-    fs.symlinkSync(path.dirname(binary), link, 'dir');
+    const linkedResources = path.join(root, 'mirror', entry.resources);
+    fs.mkdirSync(path.dirname(linkedResources), { recursive: true });
+    fs.symlinkSync(path.join(root, ...entry.bundle, entry.resources), linkedResources, 'dir');
     const result = verifyPackagedDocumentEngine({ directory: root, platform: 'linux' });
     assert.equal(result.bytes, 2048);
+    assert.equal(result.enginePath, path.relative(root, binary).split(path.sep).join('/'));
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }
