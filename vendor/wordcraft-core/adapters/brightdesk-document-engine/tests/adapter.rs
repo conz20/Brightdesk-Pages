@@ -544,3 +544,31 @@ fn rejects_malformed_paragraph_paths_without_changing_the_document() {
     assert_eq!(rejected["error"]["code"], "PARAGRAPH_PATH_INVALID");
     assert_eq!(snapshot_model(&mut engine, &id, "bad-path-snapshot").body[0].as_para().expect("paragraph").text, "Unchanged");
 }
+
+
+#[test]
+fn exports_the_current_wordcraft_document_as_bounded_docx_for_microsoft_word() {
+    let mut engine = engine();
+    let id = created_id(&mut engine);
+    let edited = send(&mut engine, "docx-export-edit", "document.replaceText", json!({
+        "documentId": id,
+        "paragraphIndex": 0,
+        "startOffset": 2,
+        "expectedText": "locally",
+        "replacementText": "Brightdesk"
+    }));
+    assert_eq!(result(&edited)["changed"], true);
+
+    let exported = send(&mut engine, "docx-export", "document.exportDocx", json!({
+        "documentId": id
+    }));
+    let value = result(&exported);
+    assert_eq!(value["mediaType"], "application/vnd.openxmlformats-officedocument.wordprocessingml.document");
+    let encoded = value["dataBase64"].as_str().expect("DOCX package data");
+    let bytes = base64::engine::general_purpose::STANDARD.decode(encoded).expect("valid DOCX base64");
+    assert!(bytes.starts_with(b"PK"));
+    assert!(bytes.len() <= 50 * 1024 * 1024);
+
+    let reopened = wordcraft_docx::read(&bytes).expect("Microsoft Word-compatible DOCX reopens");
+    assert_eq!(reopened.body[0].as_para().expect("exported paragraph").text, "A Brightdesk rendered page.");
+}
