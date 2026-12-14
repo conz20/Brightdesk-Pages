@@ -20,6 +20,10 @@ function documentId() {
   return '8b4b4a44-2cb7-4d6b-8b88-74e0a6483a55';
 }
 
+function secondDocumentId() {
+  return '9c5c5b55-3dc8-4e7c-9c99-85f1b7594b66';
+}
+
 function sampleModel(text = 'Hello from WordCraft') {
   return {
     body: [{ kind: 'para', text, runs: [{ len: Buffer.byteLength(text), props: {} }] }],
@@ -111,12 +115,16 @@ test('Pages WordCraft model store rejects symbolic-link cache files', async () =
   });
 });
 
-test('Pages WordCraft model store caps aggregate local storage and deletes a cached model', async () => {
+test('Pages WordCraft model store enforces aggregate local storage and deletes a cached model', async () => {
   await withStore(async store => {
-    await store.write({ documentId: documentId(), sourceHtml: '<p>Source</p>', model: sampleModel() });
+    await store.write({ documentId: documentId(), sourceHtml: '<p>First</p>', model: sampleModel('First') });
     assert.ok(await store.readDirectoryUsage() > 0);
+    await assert.rejects(
+      store.write({ documentId: secondDocumentId(), sourceHtml: '<p>Second</p>', model: sampleModel('Second') }),
+      /storage limit|cache is full/i
+    );
     assert.equal(await store.remove(documentId()), true);
     assert.equal(await store.remove(documentId()), false);
     assert.equal(await store.readDirectoryUsage(), 0);
-  }, { maxTotalBytes: 1024 * 1024 });
+  }, { maxTotalBytes: 600 });
 });
