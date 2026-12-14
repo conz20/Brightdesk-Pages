@@ -194,7 +194,7 @@ ipcMain.handle('pages:wordcraft-model:read', async (event, payload) => {
   if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
     throw new Error('The Pages WordCraft cache request is invalid.');
   }
-  return pagesWordcraftModelStore.read(payload.documentId, payload.sourceHtml);
+  return pagesWordcraftModelStore.read(payload.documentId, payload.sourceHtml, payload.pageSettings);
 });
 
 ipcMain.handle('pages:wordcraft-model:write', async (event, payload) => {
