@@ -34,7 +34,7 @@ function ensureNativeExecutable(filePath, platform, chmod = fs.chmodSync) {
 }
 
 function assertUniversalMacArchitectures(output) {
-  const architectures = String(output || '').trim().split(/\\s+/).filter(Boolean);
+  const architectures = String(output || '').trim().split(/\s+/).filter(Boolean);
   if (!architectures.includes('x86_64') || !architectures.includes('arm64')) {
     throw new Error('The Brightdesk macOS document-engine binary must contain both x86_64 and arm64 architectures.');
   }
