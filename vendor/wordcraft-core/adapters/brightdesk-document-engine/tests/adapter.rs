@@ -10,6 +10,32 @@ fn sha256_hex(bytes: &[u8]) -> String {
     Sha256::digest(bytes).iter().map(|byte| format!("{byte:02x}")).collect()
 }
 
+const CUSTOM_XML_DATA: &str = "<?xml version=\"1.0\"?><c:customer xmlns:c=\"urn:original:customer\"><c:name>Atlas Studios</c:name><c:ref>CASE-17</c:ref></c:customer>";
+const CUSTOM_XML_PROPS: &str = r#"<ds:datastoreItem xmlns:ds="http://schemas.openxmlformats.org/officeDocument/2006/customXml" ds:itemID="{22222222-2222-2222-2222-222222222222}"><ds:schemaRefs><ds:schemaRef ds:uri="urn:original:customer"/></ds:schemaRefs></ds:datastoreItem>"#;
+const CUSTOM_XML_ITEM_RELS: &str = r#"<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="properties" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/customXmlProps" Target="itemProps1.xml"/></Relationships>"#;
+
+fn custom_xml_docx_fixture() -> Vec<u8> {
+    let content_types = r#"<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="xml" ContentType="application/xml"/><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/customXml/itemProps1.xml" ContentType="application/vnd.openxmlformats-officedocument.customXmlProperties+xml"/></Types>"#;
+    let root_rels = r#"<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="office" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>"#;
+    let document = r#"<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:r><w:t>Independent edit.</w:t></w:r></w:p><w:p><w:sdt><w:sdtPr><w:id w:val="42"/><w:dataBinding w:xpath="/c:customer/c:name" w:prefixMappings="xmlns:c='urn:original:customer'" w:storeItemID="{22222222-2222-2222-2222-222222222222}"/><w:text/></w:sdtPr><w:sdtContent><w:r><w:t>Atlas Studios</w:t></w:r></w:sdtContent></w:sdt></w:p></w:body></w:document>"#;
+    let document_rels = r#"<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="data" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/customXml" Target="../customXml/item1.xml"/></Relationships>"#;
+
+    let entries: [(&str, &[u8]); 7] = [
+        ("[Content_Types].xml", content_types.as_bytes()),
+        ("_rels/.rels", root_rels.as_bytes()),
+        ("word/document.xml", document.as_bytes()),
+        ("word/_rels/document.xml.rels", document_rels.as_bytes()),
+        ("customXml/item1.xml", CUSTOM_XML_DATA.as_bytes()),
+        ("customXml/itemProps1.xml", CUSTOM_XML_PROPS.as_bytes()),
+        ("customXml/_rels/item1.xml.rels", CUSTOM_XML_ITEM_RELS.as_bytes())
+    ];
+    let mut archive = craft_zip::Writer::new();
+    for (name, bytes) in entries {
+        archive.add(name, bytes, craft_zip::Compression::Deflated).expect("DOCX fixture ZIP entry");
+    }
+    archive.finish().expect("DOCX fixture ZIP package")
+}
+
 fn engine() -> DocumentEngine {
     let _ = FontDb::init_test_fonts();
     DocumentEngine::new()
@@ -724,6 +750,107 @@ fn docx_wordcraft_docx_round_trip_preserves_supported_formatting_and_tables() {
     assert_eq!(second_cell.text, "WordCraft");
 }
 
+
+
+#[test]
+fn retained_custom_xml_data_store_survives_pages_import_snapshot_and_word_docx_export() {
+    let mut engine = engine();
+    let package = custom_xml_docx_fixture();
+    let import_sha256 = sha256_hex(&package);
+    let import_transfer_id = "f1111111-1111-1111-1111-111111111111";
+
+    let started = send(&mut engine, "custom-xml-import-start", "document.importDocx.start", json!({
+        "transferId": import_transfer_id,
+        "title": "Microsoft Word custom XML fixture",
+        "totalBytes": package.len(),
+        "sha256": import_sha256
+    }));
+    assert_eq!(result(&started)["accepted"], true);
+    for (index, chunk) in package.chunks(48 * 1024).enumerate() {
+        let accepted = send(&mut engine, &format!("custom-xml-import-{index}"), "document.importDocx.chunk", json!({
+            "transferId": import_transfer_id,
+            "index": index,
+            "dataBase64": base64::engine::general_purpose::STANDARD.encode(chunk)
+        }));
+        assert_eq!(result(&accepted)["accepted"], true);
+    }
+    let imported = send(&mut engine, "custom-xml-import-finish", "document.importDocx.finish", json!({
+        "transferId": import_transfer_id,
+        "sha256": import_sha256
+    }));
+    let imported_id = result(&imported)["documentId"].as_str().expect("imported Word document id");
+
+    // Pages serializes the structured model into its local document/cache boundary.
+    let snapshot = send(&mut engine, "custom-xml-snapshot", "document.snapshot", json!({
+        "documentId": imported_id
+    }));
+    let model: Document = serde_json::from_value(result(&snapshot)["model"].clone())
+        .expect("Word model survives the Pages snapshot boundary");
+    assert_eq!(
+        model.passthrough.get("customXml/item1.xml").map(|bytes| bytes.as_slice()),
+        Some(CUSTOM_XML_DATA.as_bytes()),
+        "the custom XML data store must remain opaque and byte-exact"
+    );
+    assert_eq!(
+        model.passthrough.get("customXml/itemProps1.xml").map(|bytes| bytes.as_slice()),
+        Some(CUSTOM_XML_PROPS.as_bytes()),
+        "the custom XML item properties must remain opaque and byte-exact"
+    );
+    assert_eq!(
+        model.passthrough.get("customXml/_rels/item1.xml.rels").map(|bytes| bytes.as_slice()),
+        Some(CUSTOM_XML_ITEM_RELS.as_bytes()),
+        "the custom XML part relationship must remain opaque and byte-exact"
+    );
+
+    // Reopen the snapshot as a separate WordCraft session, matching Pages' stored-model path.
+    let reopened_id = open_document_model(&mut engine, model);
+    let export_transfer_id = "f2222222-2222-2222-2222-222222222222";
+    let export_started = send(&mut engine, "custom-xml-export-start", "document.exportDocx.start", json!({
+        "documentId": reopened_id,
+        "transferId": export_transfer_id
+    }));
+    let metadata = result(&export_started);
+    assert_eq!(metadata["accepted"], true);
+    let total_bytes = metadata["totalBytes"].as_u64().expect("exported DOCX byte count") as usize;
+    let chunk_count = metadata["chunkCount"].as_u64().expect("exported DOCX chunk count") as usize;
+    let export_sha256 = metadata["sha256"].as_str().expect("exported DOCX SHA-256").to_owned();
+    let mut exported = Vec::with_capacity(total_bytes);
+    for index in 0..chunk_count {
+        let chunk = send(&mut engine, &format!("custom-xml-export-{index}"), "document.exportDocx.chunk", json!({
+            "transferId": export_transfer_id,
+            "index": index
+        }));
+        let value = result(&chunk);
+        assert_eq!(value["index"], index);
+        exported.extend_from_slice(
+            &base64::engine::general_purpose::STANDARD
+                .decode(value["dataBase64"].as_str().expect("DOCX chunk"))
+                .expect("valid DOCX chunk")
+        );
+    }
+    assert_eq!(exported.len(), total_bytes);
+    assert_eq!(sha256_hex(&exported), export_sha256);
+    let finished = send(&mut engine, "custom-xml-export-finish", "document.exportDocx.finish", json!({
+        "transferId": export_transfer_id,
+        "sha256": export_sha256
+    }));
+    assert_eq!(result(&finished)["completed"], true);
+
+    // Reopen the exported package and confirm the original custom data is still there.
+    let final_model = wordcraft_docx::read(&exported).expect("exported DOCX reopens");
+    assert_eq!(
+        final_model.passthrough.get("customXml/item1.xml").map(|bytes| bytes.as_slice()),
+        Some(CUSTOM_XML_DATA.as_bytes())
+    );
+    assert_eq!(
+        final_model.passthrough.get("customXml/itemProps1.xml").map(|bytes| bytes.as_slice()),
+        Some(CUSTOM_XML_PROPS.as_bytes())
+    );
+    assert_eq!(
+        final_model.passthrough.get("customXml/_rels/item1.xml.rels").map(|bytes| bytes.as_slice()),
+        Some(CUSTOM_XML_ITEM_RELS.as_bytes())
+    );
+}
 
 #[test]
 fn rejects_out_of_order_docx_export_chunks_and_allows_cancelled_transfer_cleanup() {
