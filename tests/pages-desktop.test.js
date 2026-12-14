@@ -337,3 +337,16 @@ test('Pages packaged-app smoke test covers first-run acceptance and restart on e
   assert.match(workflow, /smoke-packaged-pages-app\.js \$\{\{ matrix\.platform \}\} release\/apps\/pages/);
   assert.match(workflow, /xvfb-run -a node scripts\/smoke-packaged-pages-app\.js linux release\/apps\/pages/);
 });
+
+test('Pages desktop validation and installer jobs do not depend on remote npm cache restores', () => {
+  const root = path.resolve(__dirname, '..');
+  const workflow = fs.readFileSync(path.join(root, '.github', 'workflows', 'desktop-installers.yml'), 'utf8');
+  const testJob = workflow.match(/\\n  test:\\n([\\s\\S]*?)(?=\\n  native-engine:)/)?.[1];
+  const buildJob = workflow.match(/\\n  build:\\n([\\s\\S]*?)(?=\\n  publish:)/)?.[1];
+  assert.ok(testJob && buildJob, 'standalone validation and installer jobs must remain present');
+  for (const [name, job] of [['test', testJob], ['build', buildJob]]) {
+    assert.match(job, /package-manager-cache:\\s*false/, name + ' job must disable optional remote npm cache restores');
+    assert.doesNotMatch(job, /^\\s+cache:\\s*npm\\s*$/m, name + ' job must not configure a remote npm cache');
+  }
+});
+
