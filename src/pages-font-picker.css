@@ -54,3 +54,31 @@
     padding: 9px;
   }
 }
+
+/* Keep the expanded typography controls usable inside the ribbon. */
+.pages-font-controls {
+  width: min(100%, 380px);
+  min-width: min(100%, 300px);
+  max-width: 420px;
+}
+
+.pages-shared-font-picker {
+  width: 100%;
+  min-width: 0;
+}
+
+.pages-shared-font-picker__body {
+  width: 100%;
+  max-width: 420px;
+}
+
+@media (max-width: 720px) {
+  .pages-font-controls {
+    width: 340px;
+    min-width: 300px;
+  }
+
+  .pages-shared-font-picker__body {
+    max-width: 340px;
+  }
+}
