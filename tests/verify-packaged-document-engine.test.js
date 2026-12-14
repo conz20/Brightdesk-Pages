@@ -161,3 +161,24 @@ test('rejects an expected sidecar when a second architecture binary is also bund
     fs.rmSync(root, { recursive: true, force: true });
   }
 });
+
+
+test('requires the Electron archive and native sidecar to belong to the same app bundle', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'brightdesk-packaged-engine-split-app-'));
+  try {
+    const entry = CASES.find(item => item.platform === 'mac');
+    const binary = createPackagedApp(root, entry);
+    const originalArchive = path.join(root, ...entry.bundle, entry.resources, 'app.asar');
+    fs.unlinkSync(originalArchive);
+    const otherArchive = path.join(root, 'Other Pages.app', 'Contents', 'Resources', 'app.asar');
+    fs.mkdirSync(path.dirname(otherArchive), { recursive: true });
+    fs.writeFileSync(otherArchive, 'different app archive');
+    assert.ok(fs.existsSync(binary));
+    assert.throws(
+      () => verifyPackagedDocumentEngine({ directory: root, platform: 'mac' }),
+      /same Electron app bundle/
+    );
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
