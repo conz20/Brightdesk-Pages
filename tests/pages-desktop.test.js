@@ -269,11 +269,11 @@ test('Pages exposes explicit deletion of the local WordCraft model cache without
   const client = fs.readFileSync(path.join(root, 'src', 'pages-document-engine-client.js'), 'utf8');
   const app = fs.readFileSync(path.join(root, 'src', 'app.js'), 'utf8');
 
-  assert.match(main, /ipcMain\\.handle\\('pages:wordcraft-model:remove'/);
-  assert.match(main, /pagesWordcraftModelStore\\.remove\\(payload\\.documentId\\)/);
-  assert.match(preload, /removeCachedWordCraftModel: payload => ipcRenderer\\.invoke\\('pages:wordcraft-model:remove', payload\\)/);
+  assert.match(main, /ipcMain\.handle\('pages:wordcraft-model:remove'/);
+  assert.match(main, /pagesWordcraftModelStore\.remove\(payload\.documentId\)/);
+  assert.match(preload, /removeCachedWordCraftModel: payload => ipcRenderer\.invoke\('pages:wordcraft-model:remove', payload\)/);
   assert.match(client, /removeStoredModel: async input =>/);
   assert.match(app, /Forget saved WordCraft model/);
-  assert.match(app, /pagesDocumentEngineClient\\.removeStoredModel/);
+  assert.match(app, /pagesDocumentEngineClient\.removeStoredModel/);
   assert.match(app, /The Pages document and retained original Word package are unchanged/);
 });
