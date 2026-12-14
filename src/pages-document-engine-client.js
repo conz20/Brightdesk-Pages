@@ -5,6 +5,9 @@
   const MAX_TITLE_LENGTH = 256;
   const MAX_TEXT_LENGTH = 200 * 1024;
   const MAX_HTML_BYTES = 700 * 1024;
+  const PAGE_SIZES = Object.freeze(['A4', 'Letter', 'Legal']);
+  const PAGE_ORIENTATIONS = Object.freeze(['portrait', 'landscape']);
+  const PAGE_MARGINS = Object.freeze(['narrow', 'normal', 'moderate', 'wide']);
   const REQUIRED_OPERATIONS = Object.freeze([
     'document.create',
     'document.open',
@@ -166,9 +169,19 @@
       if (typeof TextEncoder !== 'function' || new TextEncoder().encode(input.html).byteLength > MAX_HTML_BYTES) {
         throw engineError('DOCUMENT_HTML_TOO_LARGE', 'The Pages HTML document exceeds the 700 KB import limit.');
       }
+      const pageSettings = input.pageSettings === undefined
+        ? { size: 'A4', orientation: 'portrait', margin: 'normal' }
+        : input.pageSettings;
+      if (!isRecord(pageSettings)
+          || !PAGE_SIZES.includes(pageSettings.size)
+          || !PAGE_ORIENTATIONS.includes(pageSettings.orientation)
+          || !PAGE_MARGINS.includes(pageSettings.margin)) {
+        throw engineError('PAGE_SETTINGS_INVALID', 'The Pages paper size, orientation or margin preset is invalid.');
+      }
       const result = await invoke('document.importHtml', {
         title: validateTitle(input.title),
-        html: input.html
+        html: input.html,
+        pageSettings
       });
       if (!isRecord(result) || !validateDocumentId(result.documentId) || result.importedFrom !== 'html') {
         throw engineError('ADAPTER_RESPONSE_INVALID', 'The native adapter did not return a valid imported HTML document.');
