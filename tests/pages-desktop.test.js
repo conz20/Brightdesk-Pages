@@ -128,6 +128,9 @@ test('WordCraft HTML preview exposes guarded native text edits and applies only 
   const root = path.resolve(__dirname, '..');
   const app = fs.readFileSync(path.join(root, 'src', 'app.js'), 'utf8');
   assert.match(app, /pagesDocumentEngineClient\.replaceText/);
+  assert.match(app, /block\\?\.kind === 'table'/);
+  assert.match(app, /paragraphPath: blockPath/);
+  assert.match(app, /MAX_NATIVE_TABLE_DEPTH = 18/);
   assert.match(app, /Undo WordCraft edit/);
   assert.match(app, /Redo WordCraft edit/);
   assert.match(app, /pagesDocumentEngineClient\.undo\(\)/);
