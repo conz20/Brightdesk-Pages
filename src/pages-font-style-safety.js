@@ -45,8 +45,10 @@
       if (property === 'font-style') return ['normal', 'italic', 'oblique'].includes(normalValue);
       if (property === 'font-variation-settings') {
         if (!VARIATION_SETTINGS.test(rawValue)) return false;
-        const tags = [...rawValue.matchAll(/"([A-Za-z0-9]{4})"/g)].map(match => match[1]);
-        return tags.length > 0 && new Set(tags).size === tags.length;
+        const values = [...rawValue.matchAll(/"(opsz|wdth|slnt|ital|GRAD)"\\s*(-?\\d+(?:\\.\\d+)?)/g)];
+        const tags = values.map(match => match[1]);
+        return values.length > 0 && new Set(tags).size === tags.length
+          && values.every(match => Number.isFinite(Number(match[2])) && Math.abs(Number(match[2])) <= 1000);
       }
       return false;
     });
