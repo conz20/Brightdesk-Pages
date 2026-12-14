@@ -182,7 +182,7 @@ test('the real preload exposes a zero-argument installed-font discovery request'
       assert.equal(name, 'electron');
       return electron;
     },
-    process: { argv: ['electron'], platform: 'linux' }
+    process: { argv: ['electron'], platform: 'linux', env: {} }
   };
 
   vm.runInNewContext(preload, sandbox, { filename: 'src/preload.js' });
