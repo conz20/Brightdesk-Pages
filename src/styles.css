@@ -693,6 +693,18 @@ html.pages-dark-mode .pages-file-note{border-top-color:#3a414e}
 }
 
 
+/* Locally bundled WordCraft font choices in the Brightdesk Pages Home ribbon. */
+.pages-font-controls{display:flex;flex-direction:column;justify-content:center;gap:4px;min-width:190px;padding:1px 7px}
+.pages-font-control-row{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.pages-format-select{min-height:28px;border:1px solid #dfe2eb;border-radius:6px;background:#fff;color:#41445a;padding:4px 7px;font:inherit;font-size:11px;line-height:1.2}
+.pages-font-family-select{width:148px;max-width:100%}
+.pages-font-size-select{width:76px}
+.pages-format-select:focus-visible{outline:2px solid #7771e6;outline-offset:2px}
+html.pages-dark-mode .pages-format-select{background:#252b39;color:#e6e9f1;border-color:#485064}
+
+.editor{font-synthesis:weight style}
+
+
 /* Optional native engine preview: a temporary local rendering test only. */
 .pages-native-preview-dialog{
   width:min(920px,calc(100vw - 40px));

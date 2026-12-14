@@ -41,8 +41,7 @@ repos=(
 private_repos=(
   Brightdesk-Notes Brightdesk-AI Brightdesk-Lists Brightdesk-Fonts
   Brightdesk-Localization Brightdesk-Engine Brightdesk-Common-Libs
-  Brightdesk-Common-Actions Brightdesk-Developer-Tools
-  Brightdesk-Release-Tools Brightdesk-Services Brightdesk-Type-Preview
+  Brightdesk-Common-Actions Brightdesk-Release-Tools Brightdesk-Services Brightdesk-Type-Preview
   Brightdesk-Printing Brightdesk-Voice Brightdesk-Resource-Delivery
 )
 
@@ -51,8 +50,8 @@ private_source_repo_count="${#private_repos[@]}"
 public_source_repo_count="$((source_repo_count - private_source_repo_count))"
 portfolio_repo_count="$((source_repo_count + 1))"
 
-if (( source_repo_count != 28 || private_source_repo_count != 15 || public_source_repo_count != 13 )); then
-  echo "::error::The archive source inventory does not match the reviewed 28-repository working scope (13 public, 15 private). No backup was attempted."
+if (( source_repo_count != 28 || private_source_repo_count != 14 || public_source_repo_count != 14 )); then
+  echo "::error::The archive source inventory does not match the reviewed 28-repository working scope (14 public, 14 private). No backup was attempted."
   exit 1
 fi
 
