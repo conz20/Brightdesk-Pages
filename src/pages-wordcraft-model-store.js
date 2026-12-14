@@ -156,7 +156,8 @@ class PagesWordcraftModelStore {
 
     const sourceHtmlSha256 = sha256Hex(sourceHtml);
     const modelSha256 = sha256Hex(modelJson);
-    const pageSettingsSha256 = sha256Hex(pageSettingsJson);\n    const operation = () => this.writeOnce({ documentId, sourceHtmlSha256, pageSettingsSha256, model, modelSha256 });
+    const pageSettingsSha256 = sha256Hex(pageSettingsJson);
+    const operation = () => this.writeOnce({ documentId, sourceHtmlSha256, pageSettingsSha256, model, modelSha256 });
     const pending = this.writeQueue.then(operation, operation);
     this.writeQueue = pending.then(() => undefined, () => undefined);
     return pending;
@@ -169,6 +170,7 @@ class PagesWordcraftModelStore {
       productId: 'pages',
       documentId,
       sourceHtmlSha256,
+      pageSettingsSha256,
       modelSha256,
       savedAt: new Date().toISOString(),
       model
@@ -198,6 +200,7 @@ class PagesWordcraftModelStore {
         documentId,
         schemaVersion: 1,
         sourceHtmlSha256,
+        pageSettingsSha256,
         modelSha256,
         savedAt: record.savedAt,
         bytes: bytes.length
@@ -244,6 +247,7 @@ class PagesWordcraftModelStore {
       if (!record || record.schemaVersion !== 1 || record.productId !== 'pages'
           || record.documentId !== id
           || typeof record.sourceHtmlSha256 !== 'string' || !/^[a-f0-9]{64}$/.test(record.sourceHtmlSha256)
+          || typeof record.pageSettingsSha256 !== 'string' || !/^[a-f0-9]{64}$/.test(record.pageSettingsSha256)
           || typeof record.modelSha256 !== 'string' || !/^[a-f0-9]{64}$/.test(record.modelSha256)
           || typeof record.savedAt !== 'string' || Number.isNaN(Date.parse(record.savedAt))) {
         throw new Error('The Pages WordCraft model metadata is invalid.');
@@ -257,6 +261,7 @@ class PagesWordcraftModelStore {
         documentId: id,
         schemaVersion: 1,
         sourceHtmlSha256: record.sourceHtmlSha256,
+        pageSettingsSha256: record.pageSettingsSha256,
         modelSha256: record.modelSha256,
         savedAt: new Date(record.savedAt).toISOString(),
         model
