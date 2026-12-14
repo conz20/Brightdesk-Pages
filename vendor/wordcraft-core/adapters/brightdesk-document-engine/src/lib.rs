@@ -13,6 +13,7 @@ use wordcraft_render::{RenderOptions, render_page};
 pub const PROTOCOL_VERSION: u64 = 1;
 pub const MAX_MESSAGE_BYTES: usize = 1024 * 1024;
 pub const MAX_DOCUMENT_TEXT_BYTES: usize = 200 * 1024;
+pub const MAX_DOCUMENT_HTML_BYTES: usize = 700 * 1024;
 pub const MAX_DOCX_IMPORT_BYTES: usize = 50 * 1024 * 1024;
 pub const MAX_DOCX_IMPORT_CHUNK_BYTES: usize = 256 * 1024;
 pub const MAX_RENDER_PNG_BYTES: usize = 700 * 1024;
@@ -35,6 +36,7 @@ const OPERATIONS: &[&str] = &[
     "document.importDocx.chunk",
     "document.importDocx.finish",
     "document.importDocx.cancel",
+    "document.importHtml",
 ];
 
 struct StoredDocument {
@@ -183,6 +185,7 @@ impl DocumentEngine {
             "document.importDocx.chunk" => self.import_docx_chunk(payload),
             "document.importDocx.finish" => self.import_docx_finish(payload),
             "document.importDocx.cancel" => self.import_docx_cancel(payload),
+            "document.importHtml" => self.import_html_document(payload),
             _ => Err(EngineError::new("OPERATION_NOT_SUPPORTED", "The requested document-engine operation is not supported.")),
         }
     }
@@ -277,6 +280,34 @@ impl DocumentEngine {
             self.pending_docx_import = None;
         }
         Ok(json!({ "cancelled": cancelled }))
+    }
+
+    fn import_html_document(&mut self, payload: &Value) -> Result<Value, EngineError> {
+        self.ensure_document_capacity()?;
+        let title = validated_title(payload.get("title"))?;
+        let html = payload.get("html").and_then(Value::as_str)
+            .ok_or_else(|| EngineError::new("DOCUMENT_HTML_INVALID", "A Pages HTML document is required."))?;
+        if html.trim().is_empty() {
+            return Err(EngineError::new("DOCUMENT_HTML_INVALID", "The Pages HTML document cannot be empty."));
+        }
+        if html.len() > MAX_DOCUMENT_HTML_BYTES {
+            return Err(EngineError::new("DOCUMENT_HTML_TOO_LARGE", "The Pages HTML document exceeds the 700 KB import limit."));
+        }
+
+        let mut model = wordcraft_formats::html::import(html)
+            .map_err(|_| EngineError::new("DOCUMENT_HTML_INVALID", "The Pages HTML could not be converted into a WordCraft document."))?;
+        model.ensure_nonempty();
+        if model.body.len() > 10_000 {
+            return Err(EngineError::new("DOCUMENT_TOO_LARGE", "The imported Pages document contains too many top-level blocks."));
+        }
+        model.core.title = title.clone();
+        let document_id = self.insert_document(title.clone(), model);
+        Ok(json!({
+            "documentId": document_id,
+            "title": title,
+            "schemaVersion": 1,
+            "importedFrom": "html"
+        }))
     }
 
     fn create_document(&mut self, payload: &Value) -> Result<Value, EngineError> {
