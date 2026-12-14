@@ -1168,11 +1168,13 @@ async function openPagesNativeEnginePreview(sourceKind = 'html') {
       sourceHtmlAtOpen = serializePagesDocument();
       wordcraftDocumentId = ensurePagesWordCraftDocumentId(currentDocument);
       const cacheSourceHtml = sourceHtmlAtOpen || '<p></p>';
+      const cachePageSettings = pageLayout.normalizePageLayout(currentDocument.pageSettings || {});
       let cachedModel = null;
       try {
         cachedModel = await pagesDocumentEngineClient.readStoredModel({
           documentId: wordcraftDocumentId,
-          sourceHtml: cacheSourceHtml
+          sourceHtml: cacheSourceHtml,
+          pageSettings: cachePageSettings
         });
       } catch (error) {
         console.warn('The local WordCraft model cache could not be read; Pages HTML will be imported instead.', error);
@@ -1188,7 +1190,7 @@ async function openPagesNativeEnginePreview(sourceKind = 'html') {
         created = await pagesDocumentEngineClient.importHtmlDocument({
           title,
           html: cacheSourceHtml,
-          pageSettings: pageLayout.normalizePageLayout(currentDocument.pageSettings || {})
+          pageSettings: cachePageSettings
         });
       }
     }
@@ -1203,6 +1205,7 @@ async function openPagesNativeEnginePreview(sourceKind = 'html') {
           await pagesDocumentEngineClient.writeStoredModel({
             documentId: wordcraftDocumentId,
             sourceHtml: cacheSourceHtml,
+            pageSettings: cachePageSettings,
             model: startingSnapshot.model
           }).catch(error => {
             console.warn('The WordCraft model could not be retained locally; the Pages document remains saved.', error);
@@ -1636,6 +1639,7 @@ async function openPagesNativeEnginePreview(sourceKind = 'html') {
               await pagesDocumentEngineClient.writeStoredModel({
                 documentId: wordcraftDocumentId,
                 sourceHtml: currentDocument.html || '<p></p>',
+                pageSettings: pageLayout.normalizePageLayout(currentDocument.pageSettings || {}),
                 model: appliedSnapshot.model
               });
             } catch (error) {
