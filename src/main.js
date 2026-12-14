@@ -222,6 +222,18 @@ ipcMain.handle('pages:wordcraft-model:write', async (event, payload) => {
     model: payload.model
   });
 });
+ipcMain.handle('pages:wordcraft-model:remove', async (event, payload) => {
+  if (!senderIsMainFrame(event)) throw new Error('Invalid Pages WordCraft cache request.');
+  if (selectedProductId !== 'pages') throw new Error('The WordCraft model cache is available only in Brightdesk Pages.');
+  if (!pagesWordcraftModelStore) throw new Error('Local Pages WordCraft model storage is not ready.');
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload)
+      || typeof payload.documentId !== 'string'
+      || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(payload.documentId)) {
+    throw new Error('The Pages WordCraft cache deletion request is invalid.');
+  }
+  return pagesWordcraftModelStore.remove(payload.documentId);
+});
+
 ipcMain.handle('document-engine:import-docx', async (event, payload) => {
   if (!senderIsMainFrame(event)) throw new Error('Invalid document engine request.');
   if (selectedProductId !== 'pages') throw new Error('The document engine is available only in Brightdesk Pages.');
