@@ -57,10 +57,13 @@ jobs:
         include:
           - platform: win
             runner: windows-latest
+            package_args: --win dir --x64
           - platform: mac
             runner: macos-latest
+            package_args: --mac dir --universal
           - platform: linux
             runner: ubuntu-latest
+            package_args: --linux dir --x64
     runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -74,6 +77,14 @@ jobs:
           toolchain: 1.100.1
       - name: Build the Pages native adapter for this runner
         run: node scripts/build-document-engine.js ${{ matrix.platform }}
+      - name: Install locked desktop packaging dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Package an unpacked Pages app with its native sidecar
+        run: npx electron-builder ${{ matrix.package_args }} --publish never --config electron-builder.app.config.js
+        env:
+          BRIGHTDESK_APP_ID: pages
+      - name: Verify the packaged Pages app contains its native sidecar
+        run: node scripts/verify-packaged-document-engine.js ${{ matrix.platform }} release/apps/pages
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: Brightdesk-Pages-document-engine-${{ matrix.platform }}
