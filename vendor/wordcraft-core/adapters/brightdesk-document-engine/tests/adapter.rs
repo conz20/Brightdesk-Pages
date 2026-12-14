@@ -711,10 +711,12 @@ fn docx_wordcraft_docx_round_trip_preserves_supported_formatting_and_tables() {
     let formatted = paragraphs.iter().find(|paragraph| paragraph.text == "A stronger value and italic text.")
         .expect("edited paragraph survives the DOCX round trip");
     assert!(formatted.text.contains("stronger"), "the edited text must survive the DOCX round trip");
-    assert!(formatted.runs.iter().any(|run| run.props.bold == Some(true)),
-        "the edited WordCraft run must retain bold formatting");
-    assert!(formatted.runs.iter().any(|run| run.props.italic == Some(true)),
-        "the adjacent italic run must retain italic formatting");
+    assert!(formatted.run_ranges().any(|(range, props)| {
+        formatted.text.get(range).is_some_and(|text| text == "stronger") && props.bold == Some(true)
+    }), "the edited WordCraft run must retain bold formatting");
+    assert!(formatted.run_ranges().any(|(range, props)| {
+        formatted.text.get(range).is_some_and(|text| text == "italic") && props.italic == Some(true)
+    }), "the adjacent italic run must retain italic formatting");
     let table = reopened.body.iter().find_map(|block| block.as_table()).expect("table survives the DOCX round trip");
     let first_cell = table.rows[0].cells[0].blocks.iter().find_map(|block| block.as_para()).expect("first table cell");
     let second_cell = table.rows[0].cells[1].blocks.iter().find_map(|block| block.as_para()).expect("second table cell");
