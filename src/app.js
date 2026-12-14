@@ -1198,24 +1198,22 @@ async function openPagesNativeEnginePreview(sourceKind = 'html') {
     hasTemporaryDocument = true;
 
     let startingSnapshot = null;
-    if (previewMode === 'html') {
-      try {
-        startingSnapshot = await pagesDocumentEngineClient.snapshotDocument();
-        if (startingSnapshot?.model && wordcraftDocumentId) {
-          const cacheSourceHtml = sourceHtmlAtOpen || '<p></p>';
-          await pagesDocumentEngineClient.writeStoredModel({
-            documentId: wordcraftDocumentId,
-            sourceHtml: cacheSourceHtml,
-            pageSettings: cachePageSettings,
-            engineDocumentId: pagesDocumentEngineClient.getActiveDocumentId(),
-            model: startingSnapshot.model
-          }).catch(error => {
-            console.warn('The WordCraft model could not be retained locally; the Pages document remains saved.', error);
-          });
-        }
-      } catch (error) {
-        console.warn('The native document snapshot is unavailable; opening the read-only preview.', error);
+    try {
+      startingSnapshot = await pagesDocumentEngineClient.snapshotDocument();
+      if (previewMode === 'html' && startingSnapshot?.model && wordcraftDocumentId) {
+        const cacheSourceHtml = sourceHtmlAtOpen || '<p></p>';
+        await pagesDocumentEngineClient.writeStoredModel({
+          documentId: wordcraftDocumentId,
+          sourceHtml: cacheSourceHtml,
+          pageSettings: cachePageSettings,
+          engineDocumentId: pagesDocumentEngineClient.getActiveDocumentId(),
+          model: startingSnapshot.model
+        }).catch(error => {
+          console.warn('The WordCraft model could not be retained locally; the Pages document remains saved.', error);
+        });
       }
+    } catch (error) {
+      console.warn('The native document snapshot is unavailable; opening the read-only preview.', error);
     }
     const layout = await pagesDocumentEngineClient.layout();
     let pageCount = Number.isSafeInteger(layout.pageCount) && layout.pageCount > 0 ? layout.pageCount : 1;
@@ -1240,13 +1238,13 @@ async function openPagesNativeEnginePreview(sourceKind = 'html') {
     description.id = 'pages-native-preview-description';
     description.textContent = previewMode === 'docx'
       ? 'WordCraft opened the retained original Word package for ' + created.title + ' and laid out '
-        + layout.pageCount + ' page(s). This read-only source preview does not include unsaved edits in the Pages editor.'
+        + layout.pageCount + ' page(s). Supported text can be edited in the temporary WordCraft session and exported as a separate DOCX copy.'
       : 'WordCraft converted the current Pages editor content for ' + created.title + ' and laid out '
         + layout.pageCount + ' page(s), including supported formatting and tables. Your current editor content has not been changed or saved by this preview.';
     const note = document.createElement('p');
     note.className = 'pages-native-preview-note';
     note.textContent = previewMode === 'docx'
-      ? 'The preview is rendered locally from the retained DOCX source. The original package and saved Pages content are not changed. This is an initial renderer comparison, not a guarantee of complete Word layout or feature fidelity.'
+      ? 'This temporary WordCraft session starts from the retained DOCX source. Supported paragraph and table-cell text can be edited while preserving the selected run formatting, then exported to a separate DOCX file. The retained original package and saved Pages content are not changed. Advanced objects remain read-only; this is not yet full Word layout or feature fidelity.'
       : 'The WordCraft HTML importer converts supported headings, paragraphs, character formatting, lists and tables into its native document model. Embedded images, advanced page objects and some Word-specific features still require dedicated bridges; this is not yet full Word parity.';
     const image = document.createElement('img');
     image.className = 'pages-native-preview-image';
@@ -1315,7 +1313,7 @@ async function openPagesNativeEnginePreview(sourceKind = 'html') {
 
     const nativeEditorPanel = document.createElement('section');
     nativeEditorPanel.className = 'pages-native-editor-panel';
-    nativeEditorPanel.hidden = previewMode !== 'html';
+    nativeEditorPanel.hidden = false;
     const nativeEditorHeading = document.createElement('h3');
     nativeEditorHeading.textContent = 'Edit text in WordCraft';
     const nativeEditorHelp = document.createElement('p');
@@ -1356,7 +1354,7 @@ async function openPagesNativeEnginePreview(sourceKind = 'html') {
     exportWordDocx.type = 'button';
     exportWordDocx.className = 'tool pages-native-preview-export';
     exportWordDocx.textContent = 'Export DOCX for Microsoft Word';
-    exportWordDocx.hidden = previewMode !== 'html';
+    exportWordDocx.hidden = false;
 
     function updateNativeHistoryControls() {
       const unavailable = previewDialogClosed || nativeEditBusy || pageRenderInProgress;
@@ -1505,7 +1503,9 @@ async function openPagesNativeEnginePreview(sourceKind = 'html') {
                 if (history?.changed !== true) throw new Error('WordCraft did not change the selected text.');
                 hasNativeChanges = true;
                 await refreshNativeEditorAfterHistory(history);
-                nativeEditorStatus.textContent = 'Text changed in the temporary WordCraft document. Undo or redo here, then apply supported changes to Pages.';
+                nativeEditorStatus.textContent = previewMode === 'docx'
+                  ? 'Text changed in the temporary WordCraft document. Export an edited DOCX copy to open the changes in Microsoft Word; the retained original remains unchanged.'
+                  : 'Text changed in the temporary WordCraft document. Undo or redo here, then apply supported changes to Pages.';
               } catch (error) {
                 nativeEditorStatus.textContent = error?.message || 'The text change could not be applied.';
                 saveRun.disabled = false;
@@ -1571,9 +1571,13 @@ async function openPagesNativeEnginePreview(sourceKind = 'html') {
           return;
         }
         await refreshNativeEditorAfterHistory(history);
-        nativeEditorStatus.textContent = direction === 'undo'
-          ? 'The last WordCraft edit was undone. Apply changes to copy the current result into Pages.'
-          : 'The WordCraft edit was redone. Apply changes to copy the current result into Pages.';
+        nativeEditorStatus.textContent = previewMode === 'docx'
+          ? (direction === 'undo'
+            ? 'The last WordCraft edit was undone. Export an edited DOCX copy to continue in Microsoft Word.'
+            : 'The WordCraft edit was redone. Export an edited DOCX copy to continue in Microsoft Word.')
+          : (direction === 'undo'
+            ? 'The last WordCraft edit was undone. Apply changes to copy the current result into Pages.'
+            : 'The WordCraft edit was redone. Apply changes to copy the current result into Pages.');
       } catch (error) {
         nativeEditorStatus.textContent = error?.message || 'The WordCraft history action could not be completed.';
       } finally {
@@ -1587,7 +1591,7 @@ async function openPagesNativeEnginePreview(sourceKind = 'html') {
     redoNativeEdit.addEventListener('click', () => { void runNativeHistoryAction('redo'); });
 
     exportWordDocx.addEventListener('click', async () => {
-      if (previewMode !== 'html' || nativeEditBusy || previewDialogClosed || exportWordDocx.disabled) return;
+      if (nativeEditBusy || previewDialogClosed || exportWordDocx.disabled) return;
       if (state.app !== 'pages' || activeDoc() !== currentDocument) {
         nativeEditorStatus.textContent = 'This Pages document is no longer active. Reopen the preview before exporting.';
         return;
@@ -1599,7 +1603,9 @@ async function openPagesNativeEnginePreview(sourceKind = 'html') {
         const saved = await pagesDocumentEngineClient.exportDocxDocument({ title: created.title });
         nativeEditorStatus.textContent = saved?.canceled
           ? 'DOCX export cancelled. Your Pages and WordCraft documents are unchanged.'
-          : 'Word-compatible DOCX exported (' + saved.bytes.toLocaleString() + ' bytes). Open that file in Microsoft Word to continue editing.';
+          : previewMode === 'docx'
+            ? 'Edited Word DOCX exported (' + saved.bytes.toLocaleString() + ' bytes). The retained original Word package and Pages document remain unchanged. Open the exported copy in Microsoft Word to continue editing.'
+            : 'Word-compatible DOCX exported (' + saved.bytes.toLocaleString() + ' bytes). Open that file in Microsoft Word to continue editing.';
       } catch (error) {
         nativeEditorStatus.textContent = error?.message || 'The Word DOCX export could not be completed.';
       } finally {
@@ -1742,11 +1748,12 @@ async function openPagesNativeEnginePreview(sourceKind = 'html') {
       });
       cacheClearControls.push(clearCachedModel);
     }
-    if (previewMode === 'html' && startingSnapshot?.model) {
+    if (startingSnapshot?.model) {
       await refreshNativeTextControls(startingSnapshot.model);
-    } else if (previewMode === 'html') {
+    } else {
       nativeEditorStatus.textContent = 'Text editing is unavailable for this document snapshot. The read-only WordCraft page preview is still available.';
       nativeEditorPanel.hidden = true;
+      exportWordDocx.hidden = true;
     }
     dialog.append(heading, description, note, nativeEditorPanel, pageControls, image, exportWordDocx, applyChanges, ...cacheClearControls, close);
     dialog.addEventListener('close', async () => {
