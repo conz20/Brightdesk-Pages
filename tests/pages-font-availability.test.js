@@ -105,6 +105,11 @@ test('saved Aptos family values remain unchanged while display falls back to Int
 });
 
 test('saved Aptos document styles remain safe even when Aptos is absent from the current selector', () => {
+  const savedDocumentHtml = '<p><span style="font-family: Aptos">Saved text</span></p>';
+  const displayFallback = availability.getDisplayFallbackFamily('Aptos', []);
+  assert.equal(displayFallback, 'Inter');
+  assert.match(savedDocumentHtml, /font-family: Aptos/);
+  assert.doesNotMatch(savedDocumentHtml, /font-family: Inter/);
   const absent = availability.getInstalledAptosFamilies(null);
   assert.equal(availability.isSelectableFont('Aptos', FONT_MAP, absent), false);
   assert.equal(availability.isSelectableFont('Inter', FONT_MAP, absent), true);
