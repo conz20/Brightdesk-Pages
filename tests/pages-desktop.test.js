@@ -198,3 +198,29 @@ test('WordCraft apply excludes concurrent edits until the apply operation exits'
   assert.ok(release > exportStart, 'apply must release the edit lock after the export/apply decision');
   assert.match(handler, /finally\s*\{[\s\S]*nativeEditBusy = false;/);
 });
+
+
+test('Pages WordCraft models use a separate content-bound local store behind fixed opt-in IPC', () => {
+  const root = path.resolve(__dirname, '..');
+  const main = fs.readFileSync(path.join(root, 'src', 'main.js'), 'utf8');
+  const preload = fs.readFileSync(path.join(root, 'src', 'preload.js'), 'utf8');
+  const app = fs.readFileSync(path.join(root, 'src', 'app.js'), 'utf8');
+  const store = fs.readFileSync(path.join(root, 'src', 'pages-wordcraft-model-store.js'), 'utf8');
+
+  assert.match(main, /new PagesWordcraftModelStore\(app\.getPath\('userData'\)\)/);
+  assert.match(main, /ipcMain\.handle\('pages:wordcraft-model:read'/);
+  assert.match(main, /ipcMain\.handle\('pages:wordcraft-model:write'/);
+  assert.match(main, /engine\.state !== 'ready'/);
+  assert.match(main, /senderIsMainFrame\(event\)/);
+  assert.match(preload, /readCachedWordCraftModel: payload => ipcRenderer\.invoke\('pages:wordcraft-model:read', payload\)/);
+  assert.match(preload, /writeCachedWordCraftModel: payload => ipcRenderer\.invoke\('pages:wordcraft-model:write', payload\)/);
+  assert.match(app, /ensurePagesWordCraftDocumentId/);
+  assert.match(app, /pagesDocumentEngineClient\.readStoredModel/);
+  assert.match(app, /pagesDocumentEngineClient\.writeStoredModel/);
+  assert.match(app, /sourceHtml: currentDocument\.html/);
+  assert.match(store, /sourceHtmlSha256/);
+  assert.match(store, /modelSha256/);
+  assert.match(store, /O_NOFOLLOW/);
+  assert.match(store, /pages-wordcraft-models/);
+  assert.doesNotMatch(store, /DocxPackageStore/);
+});
