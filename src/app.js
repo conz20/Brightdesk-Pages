@@ -360,7 +360,7 @@ function updatePagesAptosFallbackStyles() {
   }
 
   style.textContent = selectors.length
-    ? selectors.join(',\\n') + ' { font-family: Inter, sans-serif !important; }'
+    ? selectors.join(',') + ' { font-family: Inter, sans-serif !important; }'
     : '';
 }
 
