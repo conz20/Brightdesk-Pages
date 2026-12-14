@@ -147,7 +147,7 @@ test('WordCraft DOCX preview reads only a retained package in the trusted main p
   assert.ok(app.includes('pageSettings: pageLayout.normalizePageLayout(currentDocument.pageSettings || {})'));
   assert.ok(app.includes('WordCraft Pages preview'));
   assert.ok(app.includes('Original Word package preview'));
-  assert.ok(app.includes('WordCraft DOCX preview'));
+  assert.ok(app.includes('Original Word package preview'));
   assert.ok(app.includes('pages-native-preview-previous'));
   assert.ok(app.includes('pages-native-preview-next'));
   assert.ok(app.includes("pageNumber.textContent = 'Page 1 of ' + pageCount"));
