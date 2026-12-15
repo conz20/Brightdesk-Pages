@@ -1,5 +1,6 @@
 const fs = require('node:fs/promises');
 const path = require('node:path');
+const crypto = require('node:crypto');
 const { TextDecoder } = require('node:util');
 const appCatalog = require('./app-catalog');
 const { inspectDocxPackage } = require('./docx-package-inspection');
@@ -11,6 +12,8 @@ const { assertDocxZipEntryCount } = require('./docx-zip-preflight');
 const { applyDocxTextTransaction } = require('./docx-text-transaction');
 
 const MAX_PROJECT_BYTES = 50 * 1024 * 1024;
+const MAX_WORDCRAFT_DOCX_EXPORT_BYTES = 50 * 1024 * 1024;
+const MAX_WORDCRAFT_DOCX_CHUNK_BYTES = 256 * 1024;
 const MAX_DOCUMENT_TEXT_BYTES = 10 * 1024 * 1024;
 const MAX_DOCX_UNCOMPRESSED_BYTES = 200 * 1024 * 1024;
 const MAX_SHEET_CELLS = 250_000;
@@ -440,6 +443,18 @@ async function exportOfficeFile(payload, filePath, options = {}) {
     await fs.writeFile(filePath, JSON.stringify(project, null, 2));
     return;
   }
+  if (kind === 'pages' && ext === '.docx' && payload.wordcraftDocxBase64 !== undefined) {
+    const encoded = payload.wordcraftDocxBase64;
+    if (typeof encoded !== 'string' || !/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(encoded)) {
+      throw new Error('The WordCraft DOCX export is not valid base64.');
+    }
+    const bytes = Buffer.from(encoded, 'base64');
+    if (bytes.length < 4 || bytes.length > 700 * 1024 || bytes.toString('base64') !== encoded || !bytes.subarray(0, 2).equals(Buffer.from('PK'))) {
+      throw new Error('The WordCraft DOCX export is invalid or exceeds the 700 KB first-pass limit.');
+    }
+    await fs.writeFile(filePath, bytes);
+    return { exportedWordCraftDocx: true, bytes: bytes.length };
+  }
   if (kind === 'pages' && ext === '.docx') {
     if (payload.docxTextEdits !== undefined) {
       if (!Array.isArray(payload.docxTextEdits) || payload.docxTextEdits.length === 0 ||
@@ -516,4 +531,70 @@ async function exportOfficeFile(payload, filePath, options = {}) {
   if (kind === 'notes' && (ext === '.md' || ext === '.txt')) { await fs.writeFile(filePath, payload.text || '', 'utf8'); return; }
   throw new Error(`This export format is not available for ${kind}.`);
 }
-module.exports = { cleanFileName, parseCsv, parseTsv, ensureExtension, openOfficeFile, exportOfficeFile, validateProject, assertSheetDimensions, assertDocxPackageSize, assertSafeDocxEntryNames };
+
+async function writeWordCraftDocxFromChunks(filePath, options = {}) {
+  if (typeof filePath !== 'string' || !path.isAbsolute(filePath)
+      || !Number.isSafeInteger(options.expectedBytes)
+      || options.expectedBytes < 4
+      || options.expectedBytes > MAX_WORDCRAFT_DOCX_EXPORT_BYTES
+      || typeof options.expectedSha256 !== 'string'
+      || !/^[a-f0-9]{64}$/.test(options.expectedSha256)
+      || !options.chunks || !(Symbol.asyncIterator in Object(options.chunks) || Symbol.iterator in Object(options.chunks))) {
+    throw new Error('The chunked WordCraft DOCX export metadata is invalid.');
+  }
+
+  const temporaryPath = `${filePath}.${process.pid}.${crypto.randomBytes(8).toString('hex')}.tmp`;
+  const hash = crypto.createHash('sha256');
+  const prefix = [];
+  let byteCount = 0;
+  let handle;
+  try {
+    handle = await fs.open(temporaryPath, 'wx', 0o600);
+    for await (const chunk of options.chunks) {
+      if (!Buffer.isBuffer(chunk) || chunk.length === 0 || chunk.length > MAX_WORDCRAFT_DOCX_CHUNK_BYTES) {
+        throw new Error('A WordCraft DOCX export chunk is invalid or exceeds 256 KB.');
+      }
+      byteCount += chunk.length;
+      if (byteCount > options.expectedBytes || byteCount > MAX_WORDCRAFT_DOCX_EXPORT_BYTES) {
+        throw new Error('The WordCraft DOCX export exceeded its declared size.');
+      }
+      for (const value of chunk) {
+        if (prefix.length >= 4) break;
+        prefix.push(value);
+      }
+      hash.update(chunk);
+      let offset = 0;
+      while (offset < chunk.length) {
+        const written = await handle.write(chunk, offset, chunk.length - offset, null);
+        if (!written.bytesWritten) throw new Error('The WordCraft DOCX export could not be written completely.');
+        offset += written.bytesWritten;
+      }
+    }
+
+    const actualSha256 = hash.digest('hex');
+    if (byteCount !== options.expectedBytes) {
+      throw new Error('The WordCraft DOCX export did not match its declared size.');
+    }
+    if (actualSha256 !== options.expectedSha256) {
+      throw new Error('The WordCraft DOCX export failed its SHA-256 integrity check.');
+    }
+    if (prefix.length !== 4 || prefix[0] !== 0x50 || prefix[1] !== 0x4b
+        || prefix[2] !== 0x03 || prefix[3] !== 0x04) {
+      throw new Error('The WordCraft export is not a valid ZIP-based DOCX package.');
+    }
+
+    await handle.sync();
+    await handle.close();
+    handle = null;
+    if (typeof options.finalize === 'function') await options.finalize();
+    await fs.rename(temporaryPath, filePath);
+    await fs.chmod(filePath, 0o600).catch(() => {});
+    return { exportedWordCraftDocx: true, bytes: byteCount, sha256: actualSha256 };
+  } catch (error) {
+    if (handle) await handle.close().catch(() => {});
+    await fs.unlink(temporaryPath).catch(() => {});
+    throw error;
+  }
+}
+
+module.exports = { cleanFileName, parseCsv, parseTsv, ensureExtension, openOfficeFile, exportOfficeFile, validateProject, assertSheetDimensions, assertDocxPackageSize, assertSafeDocxEntryNames, writeWordCraftDocxFromChunks };
