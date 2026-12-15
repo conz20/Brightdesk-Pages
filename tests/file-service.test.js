@@ -5,7 +5,7 @@ const { DocxPackageStore } = require('../src/docx-package-store');
 const fs = require('node:fs/promises');
 const os = require('node:os');
 const path = require('node:path');
-const { cleanFileName, parseCsv, parseTsv, ensureExtension, exportOfficeFile, openOfficeFile, validateProject, assertSheetDimensions } = require('../src/file-service');
+const { cleanFileName, parseCsv, parseTsv, ensureExtension, exportOfficeFile, openOfficeFile, validateProject, assertSheetDimensions, writeWordCraftDocxFromChunks } = require('../src/file-service');
 
 test('cleanFileName removes unsafe characters and limits length', () => {
   assert.equal(cleanFileName('budget: 2026/report?'), 'budget_ 2026_report_');
@@ -403,4 +403,68 @@ test('unchanged DOCX round-trip preserves comments, custom XML and media package
   } finally {
     await fs.rm(directory, { recursive: true, force: true });
   }
+});
+
+test('WordCraft DOCX export writes only a bounded canonical DOCX package', async () => {
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'brightdesk-wordcraft-docx-export-'));
+  const filePath = path.join(directory, 'wordcraft.docx');
+  const bytes = Buffer.from([0x50, 0x4b, 0x03, 0x04, ...Buffer.from('WordCraft DOCX package')]);
+  try {
+    const result = await exportOfficeFile({
+      kind: 'pages',
+      title: 'WordCraft handoff',
+      wordcraftDocxBase64: bytes.toString('base64')
+    }, filePath);
+    assert.deepEqual(await fs.readFile(filePath), bytes);
+    assert.deepEqual(result, { exportedWordCraftDocx: true, bytes: bytes.length });
+    await assert.rejects(exportOfficeFile({
+      kind: 'pages',
+      wordcraftDocxBase64: 'not base64!'
+    }, path.join(directory, 'invalid.docx')), /valid base64/);
+  } finally { await fs.rm(directory, { recursive: true, force: true }); }
+});
+
+test('writes a chunked WordCraft DOCX only after size, ZIP signature and SHA-256 verification', async () => {
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'brightdesk-wordcraft-docx-chunks-'));
+  const filePath = path.join(directory, 'chunked.docx');
+  const zip = new JSZip();
+  zip.file('[Content_Types].xml', '<Types/>');
+  zip.file('word/document.xml', '<w:document/>');
+  const bytes = await zip.generateAsync({ type: 'nodebuffer' });
+  const crypto = require('node:crypto');
+  const sha256 = crypto.createHash('sha256').update(bytes).digest('hex');
+  let finalized = false;
+  async function* chunks() {
+    for (let offset = 0; offset < bytes.length; offset += 1024) {
+      yield bytes.subarray(offset, Math.min(offset + 1024, bytes.length));
+    }
+  }
+  try {
+    const result = await writeWordCraftDocxFromChunks(filePath, {
+      expectedBytes: bytes.length,
+      expectedSha256: sha256,
+      chunks: chunks(),
+      finalize: async () => { finalized = true; }
+    });
+    assert.deepEqual(await fs.readFile(filePath), bytes);
+    assert.equal(finalized, true);
+    assert.equal(result.bytes, bytes.length);
+    assert.equal(result.sha256, sha256);
+  } finally { await fs.rm(directory, { recursive: true, force: true }); }
+});
+
+test('chunked WordCraft DOCX export removes the temporary file on a hash mismatch', async () => {
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'brightdesk-wordcraft-docx-bad-hash-'));
+  const filePath = path.join(directory, 'bad.docx');
+  let finalized = false;
+  try {
+    await assert.rejects(writeWordCraftDocxFromChunks(filePath, {
+      expectedBytes: 4,
+      expectedSha256: 'a'.repeat(64),
+      chunks: [Buffer.from([0x50, 0x4b, 0x03, 0x04])],
+      finalize: async () => { finalized = true; }
+    }), /SHA-256/);
+    assert.equal(finalized, false);
+    assert.deepEqual(await fs.readdir(directory), []);
+  } finally { await fs.rm(directory, { recursive: true, force: true }); }
 });
