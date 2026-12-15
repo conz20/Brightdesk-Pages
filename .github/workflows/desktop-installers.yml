@@ -4,7 +4,7 @@ on:
   pull_request:
     branches: [main, feat/pages-quick-access-ribbon-controls-2026-12-05, feat/pages-file-backstage-2026-12-05]
   push:
-    branches: [main, feat/pages-quick-access-ribbon-controls-2026-12-05]
+    branches: [main, feat/pages-quick-access-ribbon-controls-2026-12-05, feat/pages-document-engine-contract-v1]
   workflow_dispatch:
     inputs:
       build_installers:
@@ -42,9 +42,85 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 26.14.0
-          cache: npm
+          package-manager-cache: false
       - run: npm ci --no-audit --no-fund
       - run: npm test
+
+  native-engine:
+    name: Build native document engine (${{ matrix.platform }})
+    if: github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref_name == 'feat/pages-document-engine-contract-v1')
+    needs: test
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: win
+            runner: windows-latest
+            package_args: --win --dir --x64
+          - platform: mac
+            runner: macos-latest
+            package_args: --mac --dir --universal
+          - platform: linux
+            runner: ubuntu-latest
+            package_args: --linux --dir --x64
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26.14.0
+      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # Rust 1.100.1
+        with:
+          toolchain: 1.100.1
+      - name: Build the Pages native adapter for this runner
+        run: node scripts/build-document-engine.js ${{ matrix.platform }}
+      - name: Install locked desktop packaging dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Package an unpacked Pages app with its native sidecar
+        run: npx electron-builder ${{ matrix.package_args }} --publish never --config electron-builder.app.config.js
+        env:
+          BRIGHTDESK_APP_ID: pages
+      - name: Verify the packaged Pages app contains its native sidecar
+        run: node scripts/verify-packaged-document-engine.js ${{ matrix.platform }} release/apps/pages
+      - name: Start the packaged native sidecar offline and lay out a local document
+        run: node scripts/smoke-packaged-document-engine.js ${{ matrix.platform }} release/apps/pages
+      - name: Launch packaged Pages, accept first-run terms and verify restart (Windows/macOS)
+        if: matrix.platform != 'linux'
+        run: node scripts/smoke-packaged-pages-app.js ${{ matrix.platform }} release/apps/pages
+      - name: Prepare a scoped AppArmor user-namespace profile for packaged Electron (Linux)
+        if: matrix.platform == 'linux'
+        shell: bash
+        run: |
+          restricted=0
+          if [[ -r /proc/sys/kernel/apparmor_restrict_unprivileged_userns ]]; then
+            restricted="$(cat /proc/sys/kernel/apparmor_restrict_unprivileged_userns)"
+          fi
+          echo "kernel.apparmor_restrict_unprivileged_userns=$restricted"
+          if [[ "$restricted" == "1" ]]; then
+            if ! command -v apparmor_parser >/dev/null 2>&1; then
+              sudo apt-get update
+              sudo apt-get install -y apparmor
+            fi
+            executable="$(realpath release/apps/pages/linux-unpacked/brightdesk-pages)"
+            profile="$RUNNER_TEMP/brightdesk-pages-electron-ci.apparmor"
+            printf 'abi <abi/4.0>,\n\ninclude <tunables/global>\n\n%s flags=(unconfined) {\n  userns,\n}\n' "$executable" > "$profile"
+            sudo apparmor_parser -r "$profile"
+            echo "Loaded the app-specific AppArmor userns permission for: $executable"
+          else
+            echo "The runner does not restrict unprivileged user namespaces; no AppArmor override is needed."
+          fi
+      - name: Launch packaged Pages, accept first-run terms and verify restart (Linux)
+        if: matrix.platform == 'linux'
+        run: xvfb-run -a node scripts/smoke-packaged-pages-app.js linux release/apps/pages
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: Brightdesk-Pages-document-engine-${{ matrix.platform }}
+          path: release/document-engine/**
+          if-no-files-found: error
+          retention-days: 14
 
   build:
     name: Build ${{ matrix.platform }} desktop installer
@@ -69,7 +145,10 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 26.14.0
-          cache: npm
+          package-manager-cache: false
+      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8
+        with:
+          toolchain: 1.100.1
       - run: npm ci --no-audit --no-fund
       - run: npm run dist:desktop:${{ matrix.platform }}
       - run: npm run verify:desktop:${{ matrix.platform }}

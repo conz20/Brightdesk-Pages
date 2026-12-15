@@ -1,6 +1,6 @@
 # WordCraft 0.21.0 technical source snapshot and provenance
 
-This directory preserves a curated, isolated technical source snapshot from WordCraft for Brightdesk Pages research and future selective adaptation. It is not a second application and is not connected to the Pages runtime.
+This directory preserves a curated, isolated technical source snapshot from WordCraft for Brightdesk Pages research and selective adaptation. It is not a second application. Selected document, DOCX, font, layout and rendering crates are now connected through the Brightdesk-owned Pages adapter behind an explicit development opt-in; the sidecar remains disabled by default.
 
 ## Pinned source identity
 
@@ -30,14 +30,14 @@ The selected Rust source/test snapshot preserves **489 of 489** selected source 
 - `render`
 - isolated `engine` source
 
-The curated Cargo workspace builds the first nine groups. The engine source is retained for study but is not an active workspace member because the upstream engine depends on the separate PDF crate. Brightdesk's no-PDF-conversion requirement remains in force.
+The curated Cargo workspace builds the first nine groups and includes the Brightdesk-owned `adapters/brightdesk-document-engine` package. That adapter selectively connects `doc`, `docx`, `fonts`, `layout` and `render` behind the Pages protocol; it does not activate the upstream application engine. The upstream engine source is retained for study but is not an active workspace member because it depends on the separate PDF crate. Brightdesk's no-PDF-conversion requirement remains in force.
 
 ### Supporting libraries and data
 
 - Craft support libraries are pinned to `storytold/craft-libs` commit `823197fcff9ec689f6e09abca9d6976f64f06f84`.
 - Offline English proofing resources include Australian, Canadian, British and US English from `storytold/craft-i18n` revision `02f5956811881daad9ea25c87501671b1e140a97`.
 - German, Polish, Portuguese and Italian hyphenation pattern files are retained with original licence and copyright metadata.
-- The font engine's 16 bundled OFL font binaries and accompanying OFL licence texts are preserved unchanged under `assets/fonts/`. Brightdesk Pages now uses these same local files for its Inter, Source Sans 3, Source Serif 4 and JetBrains Mono UI/document font choices and packages the original OFL notices with the application. This does not adopt WordCraft branding, and it does not yet connect the Rust font-shaping crate to the Pages layout/render pipeline.
+- The font engine's 16 bundled OFL font binaries and accompanying OFL licence texts are preserved unchanged under `assets/fonts/`. Brightdesk Pages now uses these same local files for its Inter, Source Sans 3, Source Serif 4 and JetBrains Mono UI/document font choices and packages the original OFL notices with the application. The opt-in Rust sidecar uses the pinned WordCraft font-shaping, layout and rendering crates and registers the additional local Brightdesk font files (Archivo, Geist Mono, Roboto, Open Sans, IBM Plex Sans, Playfair Display and Carter One) through the supported process-local font API. The standard Electron editor is not yet migrated to this engine. This does not adopt WordCraft branding.
 
 ### Additional application, tooling and technical references
 
@@ -79,11 +79,11 @@ These legal notices identify source provenance and satisfy applicable notice obl
 
 ## Brightdesk implementation boundary
 
-All preserved source is reference-only unless a later Brightdesk change explicitly imports/adapts a selected component into the product with a reviewed interface and tests.
+The upstream source archive remains reference-only except where a Brightdesk change explicitly imports/adapts selected crates behind a reviewed Brightdesk-owned interface and tests. The current exception is the opt-in Pages document-engine adapter described below; it is not a wholesale connection of the upstream application or UI.
 
-- Brightdesk Pages remains the existing Electron/Node application with Brightdesk-owned UI, assets, design system, local persistence, DOCX package handling and recovery.
+- Brightdesk Pages remains the existing Electron/Node application with Brightdesk-owned UI, assets, design system, local persistence, DOCX package handling and recovery. The Rust adapter now uses the selected local document/DOCX/formats/font/layout/render crates for temporary, read-only WordCraft previews of the current Pages HTML and retained DOCX package. The HTML preview uses `wordcraft-formats::html`; it is disabled by default and does not replace the current editor or DOCX export path.
 - Do not activate the upstream egui UI, desktop application, web frontend, CLI, MCP server, Zotero protocol service or upstream release workflows as part of the Pages runtime.
-- MCP/Zotero crates and the engine remain isolated references.
+- MCP/Zotero crates, upstream egui/UI modules, CLI and desktop application shells remain isolated references. The upstream engine source is still excluded; only the Brightdesk-owned adapter is in the active curated workspace.
 - The pinned Craft Git dependencies are build-time source dependencies, not customer runtime services.
 - No hosted AI, cloud document storage, customer-document uploads, telemetry, advertising or collaboration service is introduced.
 - No PDF-to-editable conversion dependency is introduced.

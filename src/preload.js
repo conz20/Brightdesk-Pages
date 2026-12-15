@@ -9,6 +9,23 @@ contextBridge.exposeInMainWorld('brightdesk', {
   platform: process.platform,
   version: process.env.npm_package_version || '0.1.0',
   getVersion: () => ipcRenderer.invoke('app:version'),
+  getDocumentEngineCapabilities: () => ipcRenderer.invoke('document-engine:capabilities'),
+  createNativeDocument: payload => ipcRenderer.invoke('document-engine:request', 'document.create', payload),
+  openNativeDocument: payload => ipcRenderer.invoke('document-engine:request', 'document.open', payload),
+  snapshotNativeDocument: payload => ipcRenderer.invoke('document-engine:request', 'document.snapshot', payload),
+  layoutNativeDocument: payload => ipcRenderer.invoke('document-engine:request', 'document.layout', payload),
+  renderNativeDocumentPage: payload => ipcRenderer.invoke('document-engine:request', 'document.render', payload),
+  replaceNativeDocumentText: payload => ipcRenderer.invoke('document-engine:request', 'document.replaceText', payload),
+  undoNativeDocument: payload => ipcRenderer.invoke('document-engine:request', 'document.undo', payload),
+  redoNativeDocument: payload => ipcRenderer.invoke('document-engine:request', 'document.redo', payload),
+  closeNativeDocument: payload => ipcRenderer.invoke('document-engine:request', 'document.close', payload),
+  importNativeDocxDocument: payload => ipcRenderer.invoke('document-engine:import-docx', payload),
+  importNativeHtmlDocument: payload => ipcRenderer.invoke('document-engine:request', 'document.importHtml', payload),
+  exportNativeHtmlDocument: payload => ipcRenderer.invoke('document-engine:request', 'document.exportHtml', payload),
+  exportNativeDocxDocument: payload => ipcRenderer.invoke('document-engine:export-docx', payload),
+  readCachedWordCraftModel: payload => ipcRenderer.invoke('pages:wordcraft-model:read', payload),
+  writeCachedWordCraftModel: payload => ipcRenderer.invoke('pages:wordcraft-model:write', payload),
+  removeCachedWordCraftModel: payload => ipcRenderer.invoke('pages:wordcraft-model:remove', payload),
   armSpeechMicrophone: () => {
     if (typeof window === 'undefined' || window.navigator?.userActivation?.isActive !== true) {
       return Promise.reject(new Error('Start dictation from a direct user action.'));

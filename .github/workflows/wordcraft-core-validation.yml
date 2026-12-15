@@ -7,16 +7,18 @@ on:
       - 'vendor/wordcraft-core/Cargo.toml'
       - 'vendor/wordcraft-core/Cargo.lock'
       - 'vendor/wordcraft-core/crates/**'
+      - 'vendor/wordcraft-core/adapters/**'
       - 'vendor/wordcraft-core/craft-libs/**'
       - 'vendor/wordcraft-core/craft-i18n/**'
       - 'vendor/wordcraft-core/assets/fonts/**'
       - '.github/workflows/wordcraft-core-validation.yml'
   push:
-    branches: [main]
+    branches: [main, feat/pages-document-engine-contract-v1]
     paths:
       - 'vendor/wordcraft-core/Cargo.toml'
       - 'vendor/wordcraft-core/Cargo.lock'
       - 'vendor/wordcraft-core/crates/**'
+      - 'vendor/wordcraft-core/adapters/**'
       - 'vendor/wordcraft-core/craft-libs/**'
       - 'vendor/wordcraft-core/craft-i18n/**'
       - 'vendor/wordcraft-core/assets/fonts/**'
@@ -49,6 +51,22 @@ jobs:
         with:
           toolchain: 1.100.1
 
+      - name: Verify the native adapter dependency graph stays offline and PDF-free
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo tree --manifest-path vendor/wordcraft-core/Cargo.toml --package brightdesk-document-engine --edges normal --locked --prefix none > "$RUNNER_TEMP/brightdesk-document-engine-dependencies.txt"
+          if grep -Eiq '^(reqwest|ureq|isahc|surf|awc|hyper|hyper-util|http-client|attohttpc|curl|libcurl|rustls|native-tls|openssl|tungstenite|tokio-tungstenite|quinn|async-tungstenite|hickory-resolver|trust-dns-resolver)([[:space:]]|$)' "$RUNNER_TEMP/brightdesk-document-engine-dependencies.txt"; then
+            echo 'The native document-engine runtime dependency graph contains a network client or transport.'
+            grep -Ei '^(reqwest|ureq|isahc|surf|awc|hyper|hyper-util|http-client|attohttpc|curl|libcurl|rustls|native-tls|openssl|tungstenite|tokio-tungstenite|quinn|async-tungstenite|hickory-resolver|trust-dns-resolver)([[:space:]]|$)' "$RUNNER_TEMP/brightdesk-document-engine-dependencies.txt"
+            exit 1
+          fi
+          if grep -Eiq '(^|[[:space:]])[^[:space:]]*pdf[^[:space:]]*([[:space:]]|$)' "$RUNNER_TEMP/brightdesk-document-engine-dependencies.txt"; then
+            echo 'The native document-engine runtime dependency graph contains a PDF package.'
+            grep -Ei '(^|[[:space:]])[^[:space:]]*pdf[^[:space:]]*([[:space:]]|$)' "$RUNNER_TEMP/brightdesk-document-engine-dependencies.txt"
+            exit 1
+          fi
+          echo 'The native document-engine runtime dependency graph is free of network clients and PDF packages.'
       - name: Test the curated workspace with the committed lockfile
         shell: bash
         env:

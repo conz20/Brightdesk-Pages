@@ -27,6 +27,7 @@ const configs = {
 const genericConfigs = Object.fromEntries((window.BrightdeskAppCatalog || []).filter(item => !['pages','sheets','slides','notes'].includes(item.id)).map(item => [item.id, { title: item.name, heading: item.name, desc: item.description }]));
 const fullCatalog = window.BrightdeskAppCatalog || [];
 const launchAppId = window.brightdesk.launchAppId || null;
+const pagesDocumentEngineClient = window.BrightdeskPagesDocumentEngine?.createClient(window.brightdesk) || null;
 if (launchAppId) document.documentElement.classList.add('is-product-window');
 const catalog = fullCatalog;
 const installableCatalog = catalog.filter(item => item.availability === 'available');
@@ -38,8 +39,25 @@ const state = {
   slideTheme: 'lavender', focusMode: false, showRuler: true, theme: 'light', editorZoom: 100, sheetZoom: 100,
   languageCatalog: [], installedLanguagePacks: [], spellCheckerLanguages: [], usesNativeMacSpellChecker: false,
   displayLanguage: 'en-AU', proofingLanguage: 'en-AU',
-  installedDictionaries: [], dictionaryCatalogue: [], selectedDictionary: localStorage.getItem('brightdesk-selected-dictionary') || ''
+  installedDictionaries: [], dictionaryCatalogue: [], selectedDictionary: localStorage.getItem('brightdesk-selected-dictionary') || '',
+  documentEngineCapabilities: null
 };
+if (launchAppId === 'pages' && pagesDocumentEngineClient) {
+  pagesDocumentEngineClient.getCapabilities().then(capabilities => {
+    state.documentEngineCapabilities = capabilities;
+    if (state.app === 'pages' && state.view === 'workspace') renderToolbar();
+  }).catch(error => {
+    state.documentEngineCapabilities = {
+      protocolVersion: 1,
+      state: 'unavailable',
+      enabled: false,
+      operations: [],
+      reason: error?.code || 'ADAPTER_UNAVAILABLE'
+    };
+    console.warn('The optional native Pages document engine is unavailable.', error);
+    if (state.app === 'pages' && state.view === 'workspace') renderToolbar();
+  });
+}
 let pagesFileReturnFocus = null;
 let recoveryCandidate = null;
 let recoveryDismissed = false;
@@ -68,6 +86,31 @@ if (!pagesTheme) throw new Error('Brightdesk Pages theme helpers were not loaded
 if (!pagesRibbonControls) throw new Error('Brightdesk Pages ribbon controls were not loaded.');
 
 function clone(value) { return commonJsonStorage.cloneJsonValue(value); }
+const WORDCRAFT_PAGES_DOCUMENT_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+function createWordCraftPagesDocumentId() {
+  if (typeof window.crypto?.randomUUID === 'function') return window.crypto.randomUUID();
+  if (typeof window.crypto?.getRandomValues !== 'function') throw new Error('Secure local document identity generation is unavailable.');
+  const bytes = window.crypto.getRandomValues(new Uint8Array(16));
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex = Array.from(bytes, value => value.toString(16).padStart(2, '0')).join('');
+  return [hex.slice(0, 8), hex.slice(8, 12), hex.slice(12, 16), hex.slice(16, 20), hex.slice(20)].join('-');
+}
+function ensurePagesWordCraftDocumentId(doc = state.docs.pages) {
+  if (!doc || typeof doc !== 'object' || Array.isArray(doc)) throw new Error('The active Pages document is invalid.');
+  if (typeof doc.wordcraftDocumentId === 'string' && WORDCRAFT_PAGES_DOCUMENT_ID_PATTERN.test(doc.wordcraftDocumentId)) {
+    return doc.wordcraftDocumentId.toLowerCase();
+  }
+  const documentId = createWordCraftPagesDocumentId();
+  doc.wordcraftDocumentId = documentId;
+  try {
+    commonJsonStorage.writeJsonValue(localStorage, 'brightdesk-docs-v3', state.docs);
+  } catch (error) {
+    // The cache is optional; a failed ID write simply means it cannot be reused after restart.
+    console.warn('The local WordCraft document identity could not be retained.', error);
+  }
+  return documentId;
+}
 function pagesDocxFingerprintInput(doc) {
   return {
     html: String(doc.html || ''),
@@ -258,6 +301,7 @@ function loadLocal() {
       fallbackValue: null
     });
     if (stored && typeof stored === 'object') state.docs = { ...clone(defaults), ...stored };
+    ensurePagesWordCraftDocumentId(state.docs.pages);
     const appSetup = commonJsonStorage.readJsonValue(localStorage, 'brightdesk-app-setup-v1', { fallbackValue: null });
     if (appSetup && Array.isArray(appSetup.installedApps)) {
       state.installedApps = launchAppId ? [launchAppId] : appSetup.installedApps.filter(id => installableCatalog.some(item => item.id === id));
@@ -1087,6 +1131,663 @@ function addPagesFontControls(container) {
   container.append(group);
 }
 
+let pagesNativePreviewInProgress = false;
+
+async function openPagesNativeEnginePreview(sourceKind = 'html') {
+  if (state.app !== 'pages' || state.documentEngineCapabilities?.enabled !== true || !pagesDocumentEngineClient) {
+    setStatus('The optional native document engine is not enabled.');
+    return;
+  }
+  if (pagesNativePreviewInProgress) return;
+  pagesNativePreviewInProgress = true;
+  let hasTemporaryDocument = false;
+  let dialog = null;
+  try {
+    const currentDocument = activeDoc();
+    const title = String(currentDocument.title || 'Untitled document').slice(0, 256);
+    const retainedDocxSourceId = typeof currentDocument.docxSourceId === 'string'
+      && /^[a-f0-9]{64}$/.test(currentDocument.docxSourceId)
+      ? currentDocument.docxSourceId
+      : null;
+    let created;
+    let sourceHtmlAtOpen = null;
+    let wordcraftDocumentId = null;
+    let cachePageSettings = null;
+    const previewMode = sourceKind === 'docx' ? 'docx' : 'html';
+
+    if (previewMode === 'docx') {
+      if (!retainedDocxSourceId) {
+        pagesNativePreviewInProgress = false;
+        setStatus('The original Word package is not available for this document.');
+        return;
+      }
+      created = await pagesDocumentEngineClient.importDocxSource({
+        sourceId: retainedDocxSourceId,
+        title
+      });
+    } else {
+      sourceHtmlAtOpen = serializePagesDocument();
+      wordcraftDocumentId = ensurePagesWordCraftDocumentId(currentDocument);
+      const cacheSourceHtml = sourceHtmlAtOpen || '<p></p>';
+      cachePageSettings = pageLayout.normalizePageLayout(currentDocument.pageSettings || {});
+      let cachedModel = null;
+      try {
+        cachedModel = await pagesDocumentEngineClient.readStoredModel({
+          documentId: wordcraftDocumentId,
+          sourceHtml: cacheSourceHtml,
+          pageSettings: cachePageSettings
+        });
+      } catch (error) {
+        console.warn('The local WordCraft model cache could not be read; Pages HTML will be imported instead.', error);
+      }
+      if (cachedModel?.model) {
+        try {
+          created = await pagesDocumentEngineClient.openDocument({ title, model: cachedModel.model });
+        } catch (error) {
+          console.warn('The cached WordCraft model could not be opened; Pages HTML will be imported instead.', error);
+        }
+      }
+      if (!created) {
+        created = await pagesDocumentEngineClient.importHtmlDocument({
+          title,
+          html: cacheSourceHtml,
+          pageSettings: cachePageSettings
+        });
+      }
+    }
+    hasTemporaryDocument = true;
+
+    let startingSnapshot = null;
+    try {
+      startingSnapshot = await pagesDocumentEngineClient.snapshotDocument();
+      if (previewMode === 'html' && startingSnapshot?.model && wordcraftDocumentId) {
+        const cacheSourceHtml = sourceHtmlAtOpen || '<p></p>';
+        await pagesDocumentEngineClient.writeStoredModel({
+          documentId: wordcraftDocumentId,
+          sourceHtml: cacheSourceHtml,
+          pageSettings: cachePageSettings,
+          engineDocumentId: pagesDocumentEngineClient.getActiveDocumentId(),
+          model: startingSnapshot.model
+        }).catch(error => {
+          console.warn('The WordCraft model could not be retained locally; the Pages document remains saved.', error);
+        });
+      }
+    } catch (error) {
+      console.warn('The native document snapshot is unavailable; opening the read-only preview.', error);
+    }
+    const layout = await pagesDocumentEngineClient.layout();
+    let pageCount = Number.isSafeInteger(layout.pageCount) && layout.pageCount > 0 ? layout.pageCount : 1;
+    const preview = await pagesDocumentEngineClient.renderPage(0, 0.5);
+    if (!preview || preview.mediaType !== 'image/png'
+        || typeof preview.dataBase64 !== 'string'
+        || preview.dataBase64.length > 940000
+        || !/^[A-Za-z0-9+/]+={0,2}$/.test(preview.dataBase64)) {
+      throw new Error('The native engine returned an invalid page preview.');
+    }
+
+    dialog = document.createElement('dialog');
+    dialog.className = 'pages-native-preview-dialog';
+    dialog.setAttribute('aria-labelledby', 'pages-native-preview-title');
+    dialog.setAttribute('aria-describedby', 'pages-native-preview-description');
+    const heading = document.createElement('h2');
+    heading.id = 'pages-native-preview-title';
+    heading.textContent = previewMode === 'docx'
+      ? 'Brightdesk Pages — Original Word package preview'
+      : 'Brightdesk Pages — WordCraft Pages preview';
+    const description = document.createElement('p');
+    description.id = 'pages-native-preview-description';
+    description.textContent = previewMode === 'docx'
+      ? 'WordCraft opened the retained original Word package for ' + created.title + ' and laid out '
+        + layout.pageCount + ' page(s). Supported text can be edited in the temporary WordCraft session and exported as a separate DOCX copy.'
+      : 'WordCraft converted the current Pages editor content for ' + created.title + ' and laid out '
+        + layout.pageCount + ' page(s), including supported formatting and tables. Your current editor content has not been changed or saved by this preview.';
+    const note = document.createElement('p');
+    note.className = 'pages-native-preview-note';
+    note.textContent = previewMode === 'docx'
+      ? 'This temporary WordCraft session starts from the retained DOCX source. Supported paragraph and table-cell text can be edited while preserving the selected run formatting, then exported to a separate DOCX file. The retained original package and saved Pages content are not changed. Advanced objects remain read-only; this is not yet full Word layout or feature fidelity.'
+      : 'The WordCraft HTML importer converts supported headings, paragraphs, character formatting, lists and tables into its native document model. Embedded images, advanced page objects and some Word-specific features still require dedicated bridges; this is not yet full Word parity.';
+    const image = document.createElement('img');
+    image.className = 'pages-native-preview-image';
+    image.alt = 'Page 1 rendered by the optional local document engine';
+    image.src = 'data:image/png;base64,' + preview.dataBase64;
+
+    let currentPageIndex = 0;
+    let pageRenderInProgress = false;
+    let previewDialogClosed = false;
+    const pageControls = document.createElement('div');
+    pageControls.className = 'pages-native-preview-controls';
+    const previousPage = document.createElement('button');
+    previousPage.type = 'button';
+    previousPage.className = 'tool pages-native-preview-previous';
+    previousPage.textContent = 'Previous page';
+    previousPage.disabled = true;
+    const pageNumber = document.createElement('p');
+    pageNumber.className = 'pages-native-preview-page-number';
+    pageNumber.setAttribute('aria-live', 'polite');
+    pageNumber.textContent = 'Page 1 of ' + pageCount;
+    const nextPage = document.createElement('button');
+    nextPage.type = 'button';
+    nextPage.className = 'tool pages-native-preview-next';
+    nextPage.textContent = 'Next page';
+    nextPage.disabled = pageCount <= 1;
+
+    async function renderPreviewPage(pageIndex) {
+      if (previewDialogClosed || pageRenderInProgress || !Number.isSafeInteger(pageIndex)
+          || pageIndex < 0 || pageIndex >= pageCount) return;
+      pageRenderInProgress = true;
+      updateNativeHistoryControls();
+      previousPage.disabled = true;
+      nextPage.disabled = true;
+      try {
+        const pagePreview = await pagesDocumentEngineClient.renderPage(pageIndex, 0.5);
+        if (previewDialogClosed) return;
+        if (!pagePreview || pagePreview.mediaType !== 'image/png'
+            || typeof pagePreview.dataBase64 !== 'string'
+            || pagePreview.dataBase64.length > 940000
+            || !/^[A-Za-z0-9+/]+={0,2}$/.test(pagePreview.dataBase64)) {
+          throw new Error('The native engine returned an invalid page preview.');
+        }
+        image.src = 'data:image/png;base64,' + pagePreview.dataBase64;
+        image.alt = 'Page ' + (pageIndex + 1) + ' rendered by the optional local document engine';
+        currentPageIndex = pageIndex;
+        pageNumber.textContent = 'Page ' + (currentPageIndex + 1) + ' of ' + pageCount;
+        setStatus((previewMode === 'docx' ? 'Original Word preview page ' : 'WordCraft Pages preview page ')
+          + (currentPageIndex + 1) + ' of ' + pageCount);
+      } catch (error) {
+        if (!previewDialogClosed) {
+          console.warn('The requested native preview page could not be rendered.', error);
+          setStatus('Could not render that preview page. Your document remains unchanged.');
+        }
+      } finally {
+        pageRenderInProgress = false;
+        if (!previewDialogClosed) {
+          previousPage.disabled = currentPageIndex <= 0;
+          nextPage.disabled = currentPageIndex >= pageCount - 1;
+        }
+        updateNativeHistoryControls();
+      }
+    }
+    previousPage.addEventListener('click', () => { void renderPreviewPage(currentPageIndex - 1); });
+    nextPage.addEventListener('click', () => { void renderPreviewPage(currentPageIndex + 1); });
+    pageControls.append(previousPage, pageNumber, nextPage);
+
+    const nativeEditorPanel = document.createElement('section');
+    nativeEditorPanel.className = 'pages-native-editor-panel';
+    nativeEditorPanel.hidden = false;
+    const nativeEditorHeading = document.createElement('h3');
+    nativeEditorHeading.textContent = 'Edit text in WordCraft';
+    const nativeEditorHelp = document.createElement('p');
+    nativeEditorHelp.textContent = 'Edit one existing paragraph or table-cell text run at a time. Text keeps that run’s formatting. The editor shows at most 200 runs per preview; advanced objects remain read-only.';
+    const nativeEditorStatus = document.createElement('p');
+    nativeEditorStatus.className = 'pages-native-editor-status';
+    nativeEditorStatus.setAttribute('aria-live', 'polite');
+    const nativeHistoryControls = document.createElement('div');
+    nativeHistoryControls.className = 'pages-native-editor-history';
+    const undoNativeEdit = document.createElement('button');
+    undoNativeEdit.type = 'button';
+    undoNativeEdit.className = 'tool';
+    undoNativeEdit.textContent = 'Undo WordCraft edit';
+    undoNativeEdit.disabled = true;
+    const redoNativeEdit = document.createElement('button');
+    redoNativeEdit.type = 'button';
+    redoNativeEdit.className = 'tool';
+    redoNativeEdit.textContent = 'Redo WordCraft edit';
+    redoNativeEdit.disabled = true;
+    nativeHistoryControls.append(undoNativeEdit, redoNativeEdit);
+    const nativeEditorRuns = document.createElement('div');
+    nativeEditorRuns.className = 'pages-native-editor-runs';
+    nativeEditorPanel.append(nativeEditorHeading, nativeEditorHelp, nativeEditorStatus, nativeHistoryControls, nativeEditorRuns);
+
+    let hasNativeChanges = false;
+    let nativeEditBusy = false;
+    let nativeCanUndo = false;
+    let nativeCanRedo = false;
+    const MAX_EDITABLE_NATIVE_RUNS = 200;
+    let appliedNativeChangesToPages = false;
+    const applyChanges = document.createElement('button');
+    applyChanges.type = 'button';
+    applyChanges.className = 'tool pages-native-preview-apply';
+    applyChanges.textContent = 'Apply changes to Pages';
+    applyChanges.disabled = true;
+    applyChanges.hidden = previewMode !== 'html';
+    const exportWordDocx = document.createElement('button');
+    exportWordDocx.type = 'button';
+    exportWordDocx.className = 'tool pages-native-preview-export';
+    exportWordDocx.textContent = 'Export DOCX for Microsoft Word';
+    exportWordDocx.hidden = false;
+
+    function updateNativeHistoryControls() {
+      const unavailable = previewDialogClosed || nativeEditBusy || pageRenderInProgress;
+      undoNativeEdit.disabled = unavailable || !nativeCanUndo;
+      redoNativeEdit.disabled = unavailable || !nativeCanRedo;
+    }
+
+    function setNativeHistoryState(history) {
+      if (typeof history?.canUndo === 'boolean') nativeCanUndo = history.canUndo;
+      if (typeof history?.canRedo === 'boolean') nativeCanRedo = history.canRedo;
+      updateNativeHistoryControls();
+    }
+
+    async function refreshNativeTextControls(model = null) {
+      nativeEditorRuns.replaceChildren();
+      const documentModel = model || (await pagesDocumentEngineClient.snapshotDocument()).model;
+      const body = Array.isArray(documentModel?.body) ? documentModel.body : [];
+      const encoder = new TextEncoder();
+      const decoder = new TextDecoder();
+      let editableRuns = 0;
+      let skippedRuns = 0;
+      let reachedRunLimit = false;
+      let reachedScanLimit = false;
+      let scannedBlocks = 0;
+      let paragraphNumber = 0;
+      let tableNumber = 0;
+      const MAX_NATIVE_TABLE_DEPTH = 18;
+      const MAX_NATIVE_BLOCKS_TO_SCAN = 5000;
+
+      function visitBlocks(blocks, pathPrefix = [], contextParts = [], tableDepth = 0) {
+        if (!Array.isArray(blocks)) return;
+        for (let blockIndex = 0; blockIndex < blocks.length; blockIndex++) {
+          if (reachedRunLimit || reachedScanLimit) return;
+          scannedBlocks++;
+          if (scannedBlocks > MAX_NATIVE_BLOCKS_TO_SCAN) {
+            reachedScanLimit = true;
+            return;
+          }
+          const block = blocks[blockIndex];
+          const blockPath = [...pathPrefix, blockIndex];
+          if (block?.kind === 'table' && Array.isArray(block.rows)) {
+            if (tableDepth >= MAX_NATIVE_TABLE_DEPTH) {
+              skippedRuns++;
+              continue;
+            }
+            const currentTableNumber = ++tableNumber;
+            for (let rowIndex = 0; rowIndex < block.rows.length; rowIndex++) {
+              const row = block.rows[rowIndex];
+              if (!Array.isArray(row?.cells)) continue;
+              for (let cellIndex = 0; cellIndex < row.cells.length; cellIndex++) {
+                scannedBlocks++;
+                if (scannedBlocks > MAX_NATIVE_BLOCKS_TO_SCAN) {
+                  reachedScanLimit = true;
+                  return;
+                }
+                const cell = row.cells[cellIndex];
+                visitBlocks(
+                  cell?.blocks,
+                  [...blockPath, rowIndex, cellIndex],
+                  contextParts.concat([
+                    'Table ' + currentTableNumber,
+                    'Row ' + (rowIndex + 1),
+                    'Cell ' + (cellIndex + 1)
+                  ]),
+                  tableDepth + 1
+                );
+                if (reachedRunLimit || reachedScanLimit) return;
+              }
+            }
+            continue;
+          }
+          if (block?.kind !== 'para' || typeof block.text !== 'string' || !Array.isArray(block.runs)) continue;
+          paragraphNumber++;
+          const bytes = encoder.encode(block.text);
+          const runByteLength = block.runs.reduce((sum, run) =>
+            Number.isSafeInteger(run?.len) && run.len >= 0 ? sum + run.len : Number.NaN, 0);
+          if (runByteLength !== bytes.length) {
+            skippedRuns += block.runs.length;
+            continue;
+          }
+          let byteOffset = 0;
+          for (let runIndex = 0; runIndex < block.runs.length; runIndex++) {
+            if (reachedRunLimit) break;
+            const run = block.runs[runIndex];
+            const byteLength = Number.isSafeInteger(run?.len) && run.len >= 0 ? run.len : -1;
+            if (byteLength < 0 || byteOffset + byteLength > bytes.length) {
+              skippedRuns++;
+              continue;
+            }
+            const expectedText = decoder.decode(bytes.slice(byteOffset, byteOffset + byteLength));
+            const startOffset = byteOffset;
+            byteOffset += byteLength;
+            if (!expectedText) continue;
+            if (expectedText.includes('\uFFFC')
+                || [...expectedText].some(character => character.charCodeAt(0) < 32 && !['\n','\r','\t'].includes(character))) {
+              skippedRuns++;
+              continue;
+            }
+
+            if (editableRuns >= MAX_EDITABLE_NATIVE_RUNS) {
+              reachedRunLimit = true;
+              skippedRuns++;
+              break;
+            }
+            editableRuns++;
+            const fieldLabel = document.createElement('label');
+            fieldLabel.className = 'pages-native-editor-run';
+            const caption = document.createElement('span');
+            caption.textContent = contextParts.concat([
+              'Paragraph ' + paragraphNumber,
+              'Text run ' + (runIndex + 1)
+            ]).join(' · ');
+            const field = document.createElement('textarea');
+            field.rows = 2;
+            field.maxLength = 200000;
+            field.value = expectedText;
+            field.setAttribute('aria-label', caption.textContent);
+            const saveRun = document.createElement('button');
+            saveRun.type = 'button';
+            saveRun.className = 'tool';
+            saveRun.textContent = 'Save text change';
+            saveRun.disabled = true;
+            field.addEventListener('input', () => {
+              saveRun.disabled = nativeEditBusy || field.value === expectedText;
+            });
+            saveRun.addEventListener('click', async () => {
+              const replacementText = field.value;
+              if (nativeEditBusy || replacementText === expectedText) return;
+              if (replacementText.includes('\uFFFC')
+                  || [...replacementText].some(character => character.charCodeAt(0) < 32 && !['\n','\r','\t'].includes(character))) {
+                nativeEditorStatus.textContent = 'Remove unsupported control characters before applying this text change.';
+                return;
+              }
+              nativeEditBusy = true;
+              applyChanges.disabled = true;
+              updateNativeHistoryControls();
+              saveRun.disabled = true;
+              nativeEditorStatus.textContent = 'Applying text change in the local WordCraft session…';
+              try {
+                const history = await pagesDocumentEngineClient.replaceText({
+                  paragraphPath: blockPath,
+                  startOffset,
+                  expectedText,
+                  replacementText
+                });
+                if (history?.changed !== true) throw new Error('WordCraft did not change the selected text.');
+                hasNativeChanges = true;
+                await refreshNativeEditorAfterHistory(history);
+                nativeEditorStatus.textContent = previewMode === 'docx'
+                  ? 'Text changed in the temporary WordCraft document. Export an edited DOCX copy to open the changes in Microsoft Word; the retained original remains unchanged.'
+                  : 'Text changed in the temporary WordCraft document. Undo or redo here, then apply supported changes to Pages.';
+              } catch (error) {
+                nativeEditorStatus.textContent = error?.message || 'The text change could not be applied.';
+                saveRun.disabled = false;
+              } finally {
+                nativeEditBusy = false;
+                applyChanges.disabled = !hasNativeChanges;
+                updateNativeHistoryControls();
+              }
+            });
+            fieldLabel.append(caption, field);
+            nativeEditorRuns.append(fieldLabel, saveRun);
+          }
+        }
+      }
+
+      visitBlocks(body);
+
+      if (!editableRuns) {
+        nativeEditorStatus.textContent = 'No editable paragraph or table-cell text runs were found. Empty paragraphs and advanced inline objects remain read-only.';
+      } else {
+        nativeEditorStatus.textContent = editableRuns + ' paragraph or table-cell text run(s) can be edited individually.'
+          + (skippedRuns ? ' ' + skippedRuns + ' run(s) were left read-only because they contain unsupported objects, characters or nesting.' : '')
+          + (reachedRunLimit ? ' The preview is capped at 200 editable runs; remaining runs stay read-only.' : '')
+          + (reachedScanLimit ? ' The preview scan stopped at 5,000 blocks; remaining content stays read-only.' : '');
+      }
+    }
+
+    async function refreshNativeEditorAfterHistory(history) {
+      setNativeHistoryState(history);
+      const latestSnapshot = await pagesDocumentEngineClient.snapshotDocument();
+      hasNativeChanges = JSON.stringify(latestSnapshot.model) !== JSON.stringify(startingSnapshot.model);
+      applyChanges.disabled = !hasNativeChanges || nativeEditBusy;
+      const updatedLayout = await pagesDocumentEngineClient.layout();
+      pageCount = Number.isSafeInteger(updatedLayout.pageCount) && updatedLayout.pageCount > 0
+        ? updatedLayout.pageCount : 1;
+      currentPageIndex = Math.min(currentPageIndex, pageCount - 1);
+      pageNumber.textContent = 'Page ' + (currentPageIndex + 1) + ' of ' + pageCount;
+      previousPage.disabled = currentPageIndex <= 0;
+      nextPage.disabled = currentPageIndex >= pageCount - 1;
+      await renderPreviewPage(currentPageIndex);
+      await refreshNativeTextControls(latestSnapshot.model);
+      setNativeHistoryState(history);
+    }
+
+    async function runNativeHistoryAction(direction) {
+      if (nativeEditBusy || pageRenderInProgress || previewDialogClosed) return;
+      if (direction === 'undo' ? !nativeCanUndo : !nativeCanRedo) return;
+      nativeEditBusy = true;
+      applyChanges.disabled = true;
+      updateNativeHistoryControls();
+      nativeEditorStatus.textContent = direction === 'undo'
+        ? 'Undoing the last WordCraft edit…'
+        : 'Redoing the last WordCraft edit…';
+      try {
+        const history = direction === 'undo'
+          ? await pagesDocumentEngineClient.undo()
+          : await pagesDocumentEngineClient.redo();
+        if (history?.changed !== true) {
+          setNativeHistoryState(history);
+          nativeEditorStatus.textContent = direction === 'undo'
+            ? 'There is no WordCraft edit to undo.'
+            : 'There is no WordCraft edit to redo.';
+          return;
+        }
+        await refreshNativeEditorAfterHistory(history);
+        nativeEditorStatus.textContent = previewMode === 'docx'
+          ? (direction === 'undo'
+            ? 'The last WordCraft edit was undone. Export an edited DOCX copy to continue in Microsoft Word.'
+            : 'The WordCraft edit was redone. Export an edited DOCX copy to continue in Microsoft Word.')
+          : (direction === 'undo'
+            ? 'The last WordCraft edit was undone. Apply changes to copy the current result into Pages.'
+            : 'The WordCraft edit was redone. Apply changes to copy the current result into Pages.');
+      } catch (error) {
+        nativeEditorStatus.textContent = error?.message || 'The WordCraft history action could not be completed.';
+      } finally {
+        nativeEditBusy = false;
+        applyChanges.disabled = !hasNativeChanges;
+        updateNativeHistoryControls();
+      }
+    }
+
+    undoNativeEdit.addEventListener('click', () => { void runNativeHistoryAction('undo'); });
+    redoNativeEdit.addEventListener('click', () => { void runNativeHistoryAction('redo'); });
+
+    exportWordDocx.addEventListener('click', async () => {
+      if (nativeEditBusy || previewDialogClosed || exportWordDocx.disabled) return;
+      if (state.app !== 'pages' || activeDoc() !== currentDocument) {
+        nativeEditorStatus.textContent = 'This Pages document is no longer active. Reopen the preview before exporting.';
+        return;
+      }
+      nativeEditBusy = true;
+      exportWordDocx.disabled = true;
+      nativeEditorStatus.textContent = 'Preparing a Word-compatible DOCX from the current WordCraft document…';
+      try {
+        const saved = await pagesDocumentEngineClient.exportDocxDocument({ title: created.title });
+        nativeEditorStatus.textContent = saved?.canceled
+          ? 'DOCX export cancelled. Your Pages and WordCraft documents are unchanged.'
+          : previewMode === 'docx'
+            ? 'Edited Word DOCX exported (' + saved.bytes.toLocaleString() + ' bytes). The retained original Word package and Pages document remain unchanged. Open the exported copy in Microsoft Word to continue editing.'
+            : 'Word-compatible DOCX exported (' + saved.bytes.toLocaleString() + ' bytes). Open that file in Microsoft Word to continue editing.';
+      } catch (error) {
+        nativeEditorStatus.textContent = error?.message || 'The Word DOCX export could not be completed.';
+      } finally {
+        nativeEditBusy = false;
+        exportWordDocx.disabled = false;
+        updateNativeHistoryControls();
+      }
+    });
+
+    applyChanges.addEventListener('click', async () => {
+      if (previewMode !== 'html' || nativeEditBusy || !hasNativeChanges || applyChanges.disabled) return;
+      if (state.app !== 'pages' || activeDoc() !== currentDocument
+          || serializePagesDocument() !== sourceHtmlAtOpen) {
+        nativeEditorStatus.textContent = 'The Pages document changed while this preview was open. Close the preview and reopen it before applying.';
+        return;
+      }
+      nativeEditBusy = true;
+      updateNativeHistoryControls();
+      applyChanges.disabled = true;
+      nativeEditorStatus.textContent = 'Checking the exported document for content Pages can preserve…';
+      try {
+        const exported = await pagesDocumentEngineClient.exportHtmlDocument();
+        const sanitizedHtml = safeHtml(exported.html);
+        const originalSanitized = safeHtml(sourceHtmlAtOpen || '<p></p>');
+        const parsed = new DOMParser().parseFromString(exported.html, 'text/html');
+        const originalParsed = new DOMParser().parseFromString(originalSanitized, 'text/html');
+        const normalizedSanitized = new DOMParser().parseFromString(sanitizedHtml, 'text/html').body.innerHTML;
+        if (parsed.body.innerHTML !== normalizedSanitized) {
+          nativeEditorStatus.textContent = 'Pages cannot safely preserve all of this WordCraft HTML yet. Nothing was copied into your document.';
+          applyChanges.disabled = false;
+          return;
+        }
+        if (!window.BrightdeskPagesHtmlPreservation?.haveSameStructure?.(originalParsed.body, parsed.body)) {
+          nativeEditorStatus.textContent = 'The WordCraft export changed element structure, formatting, links, images or document attributes. Nothing was copied into Pages.';
+          applyChanges.disabled = false;
+          return;
+        }
+        const countFeatures = root => ({
+          paragraphs: root.querySelectorAll('p').length,
+          headings: root.querySelectorAll('h1,h2,h3').length,
+          listStructure: root.querySelectorAll('ul,ol,li').length,
+          tables: root.querySelectorAll('table,tr,td,th').length,
+          inlineFormatting: root.querySelectorAll('strong,b,em,i,u').length,
+          pageBreaks: root.querySelectorAll('hr[data-pages-page-break="true"]').length,
+          tableOfContents: root.querySelectorAll('.pages-toc').length,
+          links: root.querySelectorAll('a[href]').length,
+          inlineStyles: root.querySelectorAll('span[style]').length,
+          docxSourceMarkers: root.querySelectorAll('[data-bd-docx-source-paragraph]').length,
+          images: root.querySelectorAll('img').length
+        });
+        if (JSON.stringify(countFeatures(originalParsed.body)) !== JSON.stringify(countFeatures(parsed.body))) {
+          nativeEditorStatus.textContent = 'The WordCraft conversion changed a Pages structure that this apply step cannot yet verify. Nothing was copied into your document.';
+          applyChanges.disabled = false;
+          return;
+        }
+        if (!window.confirm('Apply these WordCraft text changes to the current Brightdesk Pages document? Pages will keep its existing local save and recovery process.')) {
+          applyChanges.disabled = false;
+          nativeEditorStatus.textContent = 'No changes were copied into Pages.';
+          return;
+        }
+
+        const previousDocument = clone(currentDocument);
+        try {
+          currentDocument.html = sanitizedHtml || '<p></p>';
+          editor.innerHTML = currentDocument.html;
+          paginatePagesDocument();
+          currentDocument.html = serializePagesDocument();
+          // Keep the retained-source fingerprints as the immutable baseline; the changed HTML hash will no longer match.
+          if (!persist()) throw new Error('Pages could not save the applied document locally.');
+          if (wordcraftDocumentId) {
+            try {
+              const appliedSnapshot = await pagesDocumentEngineClient.snapshotDocument();
+              await pagesDocumentEngineClient.writeStoredModel({
+                documentId: wordcraftDocumentId,
+                sourceHtml: currentDocument.html || '<p></p>',
+                pageSettings: pageLayout.normalizePageLayout(currentDocument.pageSettings || {}),
+                engineDocumentId: pagesDocumentEngineClient.getActiveDocumentId(),
+                model: appliedSnapshot.model
+              });
+            } catch (error) {
+              console.warn('The WordCraft model cache could not be updated after applying the Pages document.', error);
+            }
+          }
+          refreshPagesOutline();
+          if (!$('pages-find-panel').hidden) refreshPagesFindStatus();
+          applyChanges.disabled = true;
+          nativeEditorStatus.textContent = 'WordCraft changes were copied into Pages and saved on this device.';
+          appliedNativeChangesToPages = true;
+          dialog.close();
+          setStatus('WordCraft changes applied and saved locally. The retained original Word package is unchanged.');
+        } catch (error) {
+          Object.assign(currentDocument, previousDocument);
+          editor.innerHTML = sourceHtmlAtOpen || '<p></p>';
+          paginatePagesDocument();
+          currentDocument.html = serializePagesDocument();
+          persist();
+          throw error;
+        }
+      } catch (error) {
+        console.warn('WordCraft changes could not be applied to Pages.', error);
+        nativeEditorStatus.textContent = error?.message || 'The WordCraft changes could not be applied. Your Pages document remains unchanged.';
+        applyChanges.disabled = false;
+      } finally {
+        nativeEditBusy = false;
+        updateNativeHistoryControls();
+        applyChanges.disabled = !hasNativeChanges;
+      }
+    });
+
+    const close = document.createElement('button');
+    close.type = 'button';
+    close.className = 'tool';
+    close.textContent = 'Close preview';
+    close.addEventListener('click', () => dialog.close());
+    const cacheClearControls = [];
+    if (previewMode === 'html' && wordcraftDocumentId) {
+      const clearCachedModel = document.createElement('button');
+      clearCachedModel.type = 'button';
+      clearCachedModel.className = 'tool pages-wordcraft-cache-remove';
+      clearCachedModel.textContent = 'Forget saved WordCraft model';
+      clearCachedModel.addEventListener('click', async () => {
+        const confirmed = typeof window.confirm === 'function' && window.confirm(
+          'Remove the saved WordCraft model for this Pages document? This only deletes the local WordCraft cache. The Pages document and retained original Word package are unchanged.'
+        );
+        if (!confirmed) return;
+        clearCachedModel.disabled = true;
+        try {
+          const removed = await pagesDocumentEngineClient.removeStoredModel({ documentId: wordcraftDocumentId });
+          const message = removed
+            ? 'Saved WordCraft model removed. The Pages document and retained original Word package are unchanged.'
+            : 'No saved WordCraft model was present. The Pages document and retained original Word package are unchanged.';
+          nativeEditorStatus.textContent = message;
+          setStatus(removed ? 'Local WordCraft model removed.' : 'No local WordCraft model to remove.');
+        } catch (error) {
+          nativeEditorStatus.textContent = error?.message || 'The saved WordCraft model could not be removed.';
+          setStatus('The local WordCraft model could not be removed. Your Pages document remains unchanged.');
+        } finally {
+          clearCachedModel.disabled = false;
+        }
+      });
+      cacheClearControls.push(clearCachedModel);
+    }
+    if (startingSnapshot?.model) {
+      await refreshNativeTextControls(startingSnapshot.model);
+    } else {
+      nativeEditorStatus.textContent = 'Text editing is unavailable for this document snapshot. The read-only WordCraft page preview is still available.';
+      nativeEditorPanel.hidden = true;
+      exportWordDocx.hidden = true;
+    }
+    dialog.append(heading, description, note, nativeEditorPanel, pageControls, image, exportWordDocx, applyChanges, ...cacheClearControls, close);
+    dialog.addEventListener('close', async () => {
+      previewDialogClosed = true;
+      dialog?.remove();
+      dialog = null;
+      if (hasTemporaryDocument) {
+        hasTemporaryDocument = false;
+        await pagesDocumentEngineClient.closeDocument().catch(error => {
+          console.warn('The temporary native preview document could not be closed.', error);
+        });
+      }
+      pagesNativePreviewInProgress = false;
+      setStatus(appliedNativeChangesToPages
+        ? 'WordCraft changes applied and saved locally. The retained original Word package is unchanged.'
+        : 'WordCraft preview closed. Your document remains unchanged.');
+    }, { once: true });
+    document.body.append(dialog);
+    dialog.showModal();
+    close.focus();
+    setStatus((previewMode === 'docx' ? 'Original Word package preview ready · ' : 'WordCraft Pages preview ready · ')
+      + layout.pageCount + ' page(s)');
+  } catch (error) {
+    console.warn('The optional native Pages preview could not be created.', error);
+    if (hasTemporaryDocument) {
+      await pagesDocumentEngineClient.closeDocument().catch(() => {});
+      hasTemporaryDocument = false;
+    }
+    dialog?.remove();
+    pagesNativePreviewInProgress = false;
+    setStatus('WordCraft preview unavailable. Your document remains unchanged.');
+  }
+}
+
 function renderToolbar() {
   const toolbar = $('toolbar'); toolbar.innerHTML = ''; renderRibbonTabs();
   const label = (key) => t(`common.${key}`);
@@ -1150,6 +1851,15 @@ function renderToolbar() {
       addButton(aloud, 'Stop', () => stopPagesReadAloud(), 'Stop reading the document');
     } else {
       const view = group('zoom');
+      if (state.documentEngineCapabilities?.enabled === true) {
+        const retainedDocx = typeof activeDoc().docxSourceId === 'string' && /^[a-f0-9]{64}$/.test(activeDoc().docxSourceId);
+        addButton(view, 'WordCraft Pages preview', () => openPagesNativeEnginePreview('html'),
+          'Render the current Pages editor content as a structured WordCraft document, including supported formatting and tables.');
+        if (retainedDocx) {
+          addButton(view, 'Original Word package preview', () => openPagesNativeEnginePreview('docx'),
+            'Compare the retained original DOCX package separately from your current Pages edits.');
+        }
+      }
       const themeButton = addButton(view, state.theme === 'dark' ? 'Light mode' : 'Dark mode', togglePagesTheme, 'Switch the Pages workspace between light and dark themes');
       themeButton.setAttribute('aria-pressed', String(state.theme === 'dark'));
       addButton(view, label('zoomOut'), () => changeEditorZoom(-10)); addButton(view, '100%', () => { state.editorZoom = 100; applyEditorZoom(); }); addButton(view, label('zoomIn'), () => changeEditorZoom(10));
@@ -2250,6 +2960,9 @@ function importProject(data){
   if(data?.docs && typeof data.docs === 'object'){
     state.docs={...clone(defaults),...data.docs};
     for (const id of Object.keys(configs)) if (!state.docs[id] || typeof state.docs[id] !== 'object') state.docs[id] = clone(defaults[id]);
+    // A project import is a new local document identity; do not attach another document's cache.
+    delete state.docs.pages.wordcraftDocumentId;
+    ensurePagesWordCraftDocumentId(state.docs.pages);
     state.docs.pages.importWarnings = normalisePagesImportWarnings(state.docs.pages.importWarnings);
     const preferred = configs[state.app] ? state.app : 'pages';
     const target = state.setupComplete && installedApp(preferred) ? preferred : 'pages';
@@ -2265,6 +2978,7 @@ function importProject(data){
     importWarnings:normalisePagesImportWarnings(data.importWarnings),
     ...(typeof data.docxSourceId==='string' && /^[a-f0-9]{64}$/.test(data.docxSourceId) ? { docxSourceId:data.docxSourceId } : {})
   };
+  if(kind==='pages') ensurePagesWordCraftDocumentId(state.docs.pages);
   if(kind==='sheets')state.docs.sheets={title:data.title||'Imported spreadsheet',cells:(data.cells||[]).map(row=>row.map(v=>String(v??'')))};
   if(kind==='slides')state.docs.slides={title:data.title||'Imported presentation',slides:data.slides||clone(defaults.slides.slides),current:0};
   if(kind==='notes')state.docs.notes={title:data.title||'Imported note',text:data.text||''};
@@ -2354,6 +3068,7 @@ async function executePagesFileAction(action) {
       recoveryDismissed = true;
       await clearPageRecoverySnapshot();
       state.docs.pages = clone(defaults.pages);
+      ensurePagesWordCraftDocumentId(state.docs.pages);
       state.fileBackstageOpen = false;
       state.ribbonTab = 'home';
       persist();
@@ -2482,6 +3197,7 @@ $('recovery-open').addEventListener('click',async()=>{
         ...(record.docxSourceLayoutFingerprint ? { docxSourceLayoutFingerprint:record.docxSourceLayoutFingerprint } : {})
       } : {})
     };
+    ensurePagesWordCraftDocumentId(state.docs.pages);
     pageRecoveryHasSnapshot=true;
     state.app='pages';state.view='workspace';state.ribbonTab='home';state.focusMode=false;
     recoveryDismissed=true;persist();render();
