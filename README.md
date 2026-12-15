@@ -204,3 +204,7 @@ This is maintainer-only automation, not a customer-facing feature or runtime dep
 ## Brightdesk Suite launch registration
 
 The standalone installer preserves the native application identifiers expected by Brightdesk Suite: macOS bundle ID: `org.brightdesk.pages`, Windows Start Menu shortcut `Programs/Brightdesk/Brightdesk Pages.lnk`, and Linux desktop entry `org.brightdesk.pages.desktop`. The installer configuration keeps these names aligned with the Suite's separate-app launcher. Native installation and open/close verification is still required on each operating system; configuration alone is not proof that an installer has been tested.
+
+## Local dependency folder
+
+The `.gitignore` file keeps the locally installed `node_modules/` folder out of the repository, so dependency installs never show up as untracked changes.
