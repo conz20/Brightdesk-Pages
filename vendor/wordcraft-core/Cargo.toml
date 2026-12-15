@@ -1,7 +1,7 @@
 [workspace]
 resolver = "3"
-members = ["crates/control-key", "crates/doc", "crates/docbin", "crates/docx", "crates/fonts", "crates/formats", "crates/geom", "crates/layout", "crates/render"]
-default-members = ["crates/control-key", "crates/doc", "crates/docbin", "crates/docx", "crates/fonts", "crates/formats", "crates/geom", "crates/layout", "crates/render"]
+members = ["adapters/brightdesk-document-engine", "crates/control-key", "crates/doc", "crates/docbin", "crates/docx", "crates/fonts", "crates/formats", "crates/geom", "crates/layout", "crates/render"]
+default-members = ["adapters/brightdesk-document-engine", "crates/control-key", "crates/doc", "crates/docbin", "crates/docx", "crates/fonts", "crates/formats", "crates/geom", "crates/layout", "crates/render"]
 
 [workspace.package]
 version = "0.21.0"
