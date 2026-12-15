@@ -88,7 +88,7 @@ jobs:
     name: Test ${{ matrix.project }} on Linux
     if: >-
       (github.event_name == 'pull_request' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || github.event_name == 'push') &&
-      (github.event_name != 'workflow_dispatch' || (inputs.run_reviewed_product_pr_matrix != true && (inputs.project == 'all' || matrix.project == inputs.project)))
+      (github.event_name != 'workflow_dispatch' || inputs.run_reviewed_product_pr_matrix != true)
     runs-on: ubuntu-latest
     timeout-minutes: 45
     strategy:
@@ -116,12 +116,19 @@ jobs:
         env:
           APP_ID: ${{ vars.BRIGHTDESK_APP_ID }}
           APP_PRIVATE_KEY: ${{ secrets.BRIGHTDESK_APP_PRIVATE_KEY }}
+          # A job-level `if` cannot read the matrix, so a manual run limited to one project is filtered here.
+          PROJECT_SELECTED: ${{ github.event_name != 'workflow_dispatch' || inputs.project == 'all' || matrix.project == inputs.project }}
+          PROJECT_NAME: ${{ matrix.project }}
         run: |
-          if [[ -n "$APP_ID" && -n "$APP_PRIVATE_KEY" ]]; then
+          if [[ "$PROJECT_SELECTED" == "true" && -n "$APP_ID" && -n "$APP_PRIVATE_KEY" ]]; then
             echo "available=true" >> "$GITHUB_OUTPUT"
           else
             echo "available=false" >> "$GITHUB_OUTPUT"
-            echo "Private project checks are paused until BRIGHTDESK_APP_ID and BRIGHTDESK_APP_PRIVATE_KEY are configured." >> "$GITHUB_STEP_SUMMARY"
+            if [[ "$PROJECT_SELECTED" != "true" ]]; then
+              echo "$PROJECT_NAME was not selected for this manual run." >> "$GITHUB_STEP_SUMMARY"
+            else
+              echo "Private project checks are paused until BRIGHTDESK_APP_ID and BRIGHTDESK_APP_PRIVATE_KEY are configured." >> "$GITHUB_STEP_SUMMARY"
+            fi
           fi
       - name: Create a short-lived read-only token for this project
         id: app-token
