@@ -41,14 +41,16 @@ if (require.main === module) {
 
   // Build the optional native document engine before packaging Pages.
   // Other Brightdesk apps continue to use their existing packaging path.
-  if (appId === 'pages' && targets[platform]) {
-    const engineBuild = spawnSync(process.execPath, [path.join(__dirname, 'build-document-engine.js'), platform], {
-      cwd: path.resolve(__dirname, '..'),
-      stdio: 'inherit',
-      shell: false
-    });
-    if (engineBuild.error) throw engineBuild.error;
-    if (engineBuild.status !== 0) process.exit(engineBuild.status ?? 1);
+  if (appId === 'pages') {
+    if (targets[platform]) {
+      const engineBuild = spawnSync(process.execPath, [path.join(__dirname, 'build-document-engine.js'), platform], {
+        cwd: path.resolve(__dirname, '..'),
+        stdio: 'inherit',
+        shell: false
+      });
+      if (engineBuild.error) throw engineBuild.error;
+      if (engineBuild.status !== 0) process.exit(engineBuild.status ?? 1);
+    }
   }
 
   const invocation = builderInvocation(appId, platform);
