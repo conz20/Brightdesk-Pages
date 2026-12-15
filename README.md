@@ -109,6 +109,8 @@ npm run verify:desktop:mac
 
 Use `win` on Windows or `linux` on Linux instead of `mac`.
 
+`scripts/build-app.js` starts electron-builder's own CLI with the running Node.js binary rather than `npx` through a shell, so installer builds on Windows also work from folders whose paths contain spaces or shell characters. `tests/build-app-invocation.test.js` covers this.
+
 ## Portfolio backup controller (maintainer operation)
 
 The private [Brightdesk-Archives](https://github.com/conz20/Brightdesk-Archives) repository is the recovery destination for the 28 working Brightdesk repositories; it is excluded from its own source list. The primary mirror controller is maintained here and is designed to run once daily at 08:37 Australia/Sydney on a standard GitHub-hosted Ubuntu runner. It reads the 14 private working repositories with the existing Brightdesk GitHub App using Contents: Read only. A separate SSH deploy key, attached only to Brightdesk-Archives, is used for Archive writes. The Pages workflow does not receive this key during pull-request validation. The other 14 working repositories are public and are cloned through GitHub's public read path. Brightdesk-Developer-Tools is included in that public source set; it remains internal engineering tooling and is not a customer product.
