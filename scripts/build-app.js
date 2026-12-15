@@ -36,7 +36,22 @@ function builderInvocation(appId, platform, { root = path.resolve(__dirname, '..
 module.exports = { builderInvocation, electronBuilderCli };
 
 if (require.main === module) {
-  const invocation = builderInvocation(process.argv[2], process.argv[3]);
+  const appId = process.argv[2];
+  const platform = process.argv[3];
+
+  // Build the optional native document engine before packaging Pages.
+  // Other Brightdesk apps continue to use their existing packaging path.
+  if (appId === 'pages' && targets[platform]) {
+    const engineBuild = spawnSync(process.execPath, [path.join(__dirname, 'build-document-engine.js'), platform], {
+      cwd: path.resolve(__dirname, '..'),
+      stdio: 'inherit',
+      shell: false
+    });
+    if (engineBuild.error) throw engineBuild.error;
+    if (engineBuild.status !== 0) process.exit(engineBuild.status ?? 1);
+  }
+
+  const invocation = builderInvocation(appId, platform);
   if (!invocation) {
     console.error(usage);
     process.exit(2);
