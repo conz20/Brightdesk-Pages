@@ -75,10 +75,6 @@ These are configured build targets, not confirmation that a package has passed i
 
 **Known boundaries:** This is not full Word feature parity. A long paragraph, table or table of contents is not split across pages; recovery currently covers the active document only; local Read Aloud voice availability varies by operating system and installed voices. The style gallery is not a complete editable Styles manager. Footnotes, citations, bibliography, tracked changes, comments, document comparison, Zotero, macros, collaboration and customer AI services are not included in this feature slice. DOCX conversion is not a guarantee of perfect round-trip fidelity.
 
-## Document engine integration
-
-Brightdesk Pages is establishing a versioned, Brightdesk-owned contract for the native document engine. The Rust adapter under `vendor/wordcraft-core/adapters/brightdesk-document-engine/` implements session-local document creation, structured model open/snapshot, guarded one-run text replacement in top-level paragraphs and nested table cells using validated paragraph paths, undo/redo, local font-backed layout, pagination and bounded PNG page previews through a JSON-lines process protocol. It imports the current Pages editor HTML through the curated `wordcraft-formats::html` importer into WordCraft's structured document model (headings, paragraphs, supported character formatting, lists and tables), and opens a retained original DOCX package through the pinned local WordCraft DOCX reader using SHA-256-verified, ordered chunks capped at 256 KiB (50 MB maximum). In either temporary session, supported existing paragraph and table-cell text runs can be edited while preserving the selected run's character formatting. A WordCraft session based on a retained DOCX can export a separate edited DOCX copy for Microsoft Word through a verified chunked save; it never overwrites the retained original Word package. The Pages-HTML preview can apply its supported changes back into Pages only after strict sanitization and structure checks. The retained-Word preview remains a separate source session and does not rewrite Pages automatically. Pages also keeps a separate local WordCraft model cache for the current-HTML preview: each cache entry is tied to a stable local Pages document ID, the SHA-256 of current HTML and normalized page settings, and a checksum of the structured model. A changed HTML document or page layout causes a cache miss and a fresh import from Pages. This cache is only a verified local companion, not the canonical document; Pages HTML, local recovery and the retained original DOCX package remain authoritative. Cache files are local-only, atomically written, capped at 32 MiB per model and 500 MiB aggregate, and used only while the explicit native sidecar opt-in is enabled.
-
 ## Desktop installers
 
 Choose the installer for your computer:
@@ -113,6 +109,8 @@ npm run verify:desktop:mac
 
 Use `win` on Windows or `linux` on Linux instead of `mac`.
 
+`scripts/build-app.js` starts electron-builder's own CLI with the running Node.js binary rather than `npx` through a shell, so installer builds on Windows also work from folders whose paths contain spaces or shell characters. `tests/build-app-invocation.test.js` covers this.
+
 ## Portfolio backup controller (maintainer operation)
 
 The private [Brightdesk-Archives](https://github.com/conz20/Brightdesk-Archives) repository is the recovery destination for the 28 working Brightdesk repositories; it is excluded from its own source list. The primary mirror controller is maintained here and is designed to run once daily at 08:37 Australia/Sydney on a standard GitHub-hosted Ubuntu runner. It reads the 14 private working repositories with the existing Brightdesk GitHub App using Contents: Read only. A separate SSH deploy key, attached only to Brightdesk-Archives, is used for Archive writes. The Pages workflow does not receive this key during pull-request validation. The other 14 working repositories are public and are cloned through GitHub's public read path. Brightdesk-Developer-Tools is included in that public source set; it remains internal engineering tooling and is not a customer product.
@@ -135,6 +133,10 @@ The mirror remains owner-gated. Before activation, the owner must add the deploy
 
 
 The automated dependency check runs on GitHub-hosted runners with read-only repository permissions. It verifies the committed package lock, installs the locked dependency tree and checks high-severity advisories; it does not rewrite or push dependency files.
+
+## Private maintenance workflow
+
+`.github/workflows/brightdesk-private-maintenance.yml` limits a manual run to one product inside the job's first gating step, because GitHub rejects a job-level condition that reads the build matrix. Before this, GitHub refused the whole workflow file and it reported a failure with no jobs on every push. `tests/brightdesk-private-runner.test.js` checks the condition stays valid.
 
 ## Private Brightdesk-AI exact-head validation
 
@@ -193,5 +195,22 @@ For Pages, selected C# package classes from Microsoft's MIT-licensed Open XML SD
 
 Brightdesk is an independent product; these source imports do not imply Microsoft affiliation.
 
+## Project #4 activity notifications
 
-**Optional native layout preview:** When the development-only sidecar is explicitly enabled, Pages can render a temporary plain-text copy of the editor or a read-only preview parsed from the retained original DOCX package. DOCX previews use the SHA-256-addressed local package, exclude unsaved Pages editor changes and never write to the original file. This is an initial local renderer comparison, not full Word layout fidelity. The sidecar remains disabled unless explicitly enabled for development.
+This repository's GitHub Actions workflow can send a minimal activity notification to the Brightdesk Project #4 monitor in `Brightdesk-Assets`. It covers approved repository activity events, including issues, pull requests, reviews, checks, releases and completed workflows. The sender runs on GitHub-hosted runners with read-only `GITHUB_TOKEN` permissions and uses the separate `BRIGHTDESK_PROJECT4_DISPATCH_TOKEN` secret only to notify `Brightdesk-Assets`. Payloads contain the approved repository name and activity category, not issue or pull-request text, commit messages, file paths, check output, artifacts or customer content.
+
+This is maintainer-only automation, not a customer-facing feature or runtime dependency. Delivery remains inactive until the owner configures the dispatch secret and verifies an end-to-end event.
+
+## Brightdesk Suite launch registration
+
+The standalone installer preserves the native application identifiers expected by Brightdesk Suite: macOS bundle ID: `org.brightdesk.pages`, Windows Start Menu shortcut `Programs/Brightdesk/Brightdesk Pages.lnk`, and Linux desktop entry `org.brightdesk.pages.desktop`. The installer configuration keeps these names aligned with the Suite's separate-app launcher. Native installation and open/close verification is still required on each operating system; configuration alone is not proof that an installer has been tested.
+
+## Local dependency folder
+
+The `.gitignore` file keeps the locally installed `node_modules/` folder out of the repository, so dependency installs never show up as untracked changes.
+
+## Document engine integration
+
+Brightdesk Pages is establishing a versioned, Brightdesk-owned contract for the native document engine. The Rust adapter under `vendor/wordcraft-core/adapters/brightdesk-document-engine/` implements session-local document creation, structured model open/snapshot, guarded one-run text replacement in top-level paragraphs and nested table cells using validated paragraph paths, undo/redo, local font-backed layout, pagination and bounded PNG page previews through a JSON-lines process protocol. It imports the current Pages editor HTML through the curated `wordcraft-formats::html` importer into WordCraft's structured document model, and opens a retained original DOCX package through the pinned local WordCraft DOCX reader using SHA-256-verified, ordered chunks capped at 256 KiB (50 MiB maximum). Supported paragraph and table-cell text runs can be edited while preserving existing character formatting. A WordCraft session based on a retained DOCX can export a separate edited DOCX copy; it never overwrites the retained original Word package. The Pages-HTML preview can apply supported text changes back into Pages only after strict sanitization, source-version and DOM-structure checks. The retained-Word preview remains read-only. Pages also keeps a separate local WordCraft model cache tied to a local Pages document ID, current HTML and normalized page settings. Cache entries are checksummed, size-bounded and written atomically. Pages HTML, local recovery and the retained original DOCX package remain authoritative.
+
+**Optional native layout preview:** The native sidecar remains disabled by default. When explicitly enabled in an unpackaged development build, Pages can render a temporary preview from current editor HTML or a read-only preview of the retained original DOCX. This is an initial local renderer comparison, not full Word layout fidelity. It does not enable cloud services, telemetry, customer-document uploads or PDF conversion.
