@@ -77,13 +77,14 @@ test('weekly build matrix includes Windows, macOS and Linux for every private pr
   for (const platform of ['win', 'mac', 'linux']) assert.ok(source.includes('platform: ' + platform));
 });
 
-test('daily Suite checks use the active independent branch while other private projects use main', () => {
+test('daily private checks use main for every project, including Suite', () => {
   const source = fs.readFileSync(workflow, 'utf8');
   const dailyJob = source.split('  daily-private-tests:')[1]?.split('  daily-private-foundation-tests:')[0] ?? '';
   const checkout = dailyJob.split('      - name: Check out the private Brightdesk project')[1]?.split('      - name: Read the exact Node.js version pinned by the product')[0] ?? '';
   assert.ok(checkout.includes('repository: ${{ github.repository_owner }}/${{ matrix.project }}'));
-  assert.ok(checkout.includes("ref: ${{ github.event_name == 'workflow_dispatch' && inputs.project != 'all' && matrix.project == inputs.project && inputs.project_ref || (matrix.project == 'Brightdesk-suite' && 'ci/github-hosted-runners-independent-of-macbook' || 'main') }}"));
+  assert.ok(checkout.includes("ref: ${{ github.event_name == 'workflow_dispatch' && inputs.project != 'all' && matrix.project == inputs.project && inputs.project_ref || 'main' }}"));
   assert.doesNotMatch(dailyJob, /fix\/suite-diagnostic-tests/);
+  assert.doesNotMatch(checkout, /ci\/github-hosted-runners-independent-of-macbook/);
 });
 
 test('controller PRs and trusted pushes trigger daily private checks but never start the installer matrix', () => {
