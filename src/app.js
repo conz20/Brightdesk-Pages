@@ -1871,7 +1871,7 @@ function renderToolbar() {
       rulerButton.setAttribute('aria-pressed', String(state.showRuler));
       rulerButton.classList.toggle('is-selected', state.showRuler);
       addButton(view, label('focusMode'), () => { state.focusMode = !state.focusMode; $('workspace').classList.toggle('focus-mode', state.focusMode);
-    $('workspace').classList.toggle('todo-mode', isTodo); });
+    $('workspace').classList.toggle('todo-mode', state.app === 'todo'); });
     }
   } else if (app === 'sheets') {
     if (tab === 'home') {

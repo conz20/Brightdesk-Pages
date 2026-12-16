@@ -1,3 +1,5 @@
+// Keeps this script's names out of the scope that all page scripts share.
+(() => {
 'use strict';
 
 function splitTextIntoChunks(value, maxChars = 3000) {
@@ -49,3 +51,4 @@ function selectLocalVoice(voices, preferredLanguage = '') {
 const api = { splitTextIntoChunks, selectLocalVoice };
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 if (typeof window !== 'undefined') window.BrightdeskPagesReadAloud = api;
+})();

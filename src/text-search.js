@@ -1,3 +1,5 @@
+// Keeps this script's names out of the scope that all page scripts share.
+(() => {
 'use strict';
 
 function escapeRegExp(value) {
@@ -61,3 +63,4 @@ function findTextMatches(segments, query, options = {}) {
 const api = { findTextMatches, escapeRegExp };
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 if (typeof window !== 'undefined') window.BrightdeskTextSearch = api;
+})();

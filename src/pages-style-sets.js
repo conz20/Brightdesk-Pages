@@ -1,3 +1,5 @@
+// Keeps this script's names out of the scope that all page scripts share.
+(() => {
 'use strict';
 
 const DEFAULT_STYLE_SET = 'brightdesk';
@@ -69,3 +71,4 @@ function getStyleSet(value) {
 const api = { DEFAULT_STYLE_SET, STYLE_SETS, WATERMARKS, PAGE_COLORS, PAGE_BORDERS, normalizeStyleSet, normalizeWatermark, normalizePageColor, normalizePageBorder, getPageColor, getPageBorder, getStyleSet };
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 if (typeof window !== 'undefined') window.BrightdeskPagesStyleSets = api;
+})();

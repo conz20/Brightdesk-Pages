@@ -1,3 +1,5 @@
+// Keeps this script's names out of the scope that all page scripts share.
+(() => {
 'use strict';
 
 function paginateBlocks(blocks, availableHeight) {
@@ -38,3 +40,4 @@ function paginateBlocks(blocks, availableHeight) {
 const api = { paginateBlocks };
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 if (typeof window !== 'undefined') window.BrightdeskPagePagination = api;
+})();

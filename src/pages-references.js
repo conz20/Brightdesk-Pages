@@ -1,3 +1,5 @@
+// Keeps this script's names out of the scope that all page scripts share.
+(() => {
 'use strict';
 
 const HEADING_ID_PATTERN = /^pages-heading-[a-z0-9][a-z0-9-]{0,63}$/;
@@ -32,3 +34,4 @@ function buildTocEntries(headings) {
 const api = { normalizeHeadingId, normalizeHeadingHref, buildTocEntries };
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 if (typeof window !== 'undefined') window.BrightdeskPagesReferences = api;
+})();
