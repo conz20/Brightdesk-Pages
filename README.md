@@ -232,3 +232,17 @@ On Windows and Linux, Electron's built-in spell checker used to download diction
 ### Linux installer names
 
 Linux builds are named `…-x86_64.AppImage` and `…-amd64.deb`. The installer check and the in-product download expected `x64`, which is never produced, so the check failed and the download address was wrong. Both now use the real names.
+
+### Language files after an update
+
+The program used to refuse to start when the language file on the computer differed from its own, which every update with new wording would have caused. `src/language-pack-store.js` now replaces that file with the copy inside the program. A changed file is never used.
+
+### Installer icon
+
+The Windows, macOS and Linux installers use `assets/icons/pages.svg`. Before, they carried the default Electron icon.
+
+### Recent work
+
+The Files page of the Brightdesk Suite lists what was worked on last. For that, `src/recent-work.js` keeps the title and the time of up to 20 changed pieces of work in the folder `Brightdesk Recent Work`, beside this program's own data folder. The work itself is not copied and nothing leaves the computer. Deleted work is taken off the list.
+
+Opening the program while it is already open now shows the open window. Two copies at once could not both save their work.
