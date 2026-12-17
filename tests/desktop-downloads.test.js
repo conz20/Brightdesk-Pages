@@ -26,7 +26,7 @@ test('each Brightdesk product resolves to its release installer on Windows, macO
     const cases = [
       ['win32', `Brightdesk-${slug}-0.1.0-x64.exe`],
       ['darwin', `Brightdesk-${slug}-0.1.0-universal.dmg`],
-      ['linux', `brightdesk-${slug.toLowerCase()}-0.1.0-x64.AppImage`]
+      ['linux', `brightdesk-${slug.toLowerCase()}-0.1.0-x86_64.AppImage`]
     ];
     for (const [platform, filename] of cases) {
       const result = createDesktopDownload({ productId, platform, version: '0.1.0' });
