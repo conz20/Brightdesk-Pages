@@ -9,7 +9,7 @@ const { PRODUCT_SLUGS } = require('../src/desktop-downloads');
 const PLATFORMS = Object.freeze({
   win: { arch: 'x64', extensions: ['exe'] },
   mac: { arch: 'universal', extensions: ['dmg', 'pkg', 'zip'] },
-  linux: { arch: 'x64', extensions: ['AppImage', 'deb'] }
+  linux: { arch: 'x86_64', debArch: 'amd64', extensions: ['AppImage', 'deb'] }
 });
 
 function sha256File(file) {
@@ -20,10 +20,11 @@ function expectedFilename(productId, platform, version) {
   const slug = PRODUCT_SLUGS[productId];
   const target = PLATFORMS[platform];
   if (!slug || !target) throw new Error('An approved Brightdesk product and supported platform are required.');
-  const base = platform === 'linux'
-    ? `brightdesk-${slug.toLowerCase()}-${version}-${target.arch}`
-    : `Brightdesk-${slug}-${version}-${target.arch}`;
-  return target.extensions.map(extension => `${base}.${extension}`);
+  const base = platform === 'linux' ? `brightdesk-${slug.toLowerCase()}-${version}` : `Brightdesk-${slug}-${version}`;
+  return target.extensions.map(extension => {
+    const arch = extension === 'deb' ? target.debArch : target.arch;
+    return `${base}-${arch}.${extension}`;
+  });
 }
 
 function verifyDesktopInstallers({ directory, platform, version, productId = null }) {
