@@ -410,10 +410,11 @@ function isSafePagesBlockStyle(value) {
   const properties = declarations.map(declaration => declaration.split(':')[0].trim().toLowerCase());
   if (!declarations.length || new Set(properties).size !== properties.length) return false;
   return declarations.every(declaration => {
-    const match = declaration.toLowerCase().match(/^(text-align|line-height|margin-left)\s*:\s*([a-z0-9.]+)$/);
+    const match = declaration.toLowerCase().match(/^(text-align|line-height|margin-left|margin-top|margin-bottom)\s*:\s*([a-z0-9.]+)$/);
     if (!match) return false;
     if (match[1] === 'text-align') return ['left', 'center', 'right', 'justify'].includes(match[2]);
     if (match[1] === 'line-height') return PAGES_LINE_SPACINGS.includes(match[2]);
+    if (match[1] !== 'margin-left') return ['0px', '6px', '12px', '24px'].includes(match[2]);
     const indent = /^\d{1,3}px$/.test(match[2]) ? Number.parseInt(match[2], 10) : 0;
     return indent > 0 && indent <= PAGES_INDENT_LIMIT && indent % PAGES_INDENT_STEP === 0;
   });
@@ -421,12 +422,16 @@ function isSafePagesBlockStyle(value) {
 
 function safeHtml(html) {
   const parsed = new DOMParser().parseFromString(String(html || ''), 'text/html');
-  const allowed = new Set(['P','DIV','H1','H2','H3','STRONG','B','EM','I','U','S','STRIKE','SUB','SUP','UL','OL','LI','BLOCKQUOTE','BR','SPAN','A','TABLE','THEAD','TBODY','TFOOT','TR','TD','TH','HR']);
+  const allowed = new Set(['P','DIV','H1','H2','H3','STRONG','B','EM','I','U','S','STRIKE','SUB','SUP','UL','OL','LI','BLOCKQUOTE','BR','SPAN','A','TABLE','THEAD','TBODY','TFOOT','TR','TD','TH','HR','IMG']);
   const walk = (node) => {
     [...node.childNodes].forEach(child => {
       if (child.nodeType === Node.ELEMENT_NODE) {
         if (!allowed.has(child.tagName)) { child.replaceWith(document.createTextNode(child.textContent || '')); return; }
+        if (child.tagName === 'IMG' && !(child.className === 'pages-picture' && pagesDocumentRules.isSafePictureSource(child.getAttribute('src')))) { child.remove(); return; }
         [...child.attributes].forEach(attr => {
+          const isPicture = child.tagName === 'IMG' && (['class','src'].includes(attr.name) || (attr.name === 'alt' && attr.value.length <= 200) || (['width','height'].includes(attr.name) && /^[1-9]\d{0,4}$/.test(attr.value)));
+          const isWebLink = child.tagName === 'A' && attr.name === 'href' && pagesDocumentRules.normalizeLinkAddress(attr.value) === attr.value;
+          const isPagesParagraph = child.tagName === 'P' && attr.name === 'class' && ['pages-doc-dropcap','pages-doc-caption'].includes(attr.value);
           const isCell = child.tagName === 'TD' || child.tagName === 'TH';
           const isSpan = isCell && (attr.name === 'colspan' || attr.name === 'rowspan') && /^[1-9]\d{0,2}$/.test(attr.value) && Number(attr.value) <= 100;
           const isPageBreak = child.tagName === 'HR' && attr.name === 'data-pages-page-break' && attr.value === 'true';
@@ -441,7 +446,7 @@ function safeHtml(html) {
           const isInternalTocLink = child.tagName === 'A' && attr.name === 'href' && pagesReferences.normalizeHeadingHref(attr.value);
           const isInlineFontStyle = child.tagName === 'SPAN' && attr.name === 'style' && isSafePagesInlineStyle(attr.value);
           const isBlockStyle = ['P','DIV','H1','H2','H3','LI','BLOCKQUOTE','TD','TH'].includes(child.tagName) && attr.name === 'style' && isSafePagesBlockStyle(attr.value);
-          if (!isSpan && !isPageBreak && !isDocxSourceParagraph && !isTitleStyle && !isNoSpacingStyle && !isSubtitleStyle && !isHeadingId && !isTocClass && !isTocTitle && !isTocLevel && !isInternalTocLink && !isInlineFontStyle && !isBlockStyle) child.removeAttribute(attr.name);
+          if (!isPicture && !isWebLink && !isPagesParagraph && !isSpan && !isPageBreak && !isDocxSourceParagraph && !isTitleStyle && !isNoSpacingStyle && !isSubtitleStyle && !isHeadingId && !isTocClass && !isTocTitle && !isTocLevel && !isInternalTocLink && !isInlineFontStyle && !isBlockStyle) child.removeAttribute(attr.name);
         });
         walk(child);
       } else if (child.nodeType !== Node.TEXT_NODE) child.remove();
@@ -459,7 +464,10 @@ const ribbonTabs = {
   slides: ['home', 'insert', 'design', 'slideShow', 'view'],
   notes: ['home', 'insert', 'view']
 };
-if (launchAppId === 'pages') ribbonTabs.pages.push('help');
+if (launchAppId === 'pages') {
+  ribbonTabs.pages.splice(ribbonTabs.pages.indexOf('review'), 0, 'mailings');
+  ribbonTabs.pages.push('help');
+}
 function ribbonGroup(toolbar, label) {
   const group = document.createElement('div'); group.className = 'ribbon-group';
   const commands = document.createElement('div'); commands.className = 'ribbon-command-row';
@@ -1858,6 +1866,11 @@ function renderToolbar() {
   if (app === 'pages') {
     if (tab === 'home' && launchAppId === 'pages') addPagesHomeRibbon(toolbar);
     else if (tab === 'help') addPagesHelpRibbon(toolbar);
+    else if (tab === 'mailings') addPagesMailingsRibbon(toolbar);
+    else if (launchAppId === 'pages' && tab === 'insert') addPagesInsertRibbon(toolbar);
+    else if (launchAppId === 'pages' && tab === 'layout') addPagesLayoutRibbon(toolbar);
+    else if (launchAppId === 'pages' && tab === 'references') addPagesReferencesRibbon(toolbar);
+    else if (launchAppId === 'pages' && tab === 'review') addPagesReviewRibbon(toolbar);
     else if (tab === 'home') {
       addPagesFontControls(toolbar);
       const font = group('text');
@@ -2207,6 +2220,7 @@ function paginatePagesDocument() {
     page.dataset.pageNumber = String(pageIndex + 1);
     const watermark = pagesStyleSets.normalizeWatermark(activeDoc().watermark);
     if (watermark !== 'none') page.dataset.watermark = watermark;
+    if (activeDoc().pageNumbers === true) page.dataset.printNumber = 'true';
     page.setAttribute('data-placeholder', editor.getAttribute('data-placeholder') || 'Start writing…');
     const pageStyle = pageLayout.getPageStyle(settings);
     Object.assign(page.style, pageStyle, {
@@ -3020,6 +3034,7 @@ async function exportPayload(){
     return {
       kind:'pages',title,html,blocks:collectDocxBlocks(),
       importWarnings:normalisePagesImportWarnings(doc.importWarnings),
+      ...(editor.querySelector('img.pages-picture') ? { importWarnings:normalisePagesImportWarnings(['Pictures added in Pages are not kept in Word files yet. Save as PDF to keep them.', ...(doc.importWarnings || [])]) } : {}),
       ...(doc.docxSourceId ? { docxSourceId:doc.docxSourceId, docxSourceUnchanged, docxSourceLayoutUnchanged, ...(docxProjection ? { docxProjection } : {}) } : {})
     };
   }

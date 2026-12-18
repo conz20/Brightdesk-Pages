@@ -33,6 +33,7 @@ contextBridge.exposeInMainWorld('brightdesk', {
     return ipcRenderer.invoke('speech:arm-microphone');
   },
   disarmSpeechMicrophone: () => ipcRenderer.invoke('speech:disarm-microphone'),
+  composeEmail: message => ipcRenderer.invoke('email:compose', message),
   useClipboard: command => ipcRenderer.invoke('window:clipboard', command),
   setTitleBarDark: dark => ipcRenderer.invoke('window:title-bar-dark', dark === true),
   setUnsavedChanges: unsaved => ipcRenderer.invoke('window:unsaved', unsaved === true),

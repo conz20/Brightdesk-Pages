@@ -1,4 +1,5 @@
-const { app, BrowserWindow, Menu, ipcMain, dialog } = require('electron');
+const { app, BrowserWindow, Menu, ipcMain, dialog, shell } = require('electron');
+const { buildEmailLink } = require('./pages-document-rules');
 const { blockSpellCheckDownloads } = require('./spellcheck-network');
 const { keepSavedWorkOnDisk } = require('./storage-durability');
 const { guardUnsavedClose } = require('./unsaved-close-guard');
@@ -215,6 +216,16 @@ ipcMain.handle('window:clipboard', (event, command) => {
   if (!senderIsMainFrame(event)) throw new Error('Invalid sender.');
   if (!['cut', 'copy', 'paste'].includes(command)) throw new Error('Unknown clipboard command.');
   event.sender[command]();
+});
+let lastPdfPath = null;
+// Opens the person's own mail program with a new message. Nothing is sent from here.
+ipcMain.handle('email:compose', async (event, message) => {
+  if (!senderIsMainFrame(event)) throw new Error('Invalid sender.');
+  if (selectedProductId !== 'pages') throw new Error('Email is available only in Brightdesk Pages.');
+  const { link, shortened } = buildEmailLink({ subject: message?.subject, body: message?.body });
+  if (message?.showPdf === true && lastPdfPath) shell.showItemInFolder(lastPdfPath);
+  await shell.openExternal(link);
+  return { shortened };
 });
 ipcMain.handle('app:version', event => { if (!senderIsMain(event)) throw new Error('Invalid sender.'); return app.getVersion(); });
 ipcMain.handle('document-engine:capabilities', async event => {
@@ -772,7 +783,7 @@ ipcMain.handle('file:pdf', async (event, payload) => {
     landscape: payload?.landscape === true,
     margins: { top: 0, bottom: 0, left: 0, right: 0 }
   });
-  await fs.writeFile(filePath, pdf); return { canceled: false, filePath };
+  await fs.writeFile(filePath, pdf); lastPdfPath = filePath; return { canceled: false, filePath };
 });
 ipcMain.handle('recovery:list', async event => {
   if (!senderIsMain(event)) throw new Error('Invalid sender.');

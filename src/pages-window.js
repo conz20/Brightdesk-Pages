@@ -44,6 +44,7 @@ function arrangePagesWindow() {
   const tabsRow = $('pages-ribbon-utility-bar');
   tabsRow.insertBefore($('ribbon-tabs'), $('pages-ribbon-toggle'));
   tabsRow.insertBefore($('top-actions'), $('pages-ribbon-toggle'));
+  arrangePagesShare();
   arrangePagesNavigation();
   arrangePagesCommandSearch();
   $('pages-autosave').addEventListener('click', () => setPagesAutosave(!pagesAutosave.isEnabled()));
@@ -94,11 +95,11 @@ function togglePagesFocusMode() {
 }
 
 /* ---------- ribbon building blocks ---------- */
-function pagesTool(container, { icon, text, caption, hint = caption, size = 'icon', action, pressed }) {
+function pagesTool(container, { icon, text, caption, hint = caption, size = 'icon', action, pressed, menu, unavailable }) {
   const button = document.createElement('button');
   button.type = 'button';
   button.className = `tool pages-tool-${size}`;
-  button.title = hint;
+  button.title = unavailable || hint;
   if (icon) button.append(pagesRibbonIcons.createIcon(icon, size === 'large' ? 25 : 17));
   if (text) {
     const mark = document.createElement('span');
@@ -115,10 +116,15 @@ function pagesTool(container, { icon, text, caption, hint = caption, size = 'ico
     button.append(label);
   }
   if (pressed !== undefined) button.setAttribute('aria-pressed', String(pressed));
+  if (menu) {
+    button.classList.add('has-menu');
+    button.setAttribute('aria-haspopup', 'true');
+  }
+  if (unavailable) button.setAttribute('aria-disabled', 'true');
   // Keep the text selection while the button is used.
   button.addEventListener('pointerdown', () => rememberPagesEditorSelection(true));
   button.addEventListener('mousedown', event => event.preventDefault());
-  button.addEventListener('click', () => action(button));
+  button.addEventListener('click', () => (unavailable ? setStatus(unavailable) : action(button)));
   container.append(button);
   return button;
 }
@@ -197,7 +203,7 @@ function openPagesMenu(button, label, choices, className) {
   menu.popover = 'auto';
   menu.setAttribute('role', 'group');
   menu.setAttribute('aria-label', label);
-  choices.forEach(({ caption, swatch, pick }) => {
+  choices.forEach(({ caption, swatch, current, pick }) => {
     const choice = document.createElement('button');
     choice.type = 'button';
     if (swatch) {
@@ -208,6 +214,7 @@ function openPagesMenu(button, label, choices, className) {
       choice.append(chip);
     }
     choice.append(caption);
+    if (current) choice.setAttribute('aria-current', 'true');
     choice.addEventListener('mousedown', event => event.preventDefault());
     choice.addEventListener('click', () => {
       menu.hidePopover();
@@ -223,7 +230,8 @@ function openPagesMenu(button, label, choices, className) {
   const place = button.getBoundingClientRect();
   menu.style.left = `${Math.max(6, Math.min(place.left, window.innerWidth - menu.offsetWidth - 6))}px`;
   menu.style.top = `${place.bottom + 4}px`;
-  menu.querySelector('button').focus();
+  menu.querySelector('button')?.focus();
+  return menu;
 }
 
 /* ---------- Home and Help ribbons ---------- */
@@ -391,13 +399,7 @@ function addPagesHomeRibbon(toolbar) {
     action: selectAllPagesText
   });
 
-  pagesTool(ribbonGroup(toolbar, 'Speech'), {
-    icon: 'speak',
-    caption: 'Read aloud',
-    hint: 'Start, pause or resume using a voice on this computer',
-    size: 'large',
-    action: togglePagesReadAloud
-  });
+  addPagesVoiceGroup(toolbar);
   if (!state.installedDictionaries.length) {
     pagesTool(ribbonGroup(toolbar, word('proofing')), {
       icon: 'proofing',
@@ -650,7 +652,7 @@ function arrangePagesCommandSearch() {
 function collectPagesCommands() {
   if (state.view !== 'workspace') return [];
   const nameOf = button => button.getAttribute('aria-label') || button.innerText.trim();
-  const tools = () => [...document.querySelectorAll('#toolbar button')];
+  const tools = () => [...document.querySelectorAll('#toolbar button:not([aria-disabled])')];
   const openTab = state.ribbonTab;
   const commands = [];
   ribbonTabs.pages.forEach(tab => {
@@ -704,4 +706,5 @@ function updatePagesStatusBar() {
   $('pages-zoom-reset').textContent = `${state.editorZoom}%`;
   $('pages-zoom-slider').value = String(state.editorZoom);
   if (pagesNavigationTab === 'pages') listPagesForNavigation();
+  updatePagesSideRuler();
 }

@@ -71,6 +71,10 @@ These are configured build targets, not confirmation that a package has passed i
 - Choose Light, Dark or Match my computer in the View tab. Match my computer follows the light or dark setting of Windows, macOS or Linux. Document pages stay light so they look the way they print.
 - See the document name and save state in the title bar, and the page, word count, proofing language, Focus and zoom in the status bar.
 - Use local Read Aloud controls when the operating system provides a local speech voice.
+- Insert a cover page, blank page, table, picture, link, drop cap, symbol, caption and printed page numbers.
+- Set margins, orientation, paper size, indents and the space around paragraphs from the Layout tab.
+- Use Mailings to fill a letter from a CSV list, preview every letter and save them as one PDF. The list is never saved with the document.
+- Email a document from Share or Mailings. Pages opens your own email program; you choose who it goes to and press Send.
 - Recover a recent unsaved copy of the active Pages document after an unexpected close; recovery data remains on this device.
 - Flow content onto multiple paper pages and insert explicit page breaks. PDF export uses the selected paper size and orientation.
 

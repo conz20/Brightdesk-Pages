@@ -394,7 +394,7 @@ The following Microsoft/WordCraft capabilities are not copied blindly:
 - Cloud storage, co-authoring, share links, OneDrive/SharePoint, account sync and version history services are excluded. Local recovery and local snapshots provide the appropriate Brightdesk equivalent.
 - Copilot and all hosted AI analysis, rewrite, generation, transcription and document upload are excluded.
 - Microsoft Office Add-ins and web add-in stores are excluded.
-- Outlook email/contact integration is excluded. Mail merge can generate local documents and print; sending email is not part of Pages.
+- Outlook account and contact integration is excluded. Owner direction, 18 December 2026: Pages includes email. It opens a new message in the person's own mail program, filled in from the document; the person presses Send there. Pages itself never signs in to mail, reads contacts or sends anything.
 - VBA and third-party macros are not executed. Imported macro parts may be preserved as opaque content only where safe; they are never run. A future native Brightdesk automation system requires a separate sandbox/security design.
 - PDF import/conversion to editable Pages documents is excluded. Pages may export/print to PDF and may support safe PDF attachment/preview only as a separate non-editable object.
 - Third-party Zotero is optional and local; it is not a dependency.
@@ -474,7 +474,7 @@ The Draw tab contains Select, Pen, Highlighter, Eraser, Lasso Select, colour, th
 
 ### 13.4 Mailings: local recipient workflow
 
-The Mailings tab uses a guided local workflow: choose document type → select a local CSV/XLSX/Lists/Database source → map fields → sort/filter and validate records → preview individual recipients → generate a new editable merged document or print. The original template and source remain unchanged. A sample output and small test print are encouraged before batch output. No email sending or Outlook integration.
+The Mailings tab uses a guided local workflow: choose document type → select a local CSV/XLSX/Lists/Database source → map fields → sort/filter and validate records → preview individual recipients → generate a new editable merged document or print. The original template and source remain unchanged. A sample output and small test print are encouraged before batch output. Email opens in the person's own mail program; Pages does not send it and has no Outlook integration.
 
 ### 13.5 Review: comment and document-inspection workflows
 
