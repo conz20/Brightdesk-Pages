@@ -1,0 +1,191 @@
+// Original Brightdesk line icons and lookup for the Pages ribbon.
+(() => {
+  'use strict';
+
+  const ICON_PATHS = Object.freeze({
+    save: 'M5 4h11l3 3v13H5zM8 4v5h7V4M8 20v-6h8v6',
+    undo: 'M9 7 4 12l5 5M4 12h10a6 6 0 0 1 6 6',
+    redo: 'm15 7 5 5-5 5M20 12H10a6 6 0 0 0-6 6',
+    bullets: 'M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01',
+    numbering: 'M10 6h11M10 12h11M10 18h11M4 4l1.500-1v6M3.500 15h3l-3 4h3',
+    quote: 'M5 5v14M10 8h10M10 12h10M10 16h6',
+    alignLeft: 'M4 6h16M4 10h10M4 14h16M4 18h10',
+    alignCentre: 'M4 6h16M7 10h10M4 14h16M7 18h10',
+    alignRight: 'M4 6h16M10 10h10M4 14h16M10 18h10',
+    justify: 'M4 6h16M4 10h16M4 14h16M4 18h16',
+    find: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14M16 16l5 5',
+    export: 'M12 15V3M8 7l4-4 4 4M4 14v7h16v-7',
+    table: 'M4 5h16v14H4zM4 10h16M4 15h16M10 5v14',
+    line: 'M4 12h16M7 7h10M7 17h10',
+    calendar: 'M4 6h16v14H4zM4 10h16M8 3v5M16 3v5',
+    pageBreak: 'M6 10V3h12v7M6 14v7h12v-7M3 12h3M9 12h2M13 12h2M18 12h3',
+    contents: 'M5 3h14v18H5zM8 8h8M8 12h5M8 16h5M16 12h.01M16 16h.01',
+    count: 'M9 4 7 20M17 4l-2 16M4 9h17M3 15h17',
+    proofing: 'M4 12l5 5L20 6',
+    speak: 'M4 10v4h4l5 4V6L8 10zM16 9a4 4 0 0 1 0 6M18.500 6.500a8 8 0 0 1 0 11',
+    stop: 'M6 6h12v12H6z',
+    preview: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6',
+    light: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2',
+    dark: 'M20 14A8 8 0 1 1 10 4a7 7 0 0 0 10 10z',
+    computer: 'M3 5h18v12H3zM12 17v4M8 21h8',
+    zoomOut: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14M16 16l5 5M8 11h6',
+    zoomIn: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14M16 16l5 5M8 11h6M11 8v6',
+    ruler: 'M3 8h18v8H3zM7 8v3M11 8v4M15 8v3M19 8v4',
+    focus: 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5',
+    paste: 'M8 5H5v16h7M16 5h3v4M8 3h8v4H8zM12 11h8v10h-8zM14 14h4M14 17h4',
+    cut: 'M8 16 17 3M16 16 7 3M6 15a3 3 0 1 0 0 6 3 3 0 0 0 0-6M18 15a3 3 0 1 0 0 6 3 3 0 0 0 0-6',
+    copy: 'M15 8V3H4v13h4M9 8h11v13H9z',
+    eraser: 'M4 15 13 6l6 6-8 8H8zM8 11l6 6',
+    outdent: 'M4 5h16M12 10h8M12 14h8M4 19h16M8 9l-3 3 3 3',
+    indent: 'M4 5h16M12 10h8M12 14h8M4 19h16M5 9l3 3-3 3',
+    lineSpacing: 'M11 6h9M11 12h9M11 18h9M5 5v14M3 7l2-2 2 2M3 17l2 2 2-2',
+    replace: 'M4 7h9M11 17h9M11 4l3 3-3 3M13 14l-3 3 3 3',
+    select: 'M6 3l12 11h-6l3 6-3 1-3-6-3 4z',
+    up: 'M7 14l5-5 5 5',
+    down: 'M7 10l5 5 5-5',
+    close: 'M6 6l12 12M18 6 6 18',
+    pane: 'M4 5h16v14H4zM9 5v14',
+    update: 'M19 12a7 7 0 1 1-2-5M18 3v5h-5',
+    language: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M3 12h18M12 3c-5 6-5 12 0 18M12 3c5 6 5 12 0 18'
+  });
+
+  // The part of an icon drawn again in the app colour.
+  const ICON_ACCENTS = Object.freeze({
+    save: 'M8 4v5h7V4M8 20v-6h8v6',
+    bullets: 'M4 6h.01M4 12h.01M4 18h.01',
+    numbering: 'M4 4l1.5-1v6M3.5 15h3l-3 4h3',
+    paste: 'M12 11h8v10h-8zM14 14h4M14 17h4',
+    cut: 'M6 15a3 3 0 1 0 0 6 3 3 0 0 0 0-6M18 15a3 3 0 1 0 0 6 3 3 0 0 0 0-6',
+    copy: 'M9 8h11v13H9z',
+    eraser: 'M8 11l6 6',
+    outdent: 'M8 9l-3 3 3 3',
+    indent: 'M5 9l3 3-3 3',
+    lineSpacing: 'M5 5v14M3 7l2-2 2 2M3 17l2 2 2-2',
+    replace: 'M11 4l3 3-3 3M13 14l-3 3 3 3',
+    speak: 'M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11',
+    export: 'M12 15V3M8 7l4-4 4 4',
+    table: 'M4 10h16',
+    pane: 'M9 5v14',
+    update: 'M18 3v5h-5',
+    language: 'M3 12h18M12 3c-5 6-5 12 0 18M12 3c5 6 5 12 0 18'
+  });
+
+  // Keys starting with "=" are literal captions; the rest are common.* translation keys.
+  const TOOL_ICONS = Object.freeze({
+    bold: { glyph: 'B', layout: 'compact' },
+    italic: { glyph: 'I', layout: 'compact' },
+    underline: { glyph: 'U', layout: 'compact' },
+    heading1: { glyph: 'H1', layout: 'compact' },
+    heading2: { glyph: 'H2', layout: 'compact' },
+    bullets: { icon: 'bullets', layout: 'compact' },
+    numbering: { icon: 'numbering', layout: 'compact' },
+    quote: { icon: 'quote', layout: 'compact' },
+    alignLeft: { icon: 'alignLeft', layout: 'compact' },
+    centre: { icon: 'alignCentre', layout: 'compact' },
+    alignRight: { icon: 'alignRight', layout: 'compact' },
+    justify: { icon: 'justify', layout: 'compact' },
+    undo: { icon: 'undo', layout: 'compact' },
+    redo: { icon: 'redo', layout: 'compact' },
+    pdf: { icon: 'export', layout: 'large' },
+    table: { icon: 'table', layout: 'large' },
+    horizontalLine: { icon: 'line', layout: 'large' },
+    date: { icon: 'calendar', layout: 'large' },
+    wordCount: { icon: 'count', layout: 'large' },
+    spellCheck: { icon: 'proofing', layout: 'large' },
+    zoomOut: { icon: 'zoomOut', layout: 'large' },
+    zoomIn: { icon: 'zoomIn', layout: 'large' },
+    focusMode: { icon: 'focus', layout: 'large' },
+    '=Find & Replace': { icon: 'find', layout: 'large' },
+    '=Page break': { icon: 'pageBreak', layout: 'large' },
+    '=Table of contents': { icon: 'contents', layout: 'large' },
+    '=Read aloud / Pause': { icon: 'speak', layout: 'large' },
+    '=Stop': { icon: 'stop', layout: 'large' },
+    '=Check spelling': { icon: 'proofing', layout: 'large' },
+    '=WordCraft Pages preview': { icon: 'preview', layout: 'large' },
+    '=Original Word package preview': { icon: 'preview', layout: 'large' },
+    '=Light': { icon: 'light', layout: 'large' },
+    '=Dark': { icon: 'dark', layout: 'large' },
+    '=Match my computer': { icon: 'computer', layout: 'large' },
+    '=100%': { glyph: '100%', layout: 'large' },
+    '=Show ruler': { icon: 'ruler', layout: 'large' },
+    '=Navigation pane': { icon: 'pane', layout: 'large' }
+  });
+
+  // Ribbon groups are named by translation key; a name without a translation is shown as written.
+  function captionFor(name, translate) {
+    const translated = translate(name);
+    return translated === `common.${name}` ? name : translated;
+  }
+
+  function createLookup(translate) {
+    const byCaption = new Map(
+      Object.entries(TOOL_ICONS).map(([key, entry]) => [key.startsWith('=') ? key.slice(1) : translate(key), entry])
+    );
+    return caption => byCaption.get(caption) || null;
+  }
+
+  function createIcon(name, size = 18) {
+    const namespace = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(namespace, 'svg');
+    for (const [key, value] of Object.entries({
+      viewBox: '0 0 24 24',
+      width: size,
+      height: size,
+      fill: 'none',
+      stroke: 'currentColor',
+      'stroke-width': 1.7,
+      'stroke-linecap': 'round',
+      'stroke-linejoin': 'round',
+      'aria-hidden': 'true',
+      focusable: 'false'
+    }))
+      svg.setAttribute(key, String(value));
+    const drawing = document.createElementNS(namespace, 'path');
+    drawing.setAttribute('d', ICON_PATHS[name]);
+    svg.append(drawing);
+    if (ICON_ACCENTS[name]) {
+      const accent = document.createElementNS(namespace, 'path');
+      accent.setAttribute('d', ICON_ACCENTS[name]);
+      accent.setAttribute('class', 'icon-accent');
+      svg.append(accent);
+    }
+    return svg;
+  }
+
+  function decorateTool(button, caption, entry) {
+    if (!entry) return;
+    button.classList.add(`tool-${entry.layout}`);
+    const mark = entry.glyph ? document.createElement('span') : createIcon(entry.icon, entry.layout === 'large' ? 22 : 17);
+    if (entry.glyph) {
+      mark.className = 'tool-glyph';
+      mark.textContent = entry.glyph;
+      mark.setAttribute('aria-hidden', 'true');
+    }
+    if (entry.layout === 'compact' || entry.glyph === caption) {
+      button.setAttribute('aria-label', caption);
+      button.replaceChildren(mark);
+      return;
+    }
+    const text = document.createElement('span');
+    text.className = 'tool-caption';
+    text.textContent = caption;
+    button.replaceChildren(mark, text);
+  }
+
+  function countWords(text) {
+    return (String(text || '').match(/\S+/g) || []).length;
+  }
+
+  const api = {
+    ICON_PATHS,
+    ICON_ACCENTS,
+    TOOL_ICONS,
+    captionFor,
+    createLookup,
+    createIcon,
+    decorateTool,
+    countWords
+  };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  if (typeof window !== 'undefined') window.BrightdeskPagesRibbonIcons = api;
+})();

@@ -26,7 +26,7 @@ test('Pages Home ribbon exposes real paragraph style commands', () => {
   assert.ok(app.includes('applyPagesParagraphStyle'));
   assert.ok(app.includes("document.execCommand('formatBlock'"));
   assert.ok(app.includes('pages-doc-title'));
-  assert.match(app, /\{ label: 'Title', styleKey: 'title', style: 'title', sample: 'Document title' \}/);
+  assert.match(app, /\{ label: 'Title', styleKey: 'title', style: 'title', sample: 'AaBbCc' \}/);
   assert.ok(html.includes('class="pages-editor-layout"'));
   assert.ok(styles.includes('.pages-style-gallery'));
   assert.ok(styles.includes('.pages-navigation-pane'));

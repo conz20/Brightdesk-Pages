@@ -31,9 +31,7 @@ The stylesheet is packaged with the desktop product and does not load from GitHu
 
 ## Product navigation
 
-Individual Pages windows use the canonical [Brightdesk Design System product-window shell](https://github.com/conz20/Brightdesk-Design-System/blob/main/css/product-window.css). Navigation expands to 232 px at 1008 px and wider, and starts compact at 76 px between 641 px and 1007 px. Compact labels remain available to assistive technology. Brightdesk is desktop-only for Windows, macOS and Linux; no mobile application, mobile edition or mobile navigation mode is built or supported. The Suite keeps its fixed 192 px labelled rail and does not receive the individual-product window class.
-
-The product stylesheet is mirrored into the Pages source so the installed product works offline. It does not load the Design System over the network at runtime. Keep `src/product-window.css` aligned with the canonical Design System file.
+Brightdesk Pages is its own separate program. It opens, works and closes without Brightdesk Suite, which is only an optional launcher. Pages uses the whole window for your document: a title bar with the AutoSave switch, Save, Undo, Redo, the document name and command search, then the ribbon tabs. Language settings and update checks are in the Help tab. Windows, macOS and Linux each supply their own window buttons.
 
 ## Cross-platform consistency
 
@@ -54,7 +52,11 @@ These are configured build targets, not confirmation that a package has passed i
 
 - Open File to access New, Open, Save, Save project as, Export, Export PDF and Print, plus local document information. Use Alt+F for File, Ctrl/Command+N for New and Ctrl/Command+P for Print.
 - Use New document to start a blank document; Pages asks to save non-empty work as a separate Brightdesk project first.
-- Use the Pages Quick Access Toolbar to save the current document locally or run Undo and Redo without changing ribbon tabs.
+- Turn AutoSave on or off in the title bar. When it is on, changes are kept on this device by themselves. When it is off, changes wait until you choose Save, and Pages asks before closing with unsaved changes. A recovery copy is still kept in case the program stops suddenly.
+- Save, Undo and Redo from the title bar without changing ribbon tabs.
+- Use Cut, Copy, Paste, text colour, highlight, strikethrough, subscript, superscript, indents and line spacing from the Home tab. Alignment, spacing, indents and colours are kept when a document is reopened.
+- Search commands from the title bar and run the one you choose.
+- Move around with the Navigation pane's Headings, Pages and Results views.
 - Collapse or expand the ribbon with its control or Ctrl+F1; the display preference is stored locally on this device.
 - Move between ribbon tabs with the Left/Right Arrow keys, or jump to the first/last tab with Home and End.
 - Write and format documents with headings, lists, tables and the existing document editor.
@@ -66,7 +68,8 @@ These are configured build targets, not confirmation that a package has passed i
 - Use the View ruler to measure the selected page width and margins in centimetres.
 - Choose a Brightdesk, Editorial or Modern document design preset, set Draft or Confidential watermarks, and adjust page colour and border.
 - Insert or refresh a linked table of contents from Heading 1–3 paragraphs.
-- Switch the Pages workspace between Light and Dark, while keeping page paper readable.
+- Choose Light, Dark or Match my computer in the View tab. Match my computer follows the light or dark setting of Windows, macOS or Linux. Document pages stay light so they look the way they print.
+- See the document name and save state in the title bar, and the page, word count, proofing language, Focus and zoom in the status bar.
 - Use local Read Aloud controls when the operating system provides a local speech voice.
 - Recover a recent unsaved copy of the active Pages document after an unexpected close; recovery data remains on this device.
 - Flow content onto multiple paper pages and insert explicit page breaks. PDF export uses the selected paper size and orientation.

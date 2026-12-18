@@ -14,6 +14,7 @@
   <link rel="stylesheet" href="motion.css" />
   <link rel="stylesheet" href="vendor/brightdesk-design-system/placeholder.css" />
   <link rel="stylesheet" href="product-window.css" />
+  <link rel="stylesheet" href="pages-look.css" media="screen" />
 </head>
 <body>
   <aside class="sidebar" id="sidebar-nav">
@@ -36,6 +37,8 @@
     <header class="topbar">
       <div><div class="eyebrow" data-i18n="sidebar.workspace">YOUR WORKSPACE</div><h1 id="app-title">Brightdesk Pages</h1></div>
       <div class="top-actions" id="top-actions"><span class="save-status" id="save-status" data-i18n="top.savedOnDevice">Saved on this device</span><button class="secondary" id="open-button" data-i18n="top.open">Open</button><button class="secondary" id="save-project" data-i18n="top.saveProject">Save project</button><button class="primary" id="export-button" data-i18n="top.export">Export</button></div>
+      <div class="pages-autosave-control" id="pages-autosave-control" hidden><span id="pages-autosave-label">AutoSave</span><button type="button" id="pages-autosave" role="switch" aria-checked="true" aria-labelledby="pages-autosave-label" title="Turn AutoSave on or off"><span class="pages-autosave-knob" aria-hidden="true"></span></button><span id="pages-autosave-word" aria-hidden="true">On</span></div>
+      <div class="pages-command-search" id="pages-command-search" hidden><input type="search" id="pages-command-input" role="combobox" aria-expanded="false" aria-autocomplete="list" aria-controls="pages-command-results" aria-label="Search commands" placeholder="Search commands" autocomplete="off"><div id="pages-command-results" role="listbox" aria-label="Matching commands" hidden></div></div>
     </header>
     <section class="welcome" id="welcome"><div><div class="eyebrow" data-i18n="welcome.eyebrow">YOUR WORK. ONE DESKTOP SUITE.</div><h2 id="welcome-title">Make room for your ideas.</h2><p id="welcome-desc">Create, edit and keep your work together in one place.</p></div><div class="welcome-orb">✳</div></section>
     <section class="workspace" id="workspace">
@@ -100,7 +103,9 @@
       </section>
       <div id="pages-editor-layout" class="pages-editor-layout">
         <aside id="pages-navigation-pane" class="pages-navigation-pane" aria-label="Document navigation">
-          <div class="pages-navigation-heading">Navigation</div>
+          <div class="pages-navigation-heading">Navigation<button type="button" id="pages-navigation-close" aria-label="Close navigation pane" title="Close navigation pane" hidden></button></div>
+          <div id="pages-navigation-tabs" class="pages-navigation-tabs" role="tablist" aria-label="Navigation views" hidden><button type="button" role="tab" data-pages-navigation="headings">Headings</button><button type="button" role="tab" data-pages-navigation="pages">Pages</button><button type="button" role="tab" data-pages-navigation="results">Results</button></div>
+          <div id="pages-page-list" class="pages-page-list" hidden></div>
           <label class="pages-outline-search-label" for="pages-outline-search">Find a heading</label>
           <input id="pages-outline-search" class="pages-outline-search" type="search" placeholder="Search headings" autocomplete="off">
           <div id="pages-outline" class="pages-outline" aria-label="Document headings">
@@ -135,6 +140,18 @@
           <div id="editor" class="editor" contenteditable="true" spellcheck="true" aria-label="Document editor"></div>
         </div>
       </div>
+      <footer id="pages-status-bar" aria-label="Document status" hidden>
+        <span id="pages-status-page">Page 1 of 1</span>
+        <span id="pages-status-words">0 words</span>
+        <span id="pages-status-language"></span>
+        <span class="pages-status-zoom" role="group" aria-label="Document zoom">
+          <button type="button" id="pages-focus-toggle" aria-pressed="false" title="Hide the ribbon and panes">Focus</button>
+          <button type="button" id="pages-zoom-out" aria-label="Zoom out" title="Zoom out">−</button>
+          <input type="range" id="pages-zoom-slider" min="70" max="160" step="10" value="100" aria-label="Document zoom">
+          <button type="button" id="pages-zoom-in" aria-label="Zoom in" title="Zoom in">+</button>
+          <button type="button" id="pages-zoom-reset" aria-label="Reset zoom to 100%" title="Reset zoom">100%</button>
+        </span>
+      </footer>
       <div id="sheet-wrap" class="sheet-wrap" hidden></div>
       <div id="slide-wrap" class="slide-wrap" hidden></div>
       <div id="notes-wrap" class="notes-wrap" hidden><textarea id="notes-editor" aria-label="Notes editor" placeholder="Type a note, idea or reminder…" data-i18n-placeholder="common.notesPlaceholder"></textarea><div class="notes-hint" data-i18n="common.notesHint">Your notes save automatically on this device.</div></div>
@@ -211,6 +228,7 @@
   <script src="pages-references.js"></script>
   <script src="pages-read-aloud.js"></script>
   <script src="pages-theme.js"></script>
+  <script src="pages-ribbon-icons.js"></script>
   <script src="text-search.js"></script>
   <script src="app-catalog.js"></script>
   <script src="todo-service.js"></script>
@@ -229,6 +247,8 @@
   <script src="pages-ribbon-controls.js"></script>
   <script src="pages-document-engine-client.js"></script>
   <script src="pages-html-preservation.js"></script>
+  <script src="pages-autosave.js"></script>
+  <script src="pages-window.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

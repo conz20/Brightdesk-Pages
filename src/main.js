@@ -1,6 +1,7 @@
 const { app, BrowserWindow, Menu, ipcMain, dialog } = require('electron');
 const { blockSpellCheckDownloads } = require('./spellcheck-network');
 const { keepSavedWorkOnDisk } = require('./storage-durability');
+const { guardUnsavedClose } = require('./unsaved-close-guard');
 
 blockSpellCheckDownloads(app);
 keepSavedWorkOnDisk(app);
@@ -67,12 +68,41 @@ function getDocumentEngineProcess() {
 }
 
 function sendUpdateState(state) { if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('updates:state', state); }
+const TITLE_BAR_HEIGHT = 40;
+const TITLE_BAR_COLOURS = { light: { color: '#f0f0f2', symbolColor: '#232327' }, dark: { color: '#1f1f22', symbolColor: '#f1f1f4' } };
+let closeGuard = null;
+let closeReady = null;
+let quitting = false;
+// Pages draws its own title bar. Each system still supplies its own window buttons.
+function pagesTitleBar() {
+  if (selectedProductId !== 'pages') return {};
+  return process.platform === 'darwin'
+    ? { titleBarStyle: 'hidden', titleBarOverlay: { height: TITLE_BAR_HEIGHT }, trafficLightPosition: { x: 14, y: 13 } }
+    : { titleBarStyle: 'hidden', titleBarOverlay: { ...TITLE_BAR_COLOURS.light, height: TITLE_BAR_HEIGHT } };
+}
+function askPageToFinish(choice) {
+  return new Promise(resolve => {
+    const giveUp = setTimeout(() => resolve(false), 10000);
+    closeReady = ready => { clearTimeout(giveUp); closeReady = null; resolve(ready); };
+    mainWindow.webContents.send('window:finish-close', choice);
+  });
+}
 function createWindow() {
   mainWindow = new BrowserWindow({
     width: 1440, height: 920, minWidth: 980, minHeight: 680,
-    title: selectedProductId ? `Brightdesk ${productNames[selectedProductId]}` : 'Brightdesk', backgroundColor: '#f5f6fa',
+    title: selectedProductId ? `Brightdesk ${productNames[selectedProductId]}` : 'Brightdesk', backgroundColor: '#f5f6fa', ...pagesTitleBar(),
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true, additionalArguments: selectedProductId ? [`--brightdesk-app=${selectedProductId}`] : [] }
   });
+  if (selectedProductId === 'pages') {
+    closeGuard = guardUnsavedClose({
+      window: mainWindow,
+      showMessageBox: options => dialog.showMessageBox(mainWindow, options),
+      finish: askPageToFinish,
+      onCancelled: () => { quitting = false; },
+      onFinished: () => { if (quitting) app.quit(); }
+    });
+    mainWindow.webContents.on('render-process-gone', () => closeGuard.setUnsaved(false));
+  }
   mainWindow.loadFile(path.join(__dirname, 'index.html'));
   mainWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   mainWindow.webContents.on('will-navigate', event => event.preventDefault());
@@ -167,6 +197,24 @@ ipcMain.handle('terms:decline', event => {
   termsAccepted = false;
   app.quit();
   return { ok: true };
+});
+ipcMain.handle('window:unsaved', (event, unsaved) => {
+  if (!senderIsMainFrame(event)) throw new Error('Invalid sender.');
+  closeGuard?.setUnsaved(unsaved === true);
+});
+ipcMain.handle('window:close-ready', (event, ready) => {
+  if (!senderIsMainFrame(event)) throw new Error('Invalid sender.');
+  closeReady?.(ready === true);
+});
+ipcMain.handle('window:title-bar-dark', (event, dark) => {
+  if (!senderIsMainFrame(event)) throw new Error('Invalid sender.');
+  if (selectedProductId !== 'pages' || process.platform === 'darwin') return;
+  mainWindow.setTitleBarOverlay({ ...TITLE_BAR_COLOURS[dark === true ? 'dark' : 'light'], height: TITLE_BAR_HEIGHT });
+});
+ipcMain.handle('window:clipboard', (event, command) => {
+  if (!senderIsMainFrame(event)) throw new Error('Invalid sender.');
+  if (!['cut', 'copy', 'paste'].includes(command)) throw new Error('Unknown clipboard command.');
+  event.sender[command]();
 });
 ipcMain.handle('app:version', event => { if (!senderIsMain(event)) throw new Error('Invalid sender.'); return app.getVersion(); });
 ipcMain.handle('document-engine:capabilities', async event => {
@@ -753,4 +801,5 @@ ipcMain.handle('updates:install', async event => { if (!senderIsMain(event)) thr
 
 app.whenReady().then(async () => { app.setName(packageConfig.productName || 'Brightdesk'); docxPackageStore = new DocxPackageStore(app.getPath('userData')); pagesWordcraftModelStore = new PagesWordcraftModelStore(app.getPath('userData')); dictionaryService = new DictionaryService(app.getPath('userData')); recoveryService = new RecoveryService(app.getPath('userData')); Menu.setApplicationMenu(null); termsAccepted = await hasCurrentTermsAcceptance(); if (termsAccepted) { createWindow(); initUpdater(); } else { createAgreementWindow(); } app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) { if (termsAccepted) createWindow(); else createAgreementWindow(); } }); });
 app.on('before-quit', () => { documentEngineProcess?.close(); });
+app.on('before-quit', () => { quitting = true; });
 app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
