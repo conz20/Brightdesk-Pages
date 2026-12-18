@@ -800,3 +800,26 @@ html.pages-dark-mode .pages-format-select{background:#252b39;color:#e6e9f1;borde
   .pages-native-editor-runs { grid-template-columns: minmax(0, 1fr); }
   .pages-native-editor-runs .tool { justify-self: start; }
 }
+
+/* Pages document text: calmer headings, pictures, drop caps, captions and printed page numbers */
+#editor[data-style-set="brightdesk"] .pages-document-page{color:#1f1f24}
+#editor[data-style-set="brightdesk"] .pages-document-page :is(h1,h2,h3){color:#2f4b9b;font-weight:500;letter-spacing:0}
+.editor .pages-doc-title{color:#17171b;font-weight:500;letter-spacing:-.3px}
+.editor .pages-picture{max-width:100%;height:auto;vertical-align:bottom}
+.editor .pages-doc-dropcap::first-letter{float:left;margin:.04em .1em 0 0;font-size:3.2em;line-height:.86}
+.editor .pages-doc-caption{margin:4px 0 14px;color:#51515b;font-size:.86em;font-style:italic}
+@media print{
+  .pages-document-page[data-print-number="true"]::after{display:block!important;content:attr(data-page-number)!important;right:0;left:0;bottom:30px;color:#333!important;font-size:11px;text-align:center;visibility:visible!important}
+  #pages-side-ruler{display:none!important}
+}
+
+/* Every page must reach the printer. The window's fixed height used to cut the print-out off after page one. */
+@media print{
+  html:has(#pages-editor-layout:not([hidden])),
+  body:has(#pages-editor-layout:not([hidden])),
+  body:has(#pages-editor-layout:not([hidden])) :is(.main,.workspace,#pages-editor-layout,.pages-editor-column){position:static!important;display:block!important;width:100%!important;height:auto!important;min-height:0!important;max-height:none!important;overflow:visible!important}
+  .workspace:has(#pages-editor-layout:not([hidden])) > :not(#pages-editor-layout){display:none!important}
+  body:has(#pages-editor-layout:not([hidden])) > :not(.main),
+  body:has(#pages-editor-layout:not([hidden])) > .main > :not(.workspace){display:none!important}
+  html:has(#pages-editor-layout:not([hidden])) :is(body,.main,.workspace,#pages-editor-layout){margin:0!important;padding:0!important;border:0!important}
+}

@@ -33,6 +33,15 @@ contextBridge.exposeInMainWorld('brightdesk', {
     return ipcRenderer.invoke('speech:arm-microphone');
   },
   disarmSpeechMicrophone: () => ipcRenderer.invoke('speech:disarm-microphone'),
+  composeEmail: message => ipcRenderer.invoke('email:compose', message),
+  useClipboard: command => ipcRenderer.invoke('window:clipboard', command),
+  setTitleBarDark: dark => ipcRenderer.invoke('window:title-bar-dark', dark === true),
+  setUnsavedChanges: unsaved => ipcRenderer.invoke('window:unsaved', unsaved === true),
+  onFinishClose: finish => ipcRenderer.on('window:finish-close', async (_event, choice) => {
+    let ready = false;
+    try { ready = await finish(choice) === true; } catch (error) { console.error('The document could not be saved before closing.', error); }
+    await ipcRenderer.invoke('window:close-ready', ready);
+  }),
   openFile: () => ipcRenderer.invoke('file:open'),
   readDocxSourceModel: (sourceId) => ipcRenderer.invoke('docx:read-source-model', sourceId),
   bindDocxSourceParagraphs: (sourceId, projection) => ipcRenderer.invoke('docx:bind-source-paragraphs', { sourceId, projection }),

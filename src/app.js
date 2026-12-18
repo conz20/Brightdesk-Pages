@@ -59,6 +59,7 @@ if (launchAppId === 'pages' && pagesDocumentEngineClient) {
   });
 }
 let pagesFileReturnFocus = null;
+let pagesAutosave = null;
 let recoveryCandidate = null;
 let recoveryDismissed = false;
 let pageRecoveryDirty = false;
@@ -77,6 +78,8 @@ const pagesReferences = window.BrightdeskPagesReferences;
 const pagesReadAloud = window.BrightdeskPagesReadAloud;
 const pagesTheme = window.BrightdeskPagesTheme;
 const pagesRibbonControls = window.BrightdeskPagesRibbonControls;
+const pagesRibbonIcons = window.BrightdeskPagesRibbonIcons;
+const systemDarkMode = window.matchMedia('(prefers-color-scheme: dark)');
 const commonJsonStorage = window.BrightdeskCommonLibs;
 if (!commonJsonStorage) throw new Error('Brightdesk common storage helper was not loaded.');
 if (!pagesStyleSets) throw new Error('Brightdesk Pages style-set definitions were not loaded.');
@@ -84,6 +87,7 @@ if (!pagesReferences) throw new Error('Brightdesk Pages references helpers were 
 if (!pagesReadAloud) throw new Error('Brightdesk Pages Read Aloud helpers were not loaded.');
 if (!pagesTheme) throw new Error('Brightdesk Pages theme helpers were not loaded.');
 if (!pagesRibbonControls) throw new Error('Brightdesk Pages ribbon controls were not loaded.');
+if (!pagesRibbonIcons) throw new Error('Brightdesk Pages ribbon icons were not loaded.');
 
 function clone(value) { return commonJsonStorage.cloneJsonValue(value); }
 const WORDCRAFT_PAGES_DOCUMENT_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -103,6 +107,7 @@ function ensurePagesWordCraftDocumentId(doc = state.docs.pages) {
   }
   const documentId = createWordCraftPagesDocumentId();
   doc.wordcraftDocumentId = documentId;
+  if (pagesAutosave && !pagesAutosave.isEnabled()) return documentId; // nothing is written until Save
   try {
     commonJsonStorage.writeJsonValue(localStorage, 'brightdesk-docs-v3', state.docs);
   } catch (error) {
@@ -138,20 +143,24 @@ async function fingerprintPagesDocxLayoutState(doc) {
   return Array.from(new Uint8Array(digest), value => value.toString(16).padStart(2, '0')).join('');
 }
 function activeDoc() { return state.docs[state.app]; }
-function setStatus(message) { $('save-status').textContent = message; }
+function setStatus(message) { $('save-status').textContent = message; if (launchAppId === 'pages') returnToPagesSaveState(); }
 function applyPagesTheme() {
   state.theme = pagesTheme.normalizeTheme(state.theme);
-  const dark = state.app === 'pages' && state.view === 'workspace' && state.theme === 'dark';
+  const dark = state.app === 'pages' && (state.view === 'workspace' || launchAppId === 'pages')
+    && pagesTheme.resolveTheme(state.theme, systemDarkMode.matches) === 'dark';
   document.documentElement.classList.toggle('pages-dark-mode', dark);
+  if (launchAppId === 'pages') void window.brightdesk.setTitleBarDark?.(dark)?.catch(error => console.warn('The window buttons could not be recoloured.', error));
 }
-function togglePagesTheme() {
-  state.theme = pagesTheme.normalizeTheme(state.theme) === 'dark' ? 'light' : 'dark';
+function setPagesTheme(choice) {
+  state.theme = pagesTheme.normalizeTheme(choice);
   localStorage.setItem('brightdesk-pages-theme', state.theme);
   applyPagesTheme();
   renderToolbar();
-  setStatus(state.theme === 'dark'
-    ? 'Dark workspace enabled. Document pages remain light.'
-    : 'Light workspace enabled.');
+  setStatus({
+    light: 'Light workspace enabled.',
+    dark: 'Dark workspace enabled. Document pages remain light.',
+    system: 'Pages now matches the light or dark setting on this computer.'
+  }[state.theme]);
 }
 function pageHasRecoverableState(doc) {
   const layout = pageLayout.normalizePageLayout(doc.pageSettings || {});
@@ -282,17 +291,35 @@ async function clearPageRecoverySnapshot() {
     console.warn('The saved document recovery copy could not be removed.', error);
   }
 }
-function persist() {
+function storeDocuments() {
   try {
     commonJsonStorage.writeJsonValue(localStorage, 'brightdesk-docs-v3', state.docs);
-    setStatus('Saved on this device');
-    markPageRecoveryDirty();
     return true;
   } catch (error) {
-    setStatus('Could not save locally');
     console.error(error);
     return false;
   }
+}
+// Called after every change. AutoSave decides whether it is written now or waits for Save.
+function persist() {
+  const ok = pagesAutosave.change();
+  if (ok) markPageRecoveryDirty();
+  return ok;
+}
+function savePagesNow() {
+  const ok = pagesAutosave.save();
+  if (ok) markPageRecoveryDirty();
+  return ok;
+}
+function startAutosave() {
+  // Only the separate Pages program has the switch. Everywhere else changes are always saved.
+  const choice = launchAppId === 'pages' ? localStorage.getItem(window.BrightdeskPagesAutosave.STORAGE_KEY) : 'on';
+  pagesAutosave = window.BrightdeskPagesAutosave.createAutosave({
+    enabled: choice !== 'off',
+    read: () => JSON.stringify(state.docs),
+    write: storeDocuments,
+    onChange: showPagesSaveState
+  });
 }
 function loadLocal() {
   try {
@@ -372,18 +399,39 @@ function isSafePagesInlineStyle(value) {
       return Object.values(SAFE_PAGES_FONT_FAMILIES).some(font => font.replace(/\s+/g, ' ').toLowerCase() === normalValue);
     }
     if (property === 'font-size') return SAFE_PAGES_FONT_SIZES.has(normalValue);
+    if (property === 'color') return PAGES_TEXT_COLOURS.some(([, colour]) => colour === normalValue);
+    if (property === 'background-color') return PAGES_HIGHLIGHTS.some(([, colour]) => colour === normalValue);
     return false;
+  });
+}
+function isSafePagesBlockStyle(value) {
+  if (typeof value !== 'string' || value.length > 256) return false;
+  const declarations = value.split(';').map(item => item.trim()).filter(Boolean);
+  const properties = declarations.map(declaration => declaration.split(':')[0].trim().toLowerCase());
+  if (!declarations.length || new Set(properties).size !== properties.length) return false;
+  return declarations.every(declaration => {
+    const match = declaration.toLowerCase().match(/^(text-align|line-height|margin-left|margin-top|margin-bottom)\s*:\s*([a-z0-9.]+)$/);
+    if (!match) return false;
+    if (match[1] === 'text-align') return ['left', 'center', 'right', 'justify'].includes(match[2]);
+    if (match[1] === 'line-height') return PAGES_LINE_SPACINGS.includes(match[2]);
+    if (match[1] !== 'margin-left') return ['0px', '6px', '12px', '24px'].includes(match[2]);
+    const indent = /^\d{1,3}px$/.test(match[2]) ? Number.parseInt(match[2], 10) : 0;
+    return indent > 0 && indent <= PAGES_INDENT_LIMIT && indent % PAGES_INDENT_STEP === 0;
   });
 }
 
 function safeHtml(html) {
   const parsed = new DOMParser().parseFromString(String(html || ''), 'text/html');
-  const allowed = new Set(['P','DIV','H1','H2','H3','STRONG','B','EM','I','U','UL','OL','LI','BLOCKQUOTE','BR','SPAN','A','TABLE','THEAD','TBODY','TFOOT','TR','TD','TH','HR']);
+  const allowed = new Set(['P','DIV','H1','H2','H3','STRONG','B','EM','I','U','S','STRIKE','SUB','SUP','UL','OL','LI','BLOCKQUOTE','BR','SPAN','A','TABLE','THEAD','TBODY','TFOOT','TR','TD','TH','HR','IMG']);
   const walk = (node) => {
     [...node.childNodes].forEach(child => {
       if (child.nodeType === Node.ELEMENT_NODE) {
         if (!allowed.has(child.tagName)) { child.replaceWith(document.createTextNode(child.textContent || '')); return; }
+        if (child.tagName === 'IMG' && !(child.className === 'pages-picture' && pagesDocumentRules.isSafePictureSource(child.getAttribute('src')))) { child.remove(); return; }
         [...child.attributes].forEach(attr => {
+          const isPicture = child.tagName === 'IMG' && (['class','src'].includes(attr.name) || (attr.name === 'alt' && attr.value.length <= 200) || (['width','height'].includes(attr.name) && /^[1-9]\d{0,4}$/.test(attr.value)));
+          const isWebLink = child.tagName === 'A' && attr.name === 'href' && pagesDocumentRules.normalizeLinkAddress(attr.value) === attr.value;
+          const isPagesParagraph = child.tagName === 'P' && attr.name === 'class' && ['pages-doc-dropcap','pages-doc-caption'].includes(attr.value);
           const isCell = child.tagName === 'TD' || child.tagName === 'TH';
           const isSpan = isCell && (attr.name === 'colspan' || attr.name === 'rowspan') && /^[1-9]\d{0,2}$/.test(attr.value) && Number(attr.value) <= 100;
           const isPageBreak = child.tagName === 'HR' && attr.name === 'data-pages-page-break' && attr.value === 'true';
@@ -397,7 +445,8 @@ function safeHtml(html) {
           const isTocLevel = child.tagName === 'LI' && attr.name === 'class' && /^pages-toc-level-[23]$/.test(attr.value);
           const isInternalTocLink = child.tagName === 'A' && attr.name === 'href' && pagesReferences.normalizeHeadingHref(attr.value);
           const isInlineFontStyle = child.tagName === 'SPAN' && attr.name === 'style' && isSafePagesInlineStyle(attr.value);
-          if (!isSpan && !isPageBreak && !isDocxSourceParagraph && !isTitleStyle && !isNoSpacingStyle && !isSubtitleStyle && !isHeadingId && !isTocClass && !isTocTitle && !isTocLevel && !isInternalTocLink && !isInlineFontStyle) child.removeAttribute(attr.name);
+          const isBlockStyle = ['P','DIV','H1','H2','H3','LI','BLOCKQUOTE','TD','TH'].includes(child.tagName) && attr.name === 'style' && isSafePagesBlockStyle(attr.value);
+          if (!isPicture && !isWebLink && !isPagesParagraph && !isSpan && !isPageBreak && !isDocxSourceParagraph && !isTitleStyle && !isNoSpacingStyle && !isSubtitleStyle && !isHeadingId && !isTocClass && !isTocTitle && !isTocLevel && !isInternalTocLink && !isInlineFontStyle && !isBlockStyle) child.removeAttribute(attr.name);
         });
         walk(child);
       } else if (child.nodeType !== Node.TEXT_NODE) child.remove();
@@ -415,6 +464,10 @@ const ribbonTabs = {
   slides: ['home', 'insert', 'design', 'slideShow', 'view'],
   notes: ['home', 'insert', 'view']
 };
+if (launchAppId === 'pages') {
+  ribbonTabs.pages.splice(ribbonTabs.pages.indexOf('review'), 0, 'mailings');
+  ribbonTabs.pages.push('help');
+}
 function ribbonGroup(toolbar, label) {
   const group = document.createElement('div'); group.className = 'ribbon-group';
   const commands = document.createElement('div'); commands.className = 'ribbon-command-row';
@@ -439,6 +492,10 @@ function applyPagesRibbonCollapsed() {
   toggle.setAttribute('aria-expanded', String(presentation.expanded));
   toggle.textContent = presentation.expanded ? 'Collapse ribbon' : 'Expand ribbon';
   toggle.title = toggle.textContent;
+  if (launchAppId === 'pages') {
+    toggle.setAttribute('aria-label', toggle.title);
+    toggle.replaceChildren(pagesRibbonIcons.createIcon(presentation.expanded ? 'up' : 'down', 15));
+  }
 }
 function togglePagesRibbon() {
   state.ribbonCollapsed = !state.ribbonCollapsed;
@@ -487,7 +544,7 @@ function executePagesQuickCommand(command) {
     getDocument: activeDoc,
     title: $('doc-title').value,
     serializeDocument: serializePagesDocument,
-    persist,
+    persist: command === 'save' ? savePagesNow : persist,
     focusEditor: () => editor.focus(),
     execCommand: name => document.execCommand(name),
     refreshOutline: refreshPagesOutline,
@@ -676,6 +733,10 @@ function replaceAllPagesMatches() {
 
 function openPagesFindPanel(focusReplace = false) {
   const panel = $('pages-find-panel');
+  if (launchAppId === 'pages') {
+    setPagesNavigationOpen(true);
+    showPagesNavigationTab('results');
+  }
   panel.hidden = false;
   $('pages-find-toggle').setAttribute('aria-expanded', 'true');
   (focusReplace ? $('pages-replace-query') : $('pages-find-query')).focus();
@@ -714,10 +775,10 @@ function addPagesStylesGallery(toolbar) {
   const choices = [
     { label: 'Normal', styleKey: 'normal', style: 'normal', sample: 'AaBbCcDd' },
     { label: 'No Spacing', styleKey: 'noSpacing', style: 'no-spacing', sample: 'AaBbCcDd' },
-    { label: 'Heading 1', styleKey: 'heading1', style: 'heading-one', sample: 'Heading 1' },
-    { label: 'Title', styleKey: 'title', style: 'title', sample: 'Document title' },
-    { label: 'Heading 2', styleKey: 'heading2', style: 'heading-two', sample: 'Heading 2' },
-    { label: 'Subtitle', styleKey: 'subtitle', style: 'subtitle', sample: 'Document subtitle' }
+    { label: 'Heading 1', styleKey: 'heading1', style: 'heading-one', sample: 'AaBbCc' },
+    { label: 'Title', styleKey: 'title', style: 'title', sample: 'AaBbCc' },
+    { label: 'Heading 2', styleKey: 'heading2', style: 'heading-two', sample: 'AaBbCc' },
+    { label: 'Subtitle', styleKey: 'subtitle', style: 'subtitle', sample: 'AaBbCc' }
   ];
   const commands = document.createElement('div');
   commands.className = 'ribbon-command-row pages-style-options';
@@ -1038,7 +1099,9 @@ function finishPagesFormattingChange() {
 function applyPagesInlineFormat(property, value) {
   if (property === 'font-family' && !Object.hasOwn(SAFE_PAGES_FONT_FAMILIES, value)) return false;
   if (property === 'font-size' && !SAFE_PAGES_FONT_SIZES.has(value)) return false;
-  if (!['font-family', 'font-size'].includes(property)) return false;
+  if (property === 'color' && !PAGES_TEXT_COLOURS.some(([, colour]) => colour === value)) return false;
+  if (property === 'background-color' && !PAGES_HIGHLIGHTS.some(([, colour]) => colour === value)) return false;
+  if (!['font-family', 'font-size', 'color', 'background-color'].includes(property)) return false;
   const styleValue = property === 'font-family' ? SAFE_PAGES_FONT_FAMILIES[value] : value;
 
   editor.focus();
@@ -1085,7 +1148,7 @@ function applyPagesInlineFormat(property, value) {
   selection.addRange(formattedRange);
   pagesSavedEditorRange = formattedRange.cloneRange();
   finishPagesFormattingChange();
-  setStatus(property === 'font-family' ? 'Font family applied.' : 'Font size applied.');
+  setStatus({ 'font-family': 'Font family applied.', 'font-size': 'Font size applied.', color: 'Text colour applied.', 'background-color': 'Highlight applied.' }[property]);
   return true;
 }
 
@@ -1791,17 +1854,26 @@ async function openPagesNativeEnginePreview(sourceKind = 'html') {
 function renderToolbar() {
   const toolbar = $('toolbar'); toolbar.innerHTML = ''; renderRibbonTabs();
   const label = (key) => t(`common.${key}`);
-  const group = (key) => ribbonGroup(toolbar, label(key));
+  const group = (key) => ribbonGroup(toolbar, pagesRibbonIcons.captionFor(key, label));
+  const findToolIcon = launchAppId === 'pages' ? pagesRibbonIcons.createLookup(label) : () => null;
   const addButton = (container, label, action, title = label) => {
     const button = document.createElement('button'); button.className = 'tool'; button.textContent = label; button.title = title;
+    pagesRibbonIcons.decorateTool(button, label, findToolIcon(label));
     button.addEventListener('pointerdown', () => rememberPagesEditorSelection(true));
     button.addEventListener('click', action); container.append(button); return button;
   };
   const app = state.app, tab = state.ribbonTab;
   if (app === 'pages') {
-    if (tab === 'home') {
-      const font = group('text');
+    if (tab === 'home' && launchAppId === 'pages') addPagesHomeRibbon(toolbar);
+    else if (tab === 'help') addPagesHelpRibbon(toolbar);
+    else if (tab === 'mailings') addPagesMailingsRibbon(toolbar);
+    else if (launchAppId === 'pages' && tab === 'insert') addPagesInsertRibbon(toolbar);
+    else if (launchAppId === 'pages' && tab === 'layout') addPagesLayoutRibbon(toolbar);
+    else if (launchAppId === 'pages' && tab === 'references') addPagesReferencesRibbon(toolbar);
+    else if (launchAppId === 'pages' && tab === 'review') addPagesReviewRibbon(toolbar);
+    else if (tab === 'home') {
       addPagesFontControls(toolbar);
+      const font = group('text');
       [[label('bold'),'bold'],[label('italic'),'italic'],[label('underline'),'underline'],[label('heading1'),'heading'],[label('heading2'),'subheading']].forEach(([label, cmd]) => addButton(font, label, () => {
         editor.focus(); if (cmd === 'heading') document.execCommand('formatBlock', false, 'H1'); else if (cmd === 'subheading') document.execCommand('formatBlock', false, 'H2'); else document.execCommand(cmd); persist(); refreshPagesOutline();
       }, label));
@@ -1810,6 +1882,7 @@ function renderToolbar() {
       addButton(para, label('bullets'), () => { editor.focus(); document.execCommand('insertUnorderedList'); persist(); });
       addButton(para, label('numbering'), () => { editor.focus(); document.execCommand('insertOrderedList'); persist(); });
       addButton(para, label('quote'), () => { editor.focus(); document.execCommand('formatBlock', false, 'BLOCKQUOTE'); persist(); });
+      [[label('alignLeft'),'justifyLeft'],[label('centre'),'justifyCenter'],[label('alignRight'),'justifyRight']].forEach(([label, command]) => addButton(para, label, () => { editor.focus(); document.execCommand(command); persist(); }));
       const edit = group('editing');
       addButton(edit, 'Find & Replace', openPagesFindPanel, 'Find and replace text in this document');
       addButton(edit, label('undo'), () => { editor.focus(); document.execCommand('undo'); persist(); });
@@ -1860,8 +1933,12 @@ function renderToolbar() {
             'Compare the retained original DOCX package separately from your current Pages edits.');
         }
       }
-      const themeButton = addButton(view, state.theme === 'dark' ? 'Light mode' : 'Dark mode', togglePagesTheme, 'Switch the Pages workspace between light and dark themes');
-      themeButton.setAttribute('aria-pressed', String(state.theme === 'dark'));
+      const appearance = group('Appearance');
+      [['Light', 'light', 'Use light windows'], ['Dark', 'dark', 'Use dark windows. Document pages stay light'],
+        ['Match my computer', 'system', 'Follow the light or dark setting on this computer']].forEach(([caption, choice, hint]) => {
+        const themeButton = addButton(appearance, caption, () => setPagesTheme(choice), hint);
+        themeButton.setAttribute('aria-pressed', String(state.theme === choice));
+      });
       addButton(view, label('zoomOut'), () => changeEditorZoom(-10)); addButton(view, '100%', () => { state.editorZoom = 100; applyEditorZoom(); }); addButton(view, label('zoomIn'), () => changeEditorZoom(10));
       const rulerButton = addButton(view, 'Show ruler', () => {
         state.showRuler = !state.showRuler;
@@ -1870,7 +1947,12 @@ function renderToolbar() {
       }, 'Show or hide the document ruler');
       rulerButton.setAttribute('aria-pressed', String(state.showRuler));
       rulerButton.classList.toggle('is-selected', state.showRuler);
-      addButton(view, label('focusMode'), () => { state.focusMode = !state.focusMode; $('workspace').classList.toggle('focus-mode', state.focusMode);
+      if (launchAppId === 'pages') {
+        const paneButton = addButton(view, 'Navigation pane', () => setPagesNavigationOpen(!pagesNavigationIsOpen()), 'Show or hide headings, pages and search results');
+        paneButton.setAttribute('aria-pressed', String(pagesNavigationIsOpen()));
+      }
+      if (launchAppId === 'pages') addButton(view, label('focusMode'), togglePagesFocusMode);
+      else addButton(view, label('focusMode'), () => { state.focusMode = !state.focusMode; $('workspace').classList.toggle('focus-mode', state.focusMode);
     $('workspace').classList.toggle('todo-mode', state.app === 'todo'); });
     }
   } else if (app === 'sheets') {
@@ -1981,8 +2063,13 @@ function updatePagesRuler() {
 }
 
 let pagesPaginationTimer = null;
+let pagesStatusFrame = null;
+
+// The real document while Mailings shows its letters in the window to print them. Saving must never read the letters.
+let pagesHeldHtml = null;
 
 function serializePagesDocument() {
+  if (pagesHeldHtml !== null) return pagesHeldHtml;
   const output = document.createElement('div');
   for (const node of [...editor.childNodes]) {
     if (node.nodeType === Node.ELEMENT_NODE && node.classList.contains('pages-document-page')) {
@@ -2137,6 +2224,7 @@ function paginatePagesDocument() {
     page.dataset.pageNumber = String(pageIndex + 1);
     const watermark = pagesStyleSets.normalizeWatermark(activeDoc().watermark);
     if (watermark !== 'none') page.dataset.watermark = watermark;
+    if (activeDoc().pageNumbers === true) page.dataset.printNumber = 'true';
     page.setAttribute('data-placeholder', editor.getAttribute('data-placeholder') || 'Start writing…');
     const pageStyle = pageLayout.getPageStyle(settings);
     Object.assign(page.style, pageStyle, {
@@ -2186,6 +2274,7 @@ function schedulePagesPagination() {
     activeDoc().html = serializePagesDocument();
     persist();
     refreshPagesOutline();
+    updatePagesStatusBar();
     if (!$('pages-find-panel').hidden) refreshPagesFindStatus();
   }, 180);
 }
@@ -2229,9 +2318,11 @@ function applyPageLayout() {
   activeDoc().pageSettings = settings;
   paginatePagesDocument();
   updatePagesRuler();
+  updatePagesStatusBar();
 }
+const PAGES_BASE_FONT_SIZE = 15; // matches .editor in design-system.css, so 100% is the opening size
 function changeEditorZoom(delta) { state.editorZoom = Math.max(70, Math.min(160, state.editorZoom + delta)); applyEditorZoom(); }
-function applyEditorZoom() { editor.style.fontSize = `${14 * state.editorZoom / 100}px`; setStatus(`Document zoom ${state.editorZoom}%`); schedulePagesPagination(); }
+function applyEditorZoom() { editor.style.fontSize = `${PAGES_BASE_FONT_SIZE * state.editorZoom / 100}px`; setStatus(`Document zoom ${state.editorZoom}%`); schedulePagesPagination(); updatePagesStatusBar(); }
 function changeSheetZoom(delta) { state.sheetZoom = Math.max(70, Math.min(160, state.sheetZoom + delta)); applySheetZoom(); }
 function applySheetZoom() { sheetWrap.style.zoom = `${state.sheetZoom}%`; setStatus(`Sheet zoom ${state.sheetZoom}%`); }
 function insertNoteText(value) { const input = $('notes-editor'); const start = input.selectionStart, end = input.selectionEnd; input.setRangeText(value, start, end, 'end'); activeDoc().text = input.value; persist(); input.focus(); }
@@ -2799,6 +2890,7 @@ function render() {
   });
   const manager = state.view === 'manager';
   const languages = state.view === 'languages';
+  document.documentElement.classList.toggle('pages-window-editing', state.view === 'workspace');
   $('app-manager').hidden = !manager; $('language-manager').hidden = !languages;
   $('workspace').hidden = manager || languages; $('welcome').hidden = manager || languages || Boolean(launchAppId) || ['todo','lists','forms','planner','database','loop'].includes(state.app);
   $('app-title').textContent = manager ? t('sidebar.getApps') : (languages ? t('language.title') : (catalog.find(item => item.id === state.app)?.name || state.app));
@@ -2946,6 +3038,7 @@ async function exportPayload(){
     return {
       kind:'pages',title,html,blocks:collectDocxBlocks(),
       importWarnings:normalisePagesImportWarnings(doc.importWarnings),
+      ...(editor.querySelector('img.pages-picture') ? { importWarnings:normalisePagesImportWarnings(['Pictures added in Pages are not kept in Word files yet. Save as PDF to keep them.', ...(doc.importWarnings || [])]) } : {}),
       ...(doc.docxSourceId ? { docxSourceId:doc.docxSourceId, docxSourceUnchanged, docxSourceLayoutUnchanged, ...(docxProjection ? { docxProjection } : {}) } : {})
     };
   }
@@ -2986,6 +3079,7 @@ function importProject(data){
 }
 function escapeHtml(value){return String(value).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));}
 async function openFile(){
+  if(pagesAutosave.hasUnsavedChanges()&&!confirm('You have changes that are not saved. Open another file and lose them?'))return false;
   try{
     const data=await window.brightdesk.openFile();
     if(!data)return false;
@@ -3009,7 +3103,7 @@ async function openFile(){
         state.docs.pages.importWarnings.push('This runtime could not verify the original DOCX package against the current document. DOCX export will use conversion.');
       }
     }
-    persist();
+    savePagesNow();
     renderPagesImportWarning();
     setStatus('File opened');
     return true;
@@ -3019,7 +3113,7 @@ async function saveProject(){
   try {
     const result = await window.brightdesk.saveProject({ title: $('doc-title').value, docs: state.docs });
     if (result?.canceled) return false;
-    if (state.app === 'pages') await clearPageRecoverySnapshot();
+    if (state.app === 'pages') { savePagesNow(); await clearPageRecoverySnapshot(); }
     setStatus('Project saved');
     return true;
   } catch (error) {
@@ -3056,6 +3150,12 @@ function closePagesBackstage() {
   if (target?.isConnected && !target.closest('[hidden]')) target.focus();
   else $('pages-file-button').focus();
 }
+// The desktop program asks this when the window is closing with unsaved changes.
+async function finishPagesClose(choice) {
+  if (choice === 'save' && !executePagesQuickCommand('save')) return false;
+  await clearPageRecoverySnapshot();
+  return true;
+}
 async function executePagesFileAction(action) {
   switch (action) {
     case 'new': {
@@ -3071,7 +3171,7 @@ async function executePagesFileAction(action) {
       ensurePagesWordCraftDocumentId(state.docs.pages);
       state.fileBackstageOpen = false;
       state.ribbonTab = 'home';
-      persist();
+      savePagesNow();
       pagesFileReturnFocus = null;
       render();
       editor.focus();
@@ -3242,6 +3342,14 @@ document.querySelectorAll('[data-pages-file-action]').forEach(button => {
   button.addEventListener('click', () => { void executePagesFileAction(button.dataset.pagesFileAction); });
 });
 $('pages-ribbon-toggle').addEventListener('click', togglePagesRibbon);
+$('pages-zoom-out').addEventListener('click', () => changeEditorZoom(-10));
+$('pages-zoom-reset').addEventListener('click', () => { state.editorZoom = 100; applyEditorZoom(); });
+$('pages-zoom-in').addEventListener('click', () => changeEditorZoom(10));
+editor.closest('.pages-editor-column').addEventListener('scroll', () => {
+  if (pagesStatusFrame) return;
+  pagesStatusFrame = requestAnimationFrame(() => { pagesStatusFrame = null; updatePagesStatusBar(); });
+}, { passive: true });
+systemDarkMode.addEventListener('change', applyPagesTheme);
 $('export-button').addEventListener('click',exportCurrent);$('open-button').addEventListener('click',openFile);$('save-project').addEventListener('click',saveProject);
 function setUpdateMessage(message, loading = false) {
   const msg = $('update-message');
@@ -3323,7 +3431,7 @@ window.addEventListener('beforeunload', () => stopPagesReadAloud(false));
 window.addEventListener('blur', () => { void flushPageRecovery(); });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') void flushPageRecovery(); });
 
-loadLocal();$('platform').textContent=`Desktop app · ${window.brightdesk.platform}`;
+loadLocal();startAutosave();arrangePagesWindow();showPagesSaveState({ enabled: pagesAutosave.isEnabled(), unsaved: false, failed: false });window.brightdesk.onFinishClose?.(finishPagesClose);$('platform').textContent=`Desktop app · ${window.brightdesk.platform}`;
 (async()=>{
   try {
     const version = await window.brightdesk.getVersion();
