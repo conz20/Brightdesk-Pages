@@ -16,3 +16,21 @@ test('normal Windows, macOS and Linux builds use the original Brightdesk product
     assert.equal(packageConfig.build[platform].icon, iconPath, platform);
   }
 });
+
+test('the standalone product builder uses the same icon artwork as the standard installer', () => {
+  const previous = process.env.BRIGHTDESK_APP_ID;
+  process.env.BRIGHTDESK_APP_ID = 'pages';
+  const configPath = require.resolve('../electron-builder.app.config');
+  delete require.cache[configPath];
+  try {
+    const standaloneConfig = require(configPath);
+    for (const platform of ['win', 'mac', 'linux']) {
+      assert.equal(standaloneConfig[platform].icon, 'assets/icons/pages.svg', platform);
+    }
+  } finally {
+    delete require.cache[configPath];
+    if (previous === undefined) delete process.env.BRIGHTDESK_APP_ID;
+    else process.env.BRIGHTDESK_APP_ID = previous;
+  }
+});
+
