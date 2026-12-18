@@ -1,6 +1,6 @@
 // The Insert, Layout, References, Mailings and Review ribbons of the standalone Pages window, and Share.
 // Loaded before app.js and shares its helpers. Nothing here runs on load.
-/* global $, state, editor, t, launchAppId, pagesTool, pagesToolStack, openPagesMenu, ribbonGroup, pageLayout, pagesSavedEditorRange */
+/* global pagesHeldHtml:writable, $, state, editor, t, launchAppId, pagesTool, pagesToolStack, openPagesMenu, ribbonGroup, pageLayout, pagesSavedEditorRange */
 /* exported addPagesInsertRibbon, addPagesLayoutRibbon, addPagesReferencesRibbon, addPagesMailingsRibbon, addPagesReviewRibbon, addPagesVoiceGroup, arrangePagesShare, updatePagesSideRuler */
 
 const pagesDocumentRules = window.BrightdeskPagesDocumentRules;
@@ -534,10 +534,12 @@ function previewPagesLetters() {
 
 // Shows every letter in the window just long enough to write the PDF, then puts the document back.
 async function finishPagesLetters() {
+  if (pagesHeldHtml !== null) return;
   const html = serializePagesDocument();
   const merged = pagesRecipients.people.map(person => fillPagesLetter(html, person)).join(makePagesBreak().outerHTML);
   clearTimeout(pagesPaginationTimer);
   editor.contentEditable = 'false';
+  pagesHeldHtml = html;
   try {
     editor.innerHTML = merged;
     paginatePagesDocument();
@@ -553,6 +555,7 @@ async function finishPagesLetters() {
     console.warn(error);
   } finally {
     editor.innerHTML = html;
+    pagesHeldHtml = null;
     editor.contentEditable = 'true';
     paginatePagesDocument();
     refreshPagesOutline();

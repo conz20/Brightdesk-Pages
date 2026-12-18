@@ -1,6 +1,7 @@
 'use strict';
 
 const test = require('node:test');
+const vm = require('node:vm');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -82,4 +83,62 @@ test('printing lets the window grow, so pages after the first are not cut off', 
   const print = read('styles.css').split('Every page must reach the printer.')[1];
   for (const part of ['.main', '.workspace', '#pages-editor-layout', '.pages-editor-column']) assert.ok(print.includes(part), part);
   for (const rule of ['position:static!important', 'height:auto!important', 'overflow:visible!important']) assert.ok(print.includes(rule), rule);
+});
+// Takes one top-level function out of a window script so it can run on its own.
+const takeFunction = (file, name) => read(file).match(new RegExp(`^(?:async )?function ${name}\\([\\s\\S]*?^}`, 'm'))[0];
+
+test('saving while Mailings letters are being made keeps the real document', async () => {
+  const page = html => ({ childNodes: [], html });
+  const editor = { childNodes: [page('<p>Dear «Name»</p>')] };
+  Object.defineProperty(editor, 'innerHTML', {
+    get: () => editor.childNodes.map(node => node.html).join(''),
+    set: html => {
+      editor.childNodes = [page(html)];
+    }
+  });
+  const savedDuring = [];
+  const noop = () => {};
+  const context = vm.createContext({
+    editor,
+    console,
+    clearTimeout,
+    Node: { ELEMENT_NODE: 1 },
+    document: {
+      createElement: () => ({
+        innerHTML: '',
+        append(node) {
+          this.innerHTML += node.html;
+        }
+      })
+    },
+    pagesHeldHtml: null,
+    pagesPaginationTimer: null,
+    pagesRecipients: { people: [{ Name: 'Sam' }, { Name: 'Kim' }] },
+    fillPagesLetter: (html, person) => html.replace('«Name»', person.Name),
+    makePagesBreak: () => ({ outerHTML: '<hr>' }),
+    pageLayout: {
+      normalizePageLayout: () => ({ size: 'A4', orientation: 'portrait' })
+    },
+    activeDoc: () => ({ title: 'Letter' }),
+    paginatePagesDocument: noop,
+    refreshPagesOutline: noop,
+    updatePagesStatusBar: noop,
+    setStatus: noop,
+    window: {
+      brightdesk: {
+        exportPdf: async () => {
+          savedDuring.push(editor.innerHTML, context.serializePagesDocument());
+          return { canceled: false };
+        }
+      }
+    }
+  });
+  for (const node of editor.childNodes) node.cloneNode = () => node;
+  vm.runInContext(`${takeFunction('app.js', 'serializePagesDocument')}\n${takeFunction('pages-ribbon-tabs.js', 'finishPagesLetters')}`, context);
+  const addClone = () => editor.childNodes.forEach(node => (node.cloneNode = () => node));
+  context.paginatePagesDocument = addClone;
+  await Promise.all([context.finishPagesLetters(), context.finishPagesLetters()]);
+  assert.deepEqual(savedDuring, ['<p>Dear Sam</p><hr><p>Dear Kim</p>', '<p>Dear «Name»</p>']);
+  assert.equal(context.serializePagesDocument(), '<p>Dear «Name»</p>');
+  assert.equal(context.pagesHeldHtml, null);
 });

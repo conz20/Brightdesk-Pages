@@ -2065,7 +2065,11 @@ function updatePagesRuler() {
 let pagesPaginationTimer = null;
 let pagesStatusFrame = null;
 
+// The real document while Mailings shows its letters in the window to print them. Saving must never read the letters.
+let pagesHeldHtml = null;
+
 function serializePagesDocument() {
+  if (pagesHeldHtml !== null) return pagesHeldHtml;
   const output = document.createElement('div');
   for (const node of [...editor.childNodes]) {
     if (node.nodeType === Node.ELEMENT_NODE && node.classList.contains('pages-document-page')) {
