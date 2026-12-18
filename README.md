@@ -76,6 +76,7 @@ These are configured build targets, not confirmation that a package has passed i
 - Use Mailings to fill a letter from a CSV list, preview every letter and save them as one PDF. The list is never saved with the document.
 - Dictate in English from the Home tab. Speech becomes text on this computer, with no internet, and no sound is kept. Say "new line" or "new paragraph" on its own to move down.
 - Use the bottom bar for pages, words, spelling, proofing language, an accessibility check, Focus, four views (Print layout, Web layout, Outline, Draft) and zoom. Zoom enlarges the whole page and never changes the printed document.
+- Right-click the bottom bar to choose what it shows. Tick or untick page number, word count, spelling, language, accessibility, Caps Lock, Num Lock, Focus, views and zoom. The choice is remembered on this device.
 - Copy formatting with Format painter, change case, sort paragraphs and show paragraph marks from the Home tab.
 - Email a document from Share or Mailings. Pages opens your own email program; you choose who it goes to and press Send.
 - Recover a recent unsaved copy of the active Pages document after an unexpected close; recovery data remains on this device.

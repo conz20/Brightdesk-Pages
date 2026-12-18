@@ -60,6 +60,33 @@ function arrangePagesStatusBar() {
     applyEditorZoom();
   });
   setPagesView(localStorage.getItem(PAGES_VIEW_KEY));
+  const words = id => () => $(id).textContent.trim();
+  window.BrightdeskStatusMenu.attach({
+    bar: $('pages-status-bar'),
+    key: 'pages',
+    locksAfter: $('pages-status-accessibility'),
+    items: [
+      { id: 'page', caption: 'Page number', parts: [$('pages-status-page')], value: words('pages-status-page') },
+      { id: 'words', caption: 'Word count', parts: [$('pages-status-words')], value: words('pages-status-words') },
+      {},
+      {
+        id: 'spelling',
+        caption: 'Spelling check',
+        parts: [$('pages-status-spelling')],
+        value: () => (editor.spellcheck ? 'On' : 'Off')
+      },
+      { id: 'language', caption: 'Language', parts: [$('pages-status-language')], value: words('pages-status-language') },
+      { id: 'accessibility', caption: 'Accessibility check', parts: [$('pages-status-accessibility')] },
+      {},
+      { id: 'caps', caption: 'Caps Lock', lock: 'CapsLock', off: true },
+      { id: 'num', caption: 'Num Lock', lock: 'NumLock', off: true },
+      {},
+      { id: 'focus', caption: 'Focus', parts: [$('pages-focus-toggle')] },
+      { id: 'views', caption: 'View shortcuts', parts: [$('pages-status-views')] },
+      { id: 'slider', caption: 'Zoom slider', parts: [$('pages-zoom-out'), $('pages-zoom-slider'), $('pages-zoom-in')] },
+      { id: 'zoom', caption: 'Zoom', parts: [$('pages-zoom-reset')], value: words('pages-zoom-reset') }
+    ]
+  });
 }
 
 function addPagesViewsGroup(toolbar) {
