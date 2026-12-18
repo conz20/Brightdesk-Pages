@@ -74,6 +74,9 @@ These are configured build targets, not confirmation that a package has passed i
 - Insert a cover page, blank page, table, picture, link, drop cap, symbol, caption and printed page numbers.
 - Set margins, orientation, paper size, indents and the space around paragraphs from the Layout tab.
 - Use Mailings to fill a letter from a CSV list, preview every letter and save them as one PDF. The list is never saved with the document.
+- Dictate in English from the Home tab. Speech becomes text on this computer, with no internet, and no sound is kept. Say "new line" or "new paragraph" on its own to move down.
+- Use the bottom bar for pages, words, spelling, proofing language, an accessibility check, Focus, four views (Print layout, Web layout, Outline, Draft) and zoom. Zoom enlarges the whole page and never changes the printed document.
+- Copy formatting with Format painter, change case, sort paragraphs and show paragraph marks from the Home tab.
 - Email a document from Share or Mailings. Pages opens your own email program; you choose who it goes to and press Send.
 - Recover a recent unsaved copy of the active Pages document after an unexpected close; recovery data remains on this device.
 - Flow content onto multiple paper pages and insert explicit page breaks. PDF export uses the selected paper size and orientation.
@@ -183,7 +186,7 @@ The Pages Controller runs on standard GitHub-hosted runners; it does not require
 
 The [Microsoft Word parity matrix](docs/MICROSOFT_WORD_PARITY_MATRIX.md) tracks current Pages coverage, gaps and acceptance requirements. The [WordCraft reference and Pages implementation plan](docs/WORDCRAFT_PARITY_PLAN.md) records supporting workflows and product priorities. The [Brightdesk document-engine integration blueprint](docs/WORDCRAFT_BRIGHTDESK_INTEGRATION_PLAN.md) records the curated source scope, adapter architecture, licensing/security gates and staged verification plan. These documents are research and planning references, not a claim of complete Word feature parity.
 
-The [offline speech engine evaluation](docs/PAGES_OFFLINE_SPEECH_ENGINE_EVALUATION.md) records the current offline dictation/transcription research and the cross-platform proof-of-concept requirements. Offline dictation is not implemented or verified yet. The Electron microphone permission path is default-deny and can only be armed by a direct Pages user gesture for an audio-only request from the trusted main frame; this security groundwork does not itself capture audio or provide dictation.
+The [offline speech engine evaluation](docs/PAGES_OFFLINE_SPEECH_ENGINE_EVALUATION.md) records the engine choice and what is still to be tested. Dictation has been checked on Linux only, with a recording played through a pretend microphone; real microphones, Windows, macOS and Australian accents are still to be tested. The microphone is blocked unless the person presses Dictate, and only for sound, from the trusted Pages window.
 
 ## Current desktop runtime
 

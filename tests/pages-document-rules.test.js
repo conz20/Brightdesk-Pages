@@ -69,14 +69,12 @@ test('merge fields fill in once and unknown names stay visible', () => {
   assert.equal(rules.fillMergeFields('«constructor»', { Name: 'x' }), '«constructor»');
 });
 
-test('email opens only from the main Pages window, and Dictate does not pretend to work', () => {
+test('email opens only from the main Pages window', () => {
   const main = read('main.js');
   const handler = main.slice(main.indexOf("ipcMain.handle('email:compose'"), main.indexOf("ipcMain.handle('app:version'"));
   assert.match(handler, /senderIsMainFrame\(event\)/);
   assert.match(handler, /shell\.openExternal\(link\)/);
   assert.equal(main.match(/openExternal\(/g).length, 1);
-  const tabs = read('pages-ribbon-tabs.js');
-  assert.match(tabs, /caption: 'Dictate'[\s\S]{0,200}unavailable: /);
 });
 
 test('printing lets the window grow, so pages after the first are not cut off', () => {

@@ -40,10 +40,11 @@ test('group names without a translation never show their internal key', () => {
   assert.equal(icons.captionFor('Page setup', translate), 'Page setup');
 });
 
-test('100% zoom is the same text size the document opens with', () => {
-  const opening = Number(read('design-system.css').match(/\.editor\{padding:[^}]*font-size:(\d+)px/)[1]);
-  const base = Number(read('app.js').match(/PAGES_BASE_FONT_SIZE = (\d+);/)[1]);
-  assert.equal(base, opening);
+test('zoom enlarges the page and never changes the size of the text in it', () => {
+  const zoom = read('app.js').match(/function applyEditorZoom\(\) \{.*\}/)[0];
+  assert.match(zoom, /editor\.style\.zoom/);
+  assert.doesNotMatch(zoom, /fontSize|Pagination/);
+  assert.match(read('styles.css'), /@media print\{[^@]*#editor\{zoom:1!important\}/);
 });
 
 test('word counting ignores extra spaces and empty documents', () => {

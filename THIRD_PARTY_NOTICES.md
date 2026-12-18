@@ -11423,6 +11423,11 @@ The package did not include a recognised standalone licence text file; its decla
 Declared licence: MIT
 The package did not include a recognised standalone licence text file; its declared licence metadata is recorded above.
 
+## sherpa-onnx@2.0.4
+
+Declared licence: Apache-2.0
+The package did not include a recognised standalone licence text file; its declared licence metadata is recorded above.
+
 ## side-channel@1.1.1
 
 Declared licence: MIT
@@ -13862,3 +13867,31 @@ Brightdesk Pages bundles unmodified font files from the pinned WordCraft 0.21.0,
 All 27 original TTF files and all eleven complete OFL 1.1 licence texts are shipped locally with Brightdesk Pages. The font software is not sold by itself, has not been renamed or modified, and remains subject to its original licence and any applicable Reserved Font Name conditions. Documents created using the fonts are not subject to the font software licence. No font file is downloaded from a remote service at runtime and no system-wide font installation is performed.
 
 The five added Google Fonts families are copied byte-for-byte from the pinned Google Fonts revision recorded in Brightdesk-Fonts. Archivo and Geist Mono are copied byte-for-byte from Brightdesk-Fonts, whose [ArtCraft intake record](https://github.com/conz20/Brightdesk-Fonts/blob/main/docs/artcraft-font-intake-2026-12-14.md) pins the upstream source to `storytold/artcraft` tag `artcraft-v0.41.1`, commit `07ebde1454d4bc99f0d9add90618fb4d871f6b1d`. Brightdesk Pages keeps these separate from the WordCraft vendor snapshot and does not include ArtCraft branding, logos or UI assets.
+
+## Bundled speech model
+
+Brightdesk Pages bundles the Moonshine Tiny English speech model, converted to int8 ONNX by the sherpa-onnx project. It turns speech into text on this computer. Its files are unmodified and are checked against pinned SHA-256 values when Pages is packaged.
+
+```text
+MIT License
+
+Copyright (c) 2024 Useful Sensors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```

@@ -721,9 +721,10 @@ function addPagesVoiceGroup(toolbar) {
     icon: 'microphone',
     caption: 'Dictate',
     size: 'large',
-    unavailable: 'Dictation is not ready yet. It will work on this computer, without the internet',
-    action: () => {}
-  });
+    hint: 'Speak and Pages types it, on this computer and without the internet',
+    pressed: pagesDictationIsOn(),
+    action: togglePagesDictation
+  }).dataset.pagesDictate = 'true';
   pagesTool(voice, {
     icon: 'speak',
     caption: 'Read aloud',
@@ -738,16 +739,17 @@ function updatePagesSideRuler() {
   if (launchAppId !== 'pages') return;
   const column = editor.closest('.pages-editor-column');
   const ruler = $('pages-side-ruler');
-  ruler.hidden = state.app !== 'pages' || !state.showRuler;
+  ruler.hidden = state.app !== 'pages' || !state.showRuler || currentPagesView() !== 'print';
   if (ruler.hidden) return;
   const margin = pageLayout.PAGE_MARGINS[pageLayout.normalizePageLayout(activeDoc().pageSettings || {}).margin];
-  const centimetre = 96 / 2.54;
+  const zoom = state.editorZoom / 100;
+  const centimetre = (96 / 2.54) * zoom;
   const top = column.getBoundingClientRect().top - column.scrollTop;
   ruler.replaceChildren(
     ...[...editor.querySelectorAll('.pages-document-page')].map(page => {
       const place = page.getBoundingClientRect();
       const strip = makePagesElement('div', { className: 'pages-side-strip' });
-      strip.style.cssText = `top:${place.top - top}px;height:${place.height}px;--margin:${margin}px`;
+      strip.style.cssText = `top:${place.top - top}px;height:${place.height}px;--margin:${margin * zoom}px`;
       for (let mark = 1; mark * centimetre < place.height; mark++) {
         const number = makePagesElement('span', { text: String(mark) });
         number.style.top = `${mark * centimetre}px`;

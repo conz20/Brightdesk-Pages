@@ -1,7 +1,7 @@
 # Brightdesk Pages — offline speech engine evaluation
 
 **Reviewed:** 4 December 2026  
-**Status:** Research and proof-of-concept plan only. No speech dependency or model has been added to the Pages product.  
+**Status:** First version built on 18 December 2026 after the owner asked for dictation in the apps. Pages uses the WebAssembly build of sherpa-onnx 2.0.4 with the MIT-licensed Moonshine Tiny English int8 model, pinned in `src/speech-model.json`. Checked on Linux only, with a recording played through a pretend microphone. Real microphones, Windows, macOS and Australian English accuracy are still to be tested. The comparison below is the earlier research.  
 **Product:** Brightdesk Pages for Windows, macOS and Linux.
 
 ## Decision summary
