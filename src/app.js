@@ -1923,6 +1923,7 @@ function renderToolbar() {
       addButton(aloud, 'Read aloud / Pause', togglePagesReadAloud, 'Start, pause or resume using a local system voice only');
       addButton(aloud, 'Stop', () => stopPagesReadAloud(), 'Stop reading the document');
     } else {
+      if (launchAppId === 'pages') addPagesViewsGroup(toolbar);
       const view = group('zoom');
       if (state.documentEngineCapabilities?.enabled === true) {
         const retainedDocx = typeof activeDoc().docxSourceId === 'string' && /^[a-f0-9]{64}$/.test(activeDoc().docxSourceId);
@@ -2320,9 +2321,9 @@ function applyPageLayout() {
   updatePagesRuler();
   updatePagesStatusBar();
 }
-const PAGES_BASE_FONT_SIZE = 15; // matches .editor in design-system.css, so 100% is the opening size
-function changeEditorZoom(delta) { state.editorZoom = Math.max(70, Math.min(160, state.editorZoom + delta)); applyEditorZoom(); }
-function applyEditorZoom() { editor.style.fontSize = `${PAGES_BASE_FONT_SIZE * state.editorZoom / 100}px`; setStatus(`Document zoom ${state.editorZoom}%`); schedulePagesPagination(); updatePagesStatusBar(); }
+function changeEditorZoom(delta) { state.editorZoom = pagesAccessibility.clampZoom(state.editorZoom + delta); applyEditorZoom(); }
+// Zoom enlarges the whole page on screen. Text sizes, page breaks and print-outs stay the same.
+function applyEditorZoom() { editor.style.zoom = String(state.editorZoom / 100); $('pages-ruler').style.zoom = String(state.editorZoom / 100); setStatus(`Document zoom ${state.editorZoom}%`); updatePagesStatusBar(); }
 function changeSheetZoom(delta) { state.sheetZoom = Math.max(70, Math.min(160, state.sheetZoom + delta)); applySheetZoom(); }
 function applySheetZoom() { sheetWrap.style.zoom = `${state.sheetZoom}%`; setStatus(`Sheet zoom ${state.sheetZoom}%`); }
 function insertNoteText(value) { const input = $('notes-editor'); const start = input.selectionStart, end = input.selectionEnd; input.setRangeText(value, start, end, 'end'); activeDoc().text = input.value; persist(); input.focus(); }

@@ -823,3 +823,6 @@ html.pages-dark-mode .pages-format-select{background:#252b39;color:#e6e9f1;borde
   body:has(#pages-editor-layout:not([hidden])) > .main > :not(.workspace){display:none!important}
   html:has(#pages-editor-layout:not([hidden])) :is(body,.main,.workspace,#pages-editor-layout){margin:0!important;padding:0!important;border:0!important}
 }
+
+/* Zoom is for the screen only. */
+@media print{#editor{zoom:1!important}}

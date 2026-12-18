@@ -142,13 +142,16 @@
         </div>
       </div>
       <footer id="pages-status-bar" aria-label="Document status" hidden>
-        <span id="pages-status-page">Page 1 of 1</span>
-        <span id="pages-status-words">0 words</span>
-        <span id="pages-status-language"></span>
+        <button type="button" id="pages-status-page" title="Show the pages of this document">Page 1 of 1</button>
+        <button type="button" id="pages-status-words" title="Word count">0 words</button>
+        <button type="button" id="pages-status-spelling" aria-label="Spelling check" aria-pressed="true"></button>
+        <button type="button" id="pages-status-language" title="Change the proofing language"></button>
+        <button type="button" id="pages-status-accessibility"><span id="pages-status-accessibility-word">Accessibility: Good to go</span></button>
         <span class="pages-status-zoom" role="group" aria-label="Document zoom">
           <button type="button" id="pages-focus-toggle" aria-pressed="false" title="Hide the ribbon and panes">Focus</button>
+          <span id="pages-status-views" role="group" aria-label="Views"></span>
           <button type="button" id="pages-zoom-out" aria-label="Zoom out" title="Zoom out">−</button>
-          <input type="range" id="pages-zoom-slider" min="70" max="160" step="10" value="100" aria-label="Document zoom">
+          <input type="range" id="pages-zoom-slider" min="0" max="100" step="1" value="50" aria-label="Document zoom">
           <button type="button" id="pages-zoom-in" aria-label="Zoom in" title="Zoom in">+</button>
           <button type="button" id="pages-zoom-reset" aria-label="Reset zoom to 100%" title="Reset zoom">100%</button>
         </span>
@@ -252,6 +255,11 @@
   <script src="pages-document-rules.js"></script>
   <script src="pages-window.js"></script>
   <script src="pages-ribbon-tabs.js"></script>
+  <script src="pages-accessibility.js"></script>
+  <script src="pages-status-bar.js"></script>
+  <script src="pages-home-tools.js"></script>
+  <script src="speech-segmenter.js"></script>
+  <script src="pages-dictation.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

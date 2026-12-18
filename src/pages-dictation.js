@@ -1,0 +1,141 @@
+// Dictate for the standalone Pages window. Sound is turned into words on this computer and is never stored or sent.
+// Loaded before app.js and shares its helpers. Nothing here runs on load.
+/* global $, editor, makePagesElement, pagesRibbonIcons, insertPagesText, putPagesCaretBack, finishPagesFormattingChange, rememberPagesEditorSelection, setStatus, PAGES_BLOCKS */
+/* exported togglePagesDictation, stopPagesDictation, pagesDictationIsOn */
+
+const pagesSpeech = window.BrightdeskSpeechSegmenter;
+let pagesDictation = null;
+
+const pagesDictationIsOn = () => pagesDictation !== null;
+
+function showPagesDictationPanel() {
+  const panel = makePagesElement('div', {
+    id: 'pages-dictation',
+    className: 'pages-dictation'
+  });
+  panel.setAttribute('role', 'group');
+  panel.setAttribute('aria-label', 'Dictation');
+  const stop = makePagesElement('button', {
+    type: 'button',
+    title: 'Stop dictating'
+  });
+  stop.setAttribute('aria-label', 'Stop dictating');
+  stop.append(pagesRibbonIcons.createIcon('microphone', 24));
+  stop.addEventListener('mousedown', event => event.preventDefault());
+  stop.addEventListener('click', () => void stopPagesDictation());
+  const words = makePagesElement('div');
+  const message = makePagesElement('b', { text: 'Getting ready…' });
+  message.setAttribute('role', 'status');
+  words.append(message, makePagesElement('small', { text: 'English · stays on this computer' }));
+  panel.append(stop, words);
+  $('workspace').append(panel);
+  return { panel, message, stop };
+}
+
+function markPagesDictation() {
+  document.querySelectorAll('[data-pages-dictate]').forEach(button => button.setAttribute('aria-pressed', String(pagesDictationIsOn())));
+}
+
+function typePagesPhrase(words) {
+  const phrase = pagesSpeech.readPhrase(words);
+  if (phrase.command) {
+    putPagesCaretBack();
+    document.execCommand(phrase.command === 'line' ? 'insertLineBreak' : 'insertParagraph');
+    rememberPagesEditorSelection();
+    finishPagesFormattingChange();
+  } else if (phrase.text) {
+    putPagesCaretBack();
+    const caret = window.getSelection().getRangeAt(0);
+    const block = (caret.startContainer.nodeType === Node.TEXT_NODE ? caret.startContainer.parentElement : caret.startContainer).closest(PAGES_BLOCKS);
+    const before = document.createRange();
+    before.setStart(block || editor, 0);
+    before.setEnd(caret.startContainer, caret.startOffset);
+    insertPagesText(`${/\S$/.test(before.toString()) ? ' ' : ''}${phrase.text}`);
+  }
+}
+
+async function openPagesMicrophone(session) {
+  await window.brightdesk.armSpeechMicrophone();
+  try {
+    session.sound = await navigator.mediaDevices.getUserMedia({
+      audio: {
+        channelCount: 1,
+        echoCancellation: true,
+        noiseSuppression: true
+      }
+    });
+  } finally {
+    await window.brightdesk.disarmSpeechMicrophone();
+  }
+  session.context = new AudioContext({ sampleRate: pagesSpeech.SAMPLE_RATE });
+  await session.context.audioWorklet.addModule('speech-capture-worklet.js');
+  const capture = new AudioWorkletNode(session.context, 'brightdesk-speech-capture', { numberOfOutputs: 0 });
+  capture.port.onmessage = ({ data }) => {
+    const level = session.segmenter.push(data);
+    session.stop.style.setProperty('--level', String(Math.min(1, level * 12)));
+  };
+  session.context.createMediaStreamSource(session.sound).connect(capture);
+  session.sound.getAudioTracks()[0].addEventListener('ended', () => void stopPagesDictation('The microphone was disconnected.'));
+}
+
+async function startPagesDictation() {
+  const session = {
+    ...showPagesDictationPanel(),
+    typing: Promise.resolve(),
+    ending: false
+  };
+  pagesDictation = session;
+  markPagesDictation();
+  session.segmenter = pagesSpeech.createSegmenter({
+    onPhrase: samples => {
+      session.message.textContent = 'Writing…';
+      // Phrases are typed in the order they were said.
+      session.typing = session.typing
+        .then(() => window.brightdesk.recogniseSpeech(samples))
+        .then(words => {
+          typePagesPhrase(words);
+          if (!session.ending) session.message.textContent = 'Listening…';
+        })
+        .catch(error => {
+          console.warn('A phrase could not be written.', error);
+          if (!session.ending) session.message.textContent = 'That was missed. Say it again.';
+        });
+    }
+  });
+  try {
+    await openPagesMicrophone(session);
+    await window.brightdesk.startSpeech();
+    if (pagesDictation === session && !session.ending) session.message.textContent = 'Listening…';
+  } catch (error) {
+    console.warn('Dictation could not start.', error);
+    const reason =
+      error?.name === 'NotAllowedError'
+        ? 'Pages is not allowed to use the microphone. Check this computer’s privacy settings.'
+        : error?.name === 'NotFoundError'
+          ? 'No microphone was found.'
+          : /speech files are missing/.test(error?.message)
+            ? 'The speech files are missing from this copy of Pages.'
+            : 'Dictation could not start.';
+    await stopPagesDictation(reason);
+  }
+}
+
+async function stopPagesDictation(message = 'Dictation stopped') {
+  const session = pagesDictation;
+  if (!session || session.ending) return;
+  session.ending = true;
+  session.message.textContent = 'Finishing…';
+  session.sound?.getTracks().forEach(track => track.stop());
+  session.segmenter.flush();
+  await session.typing;
+  await session.context?.close();
+  await window.brightdesk.stopSpeech();
+  session.panel.remove();
+  pagesDictation = null;
+  markPagesDictation();
+  setStatus(message);
+}
+
+function togglePagesDictation() {
+  return pagesDictationIsOn() ? stopPagesDictation() : startPagesDictation();
+}

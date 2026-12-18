@@ -1,4 +1,5 @@
-const { app, BrowserWindow, Menu, ipcMain, dialog, shell } = require('electron');
+const { app, BrowserWindow, Menu, ipcMain, dialog, shell, systemPreferences, utilityProcess } = require('electron');
+const { createSpeechService } = require('./speech-service');
 const { buildEmailLink } = require('./pages-document-rules');
 const { blockSpellCheckDownloads } = require('./spellcheck-network');
 const { keepSavedWorkOnDisk } = require('./storage-durability');
@@ -70,7 +71,7 @@ function getDocumentEngineProcess() {
 
 function sendUpdateState(state) { if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('updates:state', state); }
 const TITLE_BAR_HEIGHT = 40;
-const TITLE_BAR_COLOURS = { light: { color: '#f0f0f2', symbolColor: '#232327' }, dark: { color: '#1f1f22', symbolColor: '#f1f1f4' } };
+const TITLE_BAR_COLOURS = { light: { color: '#4650d0', symbolColor: '#ffffff' }, dark: { color: '#1f1f22', symbolColor: '#f1f1f4' } };
 let closeGuard = null;
 let closeReady = null;
 let quitting = false;
@@ -108,7 +109,7 @@ function createWindow() {
   mainWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   mainWindow.webContents.on('will-navigate', event => event.preventDefault());
   installSpeechPermissionHandlers();
-  mainWindow.on('closed', () => { speechMicrophoneArmedUntil = 0; });
+  mainWindow.on('closed', () => { speechMicrophoneArmedUntil = 0; speechService.stop(); });
   mainWindow.on('focus', () => { if (autoUpdater) checkForUpdates({ quiet: true }); });
 }
 function senderIsMain(event) { return mainWindow && event.sender === mainWindow.webContents; }
@@ -431,9 +432,21 @@ ipcMain.handle('document-engine:export-docx', async (event, payload) => {
   });
 });
 
-ipcMain.handle('speech:arm-microphone', event => {
+// Dictation runs in its own process on this computer. It has no network access to use and keeps no sound.
+const speechService = createSpeechService({
+  fork: (script, args) => utilityProcess.fork(script, args, { serviceName: 'Brightdesk dictation' }),
+  folders: [path.join(process.resourcesPath, 'speech-model'), path.join(__dirname, '..', 'release', 'speech-model')]
+});
+function requireSpeechSender(event) {
+  if (!senderIsMainFrame(event) || selectedProductId !== 'pages') throw new Error('Invalid dictation request.');
+}
+ipcMain.handle('speech:start', event => { requireSpeechSender(event); return speechService.start(); });
+ipcMain.handle('speech:recognise', (event, samples) => { requireSpeechSender(event); return speechService.recognise(samples); });
+ipcMain.handle('speech:stop', event => { requireSpeechSender(event); speechService.stop(); });
+ipcMain.handle('speech:arm-microphone', async event => {
   if (!senderIsMainFrame(event)) throw new Error('Invalid speech permission request.');
   if (selectedProductId !== 'pages') throw new Error('Microphone access is available only in Brightdesk Pages.');
+  if (process.platform === 'darwin') await systemPreferences.askForMediaAccess('microphone');
   speechMicrophoneArmedUntil = Date.now() + 10_000;
   return { armed: true, expiresAt: speechMicrophoneArmedUntil };
 });

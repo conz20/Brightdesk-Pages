@@ -63,7 +63,15 @@
     email: 'M3 5h18v14H3zM3 7l9 7 9-7',
     emailFile: 'M3 5h18v7M3 5v14h9M3 7l9 7 9-7M18 21v-6M15.5 17.5 18 15l2.5 2.5',
     share: 'M13 5l7 6-7 6v-4c-5 0-7 2-9 5 0-6 3-9 9-9z',
-    microphone: 'M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3M6 11v1a6 6 0 0 0 12 0v-1M12 18v3M8 21h8'
+    microphone: 'M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3M6 11v1a6 6 0 0 0 12 0v-1M12 18v3M8 21h8',
+    painter: 'M5 4h12v5H5zM17 6h3v6h-8v3M10.500 15h3v6h-3z',
+    sort: 'M4 10 6.500 4 9 10M5 8h3M4 14h5l-5 6h5M17 4v16M13.500 16.500 17 20l3.500-3.500',
+    proofStatus: 'M11 20H6V3h9l4 4v4M15 3v4h4M14 17.500l2.500 2.500 5-5.500',
+    accessibility: 'M12 3a1.800 1.800 0 1 0 .01 0M4.500 8.500l5 1.500v4l-2 7M19.500 8.500l-5 1.500v4l2 7M9.500 14h5',
+    printLayout: 'M6 3h9l4 4v14H6zM15 3v4h4M9 12h7M9 15h7M9 18h4',
+    webLayout: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M3 12h18M12 3c-5 6-5 12 0 18M12 3c5 6 5 12 0 18',
+    outlineView: 'M3 6h13M7 12h14M3 18h13',
+    draftView: 'M3 5h13M3 10h8M3 15h5M20.500 6.500 11 17l-1 4 4-1.500 9-10z'
   });
 
   // The part of an icon drawn again in the app colour.

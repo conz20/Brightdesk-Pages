@@ -50,10 +50,7 @@ function arrangePagesWindow() {
   $('pages-autosave').addEventListener('click', () => setPagesAutosave(!pagesAutosave.isEnabled()));
   $('pages-focus-toggle').prepend(pagesRibbonIcons.createIcon('focus', 15));
   $('pages-focus-toggle').addEventListener('click', togglePagesFocusMode);
-  $('pages-zoom-slider').addEventListener('input', event => {
-    state.editorZoom = Number(event.target.value);
-    applyEditorZoom();
-  });
+  arrangePagesStatusBar();
   document.addEventListener('selectionchange', schedulePagesFontReadout);
 }
 
@@ -258,6 +255,14 @@ function addPagesHomeRibbon(toolbar) {
     size: 'small',
     action: () => usePagesClipboard('copy')
   });
+  pagesTool(clips, {
+    icon: 'painter',
+    caption: 'Format painter',
+    hint: 'Copy how this text looks, then select the text to change',
+    size: 'small',
+    pressed: Boolean(pagesPainter),
+    action: togglePagesPainter
+  }).dataset.pagesPainter = 'true';
 
   addPagesFontControls(toolbar);
   const font = toolbar.querySelector('.pages-font-controls');
@@ -316,6 +321,7 @@ function addPagesHomeRibbon(toolbar) {
     caption: 'Text colour',
     action: paint('Text colour', PAGES_TEXT_COLOURS, 'color')
   });
+  pagesTool(textRow, { text: { mark: 'Aa' }, caption: 'Change case', action: openPagesCaseMenu });
 
   const paragraph = ribbonGroup(toolbar, word('paragraph'));
   const rows = pagesToolStack(paragraph, 'pages-tool-rows');
@@ -344,6 +350,13 @@ function addPagesHomeRibbon(toolbar) {
     icon: 'quote',
     caption: word('quote'),
     action: () => changePagesText('formatBlock', 'BLOCKQUOTE')
+  });
+  pagesTool(listRow, { icon: 'sort', caption: 'Sort A to Z', action: sortPagesBlocks });
+  pagesTool(listRow, {
+    text: { mark: '¶' },
+    caption: 'Show paragraph marks',
+    pressed: pagesMarksAreShown(),
+    action: togglePagesMarks
   });
   const alignRow = pagesToolStack(rows, 'pages-tool-row');
   [
@@ -400,15 +413,6 @@ function addPagesHomeRibbon(toolbar) {
   });
 
   addPagesVoiceGroup(toolbar);
-  if (!state.installedDictionaries.length) {
-    pagesTool(ribbonGroup(toolbar, word('proofing')), {
-      icon: 'proofing',
-      caption: 'Spelling',
-      hint: 'Turn the spelling underline on or off',
-      size: 'large',
-      action: togglePagesSpelling
-    });
-  }
   updatePagesFontReadout();
 }
 
@@ -452,7 +456,7 @@ function currentPagesFont() {
   const element = (inside?.nodeType === Node.TEXT_NODE ? inside.parentElement : inside) || editor.querySelector('.pages-document-page') || editor;
   const style = getComputedStyle(element);
   // Zoom changes the size on screen, not the size of the text in the document.
-  const points = (Number.parseFloat(style.fontSize) * 0.75 * 100) / (element.closest('[style*="font-size"]') === editor ? state.editorZoom : 100);
+  const points = Number.parseFloat(style.fontSize) * 0.75;
   return {
     family: style.fontFamily.split(',')[0].replace(/["']/g, ''),
     size: points
@@ -704,7 +708,9 @@ function updatePagesStatusBar() {
   $('pages-status-words').textContent = words === 1 ? '1 word' : `${words.toLocaleString()} words`;
   $('pages-status-language').textContent = new Intl.DisplayNames([state.displayLanguage], { type: 'language' }).of(state.proofingLanguage);
   $('pages-zoom-reset').textContent = `${state.editorZoom}%`;
-  $('pages-zoom-slider').value = String(state.editorZoom);
+  $('pages-zoom-slider').value = String(pagesAccessibility.zoomToSlider(state.editorZoom));
+  $('pages-zoom-slider').setAttribute('aria-valuetext', `${state.editorZoom}%`);
+  updatePagesStatusTools();
   if (pagesNavigationTab === 'pages') listPagesForNavigation();
   updatePagesSideRuler();
 }
