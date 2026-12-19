@@ -471,6 +471,40 @@ function insertPagesCaption() {
   finishPagesFormattingChange();
 }
 
+/* ---------- endnotes ---------- */
+// A small number in the text and the same number in a list at the end. Numbers follow the order in the text.
+function insertPagesEndnote() {
+  putPagesCaretBack();
+  const selection = window.getSelection();
+  if (!selection.rangeCount || !editor.contains(selection.anchorNode) || selection.anchorNode.parentElement?.closest('.pages-doc-notes')) {
+    setStatus('Click in the text where the note belongs first.');
+    return;
+  }
+  const oldList = editor.querySelector('.pages-doc-notes');
+  const oldNotes = [...(oldList?.children || [])];
+  const mark = makePagesElement('sup', { className: 'pages-doc-note', text: 'new' });
+  const range = selection.getRangeAt(0);
+  range.collapse(false);
+  range.insertNode(mark);
+  const marks = [...editor.querySelectorAll('.pages-doc-note')];
+  const list = oldList || makePagesElement('ol', { className: 'pages-doc-notes' });
+  const fresh = makePagesElement('li', { text: 'Write the note here' });
+  list.replaceChildren(...marks.map(item => (item === mark ? fresh : oldNotes[Number(item.textContent) - 1] || makePagesElement('li', { text: 'Write the note here' }))));
+  marks.forEach((item, index) => (item.textContent = String(index + 1)));
+  if (!oldList) {
+    const pages = editor.querySelectorAll('.pages-document-page');
+    const end = pages[pages.length - 1] || editor;
+    end.append(makePagesElement('h2', { text: 'Notes' }), list);
+  }
+  const words = document.createRange();
+  words.selectNodeContents(fresh);
+  selection.removeAllRanges();
+  selection.addRange(words);
+  rememberPagesEditorSelection();
+  finishPagesFormattingChange();
+  fresh.scrollIntoView({ block: 'center' });
+}
+
 function addPagesReferencesRibbon(toolbar) {
   pagesTool(ribbonGroup(toolbar, 'Table of contents'), {
     icon: 'contents',
@@ -478,6 +512,13 @@ function addPagesReferencesRibbon(toolbar) {
     hint: 'Insert or update a linked table of contents from document headings',
     size: 'large',
     action: insertOrUpdatePagesTableOfContents
+  });
+  pagesTool(ribbonGroup(toolbar, 'Notes'), {
+    icon: 'numbering',
+    caption: 'Endnote',
+    hint: 'Add a small number here and a note at the end of the document',
+    size: 'large',
+    action: insertPagesEndnote
   });
   pagesTool(ribbonGroup(toolbar, 'Captions'), {
     icon: 'caption',
