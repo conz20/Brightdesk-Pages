@@ -380,7 +380,13 @@ const SAFE_PAGES_FONT_FAMILIES = Object.freeze({
   'Times New Roman': '"Times New Roman", serif',
   'Verdana': 'Verdana, sans-serif'
 });
-const SAFE_PAGES_FONT_SIZES = new Set(['8pt','9pt','10pt','11pt','12pt','14pt','16pt','18pt','20pt','24pt','28pt','36pt','48pt','72pt']);
+const SAFE_PAGES_FONT_SIZES = new Set(['8pt','9pt','10pt','11pt','12pt','14pt','16pt','18pt','20pt','22pt','24pt','26pt','28pt','36pt','48pt','72pt']);
+// The list above is only where the menu starts. Any font on the computer or in Brightdesk's font list works, as a plain name.
+const PAGES_FONT_NAME = /^[\p{L}\p{N}][\p{L}\p{N} .&+_-]{0,79}$/u;
+function pagesFontStyle(name) {
+  if (Object.hasOwn(SAFE_PAGES_FONT_FAMILIES, name)) return SAFE_PAGES_FONT_FAMILIES[name];
+  return typeof name === 'string' && PAGES_FONT_NAME.test(name) ? `"${name}"` : null;
+}
 
 function isSafePagesInlineStyle(value) {
   if (typeof value !== 'string' || value.length > 256) return false;
@@ -396,7 +402,8 @@ function isSafePagesInlineStyle(value) {
     if (seen.has(property)) return false;
     seen.add(property);
     if (property === 'font-family') {
-      return Object.values(SAFE_PAGES_FONT_FAMILIES).some(font => font.replace(/\s+/g, ' ').toLowerCase() === normalValue);
+      return Object.values(SAFE_PAGES_FONT_FAMILIES).some(font => font.replace(/\s+/g, ' ').toLowerCase() === normalValue)
+        || PAGES_FONT_NAME.test(normalValue.replace(/^"(.*)"$/, '$1'));
     }
     if (property === 'font-size') return SAFE_PAGES_FONT_SIZES.has(normalValue);
     if (property === 'color') return PAGES_TEXT_COLOURS.some(([, colour]) => colour === normalValue);
@@ -1103,12 +1110,12 @@ function finishPagesFormattingChange() {
 }
 
 function applyPagesInlineFormat(property, value) {
-  if (property === 'font-family' && !Object.hasOwn(SAFE_PAGES_FONT_FAMILIES, value)) return false;
+  if (property === 'font-family' && !pagesFontStyle(value)) return false;
   if (property === 'font-size' && !SAFE_PAGES_FONT_SIZES.has(value)) return false;
   if (property === 'color' && !PAGES_TEXT_COLOURS.some(([, colour]) => colour === value)) return false;
   if (property === 'background-color' && !PAGES_HIGHLIGHTS.some(([, colour]) => colour === value)) return false;
   if (!['font-family', 'font-size', 'color', 'background-color'].includes(property)) return false;
-  const styleValue = property === 'font-family' ? SAFE_PAGES_FONT_FAMILIES[value] : value;
+  const styleValue = property === 'font-family' ? pagesFontStyle(value) : value;
 
   editor.focus();
   if (!restorePagesEditorSelection()) {
@@ -1148,8 +1155,9 @@ function applyPagesInlineFormat(property, value) {
   if (!wrappers.length) return false;
   wrappers.reverse();
   const formattedRange = document.createRange();
-  formattedRange.setStartBefore(wrappers[0]);
-  formattedRange.setEndAfter(wrappers[wrappers.length - 1]);
+  // Inside the first and last piece, so the Font and size boxes read the text that was just changed.
+  formattedRange.setStart(wrappers[0], 0);
+  formattedRange.setEnd(wrappers[wrappers.length - 1], wrappers[wrappers.length - 1].childNodes.length);
   selection.removeAllRanges();
   selection.addRange(formattedRange);
   pagesSavedEditorRange = formattedRange.cloneRange();
@@ -1170,6 +1178,7 @@ function addPagesFontControls(container) {
     select.className = 'pages-format-select ' + className;
     select.setAttribute('aria-label', label);
     select.title = label;
+    select.dataset.fontReadout = 'true';
     const placeholder = document.createElement('option');
     placeholder.value = '';
     placeholder.textContent = label;
@@ -2170,9 +2179,10 @@ function measurePagesDocumentBlocks(items, settings) {
 function paginatePagesDocument() {
   if (state.app !== 'pages' || !pageLayout || !pagePagination) return 0;
   const selection = window.getSelection();
-  const savedRange = selection?.rangeCount && editor.contains(selection.anchorNode)
-    ? selection.getRangeAt(0).cloneRange()
-    : null;
+  // Plain positions, not a Range: a Range collapses when its paragraph is moved to a new page.
+  const { startContainer, startOffset, endContainer, endOffset } = selection?.rangeCount && editor.contains(selection.anchorNode)
+    ? selection.getRangeAt(0)
+    : {};
   const existingPages = [...editor.children].filter(node => node.classList.contains('pages-document-page'));
   const sourceNodes = getPagesSourceNodes();
   const flowItems = [];
@@ -2260,10 +2270,13 @@ function paginatePagesDocument() {
   });
 
   existingPages.forEach(page => page.remove());
-  if (savedRange && savedRange.startContainer.isConnected && savedRange.endContainer.isConnected) {
+  if (startContainer?.isConnected && endContainer.isConnected) {
     try {
+      const range = document.createRange();
+      range.setStart(startContainer, startOffset);
+      range.setEnd(endContainer, endOffset);
       selection.removeAllRanges();
-      selection.addRange(savedRange);
+      selection.addRange(range);
     } catch {}
   }
   return pageGroups.length;

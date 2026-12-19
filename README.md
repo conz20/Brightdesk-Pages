@@ -33,6 +33,17 @@ The stylesheet is packaged with the desktop product and does not load from GitHu
 
 Brightdesk Pages is its own separate program. It opens, works and closes without Brightdesk Suite, which is only an optional launcher. Pages uses the whole window for your document: a title bar with the AutoSave switch, Save, Undo, Redo, the document name and command search, then the ribbon tabs. Language settings and update checks are in the Help tab. Windows, macOS and Linux each supply their own window buttons.
 
+## Fonts and text sizes
+
+The Font and Font size boxes are drop-down lists you can scroll through or type in. Select some text, then choose its font and size from the Home ribbon. Word export does not yet carry the chosen font or size; printing and PDF do.
+
+- The list holds about 2,070 free fonts: Google Fonts, Microsoft's open fonts, and fonts from SIL Global, Noto and other publishers. Fonts already on the computer appear too, including Aptos and other Microsoft fonts. Brightdesk never copies or supplies Microsoft's proprietary fonts.
+- Type the name of a language, in English or as its speakers write it, to see the fonts that suit it. More than 120 languages are listed.
+- Nine font families are included and always work offline. A font marked Download is fetched from its publisher only when you choose it, is checked, and then works offline in every Brightdesk product.
+- **More fonts…** opens a larger view to preview, compare and install fonts.
+
+The shared code in `src/vendor/brightdesk-fonts` and `src/vendor/brightdesk-type-preview` is copied from those repositories. `src/vendor/fonts-vendored.json` records the exact versions. Change it there, not here.
+
 ## Cross-platform consistency
 
 The Windows, macOS and Linux editions use the same approved Brightdesk interface and supported product scope. Shared layout, typography, spacing, component states and navigation follow the [Brightdesk visual and interaction standard](https://github.com/conz20/Brightdesk-suite/blob/main/docs/BRIGHTDESK_VISUAL_STANDARD.md). This product's original icon and approved accent remain the same on every operating system. Only operating-system integrations such as window controls, native file dialogs, keyboard conventions and package formats may adapt to platform conventions.
@@ -60,7 +71,7 @@ These are configured build targets, not confirmation that a package has passed i
 - Collapse or expand the ribbon with its control or Ctrl+F1; the display preference is stored locally on this device.
 - Move between ribbon tabs with the Left/Right Arrow keys, or jump to the first/last tab with Home and End.
 - Write and format documents with headings, lists, tables and the existing document editor.
-- Choose Inter, Source Sans 3, Source Serif 4, JetBrains Mono, Roboto, Open Sans, IBM Plex Sans, Playfair Display, Carter One, Archivo or Geist Mono from the Home ribbon. Pages loads 27 original TTF files locally, including five additional Google Fonts families and the Archivo and Geist Mono variable families, saves selected font family and point-size formatting with the document, and works offline without a remote font service or system-wide font installation. The font-family selector also recognises Aptos, Aptos Display, Aptos Mono, Aptos Narrow and Aptos Serif when the user has independently installed those Microsoft fonts on the operating system. Aptos binaries are not included, copied, embedded or downloaded by Brightdesk because the supplied Microsoft Aptos EULA grants no redistribution/sublicensing rights and the files carry the Restricted License Embedding flag.
+- Choose any font in the Font list on the Home ribbon. These always come with Pages: Inter, Source Sans 3, Source Serif 4, JetBrains Mono, Roboto, Open Sans, IBM Plex Sans, Playfair Display, Carter One, Archivo and Geist Mono. Pages loads 27 original TTF files locally, including five additional Google Fonts families and the Archivo and Geist Mono variable families, saves selected font family and point-size formatting with the document, and works offline without a remote font service or system-wide font installation. The font-family selector also recognises Aptos, Aptos Display, Aptos Mono, Aptos Narrow and Aptos Serif when the user has independently installed those Microsoft fonts on the operating system. Aptos binaries are not included, copied, embedded or downloaded by Brightdesk because the supplied Microsoft Aptos EULA grants no redistribution/sublicensing rights and the files carry the Restricted License Embedding flag.
 - Browse a document outline of Heading 1–3 paragraphs, search headings and jump to a selected section.
 - Find text locally and use Find next, Replace and Replace all, with match-case and whole-word options.
 - Use the Home style gallery for Normal, No Spacing, Heading 1, Title, Heading 2 and Subtitle paragraph styles.
