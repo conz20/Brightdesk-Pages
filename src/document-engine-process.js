@@ -26,6 +26,12 @@ function documentEngineDirectory(platform, arch) {
   throw new Error('The Brightdesk document-engine binary is not available for this platform.');
 }
 
+function shouldEnableDocumentEngine(options = {}) {
+  if (options.productId !== 'pages') return false;
+  if (options.isPackaged === true) return true;
+  return options.developmentOptIn === true;
+}
+
 function resolveDocumentEnginePath(options = {}) {
   const platform = options.platform || process.platform;
   const arch = options.arch || process.arch;
@@ -298,5 +304,6 @@ class DocumentEngineProcess {
 module.exports = {
   DocumentEngineProcess,
   documentEngineDirectory,
-  resolveDocumentEnginePath
+  resolveDocumentEnginePath,
+  shouldEnableDocumentEngine
 };
