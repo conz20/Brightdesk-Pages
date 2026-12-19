@@ -1,0 +1,81 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const JSZip = require('jszip');
+const { openOfficeFile } = require('../src/file-service');
+const { createDocxSourceParagraphBindings, buildDocxTextEditsFromProjection } = require('../src/docx-edit-map');
+
+const W = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"';
+const OFFICE = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+const PACKAGE = 'http://schemas.openxmlformats.org/package/2006';
+
+// The way Word lays its files out: defaults that name the theme, and styles that build on each other.
+const THEME = `<a:theme xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" name="Office"><a:themeElements><a:fontScheme name="Office">
+  <a:majorFont><a:latin typeface="Aptos Display"/><a:ea typeface=""/></a:majorFont><a:minorFont><a:latin typeface="Aptos"/><a:ea typeface=""/></a:minorFont>
+</a:fontScheme></a:themeElements></a:theme>`;
+const STYLES = `<w:styles ${W}>
+  <w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:asciiTheme="minorHAnsi" w:hAnsiTheme="minorHAnsi"/><w:sz w:val="24"/></w:rPr></w:rPrDefault></w:docDefaults>
+  <w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style>
+  <w:style w:type="paragraph" w:styleId="Heading1"><w:name w:val="heading 1"/><w:basedOn w:val="Normal"/><w:rPr><w:rFonts w:asciiTheme="majorHAnsi"/><w:sz w:val="40"/></w:rPr></w:style>
+  <w:style w:type="paragraph" w:customStyle="1" w:styleId="Letter"><w:name w:val="Letter"/><w:basedOn w:val="Normal"/><w:rPr><w:rFonts w:ascii="Georgia"/></w:rPr></w:style>
+  <w:style w:type="paragraph" w:customStyle="1" w:styleId="SmallLetter"><w:name w:val="Small Letter"/><w:basedOn w:val="Letter"/><w:rPr><w:sz w:val="17"/></w:rPr></w:style>
+  <w:style w:type="paragraph" w:customStyle="1" w:styleId="LoopA"><w:name w:val="Loop A"/><w:basedOn w:val="LoopB"/></w:style>
+  <w:style w:type="paragraph" w:customStyle="1" w:styleId="LoopB"><w:name w:val="Loop B"/><w:basedOn w:val="LoopA"/><w:rPr><w:sz w:val="30"/></w:rPr></w:style>
+  <w:style w:type="character" w:customStyle="1" w:styleId="Code"><w:name w:val="Code"/><w:rPr><w:rFonts w:ascii="Courier New"/></w:rPr></w:style>
+</w:styles>`;
+const words = (text, rPr = '') => `<w:r>${rPr && `<w:rPr>${rPr}</w:rPr>`}<w:t xml:space="preserve">${text}</w:t></w:r>`;
+const para = (style, inside) => `<w:p>${style && `<w:pPr><w:pStyle w:val="${style}"/></w:pPr>`}${inside}</w:p>`;
+
+async function open(body, { theme = THEME } = {}) {
+  const zip = new JSZip();
+  zip.file('[Content_Types].xml', `<Types xmlns="${PACKAGE}/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>
+    <Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>
+    <Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/>
+    <Override PartName="/word/theme/theme1.xml" ContentType="application/vnd.openxmlformats-officedocument.theme+xml"/></Types>`);
+  zip.file('_rels/.rels', `<Relationships xmlns="${PACKAGE}/relationships"><Relationship Id="rId1" Type="${OFFICE}/officeDocument" Target="word/document.xml"/></Relationships>`);
+  zip.file('word/_rels/document.xml.rels', `<Relationships xmlns="${PACKAGE}/relationships"><Relationship Id="rId1" Type="${OFFICE}/styles" Target="styles.xml"/><Relationship Id="rId2" Type="${OFFICE}/theme" Target="theme/theme1.xml"/></Relationships>`);
+  zip.file('word/document.xml', `<w:document ${W}><w:body>${body}</w:body></w:document>`);
+  zip.file('word/styles.xml', STYLES);
+  zip.file('word/theme/theme1.xml', theme);
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'pages-word-styles-'));
+  try {
+    const file = path.join(folder, 'styles.docx');
+    fs.writeFileSync(file, await zip.generateAsync({ type: 'nodebuffer' }));
+    let model;
+    const result = await openOfficeFile(file, { retainDocxPackage: async () => 'a'.repeat(64), retainDocxModel: async (_, source) => { model = source; } });
+    return { html: result.html, model };
+  } finally {
+    fs.rmSync(folder, { recursive: true, force: true });
+  }
+}
+
+const span = (font, size, text) => `<span style="font-family: &quot;${font}&quot;; font-size: ${size}pt">${text}</span>`;
+
+test('words use the theme, the styles and what they build on, as in Word', async () => {
+  const { html } = await open(para('Heading1', words('Title')) + para('', words('Body')) + para('Letter', words('Dear')) + para('SmallLetter', words('PS')));
+  assert.equal(html, `<h1>${span('Aptos Display', 20, 'Title')}</h1><p>${span('Aptos', 12, 'Body')}</p><p>${span('Georgia', 12, 'Dear')}</p><p>${span('Georgia', 8.5, 'PS')}</p>`);
+});
+
+test('a character style goes over the paragraph style, and a chosen font goes over both', async () => {
+  const { html } = await open(para('Letter', words('a ') + words('b ', '<w:rStyle w:val="Code"/>') + words('c', '<w:rStyle w:val="Code"/><w:rFonts w:ascii="Abel"/><w:sz w:val="36"/>')));
+  assert.equal(html, `<p>${span('Georgia', 12, 'a ')}${span('Courier New', 12, 'b ')}${span('Abel', 18, 'c')}</p>`);
+});
+
+test('styles that build on each other in a circle, and a damaged theme, still open', async () => {
+  const { html } = await open(para('LoopA', words('Round')), { theme: '<a:theme' });
+  assert.equal(html, '<p><span style="font-size: 15pt">Round</span></p>');
+});
+
+test('a simple Word file can still be edited inside the original, until its font is changed', async () => {
+  const { model } = await open(para('Heading1', words('Title')) + para('', words('Body')));
+  const shown = (text, fontStyle, at, tagName = 'p') => ({ tagName, text, simpleText: true, fontStyle, sourceParagraphIndex: at });
+  const title = shown('Title', 'font-family: "Aptos Display"; font-size: 20pt', 0, 'h1');
+  assert.equal(createDocxSourceParagraphBindings(model, [title, shown('Body', 'font-family: "Aptos"; font-size: 12pt', 1)]).supported, true);
+  const edited = buildDocxTextEditsFromProjection(model, [title, shown('New body', 'font-family: "Aptos"; font-size: 12pt', 1)]);
+  assert.deepEqual([edited.supported, edited.edits.map(edit => edit.text)], [true, ['New body']]);
+  assert.equal(buildDocxTextEditsFromProjection(model, [title, shown('Body', 'font-family: "Abel"; font-size: 12pt', 1)]).supported, false);
+});

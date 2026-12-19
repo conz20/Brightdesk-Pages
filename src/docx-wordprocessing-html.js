@@ -1,7 +1,7 @@
 'use strict';
 
 const { validateWordprocessingModel } = require('./docx-wordprocessing-model');
-const { runFontStyle } = require('./word-fonts');
+const { createRunFontStyle } = require('./word-fonts');
 
 function escapeHtml(value) {
   return String(value ?? '').replace(/[&<>"']/g, character => ({
@@ -25,8 +25,8 @@ function renderRunItem(item) {
   return '';
 }
 
-function wrapRunText(value, properties) {
-  const style = value ? runFontStyle(properties) : '';
+function wrapRunText(value, properties, fontStyle) {
+  const style = value ? fontStyle(properties) : '';
   let output = style ? `<span style="${style}">${value}</span>` : value;
   if (properties.bold) output = `<strong>${output}</strong>`;
   if (properties.italic) output = `<em>${output}</em>`;
@@ -36,17 +36,17 @@ function wrapRunText(value, properties) {
   return output;
 }
 
-function renderRun(run) {
+function renderRun(run, fontStyle) {
   const value = (run.items || []).map(renderRunItem).join('');
-  return wrapRunText(value, run.properties || {});
+  return wrapRunText(value, run.properties || {}, fontStyle);
 }
 
-function renderInlines(inlines) {
+function renderInlines(inlines, fontStyle) {
   return (inlines || []).map(inline => {
-    if (inline.kind === 'run') return renderRun(inline);
-    if (inline.kind === 'hyperlink') return renderInlines(inline.inlines);
+    if (inline.kind === 'run') return renderRun(inline, fontStyle);
+    if (inline.kind === 'hyperlink') return renderInlines(inline.inlines, fontStyle);
     if (inline.kind === 'revision') {
-      const value = renderInlines(inline.runs);
+      const value = renderInlines(inline.runs, fontStyle);
       return inline.revisionType === 'delete'
         ? `<span>[Deleted: ${value}]</span>`
         : inline.revisionType === 'insert'
@@ -73,7 +73,7 @@ function headingTag(paragraph, styles) {
 
 function renderParagraph(paragraph, model) {
   const properties = paragraph.paragraphProperties || {};
-  const contents = renderInlines(paragraph.inlines);
+  const contents = renderInlines(paragraph.inlines, properties => model.fontStyle(paragraph, properties));
   const tag = headingTag(paragraph, model.styles);
   const pageBreak = properties.pageBreakBefore ? '<hr data-pages-page-break="true">' : '';
   return `${pageBreak}<${tag}>${contents || '&#160;'}</${tag}>`;
@@ -101,7 +101,8 @@ function renderBlock(block, model) {
 
 function wordprocessingModelToHtml(model) {
   const validated = validateWordprocessingModel(model);
-  return validated.body.blocks.map(block => renderBlock(block, validated)).join('');
+  const source = { ...validated, fontStyle: createRunFontStyle(validated) };
+  return validated.body.blocks.map(block => renderBlock(block, source)).join('');
 }
 
 module.exports = { escapeHtml, wordprocessingModelToHtml };

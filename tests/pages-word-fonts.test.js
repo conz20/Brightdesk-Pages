@@ -37,23 +37,20 @@ async function roundTrip(rich, change) {
 
 const paragraph = (...runs) => [{ type: "p", runs }];
 
-test("fonts and sizes come back when a Word file is opened, in any language", async () => {
-  const { html } = await roundTrip(
-    paragraph(
-      { text: "Plain " },
-      { text: "Latin ", font: "Abel", size: 18, bold: true },
-      { text: "नमस्ते ", font: "Noto Sans Devanagari", size: 14 },
-      { text: "مرحبا ", font: "Noto Naskh Arabic", size: 10.5 },
-      { text: "漢字", font: "Noto Sans JP" },
-    ),
-  );
-  assert.equal(
-    html,
-    '<p>Plain <strong><span style="font-family: &quot;Abel&quot;; font-size: 18pt">Latin </span></strong>' +
-      '<span style="font-family: &quot;Noto Sans Devanagari&quot;; font-size: 14pt">नमस्ते </span>' +
-      '<span style="font-family: &quot;Noto Naskh Arabic&quot;; font-size: 10.5pt">مرحبا </span>' +
-      '<span style="font-family: &quot;Noto Sans JP&quot;">漢字</span></p>',
-  );
+test('fonts and sizes come back when a Word file is opened, in any language', async () => {
+  const { html } = await roundTrip(paragraph(
+    { text: 'Plain ' },
+    { text: 'Latin ', font: 'Abel', size: 18, bold: true },
+    { text: 'नमस्ते ', font: 'Noto Sans Devanagari', size: 14 },
+    { text: 'مرحبا ', font: 'Noto Naskh Arabic', size: 10.5 },
+    { text: '漢字', font: 'Noto Sans JP' }
+  ));
+  // Words with nothing chosen use the file's own default, as in Word.
+  assert.equal(html, '<p><span style="font-family: &quot;Calibri&quot;; font-size: 11pt">Plain </span>'
+    + '<strong><span style="font-family: &quot;Abel&quot;; font-size: 18pt">Latin </span></strong>'
+    + '<span style="font-family: &quot;Noto Sans Devanagari&quot;; font-size: 14pt">नमस्ते </span>'
+    + '<span style="font-family: &quot;Noto Naskh Arabic&quot;; font-size: 10.5pt">مرحبا </span>'
+    + '<span style="font-family: &quot;Noto Sans JP&quot;; font-size: 11pt">漢字</span></p>');
 });
 
 test("a font name cannot carry anything but a name, and words that look like code stay words", async () => {
@@ -70,24 +67,12 @@ test("a font name cannot carry anything but a name, and words that look like cod
   assert.match(html, /<span style="font-size: 12pt">&lt;span class=/);
 });
 
-test("fonts are left out, and the words kept, when they would take a document over its limit", () => {
-  const model = {
-    body: {
-      blocks: [
-        {
-          kind: "paragraph",
-          inlines: [{ kind: "run", properties: { fonts: { ascii: "Abel" } } }],
-        },
-      ],
-    },
-  };
-  const { finish } = createWordFontCarrier(model);
+test('fonts are left out, and the words kept, when they would take a document over its limit', () => {
+  const { options, finish } = createWordFontCarrier({ styles: [] });
+  options.transformDocument({ type: 'document', children: [{ type: 'paragraph', children: [{ type: 'run', font: 'Abel', children: [{ type: 'text', value: 'words' }] }] }] });
   const html = '<p><span class="brightdesk-word-font-0">words</span></p>';
-  assert.equal(
-    finish(html, 1000),
-    '<p><span style="font-family: &quot;Abel&quot;">words</span></p>',
-  );
-  assert.equal(finish(html, 20), "<p>words</p>");
+  assert.equal(finish(html, 1000), '<p><span style="font-family: &quot;Abel&quot;">words</span></p>');
+  assert.equal(finish(html, 20), '<p>words</p>');
 });
 
 test("the simplified Word preview keeps fonts and sizes too", () => {

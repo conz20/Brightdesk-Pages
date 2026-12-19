@@ -2977,9 +2977,12 @@ function projectDocxSourceNodes(nodes) {
     const hasValidIndex = rawIndex !== null && /^(0|[1-9]\d{0,5})$/.test(rawIndex) && Number(rawIndex) <= 100000;
     const allowedAttributes = node.nodeType === Node.ELEMENT_NODE && [...node.attributes].every(attribute =>
       attribute.name === 'data-bd-docx-source-paragraph' && (rawIndex === null || hasValidIndex));
-    const plainChildren = node.nodeType === Node.ELEMENT_NODE && [...node.childNodes].every(child => child.nodeType === Node.TEXT_NODE);
+    // A paragraph from a Word file holds its words in one span with the file's font.
+    const only = node.childNodes.length === 1 ? node.firstChild : null;
+    const fontSpan = only?.nodeName === 'SPAN' && [...only.attributes].every(attribute => attribute.name === 'style') ? only : null;
+    const plainChildren = node.nodeType === Node.ELEMENT_NODE && [...(fontSpan || node).childNodes].every(child => child.nodeType === Node.TEXT_NODE);
     const simpleText = ['p', 'h1', 'h2', 'h3'].includes(tagName) && allowedAttributes && plainChildren;
-    return { tagName, text: node.textContent || '', simpleText, ...(hasValidIndex ? { sourceParagraphIndex: Number(rawIndex) } : {}) };
+    return { tagName, text: node.textContent || '', simpleText, ...(fontSpan?.getAttribute('style') ? { fontStyle: fontSpan.getAttribute('style') } : {}), ...(hasValidIndex ? { sourceParagraphIndex: Number(rawIndex) } : {}) };
   });
 }
 function collectDocxSourceProjection() {
