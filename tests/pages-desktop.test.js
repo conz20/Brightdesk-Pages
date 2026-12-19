@@ -373,8 +373,8 @@ test('Pages desktop validation and installer jobs do not depend on remote npm ca
 test('packaged Pages launch smoke test requires the local Rust document engine before and after restart', () => {
   const root = path.resolve(__dirname, '..');
   const smoke = fs.readFileSync(path.join(root, 'scripts', 'smoke-packaged-pages-app.js'), 'utf8');
-  assert.match(smoke, /async function assertNativeDocumentEngineReady\\(/);
-  assert.match(smoke, /capabilities\\?\\.enabled === true/);
-  assert.match(smoke, /capabilities\\?\\.state === 'ready'/);
-  assert.equal((smoke.match(/await assertNativeDocumentEngineReady\\(/g) || []).length, 2);
+  assert.ok(smoke.includes('async function assertNativeDocumentEngineReady('));
+  assert.ok(smoke.includes('value?.enabled === true'));
+  assert.ok(smoke.includes("value?.state === 'ready'"));
+  assert.equal(smoke.split('await assertNativeDocumentEngineReady(').length - 1, 2);
 });
