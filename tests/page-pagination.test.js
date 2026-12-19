@@ -64,6 +64,19 @@ test('treats invalid and negative block heights as zero', () => {
   );
 });
 
+test('only the larger space between two paragraphs is counted', () => {
+  const paragraph = { height: 40, gapBefore: 20, gapAfter: 20 };
+  // 20 + 40 + 20 + 40 + 20 + 40 = 180, and the space after the last one may hang over the edge.
+  assert.deepEqual(
+    pagination.paginateBlocks([paragraph, paragraph, paragraph, paragraph], 180),
+    [[0, 1, 2], [3]]
+  );
+  assert.deepEqual(
+    pagination.paginateBlocks([{ height: 40, gapAfter: 10 }, { height: 40, gapBefore: 30 }], 109),
+    [[0], [1]]
+  );
+});
+
 test('rejects invalid page content heights', () => {
   assert.throws(() => pagination.paginateBlocks([], 0), RangeError);
   assert.throws(() => pagination.paginateBlocks([], Number.POSITIVE_INFINITY), RangeError);

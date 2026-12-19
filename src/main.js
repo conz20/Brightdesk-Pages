@@ -1,6 +1,7 @@
 const { app, BrowserWindow, Menu, ipcMain, dialog, shell, systemPreferences, utilityProcess } = require('electron');
 const { createSpeechService } = require('./speech-service');
 const { buildEmailLink } = require('./pages-document-rules');
+const { createPrintService } = require('./frame/print-service');
 const { blockSpellCheckDownloads } = require('./spellcheck-network');
 const { keepSavedWorkOnDisk } = require('./storage-durability');
 const { guardUnsavedClose } = require('./unsaved-close-guard');
@@ -219,6 +220,17 @@ ipcMain.handle('window:clipboard', (event, command) => {
   event.sender[command]();
 });
 let lastPdfPath = null;
+createPrintService({
+  handle: (channel, action) =>
+    ipcMain.handle(channel, (event, ...values) => {
+      if (!senderIsMainFrame(event)) throw new Error('Invalid sender.');
+      if (selectedProductId !== 'pages') throw new Error('Printing is available only in Brightdesk Pages.');
+      return action(...values);
+    }),
+  getWindow: () => mainWindow,
+  showSaveDialog: options => dialog.showSaveDialog(mainWindow, options),
+  rememberPdf: filePath => { lastPdfPath = filePath; }
+});
 // Opens the person's own mail program with a new message. Nothing is sent from here.
 ipcMain.handle('email:compose', async (event, message) => {
   if (!senderIsMainFrame(event)) throw new Error('Invalid sender.');
