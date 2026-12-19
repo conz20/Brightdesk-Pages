@@ -302,7 +302,13 @@ function addPagesInsertRibbon(toolbar) {
     size: 'large',
     action: () => choosePagesFile('image/png,image/jpeg,image/gif,image/webp', insertPagesPicture)
   });
-  pagesTool(toolbar.lastElementChild.firstElementChild, {
+  const drawings = toolbar.lastElementChild.firstElementChild;
+  [
+    ['shapes', 'Shapes', 'Boxes, arrows, stars, speech bubbles and more', openPagesShapes],
+    ['chart', 'Chart', 'Draw numbers as columns, lines or a pie', () => openPagesChart()],
+    ['pen', 'Draw', 'Draw by hand with a mouse, pen or finger', () => openPagesDrawing()]
+  ].forEach(([icon, caption, hint, action]) => pagesTool(drawings, { icon, caption, hint, size: 'large', action }));
+  pagesTool(drawings, {
     icon: 'textBox',
     caption: 'Text box',
     hint: 'A box with its own words, with the text around it',
@@ -356,7 +362,15 @@ function addPagesInsertRibbon(toolbar) {
     action: () => insertPagesHtml('<hr><p><br></p>')
   });
 
-  pagesTool(ribbonGroup(toolbar, 'Symbols'), {
+  const symbols = ribbonGroup(toolbar, 'Symbols');
+  pagesTool(symbols, {
+    icon: 'equation',
+    caption: 'Equation',
+    hint: 'Write fractions, roots, sums and other maths',
+    size: 'large',
+    action: () => openPagesEquation()
+  });
+  pagesTool(symbols, {
     icon: 'symbol',
     caption: 'Symbol',
     size: 'large',

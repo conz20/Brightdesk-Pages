@@ -444,7 +444,8 @@ function safeHtml(html) {
           const isBlockStyle = ['P','DIV','H1','H2','H3','LI','BLOCKQUOTE','TD','TH'].includes(child.tagName) && attr.name === 'style' && isSafePagesBlockStyle(attr.value);
           const isReviewMark = window.BrightdeskPagesReview.isReviewAttribute(child.tagName, attr.name, attr.value)
             || pagesRunning.isNoteAttribute(child.tagName, attr.name, attr.value)
-            || window.BrightdeskPagesSections.isLayoutAttribute(child.tagName, attr.name, attr.value);
+            || window.BrightdeskPagesSections.isLayoutAttribute(child.tagName, attr.name, attr.value)
+            || window.BrightdeskPagesObjects.isObjectAttribute(child.tagName, attr.name, attr.value);
           if (!isReviewMark && !isPicture && !isWebLink && !isPagesParagraph && !isSpan && !isPageBreak && !isDocxSourceParagraph && !isTitleStyle && !isNoSpacingStyle && !isSubtitleStyle && !isHeadingId && !isTocClass && !isTocTitle && !isTocLevel && !isInternalTocLink && !isInlineFontStyle && !isBlockStyle) child.removeAttribute(attr.name);
         });
         walk(child);

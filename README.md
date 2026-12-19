@@ -109,6 +109,12 @@ These are configured build targets, not confirmation that a package has passed i
 - Word files you export carry the comments and tracked changes. A reply becomes another comment on the same words.
 - **Columns and sections**: set a part of the document in two or three columns under one heading, start a new column, or turn one page on its side, from Layout, Columns and Breaks. Word files keep the sections and columns; the other formats keep the words and page breaks.
 - **Text boxes** with the text around them, on the left, in the middle or on the right, from the Insert tab. Word files hold them as a box in its own place.
+- **Shapes**: more than 150 to choose from, such as boxes, arrows, flowchart shapes, stars, banners and speech bubbles, with your own colours, size and words, from the Insert tab.
+- **Charts**: type or paste numbers and draw them as columns, bars, lines, an area, a pie, a ring or dots.
+- **Equations**: write maths the way you say it, such as x = (-b ± sqrt(b^2 - 4ac))/(2a), and see it at once. Alt+= opens it. In a Word file it is a real equation that can be changed there.
+- Pictures in a Word file are no longer cut off to the height of one line in LibreOffice.
+- **Draw by hand** with a pen, a marker and an eraser, using a mouse, a pen or a finger.
+- Double-click a shape, chart, equation or drawing to change it. Other programs get charts, shapes and drawings as pictures.
 - **Picture tools**: click a picture to put text beside it, crop it, describe it or change its size with the handle.
 - Recover a recent unsaved copy of the active Pages document after an unexpected close; recovery data remains on this device.
 - Flow content onto multiple paper pages and insert explicit page breaks. PDF export uses the selected paper size and orientation.
