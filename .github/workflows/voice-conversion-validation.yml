@@ -32,7 +32,7 @@ jobs:
       - run: npm run lock:verify
       - run: npm run verify:licenses
       - run: npm test
-      - run: npm run build:document-engine
+      - run: npm run build:document-engine -- linux
       - name: Build Pages with the native RVC CPU runtime
         run: npm run dist:desktop:linux
       - run: npm run verify:voice-native
