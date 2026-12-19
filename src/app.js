@@ -2179,10 +2179,10 @@ function measurePagesDocumentBlocks(items, settings) {
 function paginatePagesDocument() {
   if (state.app !== 'pages' || !pageLayout || !pagePagination) return 0;
   const selection = window.getSelection();
-  // Plain positions, not a Range: a Range collapses when its paragraph is moved to a new page.
-  const { startContainer, startOffset, endContainer, endOffset } = selection?.rangeCount && editor.contains(selection.anchorNode)
-    ? selection.getRangeAt(0)
-    : {};
+  // Plain places, not a Range: a Range lets go of its place when the words it is in are moved.
+  const held = selection?.rangeCount && editor.contains(selection.anchorNode)
+    ? [selection.anchorNode, selection.anchorOffset, selection.focusNode, selection.focusOffset]
+    : null;
   const existingPages = [...editor.children].filter(node => node.classList.contains('pages-document-page'));
   const sourceNodes = getPagesSourceNodes();
   const flowItems = [];
@@ -2215,6 +2215,17 @@ function paginatePagesDocument() {
   const measured = measurePagesDocumentBlocks(flowItems, settings);
   const groups = pagePagination.paginateBlocks(measured, availableHeight);
   const pageGroups = groups.length ? groups : [[]];
+  // When every line stays on its page nothing is moved, so the caret, the selection and Undo are left alone.
+  const contentsOf = (indices, pageIndex) => [
+    ...indices.flatMap(index => measured[index] ? [...measured[index].leadingBreaks, measured[index].node, ...measured[index].trailingBreaks] : []),
+    ...(pageIndex === 0 ? orphanBreaks : [])
+  ];
+  const settled = editor.childNodes.length === existingPages.length && existingPages.length === pageGroups.length &&
+    pageGroups.every((indices, pageIndex) => {
+      const wanted = contentsOf(indices, pageIndex);
+      const there = [...existingPages[pageIndex].childNodes].filter(node => node.nodeType !== Node.TEXT_NODE || node.nodeValue.trim());
+      return wanted.length === there.length && wanted.every((node, at) => node === there[at]);
+    });
 
   editor.style.width = '100%';
   editor.style.maxWidth = 'none';
@@ -2232,14 +2243,16 @@ function paginatePagesDocument() {
   editor.style.overflow = 'visible';
 
   pageGroups.forEach((indices, pageIndex) => {
-    const page = document.createElement('div');
+    const page = settled ? existingPages[pageIndex] : document.createElement('div');
     page.className = 'pages-document-page';
     page.setAttribute('role', 'group');
     page.setAttribute('aria-label', `Page ${pageIndex + 1}`);
     page.dataset.pageNumber = String(pageIndex + 1);
     const watermark = pagesStyleSets.normalizeWatermark(activeDoc().watermark);
     if (watermark !== 'none') page.dataset.watermark = watermark;
+    else delete page.dataset.watermark;
     if (activeDoc().pageNumbers === true) page.dataset.printNumber = 'true';
+    else delete page.dataset.printNumber;
     page.setAttribute('data-placeholder', editor.getAttribute('data-placeholder') || 'Start writing…');
     const pageStyle = pageLayout.getPageStyle(settings);
     Object.assign(page.style, pageStyle, {
@@ -2252,16 +2265,10 @@ function paginatePagesDocument() {
       overflow: 'visible',
       position: 'relative'
     });
-    editor.append(page);
-
-    for (const itemIndex of indices) {
-      const item = measured[itemIndex];
-      if (!item) continue;
-      item.leadingBreaks.forEach(marker => page.append(marker));
-      if (item.node) page.append(item.node);
-      item.trailingBreaks.forEach(marker => page.append(marker));
+    if (!settled) {
+      editor.append(page);
+      page.append(...contentsOf(indices, pageIndex));
     }
-    if (pageIndex === 0) orphanBreaks.forEach(marker => page.append(marker));
     if (page.scrollHeight > page.clientHeight + 1) {
       page.classList.add('is-overflowing');
       page.style.height = `${page.scrollHeight}px`;
@@ -2269,16 +2276,9 @@ function paginatePagesDocument() {
     }
   });
 
+  if (settled) return pageGroups.length;
   existingPages.forEach(page => page.remove());
-  if (startContainer?.isConnected && endContainer.isConnected) {
-    try {
-      const range = document.createRange();
-      range.setStart(startContainer, startOffset);
-      range.setEnd(endContainer, endOffset);
-      selection.removeAllRanges();
-      selection.addRange(range);
-    } catch {}
-  }
+  if (held && editor.contains(held[0]) && editor.contains(held[2])) selection.setBaseAndExtent(...held);
   return pageGroups.length;
 }
 
@@ -3240,6 +3240,7 @@ $('back-to-apps').addEventListener('click',()=>{state.view=state.setupComplete?'
 $('finish-app-setup').addEventListener('click',()=>{if(state.setupComplete){state.view='workspace';render();}else completeAppSetup();});
 $('doc-title').addEventListener('change',()=>{activeDoc().title=$('doc-title').value;persist();});
 editor.addEventListener('blur', () => rememberPagesEditorSelection());
+window.BrightdeskPagesTypingWindow?.start();
 editor.addEventListener('input',()=>{if(state.app==='pages'){activeDoc().html=serializePagesDocument();schedulePagesPagination();}else{activeDoc().html=editor.innerHTML;}persist();refreshPagesOutline();if(!$('pages-find-panel').hidden)refreshPagesFindStatus();});
 $('pages-outline-search').addEventListener('input', refreshPagesOutline);
 document.addEventListener('keydown', event => {

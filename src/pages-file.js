@@ -44,6 +44,23 @@ const pagesPaper = {
   }
 };
 
+// The finished text in a format other programs read. The Pages document itself stays as it is.
+async function exportPagesAs(format) {
+  try {
+    const changes = editor.querySelector('ins, del, [data-pages-comment]');
+    const result = await window.brightdesk.exportFile({
+      kind: 'pages',
+      format,
+      title: $('doc-title').value || 'Document',
+      rich: window.BrightdeskPagesRichText.read(editor),
+      page: pageLayout.normalizePageLayout(activeDoc().pageSettings || {})
+    });
+    if (!result?.canceled) setStatus(changes ? 'Saved with all changes accepted and without comments' : 'Saved');
+  } catch (error) {
+    alert(`The file could not be saved: ${error.message}`);
+  }
+}
+
 function openPagesFileArea(page) {
   readPagesDocument();
   persist();
@@ -58,6 +75,13 @@ function arrangePagesFileArea() {
       paper: pagesPaper,
       exportCaption: 'Save as Word document…',
       exportAbout: 'Opens in Word and other word processors. Comments and tracked changes are kept.',
+      exportItems: [
+        ['odt', 'OpenDocument text', 'For LibreOffice and other word processors. Keeps headings, lists, tables, pictures and styles.'],
+        ['rtf', 'Rich Text', 'Opens in almost every word processor, old and new.'],
+        ['md', 'Markdown', 'Plain words with simple marks for headings, lists, links and tables.'],
+        ['txt', 'Plain text', 'Only the words.']
+      ].map(([format, caption, about]) => ({ caption, about, drawing: 'file', pick: () => void exportPagesAs(format) })),
+      settings: [window.BrightdeskPagesTypingWindow.settings()],
       facts: () => {
         const words = readPagesFinalText(() => editor.innerText).match(/\S+/g) || [];
         return [

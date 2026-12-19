@@ -7,6 +7,14 @@ const path = require('node:path');
 
 const read = (file, folder = 'src') => fs.readFileSync(path.join(__dirname, '..', folder, file), 'utf8');
 
+test('laying out the pages keeps the caret and leaves settled pages alone', () => {
+  const app = read('app.js');
+  const layout = app.slice(app.indexOf('function paginatePagesDocument()'), app.indexOf('function schedulePagesPagination()'));
+  assert.ok(!layout.includes('cloneRange'), 'a range loses its place when the words are moved');
+  assert.ok(layout.includes('selection.setBaseAndExtent(...held)'));
+  assert.ok(layout.indexOf('if (settled) return') < layout.indexOf('existingPages.forEach(page => page.remove())'));
+});
+
 test('Pages loads the pagination helper before the editor application', () => {
   const html = read('index.html');
   assert.ok(html.indexOf('src="page-pagination.js"') >= 0);
