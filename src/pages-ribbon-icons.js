@@ -4,6 +4,13 @@
 
   const ICON_PATHS = Object.freeze({
     save: 'M5 4h11l3 3v13H5zM8 4v5h7V4M8 20v-6h8v6',
+    comment: 'M4 5h16v11H11l-4 4v-4H4zM12 8v5M9.500 10.500h5',
+    comments: 'M3 4h13v9H9l-3 3v-3H3zM19 8h2v9h-3v3l-3-3h-4',
+    trackChanges: 'M4 4h10v4M4 4v16h7M7 8h4M7 12h3M20 9l-8 8-1 3 3-1 8-8z',
+    accept: 'M6 3h9l3 3v5M6 3v18h6M9 8h5M9 12h3M14 17l2.500 2.500L21 15',
+    reject: 'M6 3h9l3 3v5M6 3v18h6M9 8h5M9 12h3M15 15l5 5M20 15l-5 5',
+    previous: 'M12 19V6M7 11l5-5 5 5',
+    next: 'M12 5v13M7 13l5 5 5-5',
     undo: 'M9 7 4 12l5 5M4 12h10a6 6 0 0 1 6 6',
     redo: 'm15 7 5 5-5 5M20 12H10a6 6 0 0 0-6 6',
     bullets: 'M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01',

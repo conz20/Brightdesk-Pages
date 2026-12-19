@@ -34,6 +34,7 @@ function insertPagesHtml(html) {
 }
 
 function insertPagesText(text) {
+  if (pagesIsTracking()) return trackPagesText(text);
   putPagesCaretBack();
   document.execCommand('insertText', false, text);
   rememberPagesEditorSelection();
@@ -567,7 +568,9 @@ async function emailPagesDocument(asPdf) {
   const subject = activeDoc().title || 'Document';
   try {
     if (asPdf && !(await exportPdf())) return;
-    const body = asPdf ? '' : [...editor.querySelectorAll('.pages-document-page')].map(page => page.innerText.trim()).join('\n\n');
+    const body = asPdf
+      ? ''
+      : readPagesFinalText(() => [...editor.querySelectorAll('.pages-document-page')].map(page => page.innerText.trim()).join('\n\n'));
     const { shortened } = await window.brightdesk.composeEmail({
       subject,
       body,
@@ -665,7 +668,7 @@ function arrangePagesShare() {
 
 /* ---------- Review and Voice ---------- */
 function showPagesWordCount() {
-  const text = [...editor.querySelectorAll('.pages-document-page')].map(page => page.innerText).join('\n');
+  const text = readPagesFinalText(() => [...editor.querySelectorAll('.pages-document-page')].map(page => page.innerText).join('\n'));
   const list = makePagesElement('dl', { className: 'pages-count-list' });
   [
     ['Pages', editor.querySelectorAll('.pages-document-page').length],
@@ -713,6 +716,7 @@ function addPagesReviewRibbon(toolbar) {
     size: 'large',
     action: () => $('manage-languages').click()
   });
+  addPagesReviewGroups(toolbar);
 }
 
 function addPagesVoiceGroup(toolbar) {

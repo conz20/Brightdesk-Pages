@@ -422,7 +422,7 @@ function isSafePagesBlockStyle(value) {
 
 function safeHtml(html) {
   const parsed = new DOMParser().parseFromString(String(html || ''), 'text/html');
-  const allowed = new Set(['P','DIV','H1','H2','H3','STRONG','B','EM','I','U','S','STRIKE','SUB','SUP','UL','OL','LI','BLOCKQUOTE','BR','SPAN','A','TABLE','THEAD','TBODY','TFOOT','TR','TD','TH','HR','IMG']);
+  const allowed = new Set(['P','DIV','H1','H2','H3','STRONG','B','EM','I','U','S','STRIKE','SUB','SUP','UL','OL','LI','BLOCKQUOTE','BR','SPAN','A','TABLE','THEAD','TBODY','TFOOT','TR','TD','TH','HR','IMG','INS','DEL']);
   const walk = (node) => {
     [...node.childNodes].forEach(child => {
       if (child.nodeType === Node.ELEMENT_NODE) {
@@ -446,7 +446,8 @@ function safeHtml(html) {
           const isInternalTocLink = child.tagName === 'A' && attr.name === 'href' && pagesReferences.normalizeHeadingHref(attr.value);
           const isInlineFontStyle = child.tagName === 'SPAN' && attr.name === 'style' && isSafePagesInlineStyle(attr.value);
           const isBlockStyle = ['P','DIV','H1','H2','H3','LI','BLOCKQUOTE','TD','TH'].includes(child.tagName) && attr.name === 'style' && isSafePagesBlockStyle(attr.value);
-          if (!isPicture && !isWebLink && !isPagesParagraph && !isSpan && !isPageBreak && !isDocxSourceParagraph && !isTitleStyle && !isNoSpacingStyle && !isSubtitleStyle && !isHeadingId && !isTocClass && !isTocTitle && !isTocLevel && !isInternalTocLink && !isInlineFontStyle && !isBlockStyle) child.removeAttribute(attr.name);
+          const isReviewMark = window.BrightdeskPagesReview.isReviewAttribute(child.tagName, attr.name, attr.value);
+          if (!isReviewMark && !isPicture && !isWebLink && !isPagesParagraph && !isSpan && !isPageBreak && !isDocxSourceParagraph && !isTitleStyle && !isNoSpacingStyle && !isSubtitleStyle && !isHeadingId && !isTocClass && !isTocTitle && !isTocLevel && !isInternalTocLink && !isInlineFontStyle && !isBlockStyle) child.removeAttribute(attr.name);
         });
         walk(child);
       } else if (child.nodeType !== Node.TEXT_NODE) child.remove();
@@ -539,6 +540,7 @@ function renderRibbonTabs() {
   });
 }
 function executePagesQuickCommand(command) {
+  if (launchAppId === 'pages' && (command === 'undo' || command === 'redo') && undoPagesReview(command === 'redo')) return true;
   return pagesRibbonControls.executeQuickCommand(command, {
     appId: state.app,
     getDocument: activeDoc,
@@ -609,7 +611,7 @@ function findPagesMatches() {
   return window.BrightdeskTextSearch.findTextMatches(getPagesSearchSegments(), query, {
     caseSensitive: $('pages-find-case').checked,
     wholeWord: $('pages-find-whole-word').checked
-  });
+  }).filter(match => !match.parts.some(part => part.node.parentElement?.closest('del')));
 }
 
 function updatePagesFindStatus(matches, selectedIndex = -1) {
@@ -676,6 +678,10 @@ function replacePagesMatch(match, replacement) {
   const range = document.createRange();
   range.setStart(first.node, first.start);
   range.setEnd(last.node, last.end);
+  if (launchAppId === 'pages' && pagesIsTracking()) {
+    replacePagesTracked(range, replacement);
+    return true;
+  }
   range.deleteContents();
   const inserted = document.createTextNode(replacement);
   range.insertNode(inserted);
@@ -3012,8 +3018,9 @@ function collectDocxBlocks() {
     if (el.classList?.contains('pages-document-page')) { el.childNodes.forEach(n=>walk(n,type)); return; }
     const tag=el.tagName.toLowerCase();const blockType=tag==='h1'?'h1':tag==='h2'?'h2':tag === 'h3' ? 'h3' : tag==='li'?'li':type;
     if(['p','div','h1','h2','h3','li','blockquote'].includes(tag)){
+      const richRuns=window.BrightdeskPagesReview.readRuns(el);
       const runs=[];const run=(node,style={})=>{if(node.nodeType===Node.TEXT_NODE){if(node.textContent)runs.push({text:node.textContent,...style});}else if(node.nodeType===Node.ELEMENT_NODE){const next={...style,bold:style.bold||['b','strong'].includes(node.tagName.toLowerCase()),italic:style.italic||['i','em'].includes(node.tagName.toLowerCase()),underline:style.underline||node.tagName.toLowerCase()==='u'};node.childNodes.forEach(n=>run(n,next));}};
-      el.childNodes.forEach(n=>run(n));const text=runs.map(r=>r.text).join('').trim();if(text)blocks.push({type:blockType,text,bold:runs.length>0&&runs.every(r=>r.bold),italic:runs.length>0&&runs.every(r=>r.italic),underline:runs.length>0&&runs.every(r=>r.underline)});
+      el.childNodes.forEach(n=>run(n));const text=runs.map(r=>r.text).join('').trim();if(text)blocks.push({type:blockType,text,bold:runs.length>0&&runs.every(r=>r.bold),italic:runs.length>0&&runs.every(r=>r.italic),underline:runs.length>0&&runs.every(r=>r.underline),runs:richRuns});
     } else el.childNodes.forEach(n=>walk(n,type));
   };
   editor.childNodes.forEach(n=>walk(n));return blocks;
@@ -3033,6 +3040,8 @@ async function exportPayload(){
     if(doc.docxSourceId && doc.docxSourceLayoutFingerprint){
       try {
         docxSourceLayoutUnchanged=await fingerprintPagesDocxLayoutState(doc)===doc.docxSourceLayoutFingerprint;
+        // The text-only Word path has no place for comments or tracked changes, so it must not be used for them.
+        if(editor.querySelector('ins, del, [data-pages-comment]')) docxSourceLayoutUnchanged=docxSourceUnchanged;
         if(docxSourceLayoutUnchanged && !docxSourceUnchanged) docxProjection=sourceProjection;
       } catch { docxSourceLayoutUnchanged=false; }
     }

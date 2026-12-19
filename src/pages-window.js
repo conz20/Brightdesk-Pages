@@ -51,6 +51,7 @@ function arrangePagesWindow() {
   $('pages-focus-toggle').prepend(pagesRibbonIcons.createIcon('focus', 15));
   $('pages-focus-toggle').addEventListener('click', togglePagesFocusMode);
   arrangePagesStatusBar();
+  arrangePagesReview();
   document.addEventListener('selectionchange', schedulePagesFontReadout);
 }
 
@@ -704,7 +705,7 @@ function updatePagesStatusBar() {
   const middle = column.top + column.height / 2;
   const current = Math.max(1, pages.filter(page => page.getBoundingClientRect().top <= middle).length);
   $('pages-status-page').textContent = `Page ${current} of ${Math.max(1, pages.length)}`;
-  const words = pagesRibbonIcons.countWords(editor.innerText);
+  const words = pagesRibbonIcons.countWords(readPagesFinalText(() => editor.innerText));
   $('pages-status-words').textContent = words === 1 ? '1 word' : `${words.toLocaleString()} words`;
   $('pages-status-language').textContent = new Intl.DisplayNames([state.displayLanguage], { type: 'language' }).of(state.proofingLanguage);
   $('pages-zoom-reset').textContent = `${state.editorZoom}%`;

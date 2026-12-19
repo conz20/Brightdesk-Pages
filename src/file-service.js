@@ -3,6 +3,7 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const { TextDecoder } = require('node:util');
 const appCatalog = require('./app-catalog');
+const { createWordWriter } = require('./pages-review');
 const { inspectDocxPackage } = require('./docx-package-inspection');
 const { inspectDocxOpcPackage } = require('./docx-opc-inventory');
 const { assertSafeDocxRelationships } = require('./docx-relationship-safety');
@@ -487,14 +488,16 @@ async function exportOfficeFile(payload, filePath, options = {}) {
       await fs.writeFile(filePath, originalPackage);
       return { preservedSourcePackage: true };
     }
-    const { Document, Packer, Paragraph, TextRun, HeadingLevel } = require('docx');
+    const docx = require('docx');
+    const { Document, Packer, Paragraph, TextRun, HeadingLevel } = docx;
     const blocks = payload.blocks?.length ? payload.blocks : htmlToBlocks(payload.html).map(text => ({ text, type: 'paragraph' }));
-    const children = blocks.map(block => new Paragraph({
+    const writer = createWordWriter(docx, blocks);
+    const children = blocks.map((block, index) => new Paragraph({
       heading: block.type === 'h1' ? HeadingLevel.HEADING_1 : block.type === 'h2' ? HeadingLevel.HEADING_2 : block.type === 'h3' ? HeadingLevel.HEADING_3 : undefined,
       bullet: block.type === 'li' ? { indent: 360 } : undefined,
-      children: [new TextRun({ text: block.text || '', bold: !!block.bold, italics: !!block.italic, underline: block.underline ? {} : undefined })]
+      children: writer.children(block, index) || [new TextRun({ text: block.text || '', bold: !!block.bold, italics: !!block.italic, underline: block.underline ? {} : undefined })]
     }));
-    const doc = new Document({ sections: [{ children }] });
+    const doc = new Document({ ...(writer.comments.length ? { comments: { children: writer.comments } } : {}), sections: [{ children }] });
     await fs.writeFile(filePath, await Packer.toBuffer(doc)); return;
   }
   if (kind === 'sheets' && (ext === '.xlsx' || ext === '.xlsm')) {
