@@ -481,7 +481,8 @@ function updatePagesFontReadout() {
   if (!family || !size) return;
   const now = currentPagesFont();
   family.options[0].textContent = now.family;
-  size.options[0].textContent = String(Math.round(now.size * 2) / 2);
+  // Word's half sizes, such as 10.5, are shown as they are. Anything between is rounded.
+  size.options[0].textContent = String(Math.abs((now.size % 1) - 0.5) < 0.01 ? Math.round(now.size * 2) / 2 : Math.round(now.size));
   const style = currentPagesStyle();
   document.querySelectorAll('#toolbar .pages-style-preview').forEach(button => {
     button.setAttribute('aria-pressed', String(button.dataset.style === style));

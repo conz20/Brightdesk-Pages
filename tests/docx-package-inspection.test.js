@@ -68,7 +68,7 @@ test('inspection identifies notes, headers, footers and field instructions', asy
 test('inspection identifies Word tables, list numbering, hyperlinks and page layout', async () => {
   const documentXml = MINIMAL_DOCUMENT.replace(
     '<w:p><w:r><w:t>Hello Pages</w:t></w:r></w:p>',
-    '<w:p><w:hyperlink r:id="rId7"><w:r><w:t>Link</w:t></w:r></w:hyperlink><w:bookmarkStart w:id="1" w:name="target"/></w:p><w:tbl><w:tr><w:tc><w:p/></w:tc></w:tr></w:tbl><w:sectPr><w:pgSz w:orient="landscape"/></w:sectPr>'
+    '<w:p><w:pPr><w:numPr><w:numId w:val="1"/></w:numPr></w:pPr><w:hyperlink r:id="rId7"><w:r><w:t>Link</w:t></w:r></w:hyperlink><w:bookmarkStart w:id="1" w:name="target"/></w:p><w:tbl><w:tr><w:tc><w:p/></w:tc></w:tr></w:tbl><w:sectPr><w:pgSz w:orient="landscape"/></w:sectPr>'
   );
   const report = await inspectDocxPackage(await makePackage({
     documentXml,

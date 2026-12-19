@@ -683,7 +683,7 @@ html.pages-dark-mode .pages-file-note{border-top-color:#3a414e}
 @media print{
   body{background:#fff!important;color:#000!important}
   .sidebar,.main>.topbar,.main>.welcome,.pages-ribbon-utility-bar,.ribbon-tabs,.toolbar,.document-bar,
-  .pages-navigation-pane,.pages-ruler-wrap,.pages-import-warning,.recovery-banner,.pages-file-backstage{display:none!important}
+  .pages-navigation-pane,.pages-ruler-wrap,.recovery-banner,.pages-file-backstage{display:none!important}
   .main{max-width:none!important;margin:0!important;padding:0!important}
   .workspace{overflow:visible!important;border:0!important;box-shadow:none!important}
   .pages-editor-layout{display:block!important;background:#fff!important}
