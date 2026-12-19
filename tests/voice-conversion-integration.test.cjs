@@ -11,7 +11,7 @@ const root = path.resolve(__dirname, '..');
 const read = relative => fs.readFileSync(path.join(root, relative), 'utf8');
 const packageJson = JSON.parse(read('package.json'));
 const lock = JSON.parse(read('package-lock.json'));
-const voiceRevision = 'fdc62ebd11390a776bfb4f1aa4db8dab1a8b6ff0';
+const voiceRevision = '3e08977fc98ece1836095c709f7bf9fb315b47dc';
 const dependency = `git+https://github.com/conz20/Brightdesk-Voice.git#${voiceRevision}`;
 
 test('Pages pins the exact shared Brightdesk Voice runtime revision', () => {
