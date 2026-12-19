@@ -386,6 +386,8 @@ const SAFE_PAGES_FONT_FAMILIES = Object.freeze({
 const SAFE_PAGES_FONT_SIZES = new Set(['8pt','9pt','10pt','11pt','12pt','14pt','16pt','18pt','20pt','22pt','24pt','26pt','28pt','36pt','48pt','72pt']);
 // The list above is only where the menu starts. Any font on the computer or in Brightdesk's font list works, as a plain name.
 const PAGES_FONT_NAME = /^[\p{L}\p{N}][\p{L}\p{N} .&+_-]{0,79}$/u;
+// The size menu is a short list. A document can hold any size from 1 to 400 points, in halves, as Word does.
+const PAGES_FONT_POINTS = /^(?:[1-9]\d?|[1-3]\d\d)(?:\.5)?pt$|^400pt$/;
 function pagesFontStyle(name) {
   if (Object.hasOwn(SAFE_PAGES_FONT_FAMILIES, name)) return SAFE_PAGES_FONT_FAMILIES[name];
   return typeof name === 'string' && PAGES_FONT_NAME.test(name) ? `"${name}"` : null;
@@ -408,7 +410,7 @@ function isSafePagesInlineStyle(value) {
       return Object.values(SAFE_PAGES_FONT_FAMILIES).some(font => font.replace(/\s+/g, ' ').toLowerCase() === normalValue)
         || PAGES_FONT_NAME.test(normalValue.replace(/^"(.*)"$/, '$1'));
     }
-    if (property === 'font-size') return SAFE_PAGES_FONT_SIZES.has(normalValue);
+    if (property === 'font-size') return PAGES_FONT_POINTS.test(normalValue);
     if (property === 'color') return PAGES_TEXT_COLOURS.some(([, colour]) => colour === normalValue);
     if (property === 'background-color') return PAGES_HIGHLIGHTS.some(([, colour]) => colour === normalValue);
     return false;

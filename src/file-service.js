@@ -4,6 +4,7 @@ const crypto = require('node:crypto');
 const { TextDecoder } = require('node:util');
 const appCatalog = require('./app-catalog');
 const { writeWord } = require('./pages-word-writer');
+const { createWordFontCarrier } = require('./word-fonts');
 const { notesFromWord, notesForWeb, runningFromWord } = require('./pages-running');
 const { inspectDocxPackage } = require('./docx-package-inspection');
 const { inspectDocxOpcPackage } = require('./docx-opc-inventory');
@@ -327,11 +328,12 @@ async function openOfficeFile(filePath, options = {}) {
     if (canUseMammoth) {
       try {
         const mammoth = require('mammoth');
+        const fonts = createWordFontCarrier(docxSourceModel);
         const result = await mammoth.convertToHtml(
           { buffer },
-          { includeEmbeddedStyleMap: false }
+          { includeEmbeddedStyleMap: false, ...fonts.options }
         );
-        html = notesFromWord(result.value);
+        html = fonts.finish(notesFromWord(result.value), MAX_DOCUMENT_TEXT_BYTES);
         conversionMessages = result.messages.slice(0, 10)
           .map(item => `DOCX conversion note: ${String(item.message || 'An unsupported document feature was encountered.').slice(0, 800)}`);
       } catch (error) {

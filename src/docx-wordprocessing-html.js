@@ -1,6 +1,7 @@
 'use strict';
 
 const { validateWordprocessingModel } = require('./docx-wordprocessing-model');
+const { runFontStyle } = require('./word-fonts');
 
 function escapeHtml(value) {
   return String(value ?? '').replace(/[&<>"']/g, character => ({
@@ -25,7 +26,8 @@ function renderRunItem(item) {
 }
 
 function wrapRunText(value, properties) {
-  let output = value;
+  const style = value ? runFontStyle(properties) : '';
+  let output = style ? `<span style="${style}">${value}</span>` : value;
   if (properties.bold) output = `<strong>${output}</strong>`;
   if (properties.italic) output = `<em>${output}</em>`;
   if (properties.underline) output = `<u>${output}</u>`;
