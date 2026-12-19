@@ -42,10 +42,16 @@ module.exports = {
   asar: true,
   files: ['src/**/*', 'vendor/wordcraft-core/assets/fonts/*.ttf', 'vendor/wordcraft-core/assets/fonts/OFL-*.txt', 'vendor/brightdesk-fonts/assets/fonts/*.ttf', 'vendor/brightdesk-fonts/licenses/OFL-*.txt', 'package.json', 'LICENSE', 'THIRD_PARTY_NOTICES.md', 'TERMS_AND_CONDITIONS.txt', 'vendor/wordcraft-core/LICENSE-APACHE', 'vendor/wordcraft-core/LICENSE-MIT', 'vendor/wordcraft-core/NOTICE', 'vendor/wordcraft-core/ATTRIBUTION.md'],
   ...(appId === 'pages' ? {
-    beforePack: async () => { await require('./scripts/prepare-speech-model').prepareSpeechModel(); },
+    beforePack: async () => {
+      await require('./scripts/prepare-speech-model').prepareSpeechModel();
+      await require('@brightdesk/voice/prepare-native-host').prepareNativeHost({
+        destinationDirectory: path.resolve('release', 'voice-runtime')
+      });
+    },
     extraResources: [
       { from: 'release/document-engine', to: 'document-engine', filter: ['**/*'] },
-      { from: 'release/speech-model', to: 'speech-model', filter: ['**/*'] }
+      { from: 'release/speech-model', to: 'speech-model', filter: ['**/*'] },
+      { from: 'release/voice-runtime', to: 'native-host', filter: ['**/*'] }
     ]
   } : {}),
   directories: { output: path.join('release', 'apps', appId) },
