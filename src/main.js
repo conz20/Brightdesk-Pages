@@ -1,4 +1,5 @@
-const { app, BrowserWindow, Menu, ipcMain, dialog, shell, systemPreferences, utilityProcess } = require('electron');
+const electron = require('electron');
+const { app, BrowserWindow, Menu, ipcMain, dialog, shell, systemPreferences, utilityProcess } = electron;
 const { createSpeechService } = require('./speech-service');
 const { buildEmailLink } = require('./pages-document-rules');
 const { createPrintService } = require('./frame/print-service');
@@ -9,6 +10,7 @@ const { guardUnsavedClose } = require('./unsaved-close-guard');
 blockSpellCheckDownloads(app);
 keepSavedWorkOnDisk(app);
 const packageConfig = require('../package.json');
+const { createVoiceManagerHost } = require('@brightdesk/voice/electron/voice-manager');
 const { canGrantSpeechMediaPermission, canCheckSpeechMediaPermission } = require('./speech-permissions');
 const path = require('node:path');
 const crypto = require('node:crypto');
@@ -28,6 +30,7 @@ const { DOCUMENT_ENGINE_PROTOCOL_VERSION } = require('./document-engine-contract
 const { DocumentEngineProcess, resolveDocumentEnginePath } = require('./document-engine-process');
 const { createSingleFlight } = require('./single-flight');
 let mainWindow;
+let voiceManagerHost = null;
 let agreementWindow;
 let termsAccepted = false;
 let autoUpdater;
@@ -835,7 +838,9 @@ ipcMain.handle('updates:check', async event => { if (!senderIsMain(event)) throw
 ipcMain.handle('updates:download', async event => { if (!senderIsMain(event)) throw new Error('Invalid sender.'); if (!autoUpdater) return { ok: false }; await autoUpdater.downloadUpdate(); return { ok: true }; });
 ipcMain.handle('updates:install', async event => { if (!senderIsMain(event)) throw new Error('Invalid sender.'); if (!autoUpdater) return { ok: false }; autoUpdater.quitAndInstall(); return { ok: true }; });
 
-app.whenReady().then(async () => { app.setName(packageConfig.productName || 'Brightdesk'); docxPackageStore = new DocxPackageStore(app.getPath('userData')); pagesWordcraftModelStore = new PagesWordcraftModelStore(app.getPath('userData')); dictionaryService = new DictionaryService(app.getPath('userData')); recoveryService = new RecoveryService(app.getPath('userData')); Menu.setApplicationMenu(null); termsAccepted = await hasCurrentTermsAcceptance(); if (termsAccepted) { createWindow(); initUpdater(); } else { createAgreementWindow(); } app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) { if (termsAccepted) createWindow(); else createAgreementWindow(); } }); });
+app.whenReady().then(async () => {
+  voiceManagerHost = createVoiceManagerHost({ electron, productName: 'Brightdesk Pages', getMainWindow: () => mainWindow }); app.setName(packageConfig.productName || 'Brightdesk'); docxPackageStore = new DocxPackageStore(app.getPath('userData')); pagesWordcraftModelStore = new PagesWordcraftModelStore(app.getPath('userData')); dictionaryService = new DictionaryService(app.getPath('userData')); recoveryService = new RecoveryService(app.getPath('userData')); Menu.setApplicationMenu(null); termsAccepted = await hasCurrentTermsAcceptance(); if (termsAccepted) { createWindow(); initUpdater(); } else { createAgreementWindow(); } app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) { if (termsAccepted) createWindow(); else createAgreementWindow(); } }); });
 app.on('before-quit', () => { documentEngineProcess?.close(); });
 app.on('before-quit', () => { quitting = true; });
+app.on('before-quit', () => { void voiceManagerHost?.dispose(); });
 app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });

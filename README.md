@@ -253,3 +253,8 @@ On Windows and Linux, Electron's built-in spell checker used to download diction
 ### Linux installer names
 
 Linux builds are named `…-x86_64.AppImage` and `…-amd64.deb`. The installer check and the in-product download expected `x64`, which is never produced, so the check failed and the download address was wrong. Both now use the real names.
+
+
+## Local voice conversion
+
+Brightdesk Pages is being connected to the shared Brightdesk Voice local voice-conversion manager. The separate manager uses locally stored, user-approved voice models and the computer's selected microphone and audio output. Dictation remains a separate speech-to-text feature. Voice conversion is not release-ready until the shared native CPU runtime, installer packaging, and platform audio checks pass. No model downloads or audio uploads are used.

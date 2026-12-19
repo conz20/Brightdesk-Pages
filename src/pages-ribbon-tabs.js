@@ -771,6 +771,14 @@ function addPagesVoiceGroup(toolbar) {
     action: togglePagesDictation
   }).dataset.pagesDictate = 'true';
   pagesTool(voice, {
+    icon: 'microphone',
+    caption: 'Voice conversion',
+    size: 'large',
+    hint: 'Convert live audio with a locally approved voice model on this computer',
+    action: () => void window.brightdesk.openVoiceConversionManager()
+      .catch(() => setStatus('Voice conversion could not be opened.'))
+  }).dataset.pagesVoiceConversion = 'true';
+  pagesTool(voice, {
     icon: 'speak',
     caption: 'Read aloud',
     hint: 'Start, pause or resume using a voice on this computer',
