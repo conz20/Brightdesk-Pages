@@ -5,30 +5,30 @@ const MAX_INSPECTED_RELATIONSHIP_XML_BYTES = 2 * 1024 * 1024;
 const MAX_TOTAL_RELATIONSHIP_XML_BYTES = 8 * 1024 * 1024;
 
 const WARNING_MESSAGES = Object.freeze({
-  tables: 'This document contains Word tables. Pages can display basic table content, but the current DOCX export does not preserve table structure, cell formatting or table layout reliably.',
-  numbering: 'This document contains Word list-numbering definitions. Multilevel numbering, restart rules and list formatting may change when the document is exported from Pages.',
-  'links-bookmarks': 'This document contains hyperlinks or bookmarks. The current Pages DOCX export does not preserve their targets and document navigation reliably.',
-  'page-layout': 'This document contains landscape, multi-column or section-specific page layout. The current Pages conversion may change page size, orientation or section flow.',
-  'embedded-fonts': 'This document contains embedded fonts. Pages does not currently preserve the original embedded font data during DOCX conversion.',
-  'tracked-changes': 'This document contains tracked insertions or deletions. The current Pages DOCX conversion does not retain revision history when exporting. Keep the original DOCX if you need to preserve its review history.',
-  comments: 'This document contains Word comments. Comments and their anchors are not currently preserved by Pages DOCX conversion.',
-  footnotes: 'This document contains footnotes. Their placement and numbering are not currently preserved by Pages DOCX conversion.',
-  endnotes: 'This document contains endnotes. Their placement and numbering are not currently preserved by Pages DOCX conversion.',
-  'headers-footers': 'This document contains headers or footers. The current Pages DOCX conversion does not preserve their page-level layout.',
-  fields: 'This document contains Word fields, such as page numbers or cross-references. Their field behaviour is not currently preserved by Pages DOCX conversion.',
-  pictures: 'This document contains pictures or drawing objects. The current Pages editor may not retain their image data, positioning or text wrapping when exporting.',
-  charts: 'This document contains embedded charts. Their editable chart data is not currently preserved by Pages DOCX conversion.',
-  diagrams: 'This document contains diagram parts, such as SmartArt. Their structure is not currently preserved by Pages DOCX conversion.',
-  'embedded-objects': 'This document contains embedded objects. Pages does not currently edit or preserve these objects through DOCX conversion.',
-  'external-relationships': 'This document contains links to external resources. Pages will not fetch linked resources; linked images or objects may be unavailable.',
-  macros: 'This document contains macro code. Pages will not execute macros, and the current DOCX conversion does not preserve macro-enabled content.',
-  activex: 'This document contains ActiveX controls. Pages will not execute these controls, and the current DOCX conversion does not preserve them.',
-  'digital-signatures': 'This document contains digital signature parts. Editing or exporting it through Pages will not preserve the original package signature.',
-  'content-controls': 'This document contains structured Word content controls. Their form behaviour is not currently preserved by Pages DOCX conversion.',
-  'custom-xml': 'This document contains custom XML data. The current Pages DOCX conversion does not preserve custom XML data bindings.',
-  'complex-sections': 'This document contains multiple or advanced section-layout settings. Section-specific page layout may change during Pages DOCX conversion.',
-  'document-xml-not-inspected': 'The main DOCX document XML is too large for the additional feature scan. The import is still subject to the package size limits, but this feature report may be incomplete.',
-  'relationships-not-fully-inspected': 'Some DOCX relationship files are too large for the additional feature scan. External linked content may not be fully identified.'
+  tables: 'Tables keep their rows, columns and words. Cell colours, borders and widths may change.',
+  numbering: 'Numbered and bulleted lists are kept. Special numbering styles may change.',
+  'links-bookmarks': 'Web links are kept. Bookmarks are not.',
+  'page-layout': 'Page size, direction and columns may change.',
+  'embedded-fonts': 'Fonts stored inside the file are not used. Pages uses its own copy of a font when it has one.',
+  'tracked-changes': 'Tracked changes are shown as finished text.',
+  comments: 'Comments are not shown.',
+  footnotes: 'Footnotes keep their words, but not formatting inside them.',
+  endnotes: 'Endnotes become an ordinary list at the end.',
+  'headers-footers': 'Headers or footers keep their words, but not pictures or formatting.',
+  fields: 'Automatic fields, such as dates and cross-references, become ordinary text.',
+  pictures: 'Pictures may change size or place. Shapes and drawings are not shown.',
+  charts: 'Charts are not shown.',
+  diagrams: 'Diagrams, such as SmartArt, are not shown.',
+  'embedded-objects': 'Objects from other programs are not shown.',
+  'external-relationships': 'The file links to things on the internet or another computer. Pages does not fetch them.',
+  macros: 'Macros never run in Pages and are not kept.',
+  activex: 'ActiveX controls never run in Pages and are not kept.',
+  'digital-signatures': 'A digital signature does not carry over to a changed copy.',
+  'content-controls': 'Form controls become ordinary text.',
+  'custom-xml': 'Hidden data added by other programs is not kept.',
+  'complex-sections': 'Sections with their own page layout are joined into one.',
+  'document-xml-not-inspected': 'This file is too large to check fully, so this list may be incomplete.',
+  'relationships-not-fully-inspected': 'Not every link in this file could be checked.'
 });
 
 function addWarning(warnings, code) {
@@ -138,6 +138,14 @@ async function readXmlPart(zip, name, limit) {
   return { exists: true, tooLarge: false, content };
 }
 
+// Word and other programs write these parts even when a document has no notes, comments or lists of its own.
+async function partHolds(zip, name, element) {
+  const part = await readXmlPart(zip, name, MAX_INSPECTED_DOCUMENT_XML_BYTES);
+  if (part.tooLarge) return true;
+  return [...part.content.matchAll(new RegExp(`<(?:[A-Za-z_][\\w.-]*:)?${element}\\b[^>]*>`, 'g'))]
+    .some(([tag]) => !/\btype=["'](?:separator|continuation)/i.test(tag));
+}
+
 async function inspectDocxPackage(zip, options = {}) {
   const names = namesInPackage(zip);
   const nameSet = new Set(names);
@@ -175,12 +183,12 @@ async function inspectDocxPackage(zip, options = {}) {
     if (sectionCount > 1 || hasMultipleColumns || hasLandscapeSection) addWarning(warnings, 'page-layout');
   }
 
-  if (nameSet.has('word/comments.xml')) addWarning(warnings, 'comments');
+  if (await partHolds(zip, 'word/comments.xml', 'comment')) addWarning(warnings, 'comments');
   if (names.some(name => /^word\/(?:header|footer)\d*\.xml$/i.test(name))) addWarning(warnings, 'headers-footers');
-  if (names.some(name => /^word\/footnotes\.xml$/i.test(name))) addWarning(warnings, 'footnotes');
-  if (names.some(name => /^word\/endnotes\.xml$/i.test(name))) addWarning(warnings, 'endnotes');
+  if (await partHolds(zip, 'word/footnotes.xml', 'footnote')) addWarning(warnings, 'footnotes');
+  if (await partHolds(zip, 'word/endnotes.xml', 'endnote')) addWarning(warnings, 'endnotes');
   if (names.some(name => /^word\/media\//i.test(name))) addWarning(warnings, 'pictures');
-  if (nameSet.has('word/numbering.xml')) addWarning(warnings, 'numbering');
+  if (nameSet.has('word/numbering.xml') && (documentPart.tooLarge || /<(?:[A-Za-z_][\w.-]*:)?numPr\b/i.test(documentPart.content))) addWarning(warnings, 'numbering');
   if (names.some(name => /^word\/fonts\//i.test(name))) addWarning(warnings, 'embedded-fonts');
   if (names.some(name => /^word\/charts\//i.test(name))) addWarning(warnings, 'charts');
   if (names.some(name => /^word\/diagrams\//i.test(name))) addWarning(warnings, 'diagrams');

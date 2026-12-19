@@ -202,22 +202,6 @@ function normalisePagesImportWarnings(value) {
     .filter(item => item && !seen.has(item) && seen.add(item))
     .slice(0, 20);
 }
-function renderPagesImportWarning() {
-  const panel = $('pages-import-warning');
-  const list = $('pages-import-warning-list');
-  if (!panel || !list) return;
-  const warnings = normalisePagesImportWarnings(state.docs.pages?.importWarnings);
-  const visible = state.view === 'workspace' && state.app === 'pages' && warnings.length > 0;
-  panel.hidden = !visible;
-  list.replaceChildren();
-  if (!visible) return;
-  for (const warning of warnings) {
-    const item = document.createElement('li');
-    item.textContent = warning;
-    list.append(item);
-  }
-}
-
 async function refreshRecoveryCandidate() {
   if (!window.brightdesk.listRecoveries) return;
   try {
@@ -2978,7 +2962,6 @@ function render() {
     $('workspace').classList.toggle('focus-mode', state.focusMode);
   }
   renderRecoveryBanner();
-  renderPagesImportWarning();
   syncAppNavigation();
   document.querySelectorAll('.nav[data-app]').forEach(btn => {
     const visible = launchAppId ? btn.dataset.app === launchAppId : installedApp(btn.dataset.app); btn.hidden = !visible; btn.classList.toggle('active', !manager && !languages && btn.dataset.app === state.app);
@@ -3009,21 +2992,18 @@ async function bindPagesDocxSourceParagraphs(doc) {
   const projection = projectDocxSourceNodes(nodes);
   const result = await window.brightdesk.bindDocxSourceParagraphs(doc.docxSourceId, projection);
   if (!result?.supported || !Array.isArray(result.bindings) || result.bindings.length !== nodes.length) {
-    doc.importWarnings = normalisePagesImportWarnings([...normalisePagesImportWarnings(doc.importWarnings), result?.reason || 'This Word document cannot use safe text-only DOCX editing. Edited export will require the existing loss-warning confirmation.']);
     return false;
   }
   const bindingsAreValid = result.bindings.every((binding, index) =>
     binding?.sourceParagraphIndex === index && binding?.sourceRunIndex === 0 &&
     ['p', 'h1', 'h2', 'h3'].includes(binding.tagName));
   if (!bindingsAreValid) {
-    doc.importWarnings = normalisePagesImportWarnings([...normalisePagesImportWarnings(doc.importWarnings), 'Pages could not verify the Word paragraph mapping. Edited DOCX export will require the existing loss-warning confirmation.']);
     return false;
   }
   nodes.forEach((node, index) => node.setAttribute('data-bd-docx-source-paragraph', String(index)));
   const boundHtml = serializePagesDocument();
   if (new TextEncoder().encode(boundHtml).byteLength > 10 * 1024 * 1024) {
     nodes.forEach(node => node.removeAttribute?.('data-bd-docx-source-paragraph'));
-    doc.importWarnings = normalisePagesImportWarnings([...normalisePagesImportWarnings(doc.importWarnings), 'This Word document is too large for safe text-only source markers. Edited DOCX export will require the existing loss-warning confirmation.']);
     return false;
   }
   doc.docxSourceLayoutFingerprint = layoutFingerprint;
@@ -3123,7 +3103,6 @@ async function openFile(){
     if(freshDocxImport && state.app==='pages' && state.docs.pages.docxSourceId && !state.docs.pages.docxSourceFingerprint){
       try { await bindPagesDocxSourceParagraphs(state.docs.pages); }
       catch (error) {
-        state.docs.pages.importWarnings = normalisePagesImportWarnings([...normalisePagesImportWarnings(state.docs.pages.importWarnings), 'Pages could not establish a safe Word text-edit mapping. The original remains available while unchanged; edited DOCX export will require the loss-warning confirmation.']);
         console.warn('The DOCX source paragraph map could not be established.', error);
       }
       state.docs.pages.html=serializePagesDocument();
@@ -3133,11 +3112,10 @@ async function openFile(){
       else {
         delete state.docs.pages.docxSourceId;
         delete state.docs.pages.docxSourceLayoutFingerprint;
-        state.docs.pages.importWarnings.push('This runtime could not verify the original DOCX package against the current document. DOCX export will use conversion.');
+        state.docs.pages.importWarnings.push('The original Word file could not be kept with this document.');
       }
     }
     savePagesNow();
-    renderPagesImportWarning();
     setStatus('File opened');
     return true;
   }catch(error){alert(`Could not open file: ${error.message}`);return false;}

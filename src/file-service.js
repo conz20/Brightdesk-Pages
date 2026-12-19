@@ -334,8 +334,7 @@ async function openOfficeFile(filePath, options = {}) {
           { includeEmbeddedStyleMap: false, ...fonts.options }
         );
         html = fonts.finish(notesFromWord(result.value), MAX_DOCUMENT_TEXT_BYTES);
-        conversionMessages = result.messages.slice(0, 10)
-          .map(item => `DOCX conversion note: ${String(item.message || 'An unsupported document feature was encountered.').slice(0, 800)}`);
+        if (result.messages.some(item => /^Unrecognised (?:paragraph|run|table) style/.test(item.message))) conversionMessages = ['Some Word styles look different in Pages.'];
       } catch (error) {
         if (!docxSourceModel) throw new Error(`This DOCX file could not be converted: ${error.message}`);
         importWarnings.push('Pages used its structured Word source projection because the HTML conversion engine could not read this file. Some advanced layout, numbering and visual features are shown as a simplified preview; the original package is retained separately.');

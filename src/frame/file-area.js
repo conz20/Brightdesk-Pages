@@ -61,6 +61,9 @@ html:is(.bd-dark, .pages-dark-mode) .bd-file-area { --fa-rail: #2b2b30; --fa-des
 .bd-file-row b, .bd-file-row small { display: block; overflow: hidden; font-weight: 400; text-overflow: ellipsis; white-space: nowrap; }
 .bd-file-row small, .bd-file-row time { color: var(--fa-quiet); font-size: 12px; }
 .bd-file-facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 9px 26px; margin: 0; }
+.bd-file-issues { max-width: 600px; margin: 0; padding-left: 20px; color: var(--fa-ink); line-height: 1.5; outline: 0; }
+.bd-file-issues:focus { outline: 0 !important; }
+.bd-file-issues li { margin: 0 0 7px; }
 .bd-file-facts dt { color: var(--fa-quiet); }
 .bd-file-facts dd { margin: 0; overflow-wrap: anywhere; }
 .bd-file-print { display: grid; grid-template-columns: 318px minmax(0, 1fr); padding: 0; overflow: hidden; }
@@ -881,6 +884,20 @@ html:is(.bd-dark, .pages-dark-mode) .bd-print-said.is-problem { color: #ffb4ab; 
       return page(title, make('div', { className: 'bd-file-export' }, [list, about]));
     }
 
+    // What a file from another program holds that this product shows differently. Shown only when asked for.
+    const compatibility = () => {
+      if (!product.compatibility) return [];
+      const items = product.compatibility();
+      const note = items.length ? `${items.length} ${items.length === 1 ? 'thing' : 'things'} to know about` : 'No issues found';
+      const button = row('check', 'Check compatibility', note, () => {
+        const list = make('ul', { className: 'bd-file-issues' }, items.map(text => make('li', { text })));
+        list.tabIndex = -1;
+        button.replaceWith(items.length ? list : make('p', { text: 'No issues found.' }));
+        if (items.length) list.focus();
+      });
+      return [make('h2', { text: 'Inspect document' }), rows([button])];
+    };
+
     const pages = {
       home: () => page(product.name, product.create && newTiles(), product.recent && make('h2', { text: 'Recent' }), product.recent && recentRows()),
       new: () => page('New', newTiles()),
@@ -905,6 +922,7 @@ html:is(.bd-dark, .pages-dark-mode) .bd-print-said.is-problem { color: #ffb4ab; 
               make('dd', { text: value })
             ])
           ),
+          ...compatibility(),
           make('h2', { text: 'Product' }),
           rows([
             row('recent', 'Check for updates', 'Looks for a newer version', then(product.updates)),
@@ -1116,6 +1134,7 @@ html:is(.bd-dark, .pages-dark-mode) .bd-print-said.is-problem { color: #ffb4ab; 
       subject: tools.subject,
       saveWord: tools.saveWord,
       facts: product.facts,
+      compatibility: product.compatibility,
       create: product.create || (own && [{ caption: own.caption, pick: () => replace(own.blank) }]),
       recent: own && {
         list: shelf.list,

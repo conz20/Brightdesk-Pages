@@ -1,4 +1,4 @@
-/* global $, editor, state, activeDoc, clone, defaults, pageLayout, persist, render, serializePagesDocument, pageHasRecoverableState, ensurePagesWordCraftDocumentId, clearPageRecoverySnapshot, savePagesNow, executePagesQuickCommand, openFile, saveProject, exportPdf, emailPagesDocument, applyPageLayout, renderToolbar, setPagesTheme, setStatus, pagesSaveWord, readPagesFinalText */
+/* global $, editor, state, activeDoc, clone, defaults, pageLayout, persist, render, serializePagesDocument, pageHasRecoverableState, ensurePagesWordCraftDocumentId, clearPageRecoverySnapshot, savePagesNow, executePagesQuickCommand, openFile, saveProject, exportPdf, emailPagesDocument, applyPageLayout, renderToolbar, setPagesTheme, setStatus, pagesSaveWord, readPagesFinalText, normalisePagesImportWarnings */
 /* exported arrangePagesFileArea, openPagesFileArea */
 // The File area of Pages: new and recent documents, saving, and the Print page.
 
@@ -90,6 +90,7 @@ function arrangePagesFileArea() {
           ['Words', String(words.length)]
         ];
       },
+      compatibility: () => normalisePagesImportWarnings(activeDoc().importWarnings),
       documents: {
         store: 'brightdesk-pages-documents',
         caption: 'Blank document',
