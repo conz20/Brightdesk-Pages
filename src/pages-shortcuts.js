@@ -62,6 +62,7 @@
         { keys: 'Mod+Space', does: 'Clear formatting', press: 'Clear formatting' },
         { keys: 'Shift+F3', does: 'Change between lowercase, UPPERCASE and Capitals', run: nextCase },
         { keys: 'Mod+Shift+A', does: 'All capital letters', run: () => changePagesCase('upper') },
+        { keys: 'Mod+Shift+X', does: 'Strikethrough', press: 'Strikethrough' },
         { keys: 'Mod+Alt+C', does: 'Copy how text looks', press: 'Format painter' },
         { keys: 'Mod+Alt+H', does: 'Highlight colour', press: 'Highlight colour' }
       ]
@@ -93,6 +94,7 @@
         { keys: 'Shift+Enter', does: 'New line in the same paragraph', builtIn: true },
         { keys: 'Mod+K', does: 'Link', press: 'Link' },
         { keys: 'Mod+Alt+D', does: 'Endnote', press: 'Endnote' },
+        { keys: 'Alt+Shift+P', does: 'Page number', press: 'Page number' },
         { keys: 'Alt+Shift+D', does: "Today's date", run: () => insertPagesText(new Date().toLocaleDateString()) },
         { keys: 'Alt+Shift+T', does: 'The time now', run: () => insertPagesText(new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })) },
         { keys: 'Mod+Shift+Space', does: 'Space that does not break', run: () => insertPagesText('\u00a0') },
@@ -113,7 +115,17 @@
         { keys: 'Mod+Alt+M', does: 'New comment', press: 'New comment' },
         { keys: 'Mod+Shift+E', does: 'Track changes', press: 'Track changes' },
         { keys: 'Mod+Shift+G', does: 'Word count', run: () => showPagesWordCount() },
+        { keys: 'Mod+Alt+Space', does: 'Read aloud', press: 'Read aloud' },
         { keys: 'Mod+A', does: 'Select all', builtIn: true }
+      ]
+    },
+    {
+      name: 'Letters to many people',
+      entries: [
+        { keys: 'Alt+Shift+E', does: 'Select recipients', press: 'Select recipients' },
+        { keys: 'Alt+Shift+F', does: 'Insert merge field', press: 'Insert merge field' },
+        { keys: 'Alt+Shift+K', does: 'Preview letters', press: 'Preview letters' },
+        { keys: 'Alt+Shift+N', does: 'Finish and merge', press: 'Finish & merge' }
       ]
     },
     {
