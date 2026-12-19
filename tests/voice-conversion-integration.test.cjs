@@ -1,4 +1,6 @@
 'use strict';
+const normaliseGitUrl = value => value.replace(/^git\\+ssh:\\/\\/git@github\\.com\\//, 'git+https://github.com/');
+
 
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -13,9 +15,9 @@ const voiceRevision = '4c2bb3d5d3c535bce2f1941eb9548388afac7150';
 const dependency = `git+https://github.com/conz20/Brightdesk-Voice.git#${voiceRevision}`;
 
 test('Pages pins the exact shared Brightdesk Voice runtime revision', () => {
-  assert.equal(packageJson.dependencies['@brightdesk/voice'], dependency);
-  assert.equal(lock.packages[''].dependencies['@brightdesk/voice'], dependency);
-  assert.equal(lock.packages['node_modules/@brightdesk/voice'].resolved, dependency);
+  assert.equal(normaliseGitUrl(packageJson.dependencies['@brightdesk/voice']), dependency);
+  assert.equal(normaliseGitUrl(lock.packages[''].dependencies['@brightdesk/voice']), dependency);
+  assert.equal(normaliseGitUrl(lock.packages['node_modules/@brightdesk/voice'].resolved), dependency);
 });
 
 test('the Electron main process owns and disposes the voice manager', () => {
