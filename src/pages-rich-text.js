@@ -43,6 +43,12 @@ window.BrightdeskPagesRichText = (() => {
   // Set while a Word file is read: it can hold the comments and tracked changes too.
   let review = null;
 
+  // An equation goes along as words, so Word can make a real equation of it.
+  function equationOf(node) {
+    const object = window.BrightdeskPagesObjects.read(node.getAttribute('data-pages-object'));
+    return object?.kind === 'equation' ? { equation: object.words } : {};
+  }
+
   function runsOf(node, style, runs) {
     if (node.nodeType === Node.TEXT_NODE) {
       const text = node.data
@@ -67,7 +73,8 @@ window.BrightdeskPagesRichText = (() => {
           alt: node.alt,
           width: node.offsetWidth,
           height: node.offsetHeight,
-          ...(node.getAttribute('data-pages-wrap') ? { wrap: node.getAttribute('data-pages-wrap') } : {})
+          ...(node.getAttribute('data-pages-wrap') ? { wrap: node.getAttribute('data-pages-wrap') } : {}),
+          ...equationOf(node)
         }
       });
     else node.childNodes.forEach(child => runsOf(child, styleOf(node, style), runs));

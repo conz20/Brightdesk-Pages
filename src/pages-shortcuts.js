@@ -94,6 +94,8 @@
         { keys: 'Mod+Shift+Enter', does: 'Column break', run: () => insertPagesColumnBreak() },
         { keys: 'Shift+Enter', does: 'New line in the same paragraph', builtIn: true },
         { keys: 'Mod+K', does: 'Link', press: 'Link' },
+        { keys: 'Alt+=', does: 'Equation', press: 'Equation' },
+        { keys: 'Alt+F1', does: 'Chart', press: 'Chart' },
         { keys: 'Mod+Alt+F', does: 'Footnote', run: () => editPagesFootnote() },
         { keys: 'Mod+Alt+D', does: 'Endnote', press: 'Endnote' },
         { keys: 'Alt+Shift+P', does: 'Page number', press: 'Page number' },

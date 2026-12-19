@@ -5,6 +5,7 @@ const docx = require('docx');
 const { createWordWriter } = require('./pages-review');
 const { normalizeRunning, pieces, PLACES } = require('./pages-running');
 const { paper } = require('./pages-formats');
+const { toWord } = require('./pages-objects');
 
 const DEEPEST = 8;
 const BOX_FILLS = { grey: 'F0F0F3', blue: 'E6EEFB', green: 'E6F4EA', yellow: 'FFF6D6' };
@@ -83,7 +84,8 @@ async function writeWord({ rich, page, title = '', running }) {
   const room = twips(size.width - size.side * 2);
   const all = paragraphsOf(blocks);
   const writer = createWordWriter(docx, all, {
-    room: Math.round((size.width - size.side * 2) / 0.02646)
+    room: Math.round((size.width - size.side * 2) / 0.02646),
+    equation: words => toWord(docx, words)
   });
   const place = new Map(all.map((block, at) => [block, at]));
   let list = 0;
@@ -225,7 +227,8 @@ async function writeWord({ rich, page, title = '', running }) {
       default: {
         document: {
           run: { font: 'Calibri', size: 22 },
-          paragraph: { spacing: { after: 160, line: 259 } }
+          // Without the rule some programs keep every line this high and cut pictures off.
+          paragraph: { spacing: { after: 160, line: 259, lineRule: docx.LineRuleType.AUTO } }
         }
       }
     },

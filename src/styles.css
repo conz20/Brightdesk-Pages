@@ -886,3 +886,41 @@ html.pages-dark-mode .pages-format-select{background:#252b39;color:#e6e9f1;borde
 @page bd-legal-landscape{size:14in 8.5in;margin:0}
 /* The first line of a part in columns starts level with the line at the top of the next column. */
 .editor hr[data-pages-section]:not([data-pages-columns="1"]) + *{margin-top:0}
+
+/* Shapes, charts, equations and drawings */
+.pages-dialog.is-wide{width:min(660px,94vw)!important}
+.pages-math-measurer{position:fixed;left:-9999px;top:0;width:max-content;padding:0;font-size:20px;line-height:normal}
+.pages-field-row{display:flex;flex-wrap:wrap;gap:0 12px;align-items:end}
+.pages-field-row > label{flex:1 1 110px}
+.pages-dialog select{box-sizing:border-box;display:block;width:100%;height:32px;margin-top:4px;padding:0 8px;color:var(--pl-ink);background:var(--pl-field);border:1px solid var(--pl-track);border-radius:5px;font:inherit}
+.pages-dialog input[type="color"]{padding:3px}
+.pages-colour-none{display:flex;align-items:center;gap:6px;margin-top:5px;font-size:12px}
+.pages-dialog .pages-colour-none input{width:15px!important;height:15px!important;margin:0!important}
+.pages-object-preview{display:block;box-sizing:border-box;max-width:100%;max-height:34vh;margin:0 auto 12px;padding:8px;background:#fff;border:1px solid var(--pl-line);border-radius:6px}
+.pages-shape-groups{max-height:52vh;overflow:auto;margin:0 -4px;padding:0 4px}
+.pages-shape-groups h3{margin:10px 0 5px;font-size:12.5px;font-weight:600}
+.pages-shape-grid{display:grid;grid-template-columns:repeat(auto-fill,44px);gap:3px}
+.pages-dialog .pages-shape-grid button{display:grid;place-items:center;min-width:0;width:44px;height:36px;padding:0;background:#fff;border-color:transparent}
+.pages-dialog .pages-shape-grid button:is(:hover,:focus-visible){border-color:var(--pl-fill)}
+.pages-dialog .pages-shape-grid button[hidden]{display:none}
+.pages-chart-table{max-height:24vh;overflow:auto;border:1px solid var(--pl-line);border-radius:6px}
+.pages-chart-numbers{width:100%;border-collapse:collapse}
+.pages-chart-numbers td{padding:0;border:1px solid var(--pl-line)}
+.pages-dialog .pages-chart-numbers input{width:100%;min-width:76px;height:28px;margin:0;border:0;border-radius:0}
+.pages-chart-table + .pages-dialog-steps{margin:8px 0 0;font-size:12px}
+.pages-equation-preview{display:grid;place-items:center;min-height:84px;margin-bottom:12px;padding:10px;overflow:auto;color:#111114;background:#fff;border:1px solid var(--pl-line);border-radius:6px;font-size:22px}
+.pages-equation-preview.is-problem{color:#5f5f68;font-size:13.5px}
+.pages-equation-parts{display:flex;flex-wrap:wrap;gap:3px;margin-bottom:12px}
+.pages-dialog .pages-equation-parts button{min-width:34px;height:32px;padding:0 7px;font-size:15px}
+.pages-drawing-tools{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:10px}
+.pages-dialog .pages-drawing-tools button{display:grid;place-items:center;min-width:34px;height:32px;padding:0 7px}
+.pages-dialog .pages-drawing-tools button[aria-pressed="true"]{background:var(--pl-tint);border-color:var(--pl-fill)}
+.pages-ink{width:17px;height:17px;border-radius:50%;box-shadow:0 0 0 1px rgba(255,255,255,.6)}
+.pages-ink-size{width:18px;height:3px;background:currentColor;border-radius:4px}
+.pages-ink-size.is-thin{height:1.5px}
+.pages-ink-size.is-thick{height:7px}
+.pages-drawing-board{width:100%;background:#fff;border:1px solid var(--pl-line);border-radius:6px;cursor:crosshair;touch-action:none;user-select:none}
+.pages-drawing-board img{display:block;width:100%;height:100%;pointer-events:none}
+.pages-dialog :is(.pages-shape-grid,.pages-equation-parts,.pages-drawing-tools) button{min-width:34px!important;padding:0 7px!important}
+.pages-dialog .pages-shape-grid button{width:44px!important;height:36px!important;padding:0!important}
+.editor img[data-pages-object*='"kind":"equation"']{vertical-align:middle}

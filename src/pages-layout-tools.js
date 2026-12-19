@@ -353,7 +353,8 @@ function makePagesObjectBar(object) {
       )
     );
   else {
-    add('crop', 'Crop', () => cropPagesPicture(object));
+    if (object.hasAttribute('data-pages-object')) add('pen', 'Change', () => changePagesObject(object));
+    else add('crop', 'Crop', () => cropPagesPicture(object));
     add('caption', 'Describe the picture', () => describePagesPicture(object));
   }
   add('close', isPagesBox(object) ? 'Delete the text box' : 'Delete the picture', () => {
@@ -530,6 +531,10 @@ function arrangePagesObjects() {
     const object = event.target.closest?.('img.pages-picture, .pages-text-box');
     if (object) choosePagesObject(object);
     else leavePagesObject();
+  });
+  editor.addEventListener('dblclick', event => {
+    const picture = event.target.closest?.('img[data-pages-object]');
+    if (picture) changePagesObject(picture);
   });
   editor.addEventListener('keydown', event => {
     if (!pagesChosenObject) return;

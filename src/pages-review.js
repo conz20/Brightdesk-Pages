@@ -117,7 +117,7 @@
     };
   }
 
-  function createWordWriter(docx, blocks, { room = 600 } = {}) {
+  function createWordWriter(docx, blocks, { room = 600, equation } = {}) {
     const places = new Map();
     blocks.forEach((block, blockIndex) => {
       if (block.runs === undefined) return;
@@ -161,6 +161,7 @@
     };
     let changes = 0;
     const write = run => {
+      if (run.picture?.equation && equation) return [equation(run.picture.equation)];
       if (run.picture) return picture(run);
       if (run.footnote !== undefined) {
         const id = Object.keys(footnotes).length + 1;
