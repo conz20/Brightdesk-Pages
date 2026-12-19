@@ -5,11 +5,11 @@
 
 <p align="center"><strong>Create letters, reports and formatted documents.</strong></p>
 
-<p align="center"><a href="https://raw.githubusercontent.com/conz20/Brightdesk-Pages/main/assets/previews/pages-workspace.svg"><img src="assets/previews/pages-workspace.svg" alt="Brightdesk Pages interface design" width="100%"></a></p>
+<p align="center"><a href="https://raw.githubusercontent.com/conz20/Brightdesk-Pages/main/assets/previews/pages-workspace.svg"><img src="assets/previews/pages-workspace.svg" alt="Brightdesk Pages window with sample content" width="100%"></a></p>
 
-<p align="center"><sub>Select the interface image to open the full-size design.</sub></p>
+<p align="center"><sub>Select the picture to open it full size.</sub></p>
 
-> **Interface design artwork — not a screenshot.** This image shows the intended Brightdesk interface. It is not a capture from the running desktop build. A genuine product screenshot will be added after the current desktop build has been launched and its primary workflow verified.
+> **Drawn from the real product.** This is a vector drawing of the Brightdesk Pages window as it was on 20 December 2026, running from source on Linux with made-up sample content. It is not a verified screenshot of an installed copy.
 
 Brightdesk Pages is a dedicated desktop application within the independent Brightdesk Office Suite. It uses the shared Brightdesk design language and opens directly into Pages.
 
@@ -145,7 +145,7 @@ The mirror remains owner-gated. Before activation, the owner must add the deploy
 
 - `src/` — the Brightdesk Pages editor and supporting desktop code.
 - `assets/icons/pages.svg` — original Brightdesk Pages application icon.
-- `assets/previews/pages-workspace.svg` — workspace interface design.
+- `assets/previews/pages-workspace.svg` — vector drawing of the real window.
 - `scripts/` — build and release verification tools.
 - `tests/` — automated checks.
 
