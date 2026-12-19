@@ -81,6 +81,7 @@ These are configured build targets, not confirmation that a package has passed i
 - Use File for New, Open, Info, Save, Save as, Print, Share, Export and Options. New and Open put the document you had aside, and Recent brings it back. The newest 50 are kept on this computer.
 - Print from File or with Ctrl+P. Choose the printer, copies, pages, one or both sides, collating, direction, paper size, margins, pages per sheet and colour, with a preview of the real paper. Choose Save as PDF instead of a printer to keep a file.
 - **Keyboard shortcuts** for text, paragraphs, notes, signs, finding, reviewing and views, with the whole list under F1 and the keys shown on each button. **Endnotes** that number themselves.
+- **More keyboard shortcuts**: Alt and a letter opens a tab, strikethrough, page numbers, read aloud and letters to many people, F12 for Save as or export, Ctrl+W to close, and Alt+` to start dictation.
 - Pages are filled properly: the space between two paragraphs is no longer counted twice when a page is broken.
 - The File page and the bottom bar menu follow Light and Dark like the rest of the window.
 - Email a document from Share or Mailings. Pages opens your own email program; you choose who it goes to and press Send.
