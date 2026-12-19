@@ -107,6 +107,9 @@ These are configured build targets, not confirmation that a package has passed i
 - Comment on chosen words from the Review tab or with Ctrl+Alt+M. Comments sit in a pane beside the page, where you can reply, resolve, reopen and delete them.
 - Track changes from the Review tab or with Ctrl+Shift+E. Added words are underlined and deleted words are crossed out, with your name and the time. Accept or reject one change or all of them, and show all markup, no markup or the original.
 - Word files you export carry the comments and tracked changes. A reply becomes another comment on the same words.
+- **Columns and sections**: set a part of the document in two or three columns under one heading, start a new column, or turn one page on its side, from Layout, Columns and Breaks. Word files keep the sections and columns; the other formats keep the words and page breaks.
+- **Text boxes** with the text around them, on the left, in the middle or on the right, from the Insert tab. Word files hold them as a box in its own place.
+- **Picture tools**: click a picture to put text beside it, crop it, describe it or change its size with the handle.
 - Recover a recent unsaved copy of the active Pages document after an unexpected close; recovery data remains on this device.
 - Flow content onto multiple paper pages and insert explicit page breaks. PDF export uses the selected paper size and orientation.
 

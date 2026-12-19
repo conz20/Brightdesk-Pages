@@ -66,7 +66,8 @@ window.BrightdeskPagesRichText = (() => {
           data: node.src,
           alt: node.alt,
           width: node.offsetWidth,
-          height: node.offsetHeight
+          height: node.offsetHeight,
+          ...(node.getAttribute('data-pages-wrap') ? { wrap: node.getAttribute('data-pages-wrap') } : {})
         }
       });
     else node.childNodes.forEach(child => runsOf(child, styleOf(node, style), runs));
@@ -103,8 +104,23 @@ window.BrightdeskPagesRichText = (() => {
       finish();
       const tag = node.tagName;
       if (node.classList.contains('pages-page-break')) blocks.push({ type: 'break' });
+      else if (node.hasAttribute('data-pages-section')) {
+        const { pagesSection: kind, pagesColumns: columns, pagesTurn: turn } = node.dataset;
+        blocks.push({ type: 'section', ...window.BrightdeskPagesSections.readSection({ kind, columns, turn }) });
+      } else if (node.hasAttribute('data-pages-column-break')) blocks.push({ type: 'columnBreak' });
+      else if (node.getAttribute('data-pages-page-break') === 'true') blocks.push({ type: 'break' });
       else if (tag === 'HR') blocks.push({ type: 'line' });
-      else if (tag === 'UL' || tag === 'OL') readList(node, blocks, 0);
+      else if (node.classList.contains('pages-text-box')) {
+        const inside = [];
+        read(node, inside);
+        blocks.push({
+          type: 'box',
+          wrap: node.dataset.pagesWrap || 'left',
+          fill: node.dataset.pagesFill || 'none',
+          width: parseInt(node.style.width, 10) || 40,
+          blocks: inside
+        });
+      } else if (tag === 'UL' || tag === 'OL') readList(node, blocks, 0);
       else if (tag === 'TABLE')
         blocks.push({
           type: 'table',

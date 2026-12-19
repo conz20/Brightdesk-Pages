@@ -818,7 +818,9 @@ ipcMain.handle('file:pdf', async (event, payload) => {
     printBackground: true,
     pageSize: requestedPageSize,
     landscape: payload?.landscape === true,
-    margins: { top: 0, bottom: 0, left: 0, right: 0 }
+    margins: { top: 0, bottom: 0, left: 0, right: 0 },
+    // A document with both upright and turned pages tells the size of each page itself.
+    preferCSSPageSize: payload?.mixedPages === true
   });
   await fs.writeFile(filePath, pdf); lastPdfPath = filePath; return { canceled: false, filePath };
 });

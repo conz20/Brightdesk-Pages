@@ -91,6 +91,7 @@
       name: 'Add to the document',
       entries: [
         { keys: 'Mod+Enter', does: 'Page break', builtIn: true },
+        { keys: 'Mod+Shift+Enter', does: 'Column break', run: () => insertPagesColumnBreak() },
         { keys: 'Shift+Enter', does: 'New line in the same paragraph', builtIn: true },
         { keys: 'Mod+K', does: 'Link', press: 'Link' },
         { keys: 'Mod+Alt+F', does: 'Footnote', run: () => editPagesFootnote() },

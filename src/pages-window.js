@@ -52,6 +52,7 @@ function arrangePagesWindow() {
   $('pages-focus-toggle').addEventListener('click', togglePagesFocusMode);
   arrangePagesStatusBar();
   arrangePagesReview();
+  arrangePagesObjects();
   arrangePagesFileArea();
   document.addEventListener('selectionchange', schedulePagesFontReadout);
 }

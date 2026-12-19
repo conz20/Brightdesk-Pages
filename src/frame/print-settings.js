@@ -122,6 +122,8 @@
       pageSize: choices.paper,
       landscape: choices.landscape,
       margins: edges(choices.ownPages ? 'none' : choices.margins, 1),
+      // Such a product also knows which of its pages lie on their side.
+      ...(choices.ownPages ? { preferCSSPageSize: true } : {}),
       ...(pages
         ? {
             pageRanges: runs(pages)

@@ -842,3 +842,47 @@ html.pages-dark-mode .pages-format-select{background:#252b39;color:#e6e9f1;borde
 .pages-dialog .pages-running-first{display:flex!important;align-items:center;gap:8px}
 .pages-dialog .pages-running-first input{width:16px!important;height:16px!important;margin:0!important}
 .pages-dialog textarea{display:block;box-sizing:border-box;width:100%;margin-top:4px;padding:7px 9px;color:var(--pl-ink);background:var(--pl-field);border:1px solid var(--pl-track);border-radius:5px;font:inherit;resize:vertical}
+
+/* Sections, columns, text boxes and pictures with text beside them */
+.editor hr:is([data-pages-section],[data-pages-column-break]){display:block;height:0;margin:0;border:0;visibility:hidden}
+.editor hr[data-pages-column-break]{break-after:column}
+.editor [data-pages-across]{column-span:all}
+.editor .pages-text-box{box-sizing:border-box;margin:4px 0 12px;padding:9px 12px;border:1px solid #8a8a94;background:#fff;break-inside:avoid}
+.editor .pages-text-box > :last-child{margin-bottom:0}
+.editor .pages-text-box > :first-child{margin-top:0}
+.editor .pages-text-box[data-pages-fill="grey"]{background:#f0f0f3}
+.editor .pages-text-box[data-pages-fill="blue"]{background:#e6eefb}
+.editor .pages-text-box[data-pages-fill="green"]{background:#e6f4ea}
+.editor .pages-text-box[data-pages-fill="yellow"]{background:#fff6d6}
+.editor [data-pages-wrap="left"]{float:left;margin:4px 16px 8px 0}
+.editor [data-pages-wrap="right"]{float:right;margin:4px 0 8px 16px}
+.editor [data-pages-wrap="center"]{float:none;clear:both;margin:8px auto}
+.editor img[data-pages-wrap="center"]{display:block}
+.pages-editor-column:not([data-view="print"]) .pages-document-page{column-count:auto!important}
+.pages-object-bar{position:fixed;z-index:40;display:flex;gap:2px;padding:4px;color:var(--pl-ink);background:var(--pl-ribbon);border:1px solid var(--pl-line);border-radius:7px;box-shadow:0 4px 14px rgba(0,0,0,.2)}
+.pages-object-bar[hidden],.pages-object-handle[hidden]{display:none}
+.pages-object-bar button{display:grid;place-items:center;width:30px;height:28px;padding:0;color:inherit;background:transparent;border:0;border-radius:5px;cursor:pointer}
+.pages-object-bar button:hover{background:var(--pl-hover)}
+.pages-object-bar button[aria-pressed="true"]{background:var(--pl-tint)}
+.pages-object-handle{position:fixed;z-index:39;box-sizing:border-box;width:12px;height:12px;background:#fff;border:2px solid #2f5fd0;border-radius:50%;touch-action:none}
+.pages-dialog:has(.pages-crop){width:min(620px,92vw)!important}
+.pages-crop{position:relative;width:fit-content;max-width:100%;margin:0 auto 12px;overflow:hidden;user-select:none}
+.pages-crop img{display:block;max-width:100%;max-height:46vh}
+.pages-crop-frame{position:absolute;box-shadow:0 0 0 999px rgba(0,0,0,.5);outline:2px solid #fff}
+.pages-crop-edge{position:absolute;touch-action:none}
+.pages-crop-edge::after{content:"";position:absolute;inset:0;margin:auto;background:#2f5fd0;border:1px solid #fff;border-radius:3px}
+.pages-crop-edge:is(.is-left,.is-right){top:0;bottom:0;width:16px;cursor:ew-resize}
+.pages-crop-edge:is(.is-top,.is-bottom){left:0;right:0;height:16px;cursor:ns-resize}
+.pages-crop-edge:is(.is-left,.is-right)::after{width:6px;height:34px}
+.pages-crop-edge:is(.is-top,.is-bottom)::after{width:34px;height:6px}
+.pages-crop-edge.is-left{left:0}.pages-crop-edge.is-right{right:0}.pages-crop-edge.is-top{top:0}.pages-crop-edge.is-bottom{bottom:0}
+.pages-crop-sides{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+@media print{.pages-object-bar,.pages-object-handle{display:none!important}}
+@page bd-a4-portrait{size:210mm 297mm;margin:0}
+@page bd-a4-landscape{size:297mm 210mm;margin:0}
+@page bd-letter-portrait{size:8.5in 11in;margin:0}
+@page bd-letter-landscape{size:11in 8.5in;margin:0}
+@page bd-legal-portrait{size:8.5in 14in;margin:0}
+@page bd-legal-landscape{size:14in 8.5in;margin:0}
+/* The first line of a part in columns starts level with the line at the top of the next column. */
+.editor hr[data-pages-section]:not([data-pages-columns="1"]) + *{margin-top:0}

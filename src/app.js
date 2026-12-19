@@ -443,7 +443,8 @@ function safeHtml(html) {
           const isInlineFontStyle = child.tagName === 'SPAN' && attr.name === 'style' && isSafePagesInlineStyle(attr.value);
           const isBlockStyle = ['P','DIV','H1','H2','H3','LI','BLOCKQUOTE','TD','TH'].includes(child.tagName) && attr.name === 'style' && isSafePagesBlockStyle(attr.value);
           const isReviewMark = window.BrightdeskPagesReview.isReviewAttribute(child.tagName, attr.name, attr.value)
-            || pagesRunning.isNoteAttribute(child.tagName, attr.name, attr.value);
+            || pagesRunning.isNoteAttribute(child.tagName, attr.name, attr.value)
+            || window.BrightdeskPagesSections.isLayoutAttribute(child.tagName, attr.name, attr.value);
           if (!isReviewMark && !isPicture && !isWebLink && !isPagesParagraph && !isSpan && !isPageBreak && !isDocxSourceParagraph && !isTitleStyle && !isNoSpacingStyle && !isSubtitleStyle && !isHeadingId && !isTocClass && !isTocTitle && !isTocLevel && !isInternalTocLink && !isInlineFontStyle && !isBlockStyle) child.removeAttribute(attr.name);
         });
         walk(child);
@@ -2084,7 +2085,8 @@ function serializePagesDocument() {
       output.append(node.cloneNode(true));
     }
   }
-  return output.innerHTML;
+  // This mark only tells the screen which lines run across the columns.
+  return output.innerHTML.replaceAll(' data-pages-across=""', '');
 }
 
 function getPagesSourceNodes() {
@@ -2124,13 +2126,11 @@ function getPagesSourceNodes() {
   return nodes;
 }
 
-function measurePagesDocumentBlocks(items, settings) {
-  const dimensions = pageLayout.getPageDimensions(settings);
-  const margin = pageLayout.PAGE_MARGINS[settings.margin];
-  const contentWidth = Math.max(80, dimensions.width - margin * 2);
+function makePagesMeasurer(contentWidth) {
   const measurer = document.createElement('div');
   measurer.className = 'editor pages-page-measurer';
-  const editorStyle = getComputedStyle(editor);
+  // The same style set as the pages, so headings and spacing have their real size.
+  const editorStyle = getComputedStyle(editor.querySelector('.pages-document-page') || editor);
   Object.assign(measurer.style, {
     position: 'fixed',
     left: '-100000px',
@@ -2152,6 +2152,19 @@ function measurePagesDocumentBlocks(items, settings) {
     lineHeight: editorStyle.lineHeight
   });
   document.body.append(measurer);
+  return measurer;
+}
+
+function measurePagesFlowNotes(node, settings) {
+  const measurer = makePagesMeasurer(Math.max(80, pageLayout.getPageDimensions(settings).width - pageLayout.PAGE_MARGINS[settings.margin] * 2));
+  try { return measurePagesNotes(node, measurer); } finally { measurer.remove(); }
+}
+
+function measurePagesDocumentBlocks(items, settings) {
+  const dimensions = pageLayout.getPageDimensions(settings);
+  const margin = pageLayout.PAGE_MARGINS[settings.margin];
+  const contentWidth = Math.max(80, dimensions.width - margin * 2);
+  const measurer = makePagesMeasurer(contentWidth);
   try {
     return items.map(item => {
       measurer.replaceChildren(item.node.cloneNode(true));
@@ -2201,12 +2214,14 @@ function paginatePagesDocument() {
     else orphanBreaks = pendingBreaks;
   }
 
-  const settings = pageLayout.normalizePageLayout(activeDoc().pageSettings || {});
-  const dimensions = pageLayout.getPageDimensions(settings);
-  const margin = pageLayout.PAGE_MARGINS[settings.margin];
-  const availableHeight = Math.max(80, dimensions.height - margin * 2);
-  const measured = measurePagesDocumentBlocks(flowItems, settings);
-  const groups = pagePagination.paginateBlocks(measured, availableHeight);
+  const documentSettings = pageLayout.normalizePageLayout(activeDoc().pageSettings || {});
+  const availableHeight = Math.max(80, pageLayout.getPageDimensions(documentSettings).height - pageLayout.PAGE_MARGINS[documentSettings.margin] * 2);
+  // Columns, sections and pictures with text beside them need the real layout. Other documents take the quick way.
+  const flowing = launchAppId === 'pages' && pagesNeedFlow() ? pagesFlowItems(sourceNodes) : null;
+  const measured = flowing ? flowing.items : measurePagesDocumentBlocks(flowItems, documentSettings);
+  if (flowing) orphanBreaks = flowing.orphans;
+  const flowPages = flowing ? fillPagesFlow(measured, () => makePagesMeasurer(80), node => measurePagesFlowNotes(node, documentSettings)) : null;
+  const groups = flowPages ? flowPages.map(page => page.items) : pagePagination.paginateBlocks(measured, availableHeight);
   const pageGroups = groups.length ? groups : [[]];
   // When every line stays on its page nothing is moved, so the caret, the selection and Undo are left alone.
   const contentsOf = (indices, pageIndex) => [
@@ -2237,6 +2252,9 @@ function paginatePagesDocument() {
 
   pageGroups.forEach((indices, pageIndex) => {
     const page = settled ? existingPages[pageIndex] : document.createElement('div');
+    const turn = flowPages?.[pageIndex]?.turn;
+    const settings = turn ? { ...documentSettings, orientation: turn } : documentSettings;
+    const dimensions = pageLayout.getPageDimensions(settings);
     page.className = 'pages-document-page';
     page.setAttribute('role', 'group');
     page.setAttribute('aria-label', `Page ${pageIndex + 1}`);
@@ -2257,11 +2275,15 @@ function paginatePagesDocument() {
       overflow: 'visible',
       position: 'relative'
     });
+    if (launchAppId === 'pages') dressPagesPage(page, flowPages?.[pageIndex], indices.map(index => measured[index]));
     if (!settled) {
       editor.append(page);
       page.append(...contentsOf(indices, pageIndex));
     }
     showPagesRunning(page, pageIndex + 1, pageGroups.length);
+    page.classList.remove('is-overflowing');
+    // One long paragraph in columns: the page grows until the last column is inside it.
+    for (let more = 1; more < 40 && page.scrollWidth > page.clientWidth + 1 && flowPages?.[pageIndex]?.columns > 1; more++) page.style.height = `${dimensions.height + more * 100}px`;
     if (page.scrollHeight > page.clientHeight + 1) {
       page.classList.add('is-overflowing');
       page.style.height = `${page.scrollHeight}px`;
@@ -3043,8 +3065,8 @@ async function exportPayload(){
     if(doc.docxSourceId && doc.docxSourceLayoutFingerprint){
       try {
         docxSourceLayoutUnchanged=await fingerprintPagesDocxLayoutState(doc)===doc.docxSourceLayoutFingerprint;
-        // The text-only Word path has no place for comments or tracked changes, so it must not be used for them.
-        if(editor.querySelector('ins, del, [data-pages-comment], .pages-footnote')) docxSourceLayoutUnchanged=docxSourceUnchanged;
+        // The text-only Word path has no place for comments, tracked changes, sections or boxes, so it must not be used for them.
+        if(editor.querySelector('ins, del, [data-pages-comment], .pages-footnote, hr[data-pages-section], hr[data-pages-column-break], [data-pages-wrap]')) docxSourceLayoutUnchanged=docxSourceUnchanged;
         if(docxSourceLayoutUnchanged && !docxSourceUnchanged) docxProjection=sourceProjection;
       } catch { docxSourceLayoutUnchanged=false; }
     }
@@ -3062,7 +3084,7 @@ async function exportPayload(){
   return {kind:'notes',title,text:$('notes-editor').value||''};
 }
 async function exportCurrent(){try{const payload=await exportPayload();const result=await window.brightdesk.exportFile(payload);if(result?.canceled)return false;if(state.app==='pages')await clearPageRecoverySnapshot();setStatus(result?.preservedSourcePackage?'Original Word document preserved':result?.appliedDocxTextTransaction?'Word text edits saved; other Word content preserved':'Exported successfully');return true;}catch(error){alert(`Export failed: ${error.message}`);return false;}}
-async function exportPdf(){try{const settings=pageLayout.normalizePageLayout(activeDoc().pageSettings||{});const result=await window.brightdesk.exportPdf({title:$('doc-title').value,pageSize:settings.size,landscape:settings.orientation==='landscape'});if(result?.canceled)return false;if(state.app==='pages')await clearPageRecoverySnapshot();setStatus('PDF exported');return true;}catch(error){alert(`PDF export failed: ${error.message}`);return false;}}
+async function exportPdf(){try{const settings=pageLayout.normalizePageLayout(activeDoc().pageSettings||{});const result=await window.brightdesk.exportPdf({title:$('doc-title').value,pageSize:settings.size,landscape:settings.orientation==='landscape',mixedPages:launchAppId==='pages'&&pagesPagesAreMixed()});if(result?.canceled)return false;if(state.app==='pages')await clearPageRecoverySnapshot();setStatus('PDF exported');return true;}catch(error){alert(`PDF export failed: ${error.message}`);return false;}}
 function importProject(data){
   if (launchAppId && data?.kind && data.kind !== launchAppId) throw new Error(`This Brightdesk ${appLabel(launchAppId)} installation opens ${appLabel(launchAppId)} files only.`);
   if(data?.docs && typeof data.docs === 'object'){
@@ -3271,6 +3293,8 @@ document.addEventListener('keydown', event => {
     executePagesQuickCommand('save');
     return;
   }
+  // With Shift this is a column break, which the list of shortcuts looks after.
+  if (event.key === 'Enter' && event.shiftKey) return;
   if (event.key === 'Enter' && (event.target === editor || editor.contains(event.target))) {
     event.preventDefault();
     insertPagesPageBreak();

@@ -3,6 +3,7 @@
 
 const JSZip = require('jszip');
 const { normalizeRunning, pieces, PLACES } = require('./pages-running');
+const { flatten } = require('./pages-sections');
 
 const PAPERS = {
   A4: [21, 29.7],
@@ -48,7 +49,8 @@ function counter() {
 }
 
 /* ---------- plain text ---------- */
-function toText(blocks) {
+function toText(all) {
+  const blocks = flatten(all);
   const notes = [];
   const count = counter();
   let out = '';
@@ -96,7 +98,8 @@ function markRuns(runs = [], notes = [], lineEnd = '  \n') {
     })
     .join('');
 }
-function toMarkdown(blocks) {
+function toMarkdown(all) {
+  const blocks = flatten(all);
   const count = counter();
   const parts = [];
   const notes = [];
@@ -138,7 +141,8 @@ const rtfText = text =>
       return code < 128 ? sign : `\\u${code > 32767 ? code - 65536 : code}?`;
     })
     .join('');
-function toRtf(blocks, page, running, title = '') {
+function toRtf(all, page, running, title = '') {
+  const blocks = flatten(all);
   const size = paper(page);
   const room = twips(size.width - size.side * 2);
   const fonts = ['Calibri'];
@@ -259,7 +263,8 @@ const SPACES = ['office', 'style', 'text', 'table', 'draw']
   .join(' ');
 const HEAD = '<?xml version="1.0" encoding="UTF-8"?>\n';
 
-async function toOdt(blocks, page, title, running) {
+async function toOdt(all, page, title, running) {
+  const blocks = flatten(all);
   const wanted = normalizeRunning(running);
   let notes = 0;
   const size = paper(page);
