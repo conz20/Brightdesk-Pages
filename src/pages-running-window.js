@@ -81,7 +81,9 @@ function showPagesRunning(page, number, count) {
       bottom: `${margin}px`
     });
   }
-  const wanted = [edge('header'), ...(notes ? [notes] : []), edge('footer')];
+  // Without a margin there is no room for a header or footer, and they would print on a page of their own.
+  const places = margin ? [edge('header'), edge('footer')] : ['', ''];
+  const wanted = [places[0], ...(notes ? [notes] : []), places[1]];
   let words = inside.querySelector('slot');
   if (!words) {
     words = document.createElement('slot');
@@ -91,7 +93,7 @@ function showPagesRunning(page, number, count) {
   [...inside.children].forEach(child => child !== words && child.remove());
   words.before(wanted[0]);
   words.after(...wanted.slice(1));
-  page.dataset.running = running?.footer && pagesRunning.partOf(running, 'footer', facts) ? 'true' : 'false';
+  page.dataset.running = margin === 0 || (running?.footer && pagesRunning.partOf(running, 'footer', facts)) ? 'true' : 'false';
 }
 
 /* ---------- changing them ---------- */

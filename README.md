@@ -106,6 +106,10 @@ These are configured build targets, not confirmation that a package has passed i
 - Email a document from Share or Mailings. Pages opens your own email program; you choose who it goes to and press Send.
 - Comment on chosen words from the Review tab or with Ctrl+Alt+M. Comments sit in a pane beside the page, where you can reply, resolve, reopen and delete them.
 - Track changes from the Review tab or with Ctrl+Shift+E. Added words are underlined and deleted words are crossed out, with your name and the time. Accept or reject one change or all of them, and show all markup, no markup or the original.
+- Check grammar from the Review tab. Problems are underlined in blue while you write and listed beside the page, with a button to put each one right. It works in English, without the internet, and your words stay on this computer.
+- Look up other words and opposites with the Thesaurus (Shift+F7). Click a word to use it.
+- Compare this document with another version. The differences appear as tracked changes that you can accept, reject or undo.
+- Make envelopes (DL, C6, C5, US No. 10) and sheets of labels from the Mailings tab in their real sizes, for one address or a whole list of people.
 - Word files you export carry the comments and tracked changes. A reply becomes another comment on the same words.
 - **Columns and sections**: set a part of the document in two or three columns under one heading, start a new column, or turn one page on its side, from Layout, Columns and Breaks. Word files keep the sections and columns; the other formats keep the words and page breaks.
 - **Text boxes** with the text around them, on the left, in the middle or on the right, from the Insert tab. Word files hold them as a box in its own place.

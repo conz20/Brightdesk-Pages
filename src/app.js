@@ -449,7 +449,8 @@ function safeHtml(html) {
             || pagesRunning.isNoteAttribute(child.tagName, attr.name, attr.value)
             || window.BrightdeskPagesSections.isLayoutAttribute(child.tagName, attr.name, attr.value)
             || window.BrightdeskPagesObjects.isObjectAttribute(child.tagName, attr.name, attr.value)
-            || window.BrightdeskPagesExtras.isExtraAttribute(child.tagName, attr.name, attr.value);
+            || window.BrightdeskPagesExtras.isExtraAttribute(child.tagName, attr.name, attr.value)
+            || window.BrightdeskPagesLabels.isLabelAttribute(child.tagName, attr.name, attr.value);
           if (!isReviewMark && !isPicture && !isWebLink && !isPagesParagraph && !isSpan && !isPageBreak && !isDocxSourceParagraph && !isTitleStyle && !isNoSpacingStyle && !isSubtitleStyle && !isHeadingId && !isTocClass && !isTocTitle && !isTocLevel && !isInternalTocLink && !isInlineFontStyle && !isBlockStyle) child.removeAttribute(attr.name);
         });
         walk(child);
@@ -1921,9 +1922,9 @@ function renderToolbar() {
         select.addEventListener('change', () => { const next = pageLayout.normalizePageLayout({ ...activeDoc().pageSettings, [key]: select.value }); activeDoc().pageSettings = next; applyPageLayout(); activeDoc().html = serializePagesDocument(); persist(); });
         wrap.append(select); page.append(wrap);
       };
-      addPageSelect('Paper', 'size', [['A4','A4'],['Letter','US Letter'],['Legal','US Legal']]);
+      addPageSelect('Paper', 'size', Object.entries(pageLayout.PAGE_SIZES).map(([id, size]) => [id, size.label]));
       addPageSelect('Orientation', 'orientation', [['portrait','Portrait'],['landscape','Landscape']]);
-      addPageSelect('Margins', 'margin', [['normal','Normal'],['narrow','Narrow'],['moderate','Moderate'],['wide','Wide']]);
+      addPageSelect('Margins', 'margin', [['normal','Normal'],['narrow','Narrow'],['moderate','Moderate'],['wide','Wide'],['none','No margins']]);
     } else if (tab === 'references') {
       const references = group('Document references');
       addButton(references, 'Table of contents', insertOrUpdatePagesTableOfContents, 'Insert or update a linked table of contents from document headings');

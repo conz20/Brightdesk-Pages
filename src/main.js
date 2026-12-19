@@ -15,6 +15,8 @@ const { canGrantSpeechMediaPermission, canCheckSpeechMediaPermission } = require
 const path = require('node:path');
 const crypto = require('node:crypto');
 const fs = require('node:fs/promises');
+const { checkGrammar, findSynonyms } = require('./words-service');
+const { pageSizeOf } = require('./frame/print-settings');
 const { openOfficeFile, exportOfficeFile, cleanFileName, ensureExtension, writeWordCraftDocxFromChunks } = require('./file-service');
 const { BUILTIN_LANGUAGES, validateLanguagePack, getBuiltinLanguage } = require('./language-service');
 const { DictionaryService } = require('./dictionary-service');
@@ -587,6 +589,14 @@ ipcMain.handle('dictionaries:catalog', async event => {
 });
 
 
+ipcMain.handle('words:grammar', async (event, payload) => {
+  if (!senderIsMain(event)) throw new Error('Invalid sender.');
+  return checkGrammar(payload?.paragraphs, String(payload?.locale || 'en-AU'));
+});
+ipcMain.handle('words:synonyms', async (event, word) => {
+  if (!senderIsMain(event)) throw new Error('Invalid sender.');
+  return findSynonyms(word);
+});
 ipcMain.handle('dictionaries:check', async (event, payload) => {
   if (!senderIsMain(event)) throw new Error('Invalid sender.');
   if (!payload || typeof payload.locale !== 'string' || typeof payload.text !== 'string') throw new Error('A dictionary language and document text are required.');
@@ -813,7 +823,7 @@ ipcMain.handle('file:pdf', async (event, payload) => {
   const result = await dialog.showSaveDialog(mainWindow, { defaultPath: cleanFileName(payload?.title || 'Brightdesk document') + '.pdf', filters: [{ name: 'PDF document', extensions: ['pdf'] }] });
   if (result.canceled || !result.filePath) return { canceled: true };
   const filePath = ensureExtension(result.filePath, 'pdf');
-  const requestedPageSize = ['A4', 'Letter', 'Legal'].includes(payload?.pageSize) ? payload.pageSize : 'A4';
+  const requestedPageSize = pageSizeOf(['A4', 'Letter', 'Legal', 'DL', 'C6', 'C5', 'Com10'].includes(payload?.pageSize) ? payload.pageSize : 'A4', 1 / 25.4);
   const pdf = await mainWindow.webContents.printToPDF({
     printBackground: true,
     pageSize: requestedPageSize,

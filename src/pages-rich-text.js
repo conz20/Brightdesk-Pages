@@ -98,12 +98,17 @@ window.BrightdeskPagesRichText = (() => {
   function lookOf(element) {
     const look = /^pages-doc-(title|subtitle)$/.exec(element.className)?.[1];
     const own = /^pages-own-([a-z0-9]+)$/.exec(element.className)?.[1];
-    return look ? { look } : own ? { own } : {};
+    return look ? { look } : own ? { own } : element.className === 'pages-doc-no-spacing' ? { tight: true } : {};
   }
   // A place that something points at, and where the Tab key stops.
   function marksOf(element) {
     const tabs = element.getAttribute?.('data-pages-tabs');
-    return { ...(/^pages-(heading|caption)-/.test(element.id) ? { anchor: element.id } : {}), ...(tabs ? { tabs } : {}) };
+    const indent = Math.min(1200, Math.round(parseFloat(element.style?.marginLeft) || 0));
+    return {
+      ...(/^pages-(heading|caption)-/.test(element.id) ? { anchor: element.id } : {}),
+      ...(tabs ? { tabs } : {}),
+      ...(indent >= 1 && element.tagName !== 'LI' ? { indent } : {})
+    };
   }
   const alignOf = element =>
     ['center', 'right', 'justify'].includes(getComputedStyle(element).textAlign) ? { align: getComputedStyle(element).textAlign } : {};
@@ -146,6 +151,7 @@ window.BrightdeskPagesRichText = (() => {
       else if (tag === 'TABLE')
         blocks.push({
           type: 'table',
+          ...(node.dataset.pagesLabels ? { labels: node.dataset.pagesLabels } : {}),
           rows: [...node.rows].map(row =>
             [...row.cells].map(cell => {
               const inside = [];

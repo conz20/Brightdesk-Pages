@@ -8,14 +8,19 @@ const { flatten } = require('./pages-sections');
 const PAPERS = {
   A4: [21, 29.7],
   Letter: [21.59, 27.94],
-  Legal: [21.59, 35.56]
+  Legal: [21.59, 35.56],
+  DL: [11, 22],
+  C6: [11.4, 16.2],
+  C5: [16.2, 22.9],
+  Com10: [10.48, 24.13]
 };
 // Top and bottom, then left and right, in centimetres.
 const MARGINS = {
   normal: [2.54, 2.54],
   narrow: [1.27, 1.27],
   moderate: [2.54, 1.91],
-  wide: [2.54, 5.08]
+  wide: [2.54, 5.08],
+  none: [0, 0]
 };
 const HEADINGS = { h1: 20, h2: 16, h3: 14, h4: 12, h5: 11, h6: 11 };
 const DEEPEST = 8;

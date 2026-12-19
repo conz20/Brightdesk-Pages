@@ -40,7 +40,7 @@
   function isReviewAttribute(tagName, name, value) {
     if (tagName === 'SPAN') return name === 'data-pages-comment' && readComment(value) !== null;
     if (tagName !== 'INS' && tagName !== 'DEL') return false;
-    return (name === 'data-by' && isName(value)) || (name === 'datetime' && isTime(value));
+    return (name === 'data-by' && isName(value)) || (name === 'datetime' && isTime(value)) || (name === 'data-block' && value === 'true');
   }
 
   const changeOf = element => ({

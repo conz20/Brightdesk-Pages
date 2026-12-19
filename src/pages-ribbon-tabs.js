@@ -1,6 +1,6 @@
 // The Insert, Layout, References, Mailings and Review ribbons of the standalone Pages window, and Share.
 // Loaded before app.js and shares its helpers. Nothing here runs on load.
-/* global pagesHeldHtml:writable, $, state, editor, t, launchAppId, pagesTool, pagesToolStack, openPagesMenu, ribbonGroup, pageLayout, pagesSavedEditorRange */
+/* global pagesHeldHtml:writable, $, state, editor, t, launchAppId, pagesTool, pagesToolStack, openPagesMenu, ribbonGroup, pageLayout, pagesSavedEditorRange, addPagesProofingTools, addPagesEnvelopeTools */
 /* exported addPagesInsertRibbon, addPagesLayoutRibbon, addPagesReferencesRibbon, addPagesMailingsRibbon, addPagesReviewRibbon, addPagesVoiceGroup, arrangePagesShare, updatePagesSideRuler */
 
 const pagesDocumentRules = window.BrightdeskPagesDocumentRules;
@@ -434,11 +434,12 @@ function addPagesLayoutRibbon(toolbar) {
         normal: 'Normal',
         narrow: 'Narrow',
         moderate: 'Moderate',
-        wide: 'Wide'
+        wide: 'Wide',
+        none: 'No margins'
       }
     ],
     ['Orientation', 'orientation', 'orientation', { portrait: 'Portrait', landscape: 'Landscape' }],
-    ['Size', 'paper', 'size', { A4: 'A4', Letter: 'US Letter', Legal: 'US Legal' }]
+    ['Size', 'paper', 'size', Object.fromEntries(Object.entries(pageLayout.PAGE_SIZES).map(([id, size]) => [id, size.label]))]
   ].forEach(([caption, icon, key, choices]) => {
     pagesTool(setup, {
       icon,
@@ -677,6 +678,7 @@ async function emailPagesDocument(asPdf) {
 
 function addPagesMailingsRibbon(toolbar) {
   const needsList = pagesRecipients ? undefined : 'Select recipients first';
+  addPagesEnvelopeTools(toolbar);
   pagesTool(ribbonGroup(toolbar, 'Start mail merge'), {
     icon: 'people',
     caption: 'Select recipients',
@@ -781,6 +783,7 @@ function addPagesReviewRibbon(toolbar) {
     size: 'large',
     action: togglePagesSpelling
   });
+  const addCompare = addPagesProofingTools(proofing, toolbar);
   pagesTool(proofing, {
     icon: 'count',
     caption: t('common.wordCount'),
@@ -809,6 +812,7 @@ function addPagesReviewRibbon(toolbar) {
     action: () => $('manage-languages').click()
   });
   addPagesReviewGroups(toolbar);
+  addCompare();
 }
 
 function addPagesVoiceGroup(toolbar) {

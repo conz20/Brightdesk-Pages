@@ -5,6 +5,7 @@ const docx = require('docx');
 const { createWordWriter } = require('./pages-review');
 const { normalizeRunning, pieces, PLACES } = require('./pages-running');
 const { paper } = require('./pages-formats');
+const labels = require('./pages-labels');
 const { toWord } = require('./pages-objects');
 const { normalizeExtras, readTabs, readStyle, LEVELS } = require('./pages-extras');
 
@@ -156,7 +157,8 @@ async function writeWord({ rich, page, title = '', running, extras }) {
       style: block.look === 'subtitle' ? 'Subtitle' : known.has(block.own) ? `Own${block.own}` : undefined,
       tabStops: block.tabs ? tabsOf(block) : undefined,
       alignment: ALIGN[block.align] ? docx.AlignmentType[ALIGN[block.align]] : undefined,
-      indent: block.type === 'quote' ? { left: 720, right: 720 } : undefined,
+      indent: block.type === 'quote' ? { left: 720, right: 720 } : block.indent ? { left: block.indent * 15 } : undefined,
+      spacing: block.tight ? { before: 0, after: 0 } : undefined,
       numbering: numbered
         ? {
             reference: Object.hasOwn(LEVELS, block.scheme || '') ? block.scheme : block.list,
@@ -216,6 +218,36 @@ async function writeWord({ rich, page, title = '', running, extras }) {
   function marked(block, children) {
     return /^pages-(?:heading|caption)-[\w-]{1,30}$/.test(block.anchor || '') ? [new docx.Bookmark({ id: block.anchor, children })] : children;
   }
+  // A sheet of labels keeps its exact measures, or it would not fit the paper it is printed on.
+  const thinLine = pageBreakBefore => new docx.Paragraph({ pageBreakBefore, spacing: { before: 0, after: 0, line: 20, lineRule: docx.LineRuleType.EXACT } });
+  function labelSheet(block) {
+    const { across, width, height, gap } = labels.SHEETS[block.labels];
+    const wide = at => twips((width + (at ? gap : 0)) / 10);
+    const none = { style: docx.BorderStyle.NONE, size: 0, color: 'auto' };
+    return new docx.Table({
+      layout: docx.TableLayoutType.FIXED,
+      width: { size: twips((width * across + gap * (across - 1)) / 10), type: docx.WidthType.DXA },
+      columnWidths: Array.from({ length: across }, (_, at) => wide(at)),
+      borders: { top: none, bottom: none, left: none, right: none, insideHorizontal: none, insideVertical: none },
+      rows: block.rows.map(
+        row =>
+          new docx.TableRow({
+            height: { value: twips(height / 10), rule: docx.HeightRule.EXACT },
+            cantSplit: true,
+            children: Array.from(
+              { length: across },
+              (_, at) =>
+                new docx.TableCell({
+                  width: { size: wide(at), type: docx.WidthType.DXA },
+                  margins: { left: twips(0.4 + (at ? gap / 10 : 0)), right: twips(0.4) },
+                  verticalAlign: docx.VerticalAlign.CENTER,
+                  children: flow((row[at]?.length ? row[at] : [{ type: 'p' }]).map(line => Object.assign(line, { tight: true })))
+                })
+            )
+          })
+      )
+    });
+  }
   function flow(parts) {
     const out = [];
     let newPage = false;
@@ -231,6 +263,11 @@ async function writeWord({ rich, page, title = '', running, extras }) {
       }
       if (block.type === 'box') {
         out.push(textBox(block));
+        continue;
+      }
+      if (block.type === 'table' && labels.SHEETS[block.labels]) {
+        out.push(...(newPage ? [thinLine(true)] : []), labelSheet(block));
+        newPage = false;
         continue;
       }
       if (block.type === 'table') {
@@ -259,7 +296,7 @@ async function writeWord({ rich, page, title = '', running, extras }) {
       newPage = false;
     }
     // Word needs a line after a table at the end of a cell or of the document.
-    if (parts.at(-1)?.type === 'table') out.push(new docx.Paragraph({}));
+    if (parts.at(-1)?.type === 'table') out.push(parts.at(-1).labels ? thinLine() : new docx.Paragraph({}));
     return out;
   }
 
@@ -295,8 +332,9 @@ async function writeWord({ rich, page, title = '', running, extras }) {
     },
     ...(writer.comments.length ? { comments: { children: writer.comments } } : {}),
     ...(Object.keys(writer.footnotes).length ? { footnotes: writer.footnotes } : {}),
-    sections: parts.map(({ section }, at) => {
+    sections: parts.map(({ section, blocks: inside }, at) => {
       const size = paper({ ...page, ...(section.turn ? { orientation: section.turn } : {}) });
+      const sheet = labels.SHEETS[inside.find(block => block.labels)?.labels];
       return {
         properties: {
           type: at ? docx.SectionType[section.kind === 'continuous' ? 'CONTINUOUS' : 'NEXT_PAGE'] : undefined,
@@ -310,9 +348,9 @@ async function writeWord({ rich, page, title = '', running, extras }) {
               orientation: size.wide ? docx.PageOrientation.LANDSCAPE : docx.PageOrientation.PORTRAIT
             },
             margin: {
-              top: twips(size.top),
+              top: twips(sheet ? sheet.top / 10 : size.top),
               bottom: twips(size.top),
-              left: twips(size.side),
+              left: twips(sheet ? sheet.left / 10 : size.side),
               right: twips(size.side),
               header: twips(size.top / 2),
               footer: twips(size.top / 2)

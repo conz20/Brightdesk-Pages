@@ -426,8 +426,22 @@ function selectPagesNodes(first, last) {
 
 function settlePagesChange(change, accept) {
   let parent = change.parentNode;
-  if ((change.tagName === 'INS') === accept) change.replaceWith(...change.childNodes);
+  const stays = (change.tagName === 'INS') === accept;
+  if (stays) change.replaceWith(...change.childNodes);
   else change.remove();
+  // A paragraph that was added or deleted as a whole goes as a whole.
+  if (
+    !stays &&
+    change.hasAttribute('data-block') &&
+    !parent.textContent &&
+    !parent.querySelector('img, svg') &&
+    parent.matches('p, h1, h2, h3, li, blockquote')
+  ) {
+    const list = parent.parentElement;
+    parent.remove();
+    if (list.matches('ul, ol') && !list.children.length) list.remove();
+    return;
+  }
   // Bold, a link or a comment with no words left goes too. An empty paragraph stays, as an empty line.
   while (!parent.textContent && !parent.querySelector('img, br') && parent.matches('a, b, strong, i, em, u, s, span, ins, del')) {
     const empty = parent;

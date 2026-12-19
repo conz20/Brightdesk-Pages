@@ -1,6 +1,6 @@
 // The standalone Pages window: title bar, Home ribbon, navigation tabs, command search and status bar.
 // Loaded before app.js and shares its helpers ($, state, editor, persist). Nothing here runs on load.
-/* global $, state, editor, t, pagesRibbonIcons, pagesAutosave, launchAppId, ribbonTabs, SAFE_PAGES_FONT_SIZES */
+/* global arrangePagesProofing, $, state, editor, t, pagesRibbonIcons, pagesAutosave, launchAppId, ribbonTabs, SAFE_PAGES_FONT_SIZES */
 /* exported arrangePagesWindow, addPagesHomeRibbon, addPagesHelpRibbon, updatePagesStatusBar, showPagesSaveState */
 
 const PAGES_TEXT_COLOURS = [
@@ -54,6 +54,7 @@ function arrangePagesWindow() {
   arrangePagesReview();
   arrangePagesObjects();
   arrangePagesExtras();
+  arrangePagesProofing();
   arrangePagesFileArea();
   document.addEventListener('selectionchange', schedulePagesFontReadout);
 }

@@ -118,6 +118,8 @@
         { keys: 'Mod+H', does: 'Replace', run: () => openPagesFindPanel(true) },
         { keys: ['Mod+G', 'F5'], does: 'Go to a page', run: goToPage },
         { keys: 'F7', does: 'Spell check', press: 'Spell check' },
+        { keys: 'Alt+F7', does: 'Grammar', press: 'Grammar' },
+        { keys: 'Shift+F7', does: 'Thesaurus', press: 'Thesaurus' },
         { keys: 'Mod+Alt+M', does: 'New comment', press: 'New comment' },
         { keys: 'Mod+Shift+E', does: 'Track changes', press: 'Track changes' },
         { keys: 'Mod+Shift+G', does: 'Word count', run: () => showPagesWordCount() },
