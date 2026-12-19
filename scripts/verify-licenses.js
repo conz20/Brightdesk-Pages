@@ -187,7 +187,7 @@ function auditProject({ rootDir, nodeModulesDir, outputPath }) {
   }
 
   const voiceDependency = rootManifest.dependencies?.['@brightdesk/voice'];
-  const requiredVoiceDependency = 'git+https://github.com/conz20/Brightdesk-Voice.git#2a0e978fd8e9323f7ed982825945d956d5e69b5d';
+  const requiredVoiceDependency = 'git+https://github.com/conz20/Brightdesk-Voice.git#b4e9c5ce114b1f02981981e30fd9cf108a670ecc';
   if (voiceDependency !== requiredVoiceDependency) {
     throw new Error('The exact reviewed Brightdesk Voice runtime revision must be pinned in package.json.');
   }
