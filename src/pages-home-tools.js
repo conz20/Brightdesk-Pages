@@ -1,6 +1,6 @@
 // Format painter, change case, sort and paragraph marks for the Home ribbon of the standalone Pages window.
 // Loaded before app.js and shares its helpers. Nothing here runs on load.
-/* global $, editor, pagesAccessibility, openPagesMenu, selectedPagesBlocks, changePagesText, applyPagesInlineFormat, finishPagesFormattingChange, rememberPagesEditorSelection, restorePagesEditorSelection, pagesSavedEditorRange, setStatus, PAGES_BLOCKS, SAFE_PAGES_FONT_FAMILIES, SAFE_PAGES_FONT_SIZES, PAGES_TEXT_COLOURS, PAGES_HIGHLIGHTS */
+/* global $, editor, pagesFontStyle, pagesAccessibility, openPagesMenu, selectedPagesBlocks, changePagesText, applyPagesInlineFormat, finishPagesFormattingChange, rememberPagesEditorSelection, restorePagesEditorSelection, pagesSavedEditorRange, setStatus, PAGES_BLOCKS, SAFE_PAGES_FONT_FAMILIES, SAFE_PAGES_FONT_SIZES, PAGES_TEXT_COLOURS, PAGES_HIGHLIGHTS */
 /* exported togglePagesPainter, openPagesCaseMenu, sortPagesBlocks, togglePagesMarks, pagesMarksAreShown */
 
 const PAGES_PAINTER_SWITCHES = ['bold', 'italic', 'underline', 'strikeThrough', 'subscript', 'superscript'];
@@ -27,7 +27,9 @@ function nameOfPagesStyle(property, value) {
     probe.setProperty(property, written);
     return probe.getPropertyValue(property) === value;
   });
-  return found ? found[0] : '';
+  if (found) return found[0];
+  const name = value.replace(/^["'](.*)["']$/, '$1');
+  return property === 'font-family' && pagesFontStyle(name) ? name : '';
 }
 
 function readPagesLook() {

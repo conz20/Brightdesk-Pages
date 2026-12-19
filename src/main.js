@@ -1,4 +1,6 @@
 const { app, BrowserWindow, Menu, ipcMain, dialog, shell, systemPreferences, utilityProcess } = require('electron');
+const { installFonts } = require('./vendor/brightdesk-type-preview/electron/fonts.cjs');
+installFonts(require('electron'));
 const { createSpeechService } = require('./speech-service');
 const { buildEmailLink } = require('./pages-document-rules');
 const { createPrintService } = require('./frame/print-service');
