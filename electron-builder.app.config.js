@@ -66,7 +66,7 @@ module.exports = {
   mac: {
     target: ['dmg', 'pkg', 'zip'],
     category: 'public.app-category.productivity',
-    ...(appId === 'pages' ? { extendInfo: { NSMicrophoneUsageDescription: 'Brightdesk Pages accesses the microphone only when you explicitly start dictation.' } } : {}),
+    ...(appId === 'pages' ? { extendInfo: { NSMicrophoneUsageDescription: 'Brightdesk Pages accesses the microphone only when you explicitly start dictation or local voice conversion.' } } : {}),
     artifactName: 'Brightdesk-' + appSlug + '-${version}-${arch}.${ext}'
   },
   pkg: {
@@ -83,3 +83,16 @@ module.exports = {
     artifactName: 'brightdesk-' + appSlug.toLowerCase() + '-${version}-${arch}.${ext}'
   }
 };
+
+
+const previousBeforePack = module.exports.beforePack;
+module.exports.beforePack = async context => {
+  if (typeof previousBeforePack === 'function') await previousBeforePack(context);
+  await require('@brightdesk/voice/prepare-native-host').prepareNativeHost({
+    destinationDirectory: path.resolve(__dirname, 'release', 'native-host')
+  });
+};
+module.exports.extraResources = [
+  ...(Array.isArray(module.exports.extraResources) ? module.exports.extraResources : []),
+  { from: 'release/native-host', to: 'native-host', filter: ['**/*'] }
+];
