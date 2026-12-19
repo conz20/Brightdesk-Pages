@@ -481,7 +481,7 @@ function updatePagesFontReadout() {
   if (!family || !size) return;
   const now = currentPagesFont();
   family.options[0].textContent = now.family;
-  size.options[0].textContent = String(Math.round(now.size));
+  size.options[0].textContent = String(Math.round(now.size * 2) / 2);
   const style = currentPagesStyle();
   document.querySelectorAll('#toolbar .pages-style-preview').forEach(button => {
     button.setAttribute('aria-pressed', String(button.dataset.style === style));

@@ -35,7 +35,7 @@ Brightdesk Pages is its own separate program. It opens, works and closes without
 
 ## Fonts and text sizes
 
-The Font and Font size boxes are drop-down lists you can scroll through or type in. Select some text, then choose its font and size from the Home ribbon. Word export does not yet carry the chosen font or size; printing and PDF do.
+The Font and Font size boxes are drop-down lists you can scroll through or type in. Select some text, then choose its font and size from the Home ribbon. Printing, PDF and Word files keep both. A Word file you open shows the font and size chosen for its words; fonts set only by a Word style or theme are not read yet.
 
 - The list holds about 2,070 free fonts: Google Fonts, Microsoft's open fonts, and fonts from SIL Global, Noto and other publishers. Fonts already on the computer appear too, including Aptos and other Microsoft fonts. Brightdesk never copies or supplies Microsoft's proprietary fonts.
 - Type the name of a language, in English or as its speakers write it, to see the fonts that suit it. More than 120 languages are listed.
