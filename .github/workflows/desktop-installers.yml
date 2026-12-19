@@ -124,7 +124,7 @@ jobs:
 
   build:
     name: Build ${{ matrix.platform }} desktop installer
-    if: github.event_name == 'workflow_dispatch' && inputs.build_installers == true
+    if: (github.event_name == 'workflow_dispatch' && inputs.build_installers == true) || github.event_name == 'pull_request'
     needs: test
     timeout-minutes: 90
     strategy:
