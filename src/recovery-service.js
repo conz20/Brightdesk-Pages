@@ -6,6 +6,7 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const { normalizePageLayout } = require('./page-layout');
 const { normalizeStyleSet, normalizeWatermark, normalizePageColor, normalizePageBorder } = require('./pages-style-sets');
+const { normalizeRunning } = require('./pages-running');
 
 const MAX_RECOVERY_HTML_BYTES = 10 * 1024 * 1024;
 const MAX_RECOVERY_FILE_BYTES = MAX_RECOVERY_HTML_BYTES * 6 + 16 * 1024;
@@ -75,6 +76,7 @@ function validateSnapshot(value) {
     watermark: normalizeWatermark(value.watermark),
     pageColor: normalizePageColor(value.pageColor),
     pageBorder: normalizePageBorder(value.pageBorder),
+    ...(normalizeRunning(value.running) ? { running: normalizeRunning(value.running) } : {}),
     savedAt: new Date(value.savedAt).toISOString()
   };
 }
@@ -144,6 +146,7 @@ class RecoveryService {
       watermark: payload?.watermark,
       pageColor: payload?.pageColor,
       pageBorder: payload?.pageBorder,
+      running: payload?.running,
       savedAt: new Date().toISOString()
     });
     const destination = this.snapshotPath(record.id);

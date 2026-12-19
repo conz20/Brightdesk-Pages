@@ -53,7 +53,8 @@ async function exportPagesAs(format) {
       format,
       title: $('doc-title').value || 'Document',
       rich: window.BrightdeskPagesRichText.read(editor),
-      page: pageLayout.normalizePageLayout(activeDoc().pageSettings || {})
+      page: pageLayout.normalizePageLayout(activeDoc().pageSettings || {}),
+      running: pagesRunning.runningOf(activeDoc()) || undefined
     });
     if (!result?.canceled) setStatus(changes ? 'Saved with all changes accepted and without comments' : 'Saved');
   } catch (error) {

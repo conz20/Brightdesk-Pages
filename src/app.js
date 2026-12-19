@@ -123,7 +123,8 @@ function pagesDocxFingerprintInput(doc) {
     styleSet: pagesStyleSets.normalizeStyleSet(doc.styleSet),
     watermark: pagesStyleSets.normalizeWatermark(doc.watermark),
     pageColor: pagesStyleSets.normalizePageColor(doc.pageColor),
-    pageBorder: pagesStyleSets.normalizePageBorder(doc.pageBorder)
+    pageBorder: pagesStyleSets.normalizePageBorder(doc.pageBorder),
+    ...(pagesRunning.runningOf(doc) ? { running: pagesRunning.runningOf(doc) } : {})
   };
 }
 async function fingerprintPagesDocxState(doc) {
@@ -172,6 +173,7 @@ function pageHasRecoverableState(doc) {
     || pagesStyleSets.normalizeWatermark(doc.watermark) !== 'none'
     || pagesStyleSets.normalizePageColor(doc.pageColor) !== 'white'
     || pagesStyleSets.normalizePageBorder(doc.pageBorder) !== 'subtle'
+    || pagesRunning.runningOf(doc) !== null
     || normalisePagesImportWarnings(doc.importWarnings).length > 0;
 }
 function markPageRecoveryDirty() {
@@ -254,6 +256,7 @@ async function flushPageRecovery() {
     watermark: pagesStyleSets.normalizeWatermark(doc.watermark),
     pageColor: pagesStyleSets.normalizePageColor(doc.pageColor),
     pageBorder: pagesStyleSets.normalizePageBorder(doc.pageBorder),
+    running: pagesRunning.runningOf(doc) || undefined,
     importWarnings: normalisePagesImportWarnings(doc.importWarnings),
     ...(doc.docxSourceId && doc.docxSourceFingerprint ? {
       docxSourceId: doc.docxSourceId,
@@ -453,7 +456,8 @@ function safeHtml(html) {
           const isInternalTocLink = child.tagName === 'A' && attr.name === 'href' && pagesReferences.normalizeHeadingHref(attr.value);
           const isInlineFontStyle = child.tagName === 'SPAN' && attr.name === 'style' && isSafePagesInlineStyle(attr.value);
           const isBlockStyle = ['P','DIV','H1','H2','H3','LI','BLOCKQUOTE','TD','TH'].includes(child.tagName) && attr.name === 'style' && isSafePagesBlockStyle(attr.value);
-          const isReviewMark = window.BrightdeskPagesReview.isReviewAttribute(child.tagName, attr.name, attr.value);
+          const isReviewMark = window.BrightdeskPagesReview.isReviewAttribute(child.tagName, attr.name, attr.value)
+            || pagesRunning.isNoteAttribute(child.tagName, attr.name, attr.value);
           if (!isReviewMark && !isPicture && !isWebLink && !isPagesParagraph && !isSpan && !isPageBreak && !isDocxSourceParagraph && !isTitleStyle && !isNoSpacingStyle && !isSubtitleStyle && !isHeadingId && !isTocClass && !isTocTitle && !isTocLevel && !isInternalTocLink && !isInlineFontStyle && !isBlockStyle) child.removeAttribute(attr.name);
         });
         walk(child);
@@ -2167,9 +2171,11 @@ function measurePagesDocumentBlocks(items, settings) {
       measurer.replaceChildren(item.node.cloneNode(true));
       const measured = measurer.firstElementChild;
       if (!measured) return { ...item, height: 0 };
+      const notesHeight = item.node.querySelector?.('.pages-footnote') ? measurePagesNotes(item.node, measurer) : 0;
+      if (notesHeight) measurer.replaceChildren(measured);
       const rect = measured.getBoundingClientRect();
       const style = getComputedStyle(measured);
-      return { ...item, height: rect.height, gapBefore: Number.parseFloat(style.marginTop) || 0, gapAfter: Number.parseFloat(style.marginBottom) || 0 };
+      return { ...item, notesHeight, height: rect.height, gapBefore: Number.parseFloat(style.marginTop) || 0, gapAfter: Number.parseFloat(style.marginBottom) || 0 };
     });
   } finally {
     measurer.remove();
@@ -2184,6 +2190,7 @@ function paginatePagesDocument() {
     ? [selection.anchorNode, selection.anchorOffset, selection.focusNode, selection.focusOffset]
     : null;
   const existingPages = [...editor.children].filter(node => node.classList.contains('pages-document-page'));
+  numberPagesNotes();
   const sourceNodes = getPagesSourceNodes();
   const flowItems = [];
   let pendingBreaks = [];
@@ -2251,8 +2258,7 @@ function paginatePagesDocument() {
     const watermark = pagesStyleSets.normalizeWatermark(activeDoc().watermark);
     if (watermark !== 'none') page.dataset.watermark = watermark;
     else delete page.dataset.watermark;
-    if (activeDoc().pageNumbers === true) page.dataset.printNumber = 'true';
-    else delete page.dataset.printNumber;
+    
     page.setAttribute('data-placeholder', editor.getAttribute('data-placeholder') || 'Start writing…');
     const pageStyle = pageLayout.getPageStyle(settings);
     Object.assign(page.style, pageStyle, {
@@ -2269,6 +2275,7 @@ function paginatePagesDocument() {
       editor.append(page);
       page.append(...contentsOf(indices, pageIndex));
     }
+    showPagesRunning(page, pageIndex + 1, pageGroups.length);
     if (page.scrollHeight > page.clientHeight + 1) {
       page.classList.add('is-overflowing');
       page.style.height = `${page.scrollHeight}px`;
@@ -3052,14 +3059,16 @@ async function exportPayload(){
       try {
         docxSourceLayoutUnchanged=await fingerprintPagesDocxLayoutState(doc)===doc.docxSourceLayoutFingerprint;
         // The text-only Word path has no place for comments or tracked changes, so it must not be used for them.
-        if(editor.querySelector('ins, del, [data-pages-comment]')) docxSourceLayoutUnchanged=docxSourceUnchanged;
+        if(editor.querySelector('ins, del, [data-pages-comment], .pages-footnote')) docxSourceLayoutUnchanged=docxSourceUnchanged;
         if(docxSourceLayoutUnchanged && !docxSourceUnchanged) docxProjection=sourceProjection;
       } catch { docxSourceLayoutUnchanged=false; }
     }
     return {
       kind:'pages',title,html,blocks:collectDocxBlocks(),
+      rich:window.BrightdeskPagesRichText.read(editor, { withReview:true }),
+      page:pageLayout.normalizePageLayout(doc.pageSettings || {}),
+      running:pagesRunning.runningOf(doc) || undefined,
       importWarnings:normalisePagesImportWarnings(doc.importWarnings),
-      ...(editor.querySelector('img.pages-picture') ? { importWarnings:normalisePagesImportWarnings(['Pictures added in Pages are not kept in Word files yet. Save as PDF to keep them.', ...(doc.importWarnings || [])]) } : {}),
       ...(doc.docxSourceId ? { docxSourceId:doc.docxSourceId, docxSourceUnchanged, docxSourceLayoutUnchanged, ...(docxProjection ? { docxProjection } : {}) } : {})
     };
   }
@@ -3090,6 +3099,7 @@ function importProject(data){
     title:data.title||'Imported document',
     html:data.html?safeHtml(data.html):`<p>${escapeHtml(data.text||'')}</p>`,
     importWarnings:normalisePagesImportWarnings(data.importWarnings),
+    ...(pagesRunning.normalizeRunning(data.running) ? { running:pagesRunning.normalizeRunning(data.running) } : {}),
     ...(typeof data.docxSourceId==='string' && /^[a-f0-9]{64}$/.test(data.docxSourceId) ? { docxSourceId:data.docxSourceId } : {})
   };
   if(kind==='pages') ensurePagesWordCraftDocumentId(state.docs.pages);
@@ -3313,6 +3323,7 @@ $('recovery-open').addEventListener('click',async()=>{
       watermark:pagesStyleSets.normalizeWatermark(record.watermark),
       pageColor:pagesStyleSets.normalizePageColor(record.pageColor),
       pageBorder:pagesStyleSets.normalizePageBorder(record.pageBorder),
+      ...(pagesRunning.normalizeRunning(record.running) ? { running:pagesRunning.normalizeRunning(record.running) } : {}),
       importWarnings:normalisePagesImportWarnings(record.importWarnings),
       ...(record.docxSourceId && record.docxSourceFingerprint ? {
         docxSourceId:record.docxSourceId,

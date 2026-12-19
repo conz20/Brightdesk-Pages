@@ -809,7 +809,6 @@ html.pages-dark-mode .pages-format-select{background:#252b39;color:#e6e9f1;borde
 .editor .pages-doc-dropcap::first-letter{float:left;margin:.04em .1em 0 0;font-size:3.2em;line-height:.86}
 .editor .pages-doc-caption{margin:4px 0 14px;color:#51515b;font-size:.86em;font-style:italic}
 @media print{
-  .pages-document-page[data-print-number="true"]::after{display:block!important;content:attr(data-page-number)!important;right:0;left:0;bottom:30px;color:#333!important;font-size:11px;text-align:center;visibility:visible!important}
   #pages-side-ruler{display:none!important}
 }
 
@@ -826,3 +825,20 @@ html.pages-dark-mode .pages-format-select{background:#252b39;color:#e6e9f1;borde
 
 /* Zoom is for the screen only. */
 @media print{#editor{zoom:1!important}}
+
+.pages-document-page[data-running="true"]::after{display:none!important}
+.pages-document-page::part(header),.pages-document-page::part(footer){position:absolute;display:grid;grid-template-columns:1fr auto 1fr;gap:12px;box-sizing:border-box;color:#5f5f68;font:12px/1.35 Inter,"Segoe UI",sans-serif;user-select:none;cursor:default}
+.pages-document-page::part(header){top:0;align-items:center}
+.pages-document-page::part(footer){bottom:0;align-items:center}
+.pages-document-page::part(center){text-align:center}
+.pages-document-page::part(right){text-align:right}
+.pages-document-page::part(notes){position:absolute}
+.pages-notes,.pages-document-page::part(notes){box-sizing:border-box;padding-top:15px;background:linear-gradient(currentColor 0 0) 0 9px / 33% 1px no-repeat;color:#303348;font:12px/1.4 Inter,"Segoe UI",sans-serif;user-select:none}
+.pages-notes > div,.pages-document-page::part(note){margin:0;white-space:pre-wrap;overflow-wrap:anywhere;cursor:pointer}
+.editor .pages-footnote{color:#2f4b9b;cursor:pointer}
+.pages-dialog:has(.pages-running-row){width:min(640px,92vw)!important}
+.pages-dialog .pages-running-row{display:grid;grid-template-columns:repeat(3,1fr);gap:0 10px;margin:0 0 10px;padding:8px 10px 0;border:1px solid var(--pl-line,#ccc);border-radius:6px}
+.pages-dialog .pages-running-fields{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.pages-dialog .pages-running-first{display:flex!important;align-items:center;gap:8px}
+.pages-dialog .pages-running-first input{width:16px!important;height:16px!important;margin:0!important}
+.pages-dialog textarea{display:block;box-sizing:border-box;width:100%;margin-top:4px;padding:7px 9px;color:var(--pl-ink);background:var(--pl-field);border:1px solid var(--pl-track);border-radius:5px;font:inherit;resize:vertical}

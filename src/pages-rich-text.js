@@ -40,6 +40,9 @@ window.BrightdeskPagesRichText = (() => {
     return Object.fromEntries(Object.entries(next).filter(([, value]) => value));
   }
 
+  // Set while a Word file is read: it can hold the comments and tracked changes too.
+  let review = null;
+
   function runsOf(node, style, runs) {
     if (node.nodeType === Node.TEXT_NODE) {
       const text = node.data
@@ -49,7 +52,13 @@ window.BrightdeskPagesRichText = (() => {
       if (text) runs.push({ text, ...style });
       return;
     }
-    if (node.nodeType !== Node.ELEMENT_NODE || node.tagName === 'DEL') return;
+    if (node.nodeType !== Node.ELEMENT_NODE) return;
+    if (node.matches('.pages-footnote')) {
+      runs.push({ footnote: node.dataset.note || '', ...(style.comments ? { comments: style.comments } : {}) });
+      return;
+    }
+    if (review) style = review(node, style);
+    else if (node.tagName === 'DEL') return;
     if (node.tagName === 'BR') runs.push({ text: '\n', ...style });
     else if (node.tagName === 'IMG')
       runs.push({
@@ -68,6 +77,10 @@ window.BrightdeskPagesRichText = (() => {
     // The browser keeps an empty line open with a break that nobody typed.
     if (runs.at(-1)?.text === '\n') runs.pop();
     return { type: 'p', ...more, runs };
+  }
+  function lookOf(element) {
+    const look = /^pages-doc-(title|subtitle)$/.exec(element.className)?.[1];
+    return look ? { look } : {};
   }
   const alignOf = element =>
     ['center', 'right', 'justify'].includes(getComputedStyle(element).textAlign) ? { align: getComputedStyle(element).textAlign } : {};
@@ -113,6 +126,7 @@ window.BrightdeskPagesRichText = (() => {
             {
               ...more,
               ...(tag === 'BLOCKQUOTE' ? { type: 'quote' } : {}),
+              ...lookOf(node),
               ...alignOf(node)
             },
             styleOf(node, {})
@@ -138,9 +152,23 @@ window.BrightdeskPagesRichText = (() => {
   }
 
   return Object.freeze({
-    read(element) {
+    read(element, { withReview = false } = {}) {
       const blocks = [];
-      read(element, blocks);
+      const marks = window.BrightdeskPagesReview;
+      review = withReview
+        ? (node, style) => {
+            const comment = node.tagName === 'SPAN' ? marks.readComment(node.getAttribute('data-pages-comment')) : null;
+            const next = { ...style };
+            if (comment) next.comments = [...(style.comments || []), comment];
+            if (node.tagName === 'INS' || node.tagName === 'DEL') next.change = marks.changeOf(node);
+            return next;
+          }
+        : null;
+      try {
+        read(element, blocks);
+      } finally {
+        review = null;
+      }
       return blocks;
     }
   });

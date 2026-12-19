@@ -100,12 +100,13 @@
       typeof run.text === 'string' &&
       Array.isArray(run.comments) &&
       run.comments.every(comment => readComment(JSON.stringify(comment)) !== null) &&
+      (run.footnote === undefined || typeof run.footnote === 'string') &&
       (run.change === undefined || (['insert', 'delete'].includes(run.change?.kind) && isName(run.change.by) && isTime(run.change.at)))
     );
   }
 
   // Turns blocks of runs into Word paragraph contents. Returns null for a block that only has plain text.
-  function createWordWriter(docx, blocks) {
+  function createWordWriter(docx, blocks, { room = 600 } = {}) {
     const places = new Map();
     blocks.forEach((block, blockIndex) => {
       if (block.runs === undefined) return;
@@ -131,13 +132,47 @@
     };
     // Word keeps a reply as another comment on the same words.
     for (const place of places.values()) place.numbers = [place.comment, ...place.comment.replies].map(note);
+    const footnotes = {};
+    const picture = run => {
+      const { data = '', alt = '', width = 300, height = 200 } = run.picture;
+      const found = /^data:image\/(png|jpeg|gif);base64,([A-Za-z0-9+/=]+)$/.exec(data);
+      if (!found) return [new docx.TextRun(`[${alt || 'Picture'}]`)];
+      const wide = Math.min(room, Math.max(1, width || 300));
+      return [
+        new docx.ImageRun({
+          type: found[1] === 'jpeg' ? 'jpg' : found[1],
+          data: Uint8Array.from(atob(found[2]), sign => sign.charCodeAt(0)),
+          transformation: { width: Math.round(wide), height: Math.max(1, Math.round((wide * (height || 200)) / (width || 300))) },
+          altText: { name: alt || 'Picture', title: alt || 'Picture', description: alt || '' }
+        })
+      ];
+    };
     let changes = 0;
     const write = run => {
+      if (run.picture) return picture(run);
+      if (run.footnote !== undefined) {
+        const id = Object.keys(footnotes).length + 1;
+        footnotes[id] = { children: run.footnote.split('\n').map(line => new docx.Paragraph({ children: [new docx.TextRun({ text: line, size: 18 })] })) };
+        return [new docx.FootnoteReferenceRun(id)];
+      }
+      const pieces = run.text.split('\n').map((text, at) => writeWords({ ...run, text }, at > 0));
+      const link = /^(?:https?:|mailto:)/i.test(run.link || '') ? run.link : '';
+      return link && !run.change ? [new docx.ExternalHyperlink({ link, children: pieces })] : pieces;
+    };
+    const writeWords = (run, newLine) => {
       const look = {
         text: run.text,
         bold: run.bold === true,
         italics: run.italic === true,
-        underline: run.underline === true ? {} : undefined
+        underline: run.underline === true || run.link ? {} : undefined,
+        strike: run.strike === true || undefined,
+        superScript: run.raised === 'super' || undefined,
+        subScript: run.raised === 'sub' || undefined,
+        color: run.color ? run.color.slice(1) : run.link ? '0563C1' : undefined,
+        shading: run.highlight ? { type: 'clear', color: 'auto', fill: run.highlight.slice(1) } : undefined,
+        size: run.size ? Math.round(run.size * 2) : undefined,
+        font: run.font || undefined,
+        break: newLine ? 1 : undefined
       };
       if (!run.change) return new docx.TextRun(look);
       changes += 1;
@@ -151,6 +186,7 @@
     };
     return {
       comments: notes,
+      footnotes,
       children(block, blockIndex) {
         if (!block.runs) return null;
         return block.runs.flatMap((run, runIndex) => {
@@ -158,7 +194,7 @@
           const numbers = end => [...places.values()].filter(place => place[end] === here).flatMap(place => place.numbers);
           return [
             ...numbers('first').map(id => new docx.CommentRangeStart(id)),
-            write(run),
+            ...write(run),
             ...numbers('last').flatMap(id => [new docx.CommentRangeEnd(id), new docx.TextRun({ children: [new docx.CommentReference(id)] })])
           ];
         });
@@ -172,6 +208,7 @@
     isReviewAttribute,
     isName,
     readRuns,
+    changeOf,
     groupChanges,
     createWordWriter
   });

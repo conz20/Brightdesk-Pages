@@ -3,7 +3,8 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const { TextDecoder } = require('node:util');
 const appCatalog = require('./app-catalog');
-const { createWordWriter } = require('./pages-review');
+const { writeWord } = require('./pages-word-writer');
+const { notesFromWord, notesForWeb, runningFromWord } = require('./pages-running');
 const { inspectDocxPackage } = require('./docx-package-inspection');
 const { inspectDocxOpcPackage } = require('./docx-opc-inventory');
 const { assertSafeDocxRelationships } = require('./docx-relationship-safety');
@@ -330,7 +331,7 @@ async function openOfficeFile(filePath, options = {}) {
           { buffer },
           { includeEmbeddedStyleMap: false }
         );
-        html = result.value;
+        html = notesFromWord(result.value);
         conversionMessages = result.messages.slice(0, 10)
           .map(item => `DOCX conversion note: ${String(item.message || 'An unsupported document feature was encountered.').slice(0, 800)}`);
       } catch (error) {
@@ -354,6 +355,16 @@ async function openOfficeFile(filePath, options = {}) {
     if (!docxSourceModel) {
       importWarnings.push('Pages could not build a structured Word source model for every element in this document. The original package remains the preservation reference; unsupported editing is not enabled.');
     }
+    let running = null;
+    try {
+      const parts = await require('jszip').loadAsync(buffer);
+      running = await runningFromWord(async name => {
+        const entry = parts.file(name);
+        return entry && (entry._data?.uncompressedSize || 0) <= MAX_DOCUMENT_TEXT_BYTES ? entry.async('string') : null;
+      });
+    } catch {
+      importWarnings.push('The header and footer of this Word file could not be read.');
+    }
     let docxSourceId;
     if (typeof options.retainDocxPackage === 'function') {
       try {
@@ -375,6 +386,7 @@ async function openOfficeFile(filePath, options = {}) {
       html,
       importWarnings: importWarnings.slice(0, 20),
       docxLossReport: inspection.lossReport,
+      ...(running ? { running } : {}),
       ...(docxSourceId ? { docxSourceId } : {})
     };
   }
@@ -489,17 +501,25 @@ async function exportOfficeFile(payload, filePath, options = {}) {
       await fs.writeFile(filePath, originalPackage);
       return { preservedSourcePackage: true };
     }
-    const docx = require('docx');
-    const { Document, Packer, Paragraph, TextRun, HeadingLevel } = docx;
     const blocks = payload.blocks?.length ? payload.blocks : htmlToBlocks(payload.html).map(text => ({ text, type: 'paragraph' }));
-    const writer = createWordWriter(docx, blocks);
-    const children = blocks.map((block, index) => new Paragraph({
-      heading: block.type === 'h1' ? HeadingLevel.HEADING_1 : block.type === 'h2' ? HeadingLevel.HEADING_2 : block.type === 'h3' ? HeadingLevel.HEADING_3 : undefined,
-      bullet: block.type === 'li' ? { indent: 360 } : undefined,
-      children: writer.children(block, index) || [new TextRun({ text: block.text || '', bold: !!block.bold, italics: !!block.italic, underline: block.underline ? {} : undefined })]
-    }));
-    const doc = new Document({ ...(writer.comments.length ? { comments: { children: writer.comments } } : {}), sections: [{ children }] });
-    await fs.writeFile(filePath, await Packer.toBuffer(doc)); return;
+    const rich = Array.isArray(payload.rich)
+      ? payload.rich
+      : blocks.map(({ type, text, bold, italic, underline, runs }) => ({
+          type: /^h[1-6]$/.test(type) ? type : 'p',
+          ...(type === 'li' ? { list: 'bullets', level: 0 } : {}),
+          runs: runs || [{ text: text || '', bold, italic, underline }]
+        }));
+    const contents = await writeWord({ rich, page: payload.page, title: payload.title, running: payload.running });
+    // The old file is replaced only by a complete new one.
+    const partial = `${filePath}.${process.pid}.part`;
+    try {
+      await fs.writeFile(partial, contents);
+      await fs.rename(partial, filePath);
+    } catch (error) {
+      await fs.rm(partial, { force: true });
+      throw error;
+    }
+    return;
   }
   if (kind === 'sheets' && (ext === '.xlsx' || ext === '.xlsm')) {
     const ExcelJS = require('exceljs');
@@ -541,7 +561,7 @@ async function exportOfficeFile(payload, filePath, options = {}) {
     return;
   }
   if (kind === 'pages' && ext === '.html') {
-    const html = String(payload.html || '').replace(/\sdata-bd-docx-source-paragraph="(?:0|[1-9]\d{0,5})"/g, '');
+    const html = notesForWeb(String(payload.html || '')).replace(/\sdata-bd-docx-source-paragraph="(?:0|[1-9]\d{0,5})"/g, '');
     await fs.writeFile(filePath, html, 'utf8');
     return;
   }
