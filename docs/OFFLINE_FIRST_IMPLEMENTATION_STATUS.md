@@ -1,21 +1,22 @@
 # Brightdesk Pages — Offline-First and Rust Implementation Status
 
-**Repository:** `Brightdesk-Pages`  
+**Repository:** Brightdesk-Pages  
 **Scope:** This standalone application only. Brightdesk Suite is separate.  
-**Current overall state:** **Not yet evidenced**. This file is a live work record, not a completion claim.
+**Current overall state:** **Not yet evidenced**.
 
 ## Rust native support inventory
 
-No Rust Cargo workspace or `src/rust-engine.js` wrapper is currently present on main. Rust is not yet integrated into this app's shipped runtime.
+A curated Rust workspace already exists at vendor/wordcraft-core, with a local document-engine build script and Rust sidecar/process protocol. The protocol has a strict networkAccess: false capability handshake and local bounded messaging. However, the document-engine sidecar is disabled by default in customer builds, and an explicit opt-in is rejected when app.isPackaged is true. This is an existing development/native proof-of-concept, **not yet a production customer-facing Rust integration**.
 
-**Candidate workload to profile:** Profile large local DOCX/OOXML package inspection, paragraph/text model processing, local document indexing and other document-heavy operations. Select one real workload only after measuring the current JavaScript implementation.
+**Candidate workload:** Local DOCX/OOXML package inspection, document model conversion and large local document processing. First audit the existing Rust workspace and sidecar. Do not create a second Rust crate or duplicate parser if the existing engine can safely serve the workload. Keep the no-PDF-conversion rule intact.
 
 Required outcome:
-- Add a small Rust N-API component only after a reproducible benchmark shows a meaningful benefit for a real Pages operation.
-- Keep Electron/JavaScript as the app lifecycle and UI layer.
-- Keep an equivalent JavaScript fallback so the app remains usable if the native module cannot load; packaged builds should include the native module and verify it actually loads.
-- Rust processing must be local, deterministic, bounded, input-validated and network-free.
-- Record baseline/after throughput and memory/latency figures with identical local fixtures. Do not claim a speedup without results.
+- Reuse the existing Rust work where the code and licence/provenance permit.
+- Keep all document/file access and save dialogs in the trusted Electron main process; Rust handles bounded local processing only.
+- Rust must remain network-free; keep and verify the networkAccess:false protocol guard.
+- Preserve the existing JavaScript editor, data model and fallback route. Do not enable the customer packaged sidecar until real workflow, security, compatibility and three-platform acceptance gates pass.
+- Benchmark the selected local document workload against the current JavaScript path using the same legally usable fixtures.
+- Keep Rust toolchain pins unchanged.
 
 ## Offline-first acceptance record
 
@@ -23,7 +24,7 @@ Required outcome:
 | --- | --- | --- |
 | Clean offline installation and first launch | Not yet evidenced | Outstanding |
 | Create, edit, save, close and reopen local work | Not yet evidenced | Outstanding |
-| Product-specific local workflow: DOCX/OOXML import, editing, save/reopen, document recovery and installed proofing resources | Not yet evidenced | Outstanding |
+| DOCX/OOXML import, editing, save/reopen, recovery and installed proofing resources | Not yet evidenced | Outstanding |
 | Local search, import/export and processing | Not yet evidenced | Outstanding |
 | Interrupted-save and recovery behaviour | Not yet evidenced | Outstanding |
 | Local workflow continues during loss of connectivity | Not yet evidenced | Outstanding |
@@ -33,14 +34,15 @@ Required outcome:
 | No customer content, filenames, paths or usage data leave the device | Not yet evidenced | Outstanding |
 | Installed fonts/dictionaries/language resources work offline | Not yet evidenced | Outstanding |
 | Local data migration and existing-data preservation while offline | Not yet evidenced | Outstanding |
-| Rust native operation, JavaScript parity/fallback and actual app call site | Not yet evidenced | Outstanding |
-| Rust format, Clippy, Cargo tests and Node/N-API integration tests | Not yet evidenced | Outstanding |
+| Existing Rust sidecar offline protocol and packaged customer path | Not yet evidenced | Outstanding |
+| Rust format, Clippy, Cargo tests and sidecar/N-API integration tests | Not yet evidenced | Outstanding |
+| Rust/JS parity and measured local workload benefit | Not yet evidenced | Outstanding |
 | Windows packaged runtime verification | Not yet evidenced | Outstanding |
 | macOS packaged runtime verification | Not yet evidenced | Outstanding |
 | Linux packaged runtime verification | Not yet evidenced | Outstanding |
 
 ## Evidence format
 
-For every test, record the exact repository, full commit SHA, product version, OS/version/architecture, network isolation method, test command or repeatable manual procedure, pass/fail result, benchmark inputs/results where applicable, and link to the CI run or report. Redact customer data, tokens and local private paths.
+For every test, record the exact repository, full commit SHA, product version, OS/version/architecture, network isolation method, test procedure, result, benchmark inputs/results and CI/report link. Use legal/synthetic fixtures only; redact customer documents, tokens and local private paths.
 
-A product cannot be marked verified based on documentation, compilation, a generic CI job, or a development-only test. Keep every untested platform and acceptance item outstanding.
+A development-only sidecar test, documentation, compilation or generic CI job does not prove the installed Pages product uses Rust or works offline.
