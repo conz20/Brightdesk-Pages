@@ -58,12 +58,15 @@ jobs:
           - platform: win
             runner: windows-latest
             package_args: --win --dir --x64
+            unpacked_dir: win-unpacked
           - platform: mac
             runner: macos-latest
             package_args: --mac --dir --universal
+            unpacked_dir: mac-universal
           - platform: linux
             runner: ubuntu-latest
             package_args: --linux --dir --x64
+            unpacked_dir: linux-unpacked
     runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -88,6 +91,8 @@ jobs:
         run: npx electron-builder ${{ matrix.package_args }} --publish never --config electron-builder.app.config.js
         env:
           BRIGHTDESK_APP_ID: pages
+      - name: Verify the packaged Pages app contains the local Voice native runtime
+        run: node scripts/verify-native-voice-runtime.js release/apps/pages/${{ matrix.unpacked_dir }}/resources/native-host
       - name: Verify the packaged Pages app contains its native sidecar
         run: node scripts/verify-packaged-document-engine.js ${{ matrix.platform }} release/apps/pages
       - name: Start the packaged native sidecar offline and lay out a local document
