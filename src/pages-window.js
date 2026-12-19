@@ -142,7 +142,7 @@ const pagesCaretBlock = () => {
   return (node?.nodeType === Node.TEXT_NODE ? node.parentElement : node)?.closest?.(PAGES_BLOCKS);
 };
 // How many letters of its line are in front of the caret. The browser moves the caret to the start of a line that becomes a list or a heading.
-function pagesCaretPlace() {
+function pagesLinePlace() {
   const selection = window.getSelection();
   const block = pagesCaretBlock();
   if (!selection.isCollapsed || !block || !editor.contains(block)) return null;
@@ -151,7 +151,7 @@ function pagesCaretPlace() {
   before.setEnd(selection.anchorNode, selection.anchorOffset);
   return before.toString().length;
 }
-function setPagesCaretPlace(block, place) {
+function setPagesLinePlace(block, place) {
   if (!block || !editor.contains(block)) return;
   const words = document.createTreeWalker(block, NodeFilter.SHOW_TEXT);
   let left = place;
@@ -176,25 +176,35 @@ function insertPagesInline(html, { spaced = false } = {}) {
   const loose = () => [...editor.querySelectorAll('.pages-document-page > br')];
   const before = loose();
   let space = '';
+  let spaceNode = null;
   if (spaced) {
-    // One space in front of it. A space at the very end of a line would be lost.
-    const { anchorNode, anchorOffset } = window.getSelection();
-    const words = anchorNode?.nodeType === Node.TEXT_NODE ? anchorNode.data.slice(0, anchorOffset) : '';
-    if (/\s$/.test(words)) document.execCommand('delete');
-    if (words && !/[([“‘]$/.test(words)) space = ' ';
+    // One space in front of it. A plain space at the end of a line would be lost, so it goes in as a fixed one first.
+    const selection = window.getSelection();
+    const { anchorNode: node, anchorOffset: offset } = selection;
+    const words = node?.nodeType === Node.TEXT_NODE ? node.data.slice(0, offset) : '';
+    const bare = words.trimEnd();
+    if (bare && !/[([“‘]$/.test(bare)) {
+      space = '\u00a0';
+      spaceNode = node;
+      selection.setBaseAndExtent(node, bare.length, node, offset);
+    }
   }
   document.execCommand('insertHTML', false, space + html);
+  if (space) {
+    const before = editor.contains(spaceNode) ? spaceNode : null;
+    if (before?.data.endsWith(space)) before.replaceData(before.length - 1, 1, ' ');
+  }
   loose().forEach(line => !before.includes(line) && line.remove());
 }
 
 function changePagesText(command, value) {
   editor.focus();
   if (pagesSavedEditorRange) restorePagesEditorSelection();
-  const place = /List$|^formatBlock$/.test(command) ? pagesCaretPlace() : null;
+  const place = /List$|^formatBlock$/.test(command) ? pagesLinePlace() : null;
   document.execCommand(command, false, value);
   const line = pagesCaretBlock();
   if (/List$/.test(command)) freePagesLists();
-  if (place !== null) setPagesCaretPlace(line, place);
+  if (place !== null) setPagesLinePlace(line, place);
   rememberPagesEditorSelection();
   finishPagesFormattingChange();
 }
