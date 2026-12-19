@@ -6,8 +6,22 @@ const path = require('node:path');
 const {
   DocumentEngineProcess,
   documentEngineDirectory,
-  resolveDocumentEnginePath
+  resolveDocumentEnginePath,
+  shouldEnableDocumentEngine
 } = require('../src/document-engine-process');
+
+
+test('packaged standalone Pages always enables its bundled native document engine', () => {
+  assert.equal(shouldEnableDocumentEngine({ isPackaged: true, productId: 'pages' }), true);
+  assert.equal(shouldEnableDocumentEngine({ isPackaged: true, productId: 'sheets' }), false);
+  assert.equal(shouldEnableDocumentEngine({ isPackaged: true, productId: null }), false);
+});
+
+test('development Pages requires explicit native document-engine opt-in', () => {
+  assert.equal(shouldEnableDocumentEngine({ isPackaged: false, productId: 'pages' }), false);
+  assert.equal(shouldEnableDocumentEngine({ isPackaged: false, productId: 'pages', developmentOptIn: true }), true);
+  assert.equal(shouldEnableDocumentEngine({ isPackaged: false, productId: 'sheets', developmentOptIn: true }), false);
+});
 
 function createManager(mode = 'normal') {
   return new DocumentEngineProcess({

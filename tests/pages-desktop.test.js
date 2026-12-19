@@ -71,12 +71,13 @@ test('Pages main process imports the canonical product catalogue before validati
 });
 
 
-test('Pages native document-engine IPC remains opt-in and uses fixed preload operations', () => {
+test('Pages packaged document-engine activation and uses fixed preload operations', () => {
   const root = path.resolve(__dirname, '..');
   const main = fs.readFileSync(path.join(root, 'src', 'main.js'), 'utf8');
   const preload = fs.readFileSync(path.join(root, 'src', 'preload.js'), 'utf8');
-  assert.match(main, /process\.env\.BRIGHTDESK_DOCUMENT_ENGINE_ENABLED !== '1'/);
-  assert.match(main, /if \(app\.isPackaged \|\| selectedProductId !== 'pages' \|\| process\.env\.BRIGHTDESK_DOCUMENT_ENGINE_ENABLED !== '1'\) return null;/);
+  assert.ok(main.includes("developmentOptIn: process.env.BRIGHTDESK_DOCUMENT_ENGINE_ENABLED === '1'"));
+  assert.ok(main.includes('shouldEnableDocumentEngine({'));
+  assert.ok(main.includes('isPackaged: app.isPackaged'));
   assert.match(main, /ipcMain\.handle\('document-engine:request', async \(event, operation, payload\) =>/);
   assert.match(main, /if \(!senderIsMainFrame\(event\)\) throw new Error\('Invalid document engine request\.'\)/);
   assert.match(main, /app\.on\('before-quit', \(\) => \{ documentEngineProcess\?\.close\(\); \}\)/);
@@ -368,3 +369,12 @@ test('Pages desktop validation and installer jobs do not depend on remote npm ca
   }
 });
 
+
+test('packaged Pages launch smoke test requires the local Rust document engine before and after restart', () => {
+  const root = path.resolve(__dirname, '..');
+  const smoke = fs.readFileSync(path.join(root, 'scripts', 'smoke-packaged-pages-app.js'), 'utf8');
+  assert.ok(smoke.includes('async function assertNativeDocumentEngineReady('));
+  assert.ok(smoke.includes('value?.enabled === true'));
+  assert.ok(smoke.includes("value?.state === 'ready'"));
+  assert.equal(smoke.split('await assertNativeDocumentEngineReady(').length - 1, 2);
+});

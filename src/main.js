@@ -27,7 +27,7 @@ const { PagesWordcraftModelStore } = require('./pages-wordcraft-model-store');
 const { getDocxExportWarning } = require('./docx-export-policy');
 const { createDocxSourceParagraphBindings, buildDocxTextEditsFromProjection } = require('./docx-edit-map');
 const { DOCUMENT_ENGINE_PROTOCOL_VERSION } = require('./document-engine-contract');
-const { DocumentEngineProcess, resolveDocumentEnginePath } = require('./document-engine-process');
+const { DocumentEngineProcess, resolveDocumentEnginePath, shouldEnableDocumentEngine } = require('./document-engine-process');
 const { createSingleFlight } = require('./single-flight');
 let mainWindow;
 let agreementWindow;
@@ -57,7 +57,11 @@ if (selectedProductId && !supportedProducts.has(selectedProductId)) {
 }
 
 function getDocumentEngineProcess() {
-  if (app.isPackaged || selectedProductId !== 'pages' || process.env.BRIGHTDESK_DOCUMENT_ENGINE_ENABLED !== '1') return null;
+  if (!shouldEnableDocumentEngine({
+    isPackaged: app.isPackaged,
+    productId: selectedProductId,
+    developmentOptIn: process.env.BRIGHTDESK_DOCUMENT_ENGINE_ENABLED === '1'
+  })) return null;
   if (!documentEngineProcess) {
     documentEngineProcess = new DocumentEngineProcess({
       executablePath: resolveDocumentEnginePath({

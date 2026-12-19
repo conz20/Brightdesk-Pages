@@ -186,6 +186,25 @@ const MAIN_IS_READY = value => value?.title === 'Brightdesk Pages'
   && value?.state === 'complete'
   && value?.text?.includes('Brightdesk Pages');
 
+async function assertNativeDocumentEngineReady(target, child, phase) {
+  const requiredOperations = ['document.create', 'document.importDocx.start', 'document.exportDocx.start'];
+  const capabilities = await waitForPage(
+    target,
+    'window.brightdesk.getDocumentEngineCapabilities()',
+    value => value?.protocolVersion === 1
+      && value?.enabled === true
+      && value?.state === 'ready'
+      && Array.isArray(value.operations)
+      && requiredOperations.every(operation => value.operations.includes(operation)),
+    child,
+    phase
+  );
+  if (!capabilities || capabilities.enabled !== true || capabilities.state !== 'ready') {
+    throw new Error('The packaged Pages app did not activate its bundled Rust document engine. ' + JSON.stringify(capabilities));
+  }
+  return capabilities;
+}
+
 async function run() {
   const [platform, directory] = process.argv.slice(2);
   if (!platform || !directory) {
@@ -227,6 +246,7 @@ async function run() {
         'the main Pages window after Terms acceptance'
       );
       await waitForPage(main, MAIN_STATE, MAIN_IS_READY, child, 'The main Pages renderer after Terms acceptance');
+      await assertNativeDocumentEngineReady(main, child, 'The packaged Pages Rust engine after first-run Terms acceptance');
     } finally {
       await stop(child);
     }
@@ -241,6 +261,7 @@ async function run() {
         'the main Pages window after restart'
       );
       await waitForPage(main, MAIN_STATE, MAIN_IS_READY, child, 'The main Pages renderer after restart');
+      await assertNativeDocumentEngineReady(main, child, 'The packaged Pages Rust engine after accepted restart');
       const targets = await json('http://127.0.0.1:' + debugPort + '/json/list');
       if (targets.some(item => item.url.toLowerCase().includes('terms.html'))) {
         throw new Error('Terms prompt reappeared after acceptance. ' + processDiagnostics(child));
