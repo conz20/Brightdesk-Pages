@@ -78,9 +78,274 @@ jobs:
           package-manager-cache: false
       - name: Configure the Windows x64 MSVC toolchain
         if: matrix.platform == 'win'
-        uses: ilammy/msvc-dev-cmd@460a772e4cf7358f9f2f23773240813e40e7a894
+        shell: pwsh
+        run: |
+          $vswhere = Join-Path (Join-Path $env:SystemDrive 'Program Files (x86)') 'Microsoft Visual Studio\Installer\vswhere.exe'
+          if (-not (Test-Path $vswhere)) { throw 'Visual Studio vswhere.exe was not found on the Windows runner.' }
+          $installationPath = & $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          if (-not $installationPath) { throw 'The Visual Studio C++ x64 build tools are not installed.' }
+          $vcvars = Join-Path $installationPath 'VC\Auxiliary\Build\vcvars64.bat'
+          if (-not (Test-Path $vcvars)) { throw 'vcvars64.bat was not found in the selected Visual Studio installation.' }
+          $cmdLine = 'call "' + $vcvars + '" >nul && set'
+          $environmentLines = & $env:ComSpec /d /c $cmdLine
+          if ($LASTEXITCODE -ne 0) { throw 'vcvars64.bat failed to configure the MSVC x64 environment.' }
+          $compiler = Get-ChildItem (Join-Path $installationPath 'VC\Tools\MSVC') -Directory | Sort-Object Name -Descending | Select-Object -First 1
+          $compilerPath = Join-Path $compiler.FullName 'bin\Hostx64\x64\cl.exe'
+          if (-not (Test-Path $compilerPath)) { throw 'The MSVC x64 compiler cl.exe was not found.' }
+          $allowedNames = '^(PATH|INCLUDE|LIB|LIBPATH|VCINSTALLDIR|VCToolsInstallDir|VCToolsVersion|VSINSTALLDIR|WindowsSdkDir|WindowsSDKVersion|WindowsSDKLibVersion|UniversalCRTSdkDir|UCRTVersion|VisualStudioVersion|VSCMD_ARG_TGT_ARCH|VSCMD_VER)
+      - name: Install Windows CMake and Ninja
+        if: matrix.platform == 'win'
+        shell: pwsh
+        run: choco install cmake ninja --yes --no-progress
+      - name: Install macOS CMake and Ninja
+        if: matrix.platform == 'mac'
+        run: brew install cmake ninja pkg-config
+      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # Rust 1.100.1
         with:
-          arch: x64
+          toolchain: 1.100.1
+      - name: Install Linux audio development headers
+        if: matrix.platform == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends pkg-config libasound2-dev cmake ninja-build
+      - name: Build the Pages native adapter for this runner
+        run: node scripts/build-document-engine.js ${{ matrix.platform }}
+      - name: Install locked desktop packaging dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Package an unpacked Pages app with its native sidecar
+        run: npx electron-builder ${{ matrix.package_args }} --publish never --config electron-builder.app.config.js
+        env:
+          BRIGHTDESK_APP_ID: pages
+      - name: Verify the packaged Pages app contains the local Voice native runtime
+        run: node scripts/verify-native-voice-runtime.js release/apps/pages/${{ matrix.unpacked_dir }}/resources/native-host
+      - name: Verify the packaged Pages app contains its native sidecar
+        run: node scripts/verify-packaged-document-engine.js ${{ matrix.platform }} release/apps/pages
+      - name: Start the packaged native sidecar offline and lay out a local document
+        run: node scripts/smoke-packaged-document-engine.js ${{ matrix.platform }} release/apps/pages
+      - name: Launch packaged Pages, accept first-run terms and verify restart (Windows/macOS)
+        if: matrix.platform != 'linux'
+        run: node scripts/smoke-packaged-pages-app.js ${{ matrix.platform }} release/apps/pages
+      - name: Prepare a scoped AppArmor user-namespace profile for packaged Electron (Linux)
+        if: matrix.platform == 'linux'
+        shell: bash
+        run: |
+          restricted=0
+          if [[ -r /proc/sys/kernel/apparmor_restrict_unprivileged_userns ]]; then
+            restricted="$(cat /proc/sys/kernel/apparmor_restrict_unprivileged_userns)"
+          fi
+          echo "kernel.apparmor_restrict_unprivileged_userns=$restricted"
+          if [[ "$restricted" == "1" ]]; then
+            if ! command -v apparmor_parser >/dev/null 2>&1; then
+              sudo apt-get update
+              sudo apt-get install -y apparmor
+            fi
+            executable="$(realpath release/apps/pages/linux-unpacked/brightdesk-pages)"
+            profile="$RUNNER_TEMP/brightdesk-pages-electron-ci.apparmor"
+            printf 'abi <abi/4.0>,\n\ninclude <tunables/global>\n\n%s flags=(unconfined) {\n  userns,\n}\n' "$executable" > "$profile"
+            sudo apparmor_parser -r "$profile"
+            echo "Loaded the app-specific AppArmor userns permission for: $executable"
+          else
+            echo "The runner does not restrict unprivileged user namespaces; no AppArmor override is needed."
+          fi
+      - name: Launch packaged Pages, accept first-run terms and verify restart (Linux)
+        if: matrix.platform == 'linux'
+        run: xvfb-run -a node scripts/smoke-packaged-pages-app.js linux release/apps/pages
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: Brightdesk-Pages-document-engine-${{ matrix.platform }}
+          path: release/document-engine/**
+          if-no-files-found: error
+          retention-days: 14
+
+  build:
+    name: Build ${{ matrix.platform }} desktop installer
+    if: github.event_name == 'workflow_dispatch' && inputs.build_installers == true
+    needs: test
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: win
+            runner: windows-latest
+          - platform: mac
+            runner: macos-latest
+          - platform: linux
+            runner: ubuntu-latest
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26.14.0
+          package-manager-cache: false
+      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8
+        with:
+          toolchain: 1.100.1
+      - run: npm ci --no-audit --no-fund
+      - run: npm run dist:desktop:${{ matrix.platform }}
+      - run: npm run verify:desktop:${{ matrix.platform }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: Brightdesk-Pages-${{ matrix.platform }}
+          path: release/apps/pages/**
+          if-no-files-found: error
+          retention-days: 14
+
+  publish:
+    name: Publish approved Brightdesk Pages release
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.actor == github.repository_owner && inputs.build_installers == true && inputs.publish_release == true
+    needs: build
+    runs-on: ubuntu-slim
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: Brightdesk-Pages-*
+          path: release
+          merge-multiple: true
+      - uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
+        with:
+          tag_name: ${{ inputs.release_tag }}
+          name: Brightdesk Pages ${{ inputs.release_tag }}
+          generate_release_notes: true
+          files: release/**
+
+          foreach ($line in $environmentLines) {
+            if ($line -match '^([^=]+)=(.*)
+      - name: Install Windows CMake and Ninja
+        if: matrix.platform == 'win'
+        shell: pwsh
+        run: choco install cmake ninja --yes --no-progress
+      - name: Install macOS CMake and Ninja
+        if: matrix.platform == 'mac'
+        run: brew install cmake ninja pkg-config
+      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # Rust 1.100.1
+        with:
+          toolchain: 1.100.1
+      - name: Install Linux audio development headers
+        if: matrix.platform == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends pkg-config libasound2-dev cmake ninja-build
+      - name: Build the Pages native adapter for this runner
+        run: node scripts/build-document-engine.js ${{ matrix.platform }}
+      - name: Install locked desktop packaging dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Package an unpacked Pages app with its native sidecar
+        run: npx electron-builder ${{ matrix.package_args }} --publish never --config electron-builder.app.config.js
+        env:
+          BRIGHTDESK_APP_ID: pages
+      - name: Verify the packaged Pages app contains the local Voice native runtime
+        run: node scripts/verify-native-voice-runtime.js release/apps/pages/${{ matrix.unpacked_dir }}/resources/native-host
+      - name: Verify the packaged Pages app contains its native sidecar
+        run: node scripts/verify-packaged-document-engine.js ${{ matrix.platform }} release/apps/pages
+      - name: Start the packaged native sidecar offline and lay out a local document
+        run: node scripts/smoke-packaged-document-engine.js ${{ matrix.platform }} release/apps/pages
+      - name: Launch packaged Pages, accept first-run terms and verify restart (Windows/macOS)
+        if: matrix.platform != 'linux'
+        run: node scripts/smoke-packaged-pages-app.js ${{ matrix.platform }} release/apps/pages
+      - name: Prepare a scoped AppArmor user-namespace profile for packaged Electron (Linux)
+        if: matrix.platform == 'linux'
+        shell: bash
+        run: |
+          restricted=0
+          if [[ -r /proc/sys/kernel/apparmor_restrict_unprivileged_userns ]]; then
+            restricted="$(cat /proc/sys/kernel/apparmor_restrict_unprivileged_userns)"
+          fi
+          echo "kernel.apparmor_restrict_unprivileged_userns=$restricted"
+          if [[ "$restricted" == "1" ]]; then
+            if ! command -v apparmor_parser >/dev/null 2>&1; then
+              sudo apt-get update
+              sudo apt-get install -y apparmor
+            fi
+            executable="$(realpath release/apps/pages/linux-unpacked/brightdesk-pages)"
+            profile="$RUNNER_TEMP/brightdesk-pages-electron-ci.apparmor"
+            printf 'abi <abi/4.0>,\n\ninclude <tunables/global>\n\n%s flags=(unconfined) {\n  userns,\n}\n' "$executable" > "$profile"
+            sudo apparmor_parser -r "$profile"
+            echo "Loaded the app-specific AppArmor userns permission for: $executable"
+          else
+            echo "The runner does not restrict unprivileged user namespaces; no AppArmor override is needed."
+          fi
+      - name: Launch packaged Pages, accept first-run terms and verify restart (Linux)
+        if: matrix.platform == 'linux'
+        run: xvfb-run -a node scripts/smoke-packaged-pages-app.js linux release/apps/pages
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: Brightdesk-Pages-document-engine-${{ matrix.platform }}
+          path: release/document-engine/**
+          if-no-files-found: error
+          retention-days: 14
+
+  build:
+    name: Build ${{ matrix.platform }} desktop installer
+    if: github.event_name == 'workflow_dispatch' && inputs.build_installers == true
+    needs: test
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: win
+            runner: windows-latest
+          - platform: mac
+            runner: macos-latest
+          - platform: linux
+            runner: ubuntu-latest
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26.14.0
+          package-manager-cache: false
+      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8
+        with:
+          toolchain: 1.100.1
+      - run: npm ci --no-audit --no-fund
+      - run: npm run dist:desktop:${{ matrix.platform }}
+      - run: npm run verify:desktop:${{ matrix.platform }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: Brightdesk-Pages-${{ matrix.platform }}
+          path: release/apps/pages/**
+          if-no-files-found: error
+          retention-days: 14
+
+  publish:
+    name: Publish approved Brightdesk Pages release
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.actor == github.repository_owner && inputs.build_installers == true && inputs.publish_release == true
+    needs: build
+    runs-on: ubuntu-slim
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: Brightdesk-Pages-*
+          path: release
+          merge-multiple: true
+      - uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
+        with:
+          tag_name: ${{ inputs.release_tag }}
+          name: Brightdesk Pages ${{ inputs.release_tag }}
+          generate_release_notes: true
+          files: release/**
+) {
+              $name = $matches[1]
+              $value = $matches[2]
+              if ($name -match $allowedNames) { "$name=$value" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append }
+            }
+          }
+          Write-Host "Configured MSVC x64 compiler: $compilerPath"
+          & $compilerPath /Bv
       - name: Install Windows CMake and Ninja
         if: matrix.platform == 'win'
         shell: pwsh
