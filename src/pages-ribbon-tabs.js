@@ -302,6 +302,13 @@ function addPagesInsertRibbon(toolbar) {
     size: 'large',
     action: () => choosePagesFile('image/png,image/jpeg,image/gif,image/webp', insertPagesPicture)
   });
+  pagesTool(toolbar.lastElementChild.firstElementChild, {
+    icon: 'textBox',
+    caption: 'Text box',
+    hint: 'A box with its own words, with the text around it',
+    size: 'large',
+    action: insertPagesTextBox
+  });
 
   pagesTool(ribbonGroup(toolbar, 'Links'), {
     icon: 'link',
@@ -439,10 +446,20 @@ function addPagesLayoutRibbon(toolbar) {
     });
   });
   pagesTool(setup, {
-    icon: 'pageBreak',
-    caption: 'Page break',
+    icon: 'columns',
+    caption: 'Columns',
+    hint: 'Set this section in one, two or three columns',
     size: 'large',
-    action: insertPagesPageBreak
+    menu: true,
+    action: openPagesColumnsMenu
+  });
+  pagesTool(setup, {
+    icon: 'pageBreak',
+    caption: 'Breaks',
+    hint: 'Start a new page, column or section',
+    size: 'large',
+    menu: true,
+    action: openPagesBreaksMenu
   });
 
   const paragraph = ribbonGroup(toolbar, t('common.paragraph'));

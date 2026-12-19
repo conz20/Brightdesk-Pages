@@ -7,6 +7,7 @@ const { normalizeRunning, pieces, PLACES } = require('./pages-running');
 const { paper } = require('./pages-formats');
 
 const DEEPEST = 8;
+const BOX_FILLS = { grey: 'F0F0F3', blue: 'E6EEFB', green: 'E6F4EA', yellow: 'FFF6D6' };
 const twips = cm => Math.round((cm / 2.54) * 1440);
 const HEADINGS = {
   h1: 'HEADING_1',
@@ -62,6 +63,7 @@ function runningLine(Kind, row, room, title) {
 function paragraphsOf(blocks, found = []) {
   for (const block of blocks) {
     if (block.type === 'table') block.rows.flat().forEach(cell => paragraphsOf(cell, found));
+    else if (block.type === 'box') paragraphsOf(block.blocks, found);
     else if (block.runs) {
       block.runs = block.runs.map(run => ({
         text: '',
@@ -118,6 +120,40 @@ async function writeWord({ rich, page, title = '', running }) {
       children: place.has(block) ? writer.children(block, place.get(block)) : []
     });
   }
+  // Word shows a one-cell table with its own place like a text box, and every version can change it.
+  function textBox(block) {
+    const line = { style: docx.BorderStyle.SINGLE, size: 6, color: '8A8A94' };
+    const wide = Math.round((room * block.width) / 100);
+    const beside = block.wrap !== 'center';
+    return new docx.Table({
+      width: { size: wide, type: docx.WidthType.DXA },
+      columnWidths: [wide],
+      alignment: beside ? undefined : docx.AlignmentType.CENTER,
+      float: beside
+        ? {
+            horizontalAnchor: docx.TableAnchorType.TEXT,
+            verticalAnchor: docx.TableAnchorType.TEXT,
+            relativeHorizontalPosition: docx.RelativeHorizontalPosition[block.wrap === 'right' ? 'RIGHT' : 'LEFT'],
+            absoluteVerticalPosition: 1,
+            leftFromText: 180,
+            rightFromText: 180,
+            bottomFromText: 120
+          }
+        : undefined,
+      rows: [
+        new docx.TableRow({
+          children: [
+            new docx.TableCell({
+              borders: { top: line, bottom: line, left: line, right: line },
+              shading: BOX_FILLS[block.fill] ? { type: docx.ShadingType.CLEAR, fill: BOX_FILLS[block.fill] } : undefined,
+              margins: { top: 100, bottom: 100, left: 140, right: 140 },
+              children: flow(block.blocks.length ? block.blocks : [{ type: 'p' }])
+            })
+          ]
+        })
+      ]
+    });
+  }
   function flow(parts) {
     const out = [];
     let newPage = false;
@@ -125,6 +161,14 @@ async function writeWord({ rich, page, title = '', running }) {
       if (block.type === 'break') {
         if (newPage) out.push(new docx.Paragraph({ pageBreakBefore: true }));
         newPage = true;
+        continue;
+      }
+      if (block.type === 'columnBreak') {
+        out.push(new docx.Paragraph({ children: [new docx.TextRun({ children: [new docx.ColumnBreak()] })], spacing: { after: 0 } }));
+        continue;
+      }
+      if (block.type === 'box') {
+        out.push(textBox(block));
         continue;
       }
       if (block.type === 'table') {
@@ -157,7 +201,15 @@ async function writeWord({ rich, page, title = '', running }) {
     return out;
   }
 
-  const body = flow(blocks);
+  // Every section mark starts a new part with its own columns and paper direction.
+  const parts = [{ section: { kind: 'next', columns: 1, turn: '' }, blocks: [] }];
+  for (const block of blocks) {
+    if (block.type !== 'section') parts.at(-1).blocks.push(block);
+    else if (parts.length === 1 && !parts[0].blocks.length) parts[0].section = block;
+    else parts.push({ section: block, blocks: [] });
+  }
+  // Written first, because this also collects the footnotes and comments.
+  const bodies = parts.map(part => flow(part.blocks));
   const wanted = normalizeRunning(running);
   const edge = kind =>
     wanted
@@ -179,10 +231,13 @@ async function writeWord({ rich, page, title = '', running }) {
     },
     ...(writer.comments.length ? { comments: { children: writer.comments } } : {}),
     ...(Object.keys(writer.footnotes).length ? { footnotes: writer.footnotes } : {}),
-    sections: [
-      {
+    sections: parts.map(({ section }, at) => {
+      const size = paper({ ...page, ...(section.turn ? { orientation: section.turn } : {}) });
+      return {
         properties: {
-          titlePage: wanted?.firstDifferent || undefined,
+          type: at ? docx.SectionType[section.kind === 'continuous' ? 'CONTINUOUS' : 'NEXT_PAGE'] : undefined,
+          column: section.columns > 1 ? { count: section.columns, space: 540, equalWidth: true } : undefined,
+          titlePage: (at === 0 && wanted?.firstDifferent) || undefined,
           page: {
             // The writer turns the paper itself when it lies on its side.
             size: {
@@ -200,11 +255,11 @@ async function writeWord({ rich, page, title = '', running }) {
             }
           }
         },
-        headers: edge(docx.Header),
-        footers: edge(docx.Footer),
-        children: body
-      }
-    ]
+        // Later sections carry on with the header and footer of the first.
+        ...(at ? {} : { headers: edge(docx.Header), footers: edge(docx.Footer) }),
+        children: bodies[at]
+      };
+    })
   });
   return docx.Packer.toBuffer(file);
 }

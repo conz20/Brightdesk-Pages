@@ -106,6 +106,17 @@
   }
 
   // Turns blocks of runs into Word paragraph contents. Returns null for a block that only has plain text.
+  // A picture with text beside it, or alone in the middle with text above and below.
+  function floatingPicture(docx, wrap) {
+    const beside = wrap !== 'center';
+    return {
+      horizontalPosition: { relative: docx.HorizontalPositionRelativeFrom.COLUMN, align: docx.HorizontalPositionAlign[wrap.toUpperCase()] },
+      verticalPosition: { relative: docx.VerticalPositionRelativeFrom.PARAGRAPH, offset: 0 },
+      wrap: { type: beside ? docx.TextWrappingType.SQUARE : docx.TextWrappingType.TOP_AND_BOTTOM, side: docx.TextWrappingSide.BOTH_SIDES },
+      margins: { top: 0, bottom: 76200, left: wrap === 'right' ? 152400 : 0, right: wrap === 'left' ? 152400 : 0 }
+    };
+  }
+
   function createWordWriter(docx, blocks, { room = 600 } = {}) {
     const places = new Map();
     blocks.forEach((block, blockIndex) => {
@@ -143,7 +154,8 @@
           type: found[1] === 'jpeg' ? 'jpg' : found[1],
           data: Uint8Array.from(atob(found[2]), sign => sign.charCodeAt(0)),
           transformation: { width: Math.round(wide), height: Math.max(1, Math.round((wide * (height || 200)) / (width || 300))) },
-          altText: { name: alt || 'Picture', title: alt || 'Picture', description: alt || '' }
+          altText: { name: alt || 'Picture', title: alt || 'Picture', description: alt || '' },
+          ...(run.picture.wrap ? { floating: floatingPicture(docx, run.picture.wrap) } : {})
         })
       ];
     };

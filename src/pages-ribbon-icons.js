@@ -22,6 +22,14 @@
     justify: 'M4 6h16M4 10h16M4 14h16M4 18h16',
     find: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14M16 16l5 5',
     export: 'M12 15V3M8 7l4-4 4 4M4 14v7h16v-7',
+    columns: 'M4 5h7M4 9h7M4 13h7M4 17h7M13 5h7M13 9h7M13 13h7M13 17h7',
+    textBox: 'M4 5h16v14H4zM8 9h8M12 9v7',
+    wrapInline: 'M3 6h18M3 18h18M3 12h4M17 12h4M9 9h6v6H9z',
+    wrapLeft: 'M3 7h8v8H3zM14 7h7M14 11h7M14 15h7M3 19h18',
+    wrapCentre: 'M3 4h18M3 20h18M8 8h8v8H8z',
+    wrapRight: 'M13 7h8v8h-8zM3 7h7M3 11h7M3 15h7M3 19h18',
+    crop: 'M7 2v15h15M2 7h15v15',
+    fill: 'M5 12l7-7 7 7-7 7zM12 5 9 2M20 16s2 2.500 2 4a2 2 0 0 1-4 0c0-1.500 2-4 2-4',
     table: 'M4 5h16v14H4zM4 10h16M4 15h16M10 5v14',
     line: 'M4 12h16M7 7h10M7 17h10',
     calendar: 'M4 6h16v14H4zM4 10h16M8 3v5M16 3v5',
@@ -165,9 +173,7 @@
   }
 
   function createLookup(translate) {
-    const byCaption = new Map(
-      Object.entries(TOOL_ICONS).map(([key, entry]) => [key.startsWith('=') ? key.slice(1) : translate(key), entry])
-    );
+    const byCaption = new Map(Object.entries(TOOL_ICONS).map(([key, entry]) => [key.startsWith('=') ? key.slice(1) : translate(key), entry]));
     return caption => byCaption.get(caption) || null;
   }
 
