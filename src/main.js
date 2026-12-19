@@ -667,6 +667,12 @@ ipcMain.handle('docx:bind-source-paragraphs', async (event, payload) => {
   const model = await docxPackageStore.readModel(payload.sourceId);
   return createDocxSourceParagraphBindings(model, payload.projection);
 });
+const PAGES_FORMATS = [
+  { name: 'OpenDocument text', extensions: ['odt'] },
+  { name: 'Rich Text', extensions: ['rtf'] },
+  { name: 'Markdown', extensions: ['md'] },
+  { name: 'Plain text', extensions: ['txt'] }
+];
 ipcMain.handle('file:export', async (event, payload) => {
   if (!senderIsMain(event)) throw new Error('Invalid sender.');
   if (!payload || !['pages','sheets','slides','notes'].includes(payload.kind)) throw new Error('Unsupported export request.');
@@ -676,9 +682,13 @@ ipcMain.handle('file:export', async (event, payload) => {
     slides: [{ name: 'PPTX presentation', extensions: ['pptx'] }],
     notes: [{ name: 'Markdown', extensions: ['md'] }, { name: 'Text', extensions: ['txt'] }]
   }[payload.kind];
+  // A format that was chosen by name is the only one the window offers.
+  const chosen = payload.kind === 'pages' && PAGES_FORMATS.find(format => format.extensions[0] === payload.format);
+  if (chosen) filters.splice(0, filters.length, chosen);
   const result = await dialog.showSaveDialog(mainWindow, { defaultPath: cleanFileName(payload.title), filters });
   if (result.canceled || !result.filePath) return { canceled: true };
-  const filePath = ensureExtension(result.filePath, filters[0]?.extensions?.[0]);
+  let filePath = ensureExtension(result.filePath, filters[0]?.extensions?.[0]);
+  if (chosen && path.extname(filePath).toLowerCase() !== `.${chosen.extensions[0]}`) filePath += `.${chosen.extensions[0]}`;
   let preservingOriginalDocx = payload.kind === 'pages' && path.extname(filePath).toLowerCase() === '.docx' && payload.docxSourceId && payload.docxSourceUnchanged === true;
   let applyingDocxTextTransaction = false;
   let exportPayload = payload;

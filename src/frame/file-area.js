@@ -947,7 +947,20 @@ html:is(.bd-dark, .pages-dark-mode) .bd-print-said.is-problem { color: #ffb4ab; 
               button.setAttribute('aria-pressed', String(current()));
               return button;
             })
-          )
+          ),
+          ...(product.settings || []).flatMap(({ title, items }) => [
+            make('h2', { text: title }),
+            rows(
+              items.map(({ caption, current, pick }) => {
+                const button = row(current() ? 'check' : 'line', caption, current() ? 'On' : 'Off', () => {
+                  pick();
+                  show('options');
+                });
+                button.setAttribute('aria-pressed', String(current()));
+                return button;
+              })
+            )
+          ])
         )
     };
 
@@ -1131,6 +1144,7 @@ html:is(.bd-dark, .pages-dark-mode) .bd-print-said.is-problem { color: #ffb4ab; 
       exports: [pdf, exportOne, ...(product.exportItems || [])].filter(Boolean),
       email: tools.email,
       themes: tools.themes,
+      settings: product.settings,
       updates: click('updates-button'),
       languages: click('manage-languages'),
       behind: tools.behind,
