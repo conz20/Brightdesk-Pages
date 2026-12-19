@@ -12,6 +12,7 @@ function paginateBlocks(blocks, availableHeight) {
   const pages = [];
   let currentPage = [];
   let usedHeight = 0;
+  let gapAfter = 0;
 
   const finishPage = () => {
     if (!currentPage.length) return;
@@ -25,10 +26,13 @@ function paginateBlocks(blocks, availableHeight) {
 
     const rawHeight = Number(block?.height);
     const height = Number.isFinite(rawHeight) ? Math.max(0, rawHeight) : 0;
-    if (currentPage.length && height > 0 && usedHeight + height > limit) finishPage();
+    // The space after one paragraph and before the next overlap on the page, so only the larger one counts.
+    const gapBefore = Math.max(0, Number(block?.gapBefore) || 0);
+    if (currentPage.length && height > 0 && usedHeight + Math.max(gapAfter, gapBefore) + height > limit) finishPage();
 
+    usedHeight = Math.min(limit, usedHeight + (currentPage.length ? Math.max(gapAfter, gapBefore) : gapBefore) + height);
+    gapAfter = Math.max(0, Number(block?.gapAfter) || 0);
     currentPage.push(index);
-    usedHeight = Math.min(limit, usedHeight + height);
 
     if (block?.pageBreakAfter && index < blocks.length - 1) finishPage();
   });

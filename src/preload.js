@@ -38,6 +38,11 @@ contextBridge.exposeInMainWorld('brightdesk', {
   stopSpeech: () => ipcRenderer.invoke('speech:stop'),
   composeEmail: message => ipcRenderer.invoke('email:compose', message),
   useClipboard: command => ipcRenderer.invoke('window:clipboard', command),
+  listPrinters: () => ipcRenderer.invoke('print:printers'),
+  printPreview: choices => ipcRenderer.invoke('print:preview', choices),
+  printDocument: (choices, pages, count) => ipcRenderer.invoke('print:send', choices, pages, count),
+  printWithSystem: choices => ipcRenderer.invoke('print:system', choices),
+  savePrintedPdf: (choices, pages, count, title) => ipcRenderer.invoke('print:save-pdf', choices, pages, count, title),
   setTitleBarDark: dark => ipcRenderer.invoke('window:title-bar-dark', dark === true),
   setUnsavedChanges: unsaved => ipcRenderer.invoke('window:unsaved', unsaved === true),
   onFinishClose: finish => ipcRenderer.on('window:finish-close', async (_event, choice) => {

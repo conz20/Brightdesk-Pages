@@ -2160,9 +2160,7 @@ function measurePagesDocumentBlocks(items, settings) {
       if (!measured) return { ...item, height: 0 };
       const rect = measured.getBoundingClientRect();
       const style = getComputedStyle(measured);
-      const marginTop = Number.parseFloat(style.marginTop) || 0;
-      const marginBottom = Number.parseFloat(style.marginBottom) || 0;
-      return { ...item, height: rect.height + marginTop + marginBottom };
+      return { ...item, height: rect.height, gapBefore: Number.parseFloat(style.marginTop) || 0, gapAfter: Number.parseFloat(style.marginBottom) || 0 };
     });
   } finally {
     measurer.remove();
@@ -3140,6 +3138,7 @@ function renderPagesFileDetails() {
 }
 function openPagesBackstage() {
   if (state.app !== 'pages') return;
+  if (launchAppId === 'pages') return openPagesFileArea();
   const active = document.activeElement;
   pagesFileReturnFocus = active && active !== $('pages-file-back') && !active.closest?.('#pages-file-backstage') ? active : $('pages-file-button');
   activeDoc().html = serializePagesDocument();
