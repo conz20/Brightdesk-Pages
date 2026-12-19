@@ -106,6 +106,10 @@ These are configured build targets, not confirmation that a package has passed i
 - Email a document from Share or Mailings. Pages opens your own email program; you choose who it goes to and press Send.
 - Comment on chosen words from the Review tab or with Ctrl+Alt+M. Comments sit in a pane beside the page, where you can reply, resolve, reopen and delete them.
 - Track changes from the Review tab or with Ctrl+Shift+E. Added words are underlined and deleted words are crossed out, with your name and the time. Accept or reject one change or all of them, and show all markup, no markup or the original.
+- Check grammar from the Review tab. Problems are underlined in blue while you write and listed beside the page, with a button to put each one right. It works in English, without the internet, and your words stay on this computer.
+- Look up other words and opposites with the Thesaurus (Shift+F7). Click a word to use it.
+- Compare this document with another version. The differences appear as tracked changes that you can accept, reject or undo.
+- Make envelopes (DL, C6, C5, US No. 10) and sheets of labels from the Mailings tab in their real sizes, for one address or a whole list of people.
 - Word files you export carry the comments and tracked changes. A reply becomes another comment on the same words.
 - **Columns and sections**: set a part of the document in two or three columns under one heading, start a new column, or turn one page on its side, from Layout, Columns and Breaks. Word files keep the sections and columns; the other formats keep the words and page breaks.
 - **Text boxes** with the text around them, on the left, in the middle or on the right, from the Insert tab. Word files hold them as a box in its own place.
@@ -115,6 +119,11 @@ These are configured build targets, not confirmation that a package has passed i
 - Pictures in a Word file are no longer cut off to the height of one line in LibreOffice.
 - **Draw by hand** with a pen, a marker and an eraser, using a mouse, a pen or a finger.
 - Double-click a shape, chart, equation or drawing to change it. Other programs get charts, shapes and drawings as pictures.
+- **Your own styles**: turn the look of a paragraph into a style with a name. Change the style and every paragraph that uses it changes too. Word files list them as real styles.
+- **Tab stops** on the left, in the middle, on the right or at the decimal point, with dots, dashes or a line in between. Click the ruler or use Layout, Tabs. The Tab key now also moves through tables and lists.
+- **Lists on several levels**: 1, 1.1, 1.1.1, or with letters and Roman numbers. Tab goes a level in and Shift+Tab comes back.
+- **Sources**: cite books, articles and web pages in APA, MLA or Chicago style, and add a list of them that keeps itself up to date.
+- **Cross-references** to a heading, figure, table or page that always show the right words and number. Captions number themselves again when one is added or taken out.
 - **Picture tools**: click a picture to put text beside it, crop it, describe it or change its size with the handle.
 - Recover a recent unsaved copy of the active Pages document after an unexpected close; recovery data remains on this device.
 - Flow content onto multiple paper pages and insert explicit page breaks. PDF export uses the selected paper size and orientation.

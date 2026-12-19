@@ -1,5 +1,5 @@
 // Columns, section breaks, text boxes, and the bar that moves, sizes and crops a picture. Nothing here runs on load.
-/* global rememberPagesEditorSelection, editor, state, activeDoc, launchAppId, pageLayout, makePagesElement, makePagesField, openPagesDialog, openPagesMenu, currentPagesTopBlock, finishPagesFormattingChange, insertPagesPageBreak, setStatus, pagesDocumentRules, paginatePagesDocument, pagesRibbonIcons */
+/* global describePagesPicture, rememberPagesEditorSelection, editor, state, activeDoc, launchAppId, pageLayout, makePagesElement, makePagesField, openPagesDialog, openPagesMenu, currentPagesTopBlock, finishPagesFormattingChange, insertPagesPageBreak, setStatus, pagesDocumentRules, paginatePagesDocument, pagesRibbonIcons */
 /* exported pagesFlowItems, pagesNeedFlow, fillPagesFlow, dressPagesPage, openPagesColumnsMenu, insertPagesColumnBreak, openPagesBreaksMenu, insertPagesTextBox, arrangePagesObjects, pagesPagesAreMixed, placePagesObjectBar */
 const pagesSections = window.BrightdeskPagesSections;
 const PAGES_COLUMN_GAP = 36;
@@ -420,20 +420,6 @@ function choosePagesObject(object) {
   pagesObjectHandle = makePagesHandle(object);
   document.body.append(pagesObjectBar, pagesObjectHandle);
   placePagesObjectBar();
-}
-
-function describePagesPicture(picture) {
-  const words = makePagesField('What the picture shows, for people who cannot see it', picture.alt);
-  words.input.maxLength = 200;
-  openPagesDialog({
-    title: 'Describe the picture',
-    content: [words.label],
-    action: 'Save',
-    onAction: () => () => {
-      picture.alt = words.input.value.trim();
-      savePagesObject(picture);
-    }
-  });
 }
 
 /* ---------- cropping ---------- */

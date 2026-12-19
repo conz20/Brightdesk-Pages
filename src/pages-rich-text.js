@@ -34,6 +34,10 @@ window.BrightdeskPagesRichText = (() => {
     if (own.color || element.getAttribute('color')) next.color = hex(getComputedStyle(element).color);
     if (own.backgroundColor || tag === 'MARK') next.highlight = hex(getComputedStyle(element).backgroundColor);
     if (points(own.fontSize)) next.size = points(own.fontSize);
+    // In Word the style itself carries the look. Other formats get it on the words.
+    const named = !review && /^pages-own-([a-z0-9]+)$/.exec(element.className)?.[1];
+    const look = named && window.BrightdeskPagesOwnStyle?.(named);
+    if (look) Object.assign(next, { bold: look.bold, italic: look.italic, underline: look.underline, color: look.colour, size: look.size, font: look.font });
     const font = own.fontFamily || element.getAttribute('face');
     if (font) next.font = font.split(',')[0].replace(/["']/g, '').trim();
     if (tag === 'A' && element.getAttribute('href')) next.link = element.getAttribute('href');
@@ -63,6 +67,11 @@ window.BrightdeskPagesRichText = (() => {
       runs.push({ footnote: node.dataset.note || '', ...(style.comments ? { comments: style.comments } : {}) });
       return;
     }
+    if (node.matches('.pages-tab')) {
+      runs.push({ text: '\t', ...style });
+      return;
+    }
+    if (node.matches('.pages-ref[data-pages-ref="page"]')) style = { ...style, page: true };
     if (review) style = review(node, style);
     else if (node.tagName === 'DEL') return;
     if (node.tagName === 'BR') runs.push({ text: '\n', ...style });
@@ -88,7 +97,18 @@ window.BrightdeskPagesRichText = (() => {
   }
   function lookOf(element) {
     const look = /^pages-doc-(title|subtitle)$/.exec(element.className)?.[1];
-    return look ? { look } : {};
+    const own = /^pages-own-([a-z0-9]+)$/.exec(element.className)?.[1];
+    return look ? { look } : own ? { own } : element.className === 'pages-doc-no-spacing' ? { tight: true } : {};
+  }
+  // A place that something points at, and where the Tab key stops.
+  function marksOf(element) {
+    const tabs = element.getAttribute?.('data-pages-tabs');
+    const indent = Math.min(1200, Math.round(parseFloat(element.style?.marginLeft) || 0));
+    return {
+      ...(/^pages-(heading|caption)-/.test(element.id) ? { anchor: element.id } : {}),
+      ...(tabs ? { tabs } : {}),
+      ...(indent >= 1 && element.tagName !== 'LI' ? { indent } : {})
+    };
   }
   const alignOf = element =>
     ['center', 'right', 'justify'].includes(getComputedStyle(element).textAlign) ? { align: getComputedStyle(element).textAlign } : {};
@@ -131,6 +151,7 @@ window.BrightdeskPagesRichText = (() => {
       else if (tag === 'TABLE')
         blocks.push({
           type: 'table',
+          ...(node.dataset.pagesLabels ? { labels: node.dataset.pagesLabels } : {}),
           rows: [...node.rows].map(row =>
             [...row.cells].map(cell => {
               const inside = [];
@@ -140,7 +161,8 @@ window.BrightdeskPagesRichText = (() => {
             })
           )
         });
-      else if (/^H[1-6]$/.test(tag)) blocks.push(line([...node.childNodes], { type: tag.toLowerCase(), ...alignOf(node) }, styleOf(node, {})));
+      else if (/^H[1-6]$/.test(tag))
+        blocks.push(line([...node.childNodes], { type: tag.toLowerCase(), ...marksOf(node), ...alignOf(node) }, styleOf(node, {})));
       else if (node.querySelector(BLOCKS)) read(node, blocks, tag === 'BLOCKQUOTE' ? { type: 'quote' } : more);
       else
         blocks.push(
@@ -150,6 +172,7 @@ window.BrightdeskPagesRichText = (() => {
               ...more,
               ...(tag === 'BLOCKQUOTE' ? { type: 'quote' } : {}),
               ...lookOf(node),
+              ...marksOf(node),
               ...alignOf(node)
             },
             styleOf(node, {})
@@ -158,19 +181,23 @@ window.BrightdeskPagesRichText = (() => {
     }
     finish();
   }
-  function readList(list, blocks, level) {
+  function readList(list, blocks, level, scheme = list.getAttribute('data-pages-levels') || '', above = []) {
     const kind = list.tagName === 'OL' ? 'numbers' : 'bullets';
+    let count = 0;
+    const path = () => [...above, Math.max(1, count)];
     for (const item of list.children) {
-      if (item.matches('ul, ol')) readList(item, blocks, level + 1);
+      if (item.matches('ul, ol')) readList(item, blocks, level + 1, scheme, path());
       if (item.tagName !== 'LI') continue;
+      count += 1;
+      const label = scheme && kind === 'numbers' ? { scheme, label: window.BrightdeskPagesExtras.levelLabel(scheme, path()) } : {};
       const inside = [...item.childNodes];
       blocks.push(
         line(
           inside.filter(node => !node.matches?.('ul, ol')),
-          { list: kind, level }
+          { list: kind, level, ...label }
         )
       );
-      inside.filter(node => node.matches?.('ul, ol')).forEach(node => readList(node, blocks, level + 1));
+      inside.filter(node => node.matches?.('ul, ol')).forEach(node => readList(node, blocks, level + 1, scheme, path()));
     }
   }
 

@@ -2,7 +2,7 @@
 /* exported arrangePagesFileArea, openPagesFileArea */
 // The File area of Pages: new and recent documents, saving, and the Print page.
 
-const PAGES_PAPER_MARGINS = ['normal', 'narrow', 'moderate', 'wide'];
+const PAGES_PAPER_MARGINS = ['normal', 'narrow', 'moderate', 'wide', 'none'];
 let pagesFileArea = null;
 
 const readPagesDocument = () => {
@@ -22,7 +22,10 @@ async function showPagesDocument(document) {
 
 // Paper, direction and margins belong to the document, so the Print page changes the document itself.
 const pagesPaper = {
-  papers: ['A4', 'Letter', 'Legal'],
+  // Asked for later, because this file is read before the page sizes are.
+  get papers() {
+    return Object.keys(pageLayout.PAGE_SIZES);
+  },
   margins: PAGES_PAPER_MARGINS,
   read() {
     const { size, orientation, margin } = pageLayout.normalizePageLayout(activeDoc().pageSettings || {});
