@@ -75,6 +75,11 @@ jobs:
       - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # Rust 1.100.1
         with:
           toolchain: 1.100.1
+      - name: Install Linux audio development headers
+        if: matrix.platform == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends pkg-config libasound2-dev
       - name: Build the Pages native adapter for this runner
         run: node scripts/build-document-engine.js ${{ matrix.platform }}
       - name: Install locked desktop packaging dependencies
