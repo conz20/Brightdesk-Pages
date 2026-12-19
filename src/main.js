@@ -1,4 +1,6 @@
 const { app, BrowserWindow, Menu, ipcMain, dialog, shell, systemPreferences, utilityProcess } = require('electron');
+const { installFonts } = require('./vendor/brightdesk-type-preview/electron/fonts.cjs');
+installFonts(require('electron'));
 const { createSpeechService } = require('./speech-service');
 const { buildEmailLink } = require('./pages-document-rules');
 const { createPrintService } = require('./frame/print-service');
@@ -13,6 +15,8 @@ const { canGrantSpeechMediaPermission, canCheckSpeechMediaPermission } = require
 const path = require('node:path');
 const crypto = require('node:crypto');
 const fs = require('node:fs/promises');
+const { checkGrammar, findSynonyms } = require('./words-service');
+const { pageSizeOf } = require('./frame/print-settings');
 const { openOfficeFile, exportOfficeFile, cleanFileName, ensureExtension, writeWordCraftDocxFromChunks } = require('./file-service');
 const { BUILTIN_LANGUAGES, validateLanguagePack, getBuiltinLanguage } = require('./language-service');
 const { DictionaryService } = require('./dictionary-service');
@@ -585,6 +589,14 @@ ipcMain.handle('dictionaries:catalog', async event => {
 });
 
 
+ipcMain.handle('words:grammar', async (event, payload) => {
+  if (!senderIsMain(event)) throw new Error('Invalid sender.');
+  return checkGrammar(payload?.paragraphs, String(payload?.locale || 'en-AU'));
+});
+ipcMain.handle('words:synonyms', async (event, word) => {
+  if (!senderIsMain(event)) throw new Error('Invalid sender.');
+  return findSynonyms(word);
+});
 ipcMain.handle('dictionaries:check', async (event, payload) => {
   if (!senderIsMain(event)) throw new Error('Invalid sender.');
   if (!payload || typeof payload.locale !== 'string' || typeof payload.text !== 'string') throw new Error('A dictionary language and document text are required.');
@@ -667,6 +679,12 @@ ipcMain.handle('docx:bind-source-paragraphs', async (event, payload) => {
   const model = await docxPackageStore.readModel(payload.sourceId);
   return createDocxSourceParagraphBindings(model, payload.projection);
 });
+const PAGES_FORMATS = [
+  { name: 'OpenDocument text', extensions: ['odt'] },
+  { name: 'Rich Text', extensions: ['rtf'] },
+  { name: 'Markdown', extensions: ['md'] },
+  { name: 'Plain text', extensions: ['txt'] }
+];
 ipcMain.handle('file:export', async (event, payload) => {
   if (!senderIsMain(event)) throw new Error('Invalid sender.');
   if (!payload || !['pages','sheets','slides','notes'].includes(payload.kind)) throw new Error('Unsupported export request.');
@@ -676,9 +694,13 @@ ipcMain.handle('file:export', async (event, payload) => {
     slides: [{ name: 'PPTX presentation', extensions: ['pptx'] }],
     notes: [{ name: 'Markdown', extensions: ['md'] }, { name: 'Text', extensions: ['txt'] }]
   }[payload.kind];
+  // A format that was chosen by name is the only one the window offers.
+  const chosen = payload.kind === 'pages' && PAGES_FORMATS.find(format => format.extensions[0] === payload.format);
+  if (chosen) filters.splice(0, filters.length, chosen);
   const result = await dialog.showSaveDialog(mainWindow, { defaultPath: cleanFileName(payload.title), filters });
   if (result.canceled || !result.filePath) return { canceled: true };
-  const filePath = ensureExtension(result.filePath, filters[0]?.extensions?.[0]);
+  let filePath = ensureExtension(result.filePath, filters[0]?.extensions?.[0]);
+  if (chosen && path.extname(filePath).toLowerCase() !== `.${chosen.extensions[0]}`) filePath += `.${chosen.extensions[0]}`;
   let preservingOriginalDocx = payload.kind === 'pages' && path.extname(filePath).toLowerCase() === '.docx' && payload.docxSourceId && payload.docxSourceUnchanged === true;
   let applyingDocxTextTransaction = false;
   let exportPayload = payload;
@@ -801,12 +823,14 @@ ipcMain.handle('file:pdf', async (event, payload) => {
   const result = await dialog.showSaveDialog(mainWindow, { defaultPath: cleanFileName(payload?.title || 'Brightdesk document') + '.pdf', filters: [{ name: 'PDF document', extensions: ['pdf'] }] });
   if (result.canceled || !result.filePath) return { canceled: true };
   const filePath = ensureExtension(result.filePath, 'pdf');
-  const requestedPageSize = ['A4', 'Letter', 'Legal'].includes(payload?.pageSize) ? payload.pageSize : 'A4';
+  const requestedPageSize = pageSizeOf(['A4', 'Letter', 'Legal', 'DL', 'C6', 'C5', 'Com10'].includes(payload?.pageSize) ? payload.pageSize : 'A4', 1 / 25.4);
   const pdf = await mainWindow.webContents.printToPDF({
     printBackground: true,
     pageSize: requestedPageSize,
     landscape: payload?.landscape === true,
-    margins: { top: 0, bottom: 0, left: 0, right: 0 }
+    margins: { top: 0, bottom: 0, left: 0, right: 0 },
+    // A document with both upright and turned pages tells the size of each page itself.
+    preferCSSPageSize: payload?.mixedPages === true
   });
   await fs.writeFile(filePath, pdf); lastPdfPath = filePath; return { canceled: false, filePath };
 });

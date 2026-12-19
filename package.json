@@ -44,6 +44,7 @@
     "electron-updater": "6.8.12",
     "exceljs": "4.4.0",
     "fast-xml-parser": "5.12.1",
+    "harper.js": "3.2.0",
     "jszip": "3.10.2",
     "mammoth": "1.13.0",
     "nspell": "2.1.5",
@@ -84,7 +85,9 @@
       "vendor/wordcraft-core/LICENSE-APACHE",
       "vendor/wordcraft-core/LICENSE-MIT",
       "vendor/wordcraft-core/NOTICE",
-      "vendor/wordcraft-core/ATTRIBUTION.md"
+      "vendor/wordcraft-core/ATTRIBUTION.md",
+      "!node_modules/harper.js/dist/*[Ii]nlined*",
+      "!node_modules/harper.js/dist/*slim*"
     ],
     "extraResources": [
       {

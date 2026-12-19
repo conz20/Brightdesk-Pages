@@ -1,6 +1,6 @@
 // The Insert, Layout, References, Mailings and Review ribbons of the standalone Pages window, and Share.
 // Loaded before app.js and shares its helpers. Nothing here runs on load.
-/* global pagesHeldHtml:writable, $, state, editor, t, launchAppId, pagesTool, pagesToolStack, openPagesMenu, ribbonGroup, pageLayout, pagesSavedEditorRange */
+/* global pagesHeldHtml:writable, $, state, editor, t, launchAppId, pagesTool, pagesToolStack, openPagesMenu, ribbonGroup, pageLayout, pagesSavedEditorRange, addPagesProofingTools, addPagesEnvelopeTools */
 /* exported addPagesInsertRibbon, addPagesLayoutRibbon, addPagesReferencesRibbon, addPagesMailingsRibbon, addPagesReviewRibbon, addPagesVoiceGroup, arrangePagesShare, updatePagesSideRuler */
 
 const pagesDocumentRules = window.BrightdeskPagesDocumentRules;
@@ -28,7 +28,7 @@ function putPagesCaretBack() {
 
 function insertPagesHtml(html) {
   putPagesCaretBack();
-  document.execCommand('insertHTML', false, safeHtml(html));
+  insertPagesInline(safeHtml(html));
   rememberPagesEditorSelection();
   finishPagesFormattingChange();
 }
@@ -302,6 +302,19 @@ function addPagesInsertRibbon(toolbar) {
     size: 'large',
     action: () => choosePagesFile('image/png,image/jpeg,image/gif,image/webp', insertPagesPicture)
   });
+  const drawings = toolbar.lastElementChild.firstElementChild;
+  [
+    ['shapes', 'Shapes', 'Boxes, arrows, stars, speech bubbles and more', openPagesShapes],
+    ['chart', 'Chart', 'Draw numbers as columns, lines or a pie', () => openPagesChart()],
+    ['pen', 'Draw', 'Draw by hand with a mouse, pen or finger', () => openPagesDrawing()]
+  ].forEach(([icon, caption, hint, action]) => pagesTool(drawings, { icon, caption, hint, size: 'large', action }));
+  pagesTool(drawings, {
+    icon: 'textBox',
+    caption: 'Text box',
+    hint: 'A box with its own words, with the text around it',
+    size: 'large',
+    action: insertPagesTextBox
+  });
 
   pagesTool(ribbonGroup(toolbar, 'Links'), {
     icon: 'link',
@@ -310,19 +323,23 @@ function addPagesInsertRibbon(toolbar) {
     action: insertPagesLink
   });
 
-  pagesTool(ribbonGroup(toolbar, 'Header & Footer'), {
+  const edges = ribbonGroup(toolbar, 'Header & Footer');
+  ['header', 'footer'].forEach(part =>
+    pagesTool(edges, {
+      icon: 'margins',
+      caption: part === 'header' ? 'Header' : 'Footer',
+      hint: `Words at the ${part === 'header' ? 'top' : 'bottom'} of every page`,
+      size: 'large',
+      action: () => editPagesRunning(part)
+    })
+  );
+  pagesTool(edges, {
     icon: 'pageNumber',
     caption: 'Page number',
     hint: 'Print a number at the bottom of every page',
     size: 'large',
-    pressed: activeDoc().pageNumbers === true,
-    action: () => {
-      activeDoc().pageNumbers = activeDoc().pageNumbers !== true;
-      applyPageLayout();
-      persist();
-      renderToolbar();
-      setStatus(activeDoc().pageNumbers ? 'Page numbers will print' : 'Page numbers are off');
-    }
+    pressed: Object.values(pagesRunning.runningOf(activeDoc())?.footer || {}).some(text => text.includes('{page}')),
+    action: togglePagesPageNumbers
   });
 
   const text = pagesToolStack(ribbonGroup(toolbar, 'Text'), 'pages-tool-stack');
@@ -345,7 +362,15 @@ function addPagesInsertRibbon(toolbar) {
     action: () => insertPagesHtml('<hr><p><br></p>')
   });
 
-  pagesTool(ribbonGroup(toolbar, 'Symbols'), {
+  const symbols = ribbonGroup(toolbar, 'Symbols');
+  pagesTool(symbols, {
+    icon: 'equation',
+    caption: 'Equation',
+    hint: 'Write fractions, roots, sums and other maths',
+    size: 'large',
+    action: () => openPagesEquation()
+  });
+  pagesTool(symbols, {
     icon: 'symbol',
     caption: 'Symbol',
     size: 'large',
@@ -409,11 +434,12 @@ function addPagesLayoutRibbon(toolbar) {
         normal: 'Normal',
         narrow: 'Narrow',
         moderate: 'Moderate',
-        wide: 'Wide'
+        wide: 'Wide',
+        none: 'No margins'
       }
     ],
     ['Orientation', 'orientation', 'orientation', { portrait: 'Portrait', landscape: 'Landscape' }],
-    ['Size', 'paper', 'size', { A4: 'A4', Letter: 'US Letter', Legal: 'US Legal' }]
+    ['Size', 'paper', 'size', Object.fromEntries(Object.entries(pageLayout.PAGE_SIZES).map(([id, size]) => [id, size.label]))]
   ].forEach(([caption, icon, key, choices]) => {
     pagesTool(setup, {
       icon,
@@ -435,10 +461,20 @@ function addPagesLayoutRibbon(toolbar) {
     });
   });
   pagesTool(setup, {
-    icon: 'pageBreak',
-    caption: 'Page break',
+    icon: 'columns',
+    caption: 'Columns',
+    hint: 'Set this section in one, two or three columns',
     size: 'large',
-    action: insertPagesPageBreak
+    menu: true,
+    action: openPagesColumnsMenu
+  });
+  pagesTool(setup, {
+    icon: 'pageBreak',
+    caption: 'Breaks',
+    hint: 'Start a new page, column or section',
+    size: 'large',
+    menu: true,
+    action: openPagesBreaksMenu
   });
 
   const paragraph = ribbonGroup(toolbar, t('common.paragraph'));
@@ -448,6 +484,13 @@ function addPagesLayoutRibbon(toolbar) {
   const spaces = pagesToolStack(paragraph, 'pages-tool-stack');
   addPagesSpacingField(spaces, 'Space before', PAGES_SPACES, 'marginTop');
   addPagesSpacingField(spaces, 'Space after', PAGES_SPACES, 'marginBottom');
+  pagesTool(paragraph, {
+    icon: 'tabs',
+    caption: 'Tabs',
+    hint: 'Where the Tab key takes the words, with dots in between if you like',
+    size: 'large',
+    action: openPagesTabs
+  });
 }
 
 /* ---------- References ---------- */
@@ -489,7 +532,9 @@ function insertPagesEndnote() {
   const marks = [...editor.querySelectorAll('.pages-doc-note')];
   const list = oldList || makePagesElement('ol', { className: 'pages-doc-notes' });
   const fresh = makePagesElement('li', { text: 'Write the note here' });
-  list.replaceChildren(...marks.map(item => (item === mark ? fresh : oldNotes[Number(item.textContent) - 1] || makePagesElement('li', { text: 'Write the note here' }))));
+  list.replaceChildren(
+    ...marks.map(item => (item === mark ? fresh : oldNotes[Number(item.textContent) - 1] || makePagesElement('li', { text: 'Write the note here' })))
+  );
   marks.forEach((item, index) => (item.textContent = String(index + 1)));
   if (!oldList) {
     const pages = editor.querySelectorAll('.pages-document-page');
@@ -513,7 +558,15 @@ function addPagesReferencesRibbon(toolbar) {
     size: 'large',
     action: insertOrUpdatePagesTableOfContents
   });
-  pagesTool(ribbonGroup(toolbar, 'Notes'), {
+  const notes = ribbonGroup(toolbar, 'Notes');
+  pagesTool(notes, {
+    icon: 'numbering',
+    caption: 'Footnote',
+    hint: 'Add a small number here and a note at the bottom of this page',
+    size: 'large',
+    action: () => editPagesFootnote()
+  });
+  pagesTool(notes, {
     icon: 'numbering',
     caption: 'Endnote',
     hint: 'Add a small number here and a note at the end of the document',
@@ -527,6 +580,7 @@ function addPagesReferencesRibbon(toolbar) {
     size: 'large',
     action: insertPagesCaption
   });
+  addPagesReferenceTools(toolbar);
 }
 
 /* ---------- Mailings and email ---------- */
@@ -609,9 +663,7 @@ async function emailPagesDocument(asPdf) {
   const subject = activeDoc().title || 'Document';
   try {
     if (asPdf && !(await exportPdf())) return;
-    const body = asPdf
-      ? ''
-      : readPagesFinalText(() => [...editor.querySelectorAll('.pages-document-page')].map(page => page.innerText.trim()).join('\n\n'));
+    const body = asPdf ? '' : readPagesFinalText(() => [...editor.querySelectorAll('.pages-document-page')].map(page => page.innerText.trim()).join('\n\n'));
     const { shortened } = await window.brightdesk.composeEmail({
       subject,
       body,
@@ -626,6 +678,7 @@ async function emailPagesDocument(asPdf) {
 
 function addPagesMailingsRibbon(toolbar) {
   const needsList = pagesRecipients ? undefined : 'Select recipients first';
+  addPagesEnvelopeTools(toolbar);
   pagesTool(ribbonGroup(toolbar, 'Start mail merge'), {
     icon: 'people',
     caption: 'Select recipients',
@@ -730,6 +783,7 @@ function addPagesReviewRibbon(toolbar) {
     size: 'large',
     action: togglePagesSpelling
   });
+  const addCompare = addPagesProofingTools(proofing, toolbar);
   pagesTool(proofing, {
     icon: 'count',
     caption: t('common.wordCount'),
@@ -758,6 +812,7 @@ function addPagesReviewRibbon(toolbar) {
     action: () => $('manage-languages').click()
   });
   addPagesReviewGroups(toolbar);
+  addCompare();
 }
 
 function addPagesVoiceGroup(toolbar) {

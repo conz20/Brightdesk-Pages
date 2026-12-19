@@ -84,15 +84,21 @@
         { keys: 'Mod+Alt+1', does: 'Heading 1', run: () => heading(1) },
         { keys: 'Mod+Alt+2', does: 'Heading 2', run: () => heading(2) },
         { keys: 'Mod+Alt+3', does: 'Heading 3', run: () => heading(3) },
-        { keys: 'Mod+Shift+8', does: 'Show paragraph marks', press: 'Show paragraph marks' }
+        { keys: 'Mod+Shift+8', does: 'Show paragraph marks', press: 'Show paragraph marks' },
+        { keys: 'Tab', does: 'Go to the next tab stop, table box or list level', builtIn: true },
+        { keys: 'Shift+Tab', does: 'Back to the table box or list level before', builtIn: true }
       ]
     },
     {
       name: 'Add to the document',
       entries: [
         { keys: 'Mod+Enter', does: 'Page break', builtIn: true },
+        { keys: 'Mod+Shift+Enter', does: 'Column break', run: () => insertPagesColumnBreak() },
         { keys: 'Shift+Enter', does: 'New line in the same paragraph', builtIn: true },
         { keys: 'Mod+K', does: 'Link', press: 'Link' },
+        { keys: 'Alt+=', does: 'Equation', press: 'Equation' },
+        { keys: 'Alt+F1', does: 'Chart', press: 'Chart' },
+        { keys: 'Mod+Alt+F', does: 'Footnote', run: () => editPagesFootnote() },
         { keys: 'Mod+Alt+D', does: 'Endnote', press: 'Endnote' },
         { keys: 'Alt+Shift+P', does: 'Page number', press: 'Page number' },
         { keys: 'Alt+Shift+D', does: "Today's date", run: () => insertPagesText(new Date().toLocaleDateString()) },
@@ -112,6 +118,8 @@
         { keys: 'Mod+H', does: 'Replace', run: () => openPagesFindPanel(true) },
         { keys: ['Mod+G', 'F5'], does: 'Go to a page', run: goToPage },
         { keys: 'F7', does: 'Spell check', press: 'Spell check' },
+        { keys: 'Alt+F7', does: 'Grammar', press: 'Grammar' },
+        { keys: 'Shift+F7', does: 'Thesaurus', press: 'Thesaurus' },
         { keys: 'Mod+Alt+M', does: 'New comment', press: 'New comment' },
         { keys: 'Mod+Shift+E', does: 'Track changes', press: 'Track changes' },
         { keys: 'Mod+Shift+G', does: 'Word count', run: () => showPagesWordCount() },

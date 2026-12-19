@@ -22,6 +22,23 @@
     justify: 'M4 6h16M4 10h16M4 14h16M4 18h16',
     find: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14M16 16l5 5',
     export: 'M12 15V3M8 7l4-4 4 4M4 14v7h16v-7',
+    columns: 'M4 5h7M4 9h7M4 13h7M4 17h7M13 5h7M13 9h7M13 13h7M13 17h7',
+    textBox: 'M4 5h16v14H4zM8 9h8M12 9v7',
+    wrapInline: 'M3 6h18M3 18h18M3 12h4M17 12h4M9 9h6v6H9z',
+    wrapLeft: 'M3 7h8v8H3zM14 7h7M14 11h7M14 15h7M3 19h18',
+    wrapCentre: 'M3 4h18M3 20h18M8 8h8v8H8z',
+    wrapRight: 'M13 7h8v8h-8zM3 7h7M3 11h7M3 15h7M3 19h18',
+    crop: 'M7 2v15h15M2 7h15v15',
+    fill: 'M5 12l7-7 7 7-7 7zM12 5 9 2M20 16s2 2.500 2 4a2 2 0 0 1-4 0c0-1.500 2-4 2-4',
+    shapes: 'M3 11h9v9H3zM15.500 4a5 5 0 1 1 0 10 5 5 0 0 1-3-1M8 8l3-5 3 4',
+    chart: 'M4 4v16h17M8 16v-5M12 16V7M16 16v-7M20 16v-3',
+    pen: 'M4 20l1-5L16 4l4 4L9 19zM14 6l4 4',
+    marker: 'M9 14l8-10 4 3-8 10zM9 14l4 3-2 2H6zM3 21h18',
+    eraser: 'M8 20 3 15 14 4l7 7-9 9zM9 9l7 7M8 20h13',
+    equation: 'M3 13h3l3 7L13 4h8M14 11l6 7M20 11l-6 7',
+    levels: 'M3 5h3M9 5h12M7 11h3M13 11h8M11 17h3M17 17h4M3 5v12h4',
+    tabs: 'M3 12h13M12 8l4 4-4 4M20 5v14',
+    styleSet: 'M4 19 10 5l6 14M6.500 14h7M18 13l1 2.500 2.500.500-2 1.500.500 2.500-2-1.500-2 1.500.500-2.500-2-1.500 2.500-.500z',
     table: 'M4 5h16v14H4zM4 10h16M4 15h16M10 5v14',
     line: 'M4 12h16M7 7h10M7 17h10',
     calendar: 'M4 6h16v14H4zM4 10h16M8 3v5M16 3v5',
@@ -29,6 +46,11 @@
     contents: 'M5 3h14v18H5zM8 8h8M8 12h5M8 16h5M16 12h.01M16 16h.01',
     count: 'M9 4 7 20M17 4l-2 16M4 9h17M3 15h17',
     proofing: 'M4 12l5 5L20 6',
+    grammar: 'M4 5h16M4 9h10M4 18c1.300-2 2.700-2 4 0s2.700 2 4 0M14 16l3 3 5-6',
+    thesaurus: 'M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11M9 9h6M12.500 6.500 15 9l-2.500 2.500',
+    compare: 'M3 4h7v16H3zM14 4h7v16h-7zM5 8h3M5 12h3M16 8h3M16 12h3M16 16h3',
+    envelope: 'M3 6h18v12H3zM3 6l9 7 9-7',
+    labels: 'M3 4h8v6H3zM13 4h8v6h-8zM3 14h8v6H3zM13 14h8v6h-8zM5 7h4M15 7h4M5 17h4M15 17h4',
     speak: 'M4 10v4h4l5 4V6L8 10zM16 9a4 4 0 0 1 0 6M18.500 6.500a8 8 0 0 1 0 11',
     stop: 'M6 6h12v12H6z',
     preview: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6',
@@ -165,9 +187,7 @@
   }
 
   function createLookup(translate) {
-    const byCaption = new Map(
-      Object.entries(TOOL_ICONS).map(([key, entry]) => [key.startsWith('=') ? key.slice(1) : translate(key), entry])
-    );
+    const byCaption = new Map(Object.entries(TOOL_ICONS).map(([key, entry]) => [key.startsWith('=') ? key.slice(1) : translate(key), entry]));
     return caption => byCaption.get(caption) || null;
   }
 

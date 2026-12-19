@@ -7,6 +7,14 @@ const path = require('node:path');
 
 const read = (file, folder = 'src') => fs.readFileSync(path.join(__dirname, '..', folder, file), 'utf8');
 
+test('laying out the pages keeps the caret and leaves settled pages alone', () => {
+  const app = read('app.js');
+  const layout = app.slice(app.indexOf('function paginatePagesDocument()'), app.indexOf('function schedulePagesPagination()'));
+  assert.ok(!layout.includes('cloneRange'), 'a range loses its place when the words are moved');
+  assert.ok(layout.includes('selection.setBaseAndExtent(...held)'));
+  assert.ok(layout.indexOf('if (settled) return') < layout.indexOf('existingPages.forEach(page => page.remove())'));
+});
+
 test('Pages loads the pagination helper before the editor application', () => {
   const html = read('index.html');
   assert.ok(html.indexOf('src="page-pagination.js"') >= 0);
@@ -55,7 +63,7 @@ test('PDF export respects the selected supported paper size', () => {
   assert.ok(app.includes('const settings=pageLayout.normalizePageLayout(activeDoc().pageSettings||{})'));
   assert.ok(app.includes('pageSize:settings.size'));
   assert.ok(app.includes("landscape:settings.orientation==='landscape'"));
-  assert.ok(main.includes("['A4', 'Letter', 'Legal'].includes(payload?.pageSize)"));
+  assert.ok(main.includes("['A4', 'Letter', 'Legal', 'DL', 'C6', 'C5', 'Com10'].includes(payload?.pageSize)"));
   assert.ok(main.includes("pageSize: requestedPageSize"));
   assert.ok(main.includes("landscape: payload?.landscape === true"));
 });
