@@ -71,13 +71,13 @@ test('Pages main process imports the canonical product catalogue before validati
 });
 
 
-test('Pages native document-engine IPC remains opt-in and uses fixed preload operations', () => {
+test('Pages packaged document-engine activation and uses fixed preload operations', () => {
   const root = path.resolve(__dirname, '..');
   const main = fs.readFileSync(path.join(root, 'src', 'main.js'), 'utf8');
   const preload = fs.readFileSync(path.join(root, 'src', 'preload.js'), 'utf8');
-  assert.match(main, /shouldEnableDocumentEngine\\(/);
-  assert.match(main, /isPackaged: app\\.isPackaged/);
-  assert.match(main, /developmentOptIn: process\\.env\\.BRIGHTDESK_DOCUMENT_ENGINE_ENABLED === '1'/);
+  assert.ok(main.includes('shouldEnableDocumentEngine({'));
+  assert.ok(main.includes('isPackaged: app.isPackaged'));
+  assert.ok(main.includes("developmentOptIn: process.env.BRIGHTDESK_DOCUMENT_ENGINE_ENABLED === '1'"));
   assert.match(main, /ipcMain\.handle\('document-engine:request', async \(event, operation, payload\) =>/);
   assert.match(main, /if \(!senderIsMainFrame\(event\)\) throw new Error\('Invalid document engine request\.'\)/);
   assert.match(main, /app\.on\('before-quit', \(\) => \{ documentEngineProcess\?\.close\(\); \}\)/);
