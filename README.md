@@ -83,7 +83,7 @@ These are configured build targets, not confirmation that a package has passed i
 - Choose Light, Dark or Match my computer in the View tab. Match my computer follows the light or dark setting of Windows, macOS or Linux. Document pages stay light so they look the way they print.
 - See the document name and save state in the title bar, and the page, word count, proofing language, Focus and zoom in the status bar.
 - Use local Read Aloud controls when the operating system provides a local speech voice.
-- Insert a cover page, blank page, table, picture, link, drop cap, symbol, caption and printed page numbers.
+- Insert a cover page, blank page, table, picture, link, drop cap, symbol, caption and page numbers.
 - Set margins, orientation, paper size, indents and the space around paragraphs from the Layout tab.
 - Use Mailings to fill a letter from a CSV list, preview every letter and save them as one PDF. The list is never saved with the document.
 - Dictate in English from the Home tab. Speech becomes text on this computer, with no internet, and no sound is kept. Say "new line" or "new paragraph" on its own to move down.
@@ -96,6 +96,9 @@ These are configured build targets, not confirmation that a package has passed i
 - **More keyboard shortcuts**: Alt and a letter opens a tab, strikethrough, page numbers, read aloud and letters to many people, F12 for Save as or export, Ctrl+W to close, and Alt+` to start dictation.
 - **Corrections while you type**: curly quotes, common English slips such as "teh", capitals at the start of a sentence, dashes and signs such as ©. Type - , 1. or # and a space to start a list or a heading. Undo takes back only the correction. Each kind can be turned off in File, Options. Nothing is corrected while changes are being tracked.
 - **More formats**: save a copy as OpenDocument text (.odt), Rich Text (.rtf), Markdown (.md) or plain text (.txt) from File, Export. These copies hold the finished text, with tracked changes accepted and without comments. Rich Text holds PNG and JPEG pictures only.
+- **Headers and footers**: words on the left, in the middle and on the right of every page, with the page number, number of pages, today's date and document name filled in by themselves. The first page can be left empty. Use Insert, Header or Footer, or double-click the top or bottom of a page.
+- **Footnotes** at the bottom of the page that holds their number, from References or with Ctrl+Alt+F. They number themselves. Click a number or a note to change or delete it.
+- **Fuller Word files**: tables, PNG, JPEG and GIF pictures, links, colours, fonts, text sizes, alignment, numbered lists, paper size, margins, headers, footers and footnotes are kept, with comments and tracked changes. Footnotes, headers and footers of a Word file are read when it is opened. WebP pictures are replaced by their description. OpenDocument and Rich Text files also keep headers, footers and footnotes.
 - The caret, the selection and Undo now keep their place when the pages are laid out again after a pause.
 - Pages are filled properly: the space between two paragraphs is no longer counted twice when a page is broken.
 - The File page and the bottom bar menu follow Light and Dark like the rest of the window.

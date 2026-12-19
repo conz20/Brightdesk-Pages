@@ -2,6 +2,7 @@
 'use strict';
 
 const JSZip = require('jszip');
+const { normalizeRunning, pieces, PLACES } = require('./pages-running');
 
 const PAPERS = {
   A4: [21, 29.7],
@@ -20,7 +21,7 @@ const DEEPEST = 8;
 
 const safeLink = link => (/^(?:https?:|mailto:|#)/i.test(link || '') ? link : '');
 const isItem = block => Boolean(block?.list);
-const wordsOf = block => (block.runs || []).map(run => run.text || '').join('');
+
 const pictureOf = data => {
   const found = /^data:image\/(png|jpeg|gif|webp);base64,([A-Za-z0-9+/=]+)$/.exec(data || '');
   return found && { type: found[1], bytes: Buffer.from(found[2], 'base64') };
@@ -48,20 +49,26 @@ function counter() {
 
 /* ---------- plain text ---------- */
 function toText(blocks) {
+  const notes = [];
   const count = counter();
   let out = '';
   let before = null;
   for (const block of blocks) {
     const number = count(block);
-    let text = (block.runs || []).map(run => (run.picture ? `[${run.picture.alt || 'Picture'}]` : run.text)).join('');
+    const words = part =>
+      (part.runs || [])
+        .map(run => (run.picture ? `[${run.picture.alt || 'Picture'}]` : run.footnote === undefined ? run.text : `[${notes.push(run.footnote)}]`))
+        .join('');
+    let text = words(block);
     if (isItem(block)) text = `${'    '.repeat(block.level || 0)}${block.list === 'numbers' ? `${number}.` : '•'} ${text}`;
-    if (block.type === 'table') text = block.rows.map(row => row.map(cell => cell.map(wordsOf).join(' ')).join('\t')).join('\n');
+    if (block.type === 'table') text = block.rows.map(row => row.map(cell => cell.map(words).join(' ')).join('\t')).join('\n');
     if (block.type === 'line') text = '----------';
     if (block.type === 'break') text = '';
     if (before) out += isItem(block) && isItem(before) ? '\n' : '\n\n';
     out += text;
     before = block;
   }
+  if (notes.length) out += `\n\n${notes.map((note, at) => `[${at + 1}] ${note}`).join('\n')}`;
   return `${out.replace(/\n{3,}/g, '\n\n').trim()}\n`;
 }
 
@@ -71,10 +78,11 @@ const plainMark = text =>
     .replace(/[\\`*_[\]<>|~]/g, '\\$&')
     .replace(/^(#{1,6}|[-+]|>)(?=\s)/, '\\$1')
     .replace(/^(\d+)([.)])(?=\s)/, '$1\\$2');
-function markRuns(runs = [], lineEnd = '  \n') {
+function markRuns(runs = [], notes = [], lineEnd = '  \n') {
   return runs
     .map(run => {
       if (run.picture) return `![${plainMark(run.picture.alt || '')}](${run.picture.data})`;
+      if (run.footnote !== undefined) return `[^${notes.push(run.footnote)}]`;
       // The stars have to touch the words, so spaces at the ends go outside them.
       const [, lead, words, tail] = /^(\s*)([\s\S]*?)(\s*)$/.exec(run.text || '');
       if (!words) return lead + tail;
@@ -91,10 +99,11 @@ function markRuns(runs = [], lineEnd = '  \n') {
 function toMarkdown(blocks) {
   const count = counter();
   const parts = [];
+  const notes = [];
   let before = null;
   for (const block of blocks) {
     const number = count(block);
-    let text = markRuns(block.runs).trim();
+    let text = markRuns(block.runs, notes).trim();
     if (HEADINGS[block.type]) text = `${'#'.repeat(Number(block.type[1]))} ${text.replace(/\s*\n/g, ' ')}`;
     else if (isItem(block)) text = `${'  '.repeat(block.level || 0)}${block.list === 'numbers' ? `${number}.` : '-'} ${text}`;
     else if (block.type === 'quote') text = `> ${text.replaceAll('\n', '\n> ')}`;
@@ -102,7 +111,7 @@ function toMarkdown(blocks) {
     else if (block.type === 'table') {
       const width = Math.max(...block.rows.map(row => row.length));
       const rows = block.rows.map(row =>
-        Array.from({ length: width }, (_, at) => (row[at] || []).map(part => markRuns(part.runs, '<br>').trim()).join('<br>'))
+        Array.from({ length: width }, (_, at) => (row[at] || []).map(part => markRuns(part.runs, notes, '<br>').trim()).join('<br>'))
       );
       const line = cells => `| ${cells.join(' | ')} |`;
       text = [line(rows[0]), line(rows[0].map(() => '---')), ...rows.slice(1).map(line)].join('\n');
@@ -111,6 +120,7 @@ function toMarkdown(blocks) {
     parts.push(before ? (isItem(block) && isItem(before) ? '\n' : '\n\n') : '', text);
     before = block;
   }
+  if (notes.length) parts.push('\n\n', notes.map((note, at) => `[^${at + 1}]: ${plainMark(note).replaceAll('\n', '\n    ')}`).join('\n'));
   return `${parts.join('')}\n`;
 }
 
@@ -128,7 +138,7 @@ const rtfText = text =>
       return code < 128 ? sign : `\\u${code > 32767 ? code - 65536 : code}?`;
     })
     .join('');
-function toRtf(blocks, page) {
+function toRtf(blocks, page, running, title = '') {
   const size = paper(page);
   const room = twips(size.width - size.side * 2);
   const fonts = ['Calibri'];
@@ -137,6 +147,7 @@ function toRtf(blocks, page) {
   const colour = value => place(colours, value) + 1;
 
   function runOf(run, base) {
+    if (run.footnote !== undefined) return `{\\super\\chftn}{\\footnote\\pard\\plain\\f0\\fs18{\\super\\chftn} ${rtfText(run.footnote)}}`;
     if (run.picture) {
       const picture = pictureOf(run.picture.data);
       if (!picture || !['png', 'jpeg'].includes(picture.type)) return rtfText(`[${run.picture.alt || 'Picture'}]`);
@@ -205,7 +216,23 @@ function toRtf(blocks, page) {
       .join('')}}`
   ];
   const sheet = `\\paperw${twips(size.width)}\\paperh${twips(size.height)}\\margl${twips(size.side)}\\margr${twips(size.side)}\\margt${twips(size.top)}\\margb${twips(size.top)}${size.wide ? '\\landscape' : ''}`;
-  return `{\\rtf1\\ansi\\ansicpg1252\\uc1\\deff0${tables.join('')}\n${sheet}\n${body.join('')}}`;
+  const wanted = normalizeRunning(running);
+  const FIELD = {
+    page: '\\chpgn ',
+    pages: '{\\field{\\*\\fldinst NUMPAGES}{\\fldrslt 1}}',
+    date: `{\\field{\\*\\fldinst DATE}{\\fldrslt ${rtfText(new Date().toLocaleDateString())}}}`,
+    title: rtfText(title)
+  };
+  const edge = part =>
+    `{\\${part}\\pard\\plain\\f0\\fs20\\tqc\\tx${Math.round(room / 2)}\\tqr\\tx${room} ${PLACES.map(place =>
+      pieces(wanted[part][place])
+        .map(piece => (piece.field ? FIELD[piece.field] : rtfText(piece.text)))
+        .join('')
+    ).join('\\tab ')}\\par}\n`;
+  const edges = wanted
+    ? `${wanted.firstDifferent ? '\\titlepg' : ''}\\headery${twips(size.top / 2)}\\footery${twips(size.top / 2)}\n${edge('header')}${edge('footer')}`
+    : '';
+  return `{\\rtf1\\ansi\\ansicpg1252\\uc1\\deff0${tables.join('')}\n${sheet}\n${edges}${body.join('')}}`;
 }
 
 /* ---------- OpenDocument ---------- */
@@ -232,7 +259,9 @@ const SPACES = ['office', 'style', 'text', 'table', 'draw']
   .join(' ');
 const HEAD = '<?xml version="1.0" encoding="UTF-8"?>\n';
 
-async function toOdt(blocks, page, title) {
+async function toOdt(blocks, page, title, running) {
+  const wanted = normalizeRunning(running);
+  let notes = 0;
   const size = paper(page);
   const room = size.width - size.side * 2;
   const styles = new Map();
@@ -249,6 +278,14 @@ async function toOdt(blocks, page, title) {
   };
 
   function runOf(run) {
+    if (run.footnote !== undefined) {
+      notes += 1;
+      const lines = run.footnote
+        .split('\n')
+        .map(line => `<text:p text:style-name="Standard">${odtText(line)}</text:p>`)
+        .join('');
+      return `<text:note text:id="ftn${notes}" text:note-class="footnote"><text:note-citation>${notes}</text:note-citation><text:note-body>${lines}</text:note-body></text:note>`;
+    }
     if (run.picture) {
       const picture = pictureOf(run.picture.data);
       if (!picture) return odtText(`[${run.picture.alt || 'Picture'}]`);
@@ -377,7 +414,33 @@ async function toOdt(blocks, page, title) {
       ` style:default-outline-level="${id[1]}"`
     )
   );
-  const look = `${HEAD}<office:document-styles ${SPACES} office:version="1.3"><office:styles><style:style style:name="Standard" style:family="paragraph"><style:paragraph-properties fo:margin-bottom="0.28cm"/><style:text-properties fo:font-family="Calibri" fo:font-size="11pt"/></style:style>${headings.join('')}${named('Quotations', 'Quotations', 'fo:margin-left="1.27cm" fo:margin-right="1.27cm"', 'fo:font-style="italic"')}${named('Horizontal_20_Line', 'Horizontal Line', 'fo:border-bottom="0.5pt solid #808080"', '')}</office:styles><office:automatic-styles><style:page-layout style:name="Sheet"><style:page-layout-properties fo:page-width="${size.width}cm" fo:page-height="${size.height}cm" style:print-orientation="${size.wide ? 'landscape' : 'portrait'}" fo:margin-top="${size.top}cm" fo:margin-bottom="${size.top}cm" fo:margin-left="${size.side}cm" fo:margin-right="${size.side}cm"/></style:page-layout></office:automatic-styles><office:master-styles><style:master-page style:name="Standard" style:page-layout-name="Sheet"/></office:master-styles></office:document-styles>`;
+  const FIELD = {
+    page: '<text:page-number text:select-page="current">1</text:page-number>',
+    pages: '<text:page-count>1</text:page-count>',
+    date: `<text:date>${xml(new Date().toLocaleDateString())}</text:date>`,
+    title: `<text:title>${xml(title || '')}</text:title>`
+  };
+  const edge = part =>
+    `<style:${part}><text:p text:style-name="Running">${PLACES.map(place =>
+      pieces(wanted[part][place])
+        .map(piece => (piece.field ? FIELD[piece.field] : odtText(piece.text)))
+        .join('')
+    ).join('<text:tab/>')}</text:p></style:${part}>`;
+  const none = part => (wanted.firstDifferent ? `<style:${part}-first><text:p text:style-name="Running"/></style:${part}-first>` : '');
+  const edges = wanted ? `${edge('header')}${none('header')}${edge('footer')}${none('footer')}` : '';
+  const outer = wanted ? size.top / 2 : size.top;
+  const room2 = part => (wanted ? `<style:${part}-style><style:header-footer-properties fo:min-height="${outer}cm"/></style:${part}-style>` : '');
+  const runningStyle = named(
+    'Running',
+    'Header and footer',
+    'fo:margin-bottom="0cm"><style:tab-stops><style:tab-stop style:position="' +
+      (room / 2).toFixed(2) +
+      'cm" style:type="center"/><style:tab-stop style:position="' +
+      room.toFixed(2) +
+      'cm" style:type="right"/></style:tab-stops></style:paragraph-properties',
+    'fo:font-size="10pt"'
+  ).replace('</style:paragraph-properties/>', '</style:paragraph-properties>');
+  const look = `${HEAD}<office:document-styles ${SPACES} office:version="1.3"><office:styles><style:style style:name="Standard" style:family="paragraph"><style:paragraph-properties fo:margin-bottom="0.28cm"/><style:text-properties fo:font-family="Calibri" fo:font-size="11pt"/></style:style>${headings.join('')}${named('Quotations', 'Quotations', 'fo:margin-left="1.27cm" fo:margin-right="1.27cm"', 'fo:font-style="italic"')}${named('Horizontal_20_Line', 'Horizontal Line', 'fo:border-bottom="0.5pt solid #808080"', '')}${runningStyle}</office:styles><office:automatic-styles><style:page-layout style:name="Sheet"><style:page-layout-properties fo:page-width="${size.width}cm" fo:page-height="${size.height}cm" style:print-orientation="${size.wide ? 'landscape' : 'portrait'}" fo:margin-top="${outer}cm" fo:margin-bottom="${outer}cm" fo:margin-left="${size.side}cm" fo:margin-right="${size.side}cm"/>${room2('header')}${room2('footer')}</style:page-layout></office:automatic-styles><office:master-styles><style:master-page style:name="Standard" style:page-layout-name="Sheet">${edges}</style:master-page></office:master-styles></office:document-styles>`;
   const meta = `${HEAD}<office:document-meta ${SPACES} office:version="1.3"><office:meta><meta:generator>Brightdesk Pages</meta:generator><dc:title>${xml(title || '')}</dc:title></office:meta></office:document-meta>`;
   const entry = (name, type) => `<manifest:file-entry manifest:full-path="${name}" manifest:media-type="${type}"/>`;
   const TYPE = 'application/vnd.oasis.opendocument.text';
@@ -400,8 +463,8 @@ async function toOdt(blocks, page, title) {
 }
 
 const WRITERS = {
-  '.odt': ({ rich, page, title }) => toOdt(rich, page, title),
-  '.rtf': ({ rich, page }) => toRtf(rich, page),
+  '.odt': ({ rich, page, title, running }) => toOdt(rich, page, title, running),
+  '.rtf': ({ rich, page, running, title }) => toRtf(rich, page, running, title),
   '.md': ({ rich }) => toMarkdown(rich),
   '.txt': ({ rich }) => toText(rich)
 };
@@ -411,4 +474,4 @@ async function write(ext, payload) {
   return WRITERS[ext](payload);
 }
 
-module.exports = { canWrite, write, toText, toMarkdown, toRtf, toOdt };
+module.exports = { paper, canWrite, write, toText, toMarkdown, toRtf, toOdt };

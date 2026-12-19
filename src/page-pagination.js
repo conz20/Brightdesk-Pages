@@ -12,6 +12,7 @@ function paginateBlocks(blocks, availableHeight) {
   const pages = [];
   let currentPage = [];
   let usedHeight = 0;
+  let usedNotes = 0;
   let gapAfter = 0;
 
   const finishPage = () => {
@@ -19,6 +20,7 @@ function paginateBlocks(blocks, availableHeight) {
     pages.push(currentPage);
     currentPage = [];
     usedHeight = 0;
+    usedNotes = 0;
   };
 
   blocks.forEach((block, index) => {
@@ -28,10 +30,13 @@ function paginateBlocks(blocks, availableHeight) {
     const height = Number.isFinite(rawHeight) ? Math.max(0, rawHeight) : 0;
     // The space after one paragraph and before the next overlap on the page, so only the larger one counts.
     const gapBefore = Math.max(0, Number(block?.gapBefore) || 0);
-    if (currentPage.length && height > 0 && usedHeight + Math.max(gapAfter, gapBefore) + height > limit) finishPage();
+    // Footnotes sit at the bottom of the page that holds their numbers, so they take room from its text.
+    const notes = Math.max(0, Number(block?.notesHeight) || 0);
+    if (currentPage.length && height > 0 && usedHeight + Math.max(gapAfter, gapBefore) + height + usedNotes + notes > limit) finishPage();
 
     usedHeight = Math.min(limit, usedHeight + (currentPage.length ? Math.max(gapAfter, gapBefore) : gapBefore) + height);
     gapAfter = Math.max(0, Number(block?.gapAfter) || 0);
+    usedNotes += notes;
     currentPage.push(index);
 
     if (block?.pageBreakAfter && index < blocks.length - 1) finishPage();

@@ -93,6 +93,7 @@
         { keys: 'Mod+Enter', does: 'Page break', builtIn: true },
         { keys: 'Shift+Enter', does: 'New line in the same paragraph', builtIn: true },
         { keys: 'Mod+K', does: 'Link', press: 'Link' },
+        { keys: 'Mod+Alt+F', does: 'Footnote', run: () => editPagesFootnote() },
         { keys: 'Mod+Alt+D', does: 'Endnote', press: 'Endnote' },
         { keys: 'Alt+Shift+P', does: 'Page number', press: 'Page number' },
         { keys: 'Alt+Shift+D', does: "Today's date", run: () => insertPagesText(new Date().toLocaleDateString()) },

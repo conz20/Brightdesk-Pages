@@ -310,19 +310,23 @@ function addPagesInsertRibbon(toolbar) {
     action: insertPagesLink
   });
 
-  pagesTool(ribbonGroup(toolbar, 'Header & Footer'), {
+  const edges = ribbonGroup(toolbar, 'Header & Footer');
+  ['header', 'footer'].forEach(part =>
+    pagesTool(edges, {
+      icon: 'margins',
+      caption: part === 'header' ? 'Header' : 'Footer',
+      hint: `Words at the ${part === 'header' ? 'top' : 'bottom'} of every page`,
+      size: 'large',
+      action: () => editPagesRunning(part)
+    })
+  );
+  pagesTool(edges, {
     icon: 'pageNumber',
     caption: 'Page number',
     hint: 'Print a number at the bottom of every page',
     size: 'large',
-    pressed: activeDoc().pageNumbers === true,
-    action: () => {
-      activeDoc().pageNumbers = activeDoc().pageNumbers !== true;
-      applyPageLayout();
-      persist();
-      renderToolbar();
-      setStatus(activeDoc().pageNumbers ? 'Page numbers will print' : 'Page numbers are off');
-    }
+    pressed: Object.values(pagesRunning.runningOf(activeDoc())?.footer || {}).some(text => text.includes('{page}')),
+    action: togglePagesPageNumbers
   });
 
   const text = pagesToolStack(ribbonGroup(toolbar, 'Text'), 'pages-tool-stack');
@@ -489,7 +493,9 @@ function insertPagesEndnote() {
   const marks = [...editor.querySelectorAll('.pages-doc-note')];
   const list = oldList || makePagesElement('ol', { className: 'pages-doc-notes' });
   const fresh = makePagesElement('li', { text: 'Write the note here' });
-  list.replaceChildren(...marks.map(item => (item === mark ? fresh : oldNotes[Number(item.textContent) - 1] || makePagesElement('li', { text: 'Write the note here' }))));
+  list.replaceChildren(
+    ...marks.map(item => (item === mark ? fresh : oldNotes[Number(item.textContent) - 1] || makePagesElement('li', { text: 'Write the note here' })))
+  );
   marks.forEach((item, index) => (item.textContent = String(index + 1)));
   if (!oldList) {
     const pages = editor.querySelectorAll('.pages-document-page');
@@ -513,7 +519,15 @@ function addPagesReferencesRibbon(toolbar) {
     size: 'large',
     action: insertOrUpdatePagesTableOfContents
   });
-  pagesTool(ribbonGroup(toolbar, 'Notes'), {
+  const notes = ribbonGroup(toolbar, 'Notes');
+  pagesTool(notes, {
+    icon: 'numbering',
+    caption: 'Footnote',
+    hint: 'Add a small number here and a note at the bottom of this page',
+    size: 'large',
+    action: () => editPagesFootnote()
+  });
+  pagesTool(notes, {
     icon: 'numbering',
     caption: 'Endnote',
     hint: 'Add a small number here and a note at the end of the document',
@@ -609,9 +623,7 @@ async function emailPagesDocument(asPdf) {
   const subject = activeDoc().title || 'Document';
   try {
     if (asPdf && !(await exportPdf())) return;
-    const body = asPdf
-      ? ''
-      : readPagesFinalText(() => [...editor.querySelectorAll('.pages-document-page')].map(page => page.innerText.trim()).join('\n\n'));
+    const body = asPdf ? '' : readPagesFinalText(() => [...editor.querySelectorAll('.pages-document-page')].map(page => page.innerText.trim()).join('\n\n'));
     const { shortened } = await window.brightdesk.composeEmail({
       subject,
       body,
