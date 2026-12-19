@@ -86,6 +86,13 @@
       "vendor/wordcraft-core/NOTICE",
       "vendor/wordcraft-core/ATTRIBUTION.md"
     ],
+    "extraResources": [
+      {
+        "from": "release/document-engine",
+        "to": "document-engine",
+        "filter": ["**/*"]
+      }
+    ],
     "directories": {
       "output": "release"
     },
