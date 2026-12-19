@@ -51,6 +51,8 @@ function openPagesFileArea(page) {
 }
 
 function arrangePagesFileArea() {
+  // The shared File page and bottom bar menu use this name. Pages has its own colours, which follow dark mode.
+  document.documentElement.style.setProperty('--bd-ribbon', 'var(--pl-ribbon)');
   pagesFileArea = window.BrightdeskFileArea.forWindow(
     {
       paper: pagesPaper,
