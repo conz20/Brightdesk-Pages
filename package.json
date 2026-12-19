@@ -94,7 +94,8 @@
       "target": [
         "nsis"
       ],
-      "artifactName": "Brightdesk-Setup-${version}-${arch}.${ext}"
+      "artifactName": "Brightdesk-Setup-${version}-${arch}.${ext}",
+      "icon": "assets/icons/pages.svg"
     },
     "nsis": {
       "oneClick": false,
@@ -113,7 +114,8 @@
       "artifactName": "Brightdesk-${version}-${arch}.${ext}",
       "extendInfo": {
         "NSMicrophoneUsageDescription": "Brightdesk Pages accesses the microphone only when you explicitly start dictation."
-      }
+      },
+      "icon": "assets/icons/pages.svg"
     },
     "dmg": {
       "sign": false
@@ -124,7 +126,8 @@
         "deb"
       ],
       "category": "Office",
-      "artifactName": "brightdesk-${version}-${arch}.${ext}"
+      "artifactName": "brightdesk-${version}-${arch}.${ext}",
+      "icon": "assets/icons/pages.svg"
     },
     "appImage": {
       "artifactName": "Brightdesk-${version}-${arch}.${ext}"
