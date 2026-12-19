@@ -12,6 +12,7 @@ const { wordprocessingModelToHtml } = require('./docx-wordprocessing-html');
 const { assertDocxZipEntryCount } = require('./docx-zip-preflight');
 const { applyDocxTextTransaction } = require('./docx-text-transaction');
 
+const pagesFormats = require('./pages-formats');
 const MAX_PROJECT_BYTES = 50 * 1024 * 1024;
 const MAX_WORDCRAFT_DOCX_EXPORT_BYTES = 50 * 1024 * 1024;
 const MAX_WORDCRAFT_DOCX_CHUNK_BYTES = 256 * 1024;
@@ -525,6 +526,19 @@ async function exportOfficeFile(payload, filePath, options = {}) {
       slide.addText(data.body || '', { x: 0.85, y: 2.65, w: 10.8, h: 3.7, fontFace: 'Aptos', fontSize: 20, color: '55566B', breakLine: false, valign: 'top' });
     }
     await pptx.writeFile({ fileName: filePath }); return;
+  }
+  if (kind === 'pages' && pagesFormats.canWrite(ext)) {
+    const contents = await pagesFormats.write(ext, payload);
+    // The old file is replaced only by a complete new one.
+    const partial = `${filePath}.${process.pid}.part`;
+    try {
+      await fs.writeFile(partial, contents);
+      await fs.rename(partial, filePath);
+    } catch (error) {
+      await fs.rm(partial, { force: true });
+      throw error;
+    }
+    return;
   }
   if (kind === 'pages' && ext === '.html') {
     const html = String(payload.html || '').replace(/\sdata-bd-docx-source-paragraph="(?:0|[1-9]\d{0,5})"/g, '');
