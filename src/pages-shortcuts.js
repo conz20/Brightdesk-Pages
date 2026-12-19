@@ -84,7 +84,9 @@
         { keys: 'Mod+Alt+1', does: 'Heading 1', run: () => heading(1) },
         { keys: 'Mod+Alt+2', does: 'Heading 2', run: () => heading(2) },
         { keys: 'Mod+Alt+3', does: 'Heading 3', run: () => heading(3) },
-        { keys: 'Mod+Shift+8', does: 'Show paragraph marks', press: 'Show paragraph marks' }
+        { keys: 'Mod+Shift+8', does: 'Show paragraph marks', press: 'Show paragraph marks' },
+        { keys: 'Tab', does: 'Go to the next tab stop, table box or list level', builtIn: true },
+        { keys: 'Shift+Tab', does: 'Back to the table box or list level before', builtIn: true }
       ]
     },
     {

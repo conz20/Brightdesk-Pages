@@ -124,7 +124,8 @@ function pagesDocxFingerprintInput(doc) {
     watermark: pagesStyleSets.normalizeWatermark(doc.watermark),
     pageColor: pagesStyleSets.normalizePageColor(doc.pageColor),
     pageBorder: pagesStyleSets.normalizePageBorder(doc.pageBorder),
-    ...(pagesRunning.runningOf(doc) ? { running: pagesRunning.runningOf(doc) } : {})
+    ...(pagesRunning.runningOf(doc) ? { running: pagesRunning.runningOf(doc) } : {}),
+    ...(pagesExtrasOf(doc) ? { extras: pagesExtrasOf(doc) } : {})
   };
 }
 async function fingerprintPagesDocxState(doc) {
@@ -174,6 +175,7 @@ function pageHasRecoverableState(doc) {
     || pagesStyleSets.normalizePageColor(doc.pageColor) !== 'white'
     || pagesStyleSets.normalizePageBorder(doc.pageBorder) !== 'subtle'
     || pagesRunning.runningOf(doc) !== null
+    || pagesExtrasOf(doc) !== null
     || normalisePagesImportWarnings(doc.importWarnings).length > 0;
 }
 function markPageRecoveryDirty() {
@@ -241,6 +243,7 @@ async function flushPageRecovery() {
     pageColor: pagesStyleSets.normalizePageColor(doc.pageColor),
     pageBorder: pagesStyleSets.normalizePageBorder(doc.pageBorder),
     running: pagesRunning.runningOf(doc) || undefined,
+    extras: pagesExtrasOf(doc) || undefined,
     importWarnings: normalisePagesImportWarnings(doc.importWarnings),
     ...(doc.docxSourceId && doc.docxSourceFingerprint ? {
       docxSourceId: doc.docxSourceId,
@@ -445,7 +448,8 @@ function safeHtml(html) {
           const isReviewMark = window.BrightdeskPagesReview.isReviewAttribute(child.tagName, attr.name, attr.value)
             || pagesRunning.isNoteAttribute(child.tagName, attr.name, attr.value)
             || window.BrightdeskPagesSections.isLayoutAttribute(child.tagName, attr.name, attr.value)
-            || window.BrightdeskPagesObjects.isObjectAttribute(child.tagName, attr.name, attr.value);
+            || window.BrightdeskPagesObjects.isObjectAttribute(child.tagName, attr.name, attr.value)
+            || window.BrightdeskPagesExtras.isExtraAttribute(child.tagName, attr.name, attr.value);
           if (!isReviewMark && !isPicture && !isWebLink && !isPagesParagraph && !isSpan && !isPageBreak && !isDocxSourceParagraph && !isTitleStyle && !isNoSpacingStyle && !isSubtitleStyle && !isHeadingId && !isTocClass && !isTocTitle && !isTocLevel && !isInternalTocLink && !isInlineFontStyle && !isBlockStyle) child.removeAttribute(attr.name);
         });
         walk(child);
@@ -767,6 +771,7 @@ function applyPagesParagraphStyle(styleKey) {
   while (block && block !== editor && !['P','H1','H2','H3','DIV'].includes(block.tagName)) block = block.parentElement;
   if (block && block !== editor) {
     block.classList.remove('pages-doc-title', 'pages-doc-no-spacing', 'pages-doc-subtitle');
+    if (launchAppId === 'pages' && pagesOwnStyleId(block)) block.removeAttribute('class');
     if (style.className) block.classList.add(style.className);
   }
   persist();
@@ -2191,6 +2196,7 @@ function paginatePagesDocument() {
     : null;
   const existingPages = [...editor.children].filter(node => node.classList.contains('pages-document-page'));
   numberPagesNotes();
+  if (launchAppId === 'pages') { refreshPagesExtras(); layoutPagesTabs(); }
   const sourceNodes = getPagesSourceNodes();
   const flowItems = [];
   let pendingBreaks = [];
@@ -2347,6 +2353,7 @@ function insertPagesPageBreak() {
 
 function applyPageLayout() {
   if (!pageLayout || state.app !== 'pages') return;
+  applyPagesExtras();
   applyPagesDocumentDesign();
   const settings = pageLayout.normalizePageLayout(activeDoc().pageSettings || {});
   activeDoc().pageSettings = settings;
@@ -3067,7 +3074,7 @@ async function exportPayload(){
       try {
         docxSourceLayoutUnchanged=await fingerprintPagesDocxLayoutState(doc)===doc.docxSourceLayoutFingerprint;
         // The text-only Word path has no place for comments, tracked changes, sections or boxes, so it must not be used for them.
-        if(editor.querySelector('ins, del, [data-pages-comment], .pages-footnote, hr[data-pages-section], hr[data-pages-column-break], [data-pages-wrap]')) docxSourceLayoutUnchanged=docxSourceUnchanged;
+        if(editor.querySelector('ins, del, [data-pages-comment], .pages-footnote, hr[data-pages-section], hr[data-pages-column-break], [data-pages-wrap], [class^="pages-own-"], .pages-tab, [data-pages-levels], .pages-ref')) docxSourceLayoutUnchanged=docxSourceUnchanged;
         if(docxSourceLayoutUnchanged && !docxSourceUnchanged) docxProjection=sourceProjection;
       } catch { docxSourceLayoutUnchanged=false; }
     }
@@ -3076,6 +3083,7 @@ async function exportPayload(){
       rich:window.BrightdeskPagesRichText.read(editor, { withReview:true }),
       page:pageLayout.normalizePageLayout(doc.pageSettings || {}),
       running:pagesRunning.runningOf(doc) || undefined,
+      extras:pagesExtrasOf(doc) || undefined,
       importWarnings:normalisePagesImportWarnings(doc.importWarnings),
       ...(doc.docxSourceId ? { docxSourceId:doc.docxSourceId, docxSourceUnchanged, docxSourceLayoutUnchanged, ...(docxProjection ? { docxProjection } : {}) } : {})
     };
@@ -3108,6 +3116,7 @@ function importProject(data){
     html:data.html?safeHtml(data.html):`<p>${escapeHtml(data.text||'')}</p>`,
     importWarnings:normalisePagesImportWarnings(data.importWarnings),
     ...(pagesRunning.normalizeRunning(data.running) ? { running:pagesRunning.normalizeRunning(data.running) } : {}),
+    ...(pagesExtrasOf(data) ? { extras:pagesExtrasOf(data) } : {}),
     ...(typeof data.docxSourceId==='string' && /^[a-f0-9]{64}$/.test(data.docxSourceId) ? { docxSourceId:data.docxSourceId } : {})
   };
   if(kind==='pages') ensurePagesWordCraftDocumentId(state.docs.pages);
@@ -3332,6 +3341,7 @@ $('recovery-open').addEventListener('click',async()=>{
       pageColor:pagesStyleSets.normalizePageColor(record.pageColor),
       pageBorder:pagesStyleSets.normalizePageBorder(record.pageBorder),
       ...(pagesRunning.normalizeRunning(record.running) ? { running:pagesRunning.normalizeRunning(record.running) } : {}),
+      ...(pagesExtrasOf(record) ? { extras:pagesExtrasOf(record) } : {}),
       importWarnings:normalisePagesImportWarnings(record.importWarnings),
       ...(record.docxSourceId && record.docxSourceFingerprint ? {
         docxSourceId:record.docxSourceId,

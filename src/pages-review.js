@@ -170,13 +170,17 @@
       }
       const pieces = run.text.split('\n').map((text, at) => writeWords({ ...run, text }, at > 0));
       const link = /^(?:https?:|mailto:)/i.test(run.link || '') ? run.link : '';
+      const place = /^#(pages-(?:heading|caption)-[\w-]+)$/.exec(run.link || '')?.[1];
+      if (place && !run.change)
+        return run.page ? [new docx.PageReference(place, { hyperlink: true })] : [new docx.InternalHyperlink({ anchor: place, children: pieces })];
       return link && !run.change ? [new docx.ExternalHyperlink({ link, children: pieces })] : pieces;
     };
     const writeWords = (run, newLine) => {
+      // What is not said here comes from the style of the paragraph.
       const look = {
-        text: run.text,
-        bold: run.bold === true,
-        italics: run.italic === true,
+        ...(run.text.includes('\t') ? { children: run.text.split(/(\t)/).map(piece => (piece === '\t' ? new docx.Tab() : piece)) } : { text: run.text }),
+        bold: run.bold === true || undefined,
+        italics: run.italic === true || undefined,
         underline: run.underline === true || run.link ? {} : undefined,
         strike: run.strike === true || undefined,
         superScript: run.raised === 'super' || undefined,

@@ -28,7 +28,7 @@ function putPagesCaretBack() {
 
 function insertPagesHtml(html) {
   putPagesCaretBack();
-  document.execCommand('insertHTML', false, safeHtml(html));
+  insertPagesInline(safeHtml(html));
   rememberPagesEditorSelection();
   finishPagesFormattingChange();
 }
@@ -483,6 +483,13 @@ function addPagesLayoutRibbon(toolbar) {
   const spaces = pagesToolStack(paragraph, 'pages-tool-stack');
   addPagesSpacingField(spaces, 'Space before', PAGES_SPACES, 'marginTop');
   addPagesSpacingField(spaces, 'Space after', PAGES_SPACES, 'marginBottom');
+  pagesTool(paragraph, {
+    icon: 'tabs',
+    caption: 'Tabs',
+    hint: 'Where the Tab key takes the words, with dots in between if you like',
+    size: 'large',
+    action: openPagesTabs
+  });
 }
 
 /* ---------- References ---------- */
@@ -572,6 +579,7 @@ function addPagesReferencesRibbon(toolbar) {
     size: 'large',
     action: insertPagesCaption
   });
+  addPagesReferenceTools(toolbar);
 }
 
 /* ---------- Mailings and email ---------- */

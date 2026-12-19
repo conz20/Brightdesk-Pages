@@ -6,6 +6,7 @@ const { createWordWriter } = require('./pages-review');
 const { normalizeRunning, pieces, PLACES } = require('./pages-running');
 const { paper } = require('./pages-formats');
 const { toWord } = require('./pages-objects');
+const { normalizeExtras, readTabs, readStyle, LEVELS } = require('./pages-extras');
 
 const DEEPEST = 8;
 const BOX_FILLS = { grey: 'F0F0F3', blue: 'E6EEFB', green: 'E6F4EA', yellow: 'FFF6D6' };
@@ -27,8 +28,26 @@ const level = (at, format, text) => ({
   style: { paragraph: { indent: { left: 720 * (at + 1), hanging: 360 } } }
 });
 const levels = Array.from({ length: DEEPEST + 1 }, (_, at) => at);
+const FORMATS = { 1: 'DECIMAL', a: 'LOWER_LETTER', A: 'UPPER_LETTER', i: 'LOWER_ROMAN', I: 'UPPER_ROMAN' };
+// 1.1.1 names every level above it. The others change their sign on every level.
+const schemeLevels = signs =>
+  levels.map(at => {
+    if (!signs)
+      return level(
+        at,
+        docx.LevelFormat.DECIMAL,
+        at
+          ? levels
+              .slice(0, at + 1)
+              .map(one => `%${one + 1}`)
+              .join('.')
+          : '%1.'
+      );
+    return level(at, docx.LevelFormat[FORMATS[signs[at % signs.length]]], `%${at + 1}.`);
+  });
 const NUMBERING = {
   config: [
+    ...Object.entries(LEVELS).map(([scheme, signs]) => ({ reference: scheme, levels: schemeLevels(signs) })),
     {
       reference: 'bullets',
       levels: levels.map(at => level(at, docx.LevelFormat.BULLET, '•◦▪'[at % 3]))
@@ -60,6 +79,32 @@ function runningLine(Kind, row, room, title) {
   return new Kind({ children: [new docx.Paragraph({ children, tabStops })] });
 }
 
+// One of the person's own styles, as a style that Word lists too.
+function wordStyle(style) {
+  return {
+    id: `Own${style.id}`,
+    name: style.name,
+    basedOn: 'Normal',
+    quickFormat: true,
+    run: {
+      font: style.font,
+      size: style.size ? Math.round(style.size * 2) : undefined,
+      bold: style.bold,
+      italics: style.italic,
+      underline: style.underline ? {} : undefined,
+      color: style.colour?.slice(1)
+    },
+    paragraph: {
+      alignment: ALIGN[style.align] ? docx.AlignmentType[ALIGN[style.align]] : undefined,
+      spacing: {
+        ...(style.before === undefined ? {} : { before: style.before * 15 }),
+        ...(style.after === undefined ? {} : { after: style.after * 15 }),
+        ...(style.spacing ? { line: Math.round(style.spacing * 240), lineRule: docx.LineRuleType.AUTO } : {})
+      }
+    }
+  };
+}
+
 // Every paragraph in reading order, also those inside tables, so a comment can run from one into the next.
 function paragraphsOf(blocks, found = []) {
   for (const block of blocks) {
@@ -77,7 +122,7 @@ function paragraphsOf(blocks, found = []) {
   return found;
 }
 
-async function writeWord({ rich, page, title = '', running }) {
+async function writeWord({ rich, page, title = '', running, extras }) {
   if (!Array.isArray(rich)) throw new Error('The document could not be read for saving.');
   const blocks = structuredClone(rich);
   const size = paper(page);
@@ -91,6 +136,16 @@ async function writeWord({ rich, page, title = '', running }) {
   let list = 0;
   let before = null;
 
+  const styles = normalizeExtras(extras)?.styles || [];
+  const known = new Set(styles.map(style => style.id));
+  const TAB_TYPES = { l: 'LEFT', c: 'CENTER', r: 'RIGHT', d: 'DECIMAL' };
+  const LEADERS = { '.': 'DOT', '-': 'HYPHEN', _: 'UNDERSCORE' };
+  const tabsOf = block =>
+    (readTabs(block.tabs) || []).map(stop => ({
+      type: docx.TabStopType[TAB_TYPES[stop.kind]],
+      position: stop.at * 15,
+      ...(stop.leader ? { leader: docx.LeaderType[LEADERS[stop.leader]] } : {})
+    }));
   function paragraph(block, newPage) {
     const numbered = Boolean(block.list);
     if (numbered && !before?.list) list += 1;
@@ -98,12 +153,13 @@ async function writeWord({ rich, page, title = '', running }) {
     return new docx.Paragraph({
       pageBreakBefore: newPage || undefined,
       heading: HEADINGS[block.type] ? docx.HeadingLevel[HEADINGS[block.type]] : block.look === 'title' ? docx.HeadingLevel.TITLE : undefined,
-      style: block.look === 'subtitle' ? 'Subtitle' : undefined,
+      style: block.look === 'subtitle' ? 'Subtitle' : known.has(block.own) ? `Own${block.own}` : undefined,
+      tabStops: block.tabs ? tabsOf(block) : undefined,
       alignment: ALIGN[block.align] ? docx.AlignmentType[ALIGN[block.align]] : undefined,
       indent: block.type === 'quote' ? { left: 720, right: 720 } : undefined,
       numbering: numbered
         ? {
-            reference: block.list,
+            reference: Object.hasOwn(LEVELS, block.scheme || '') ? block.scheme : block.list,
             level: Math.min(block.level || 0, DEEPEST),
             instance: list
           }
@@ -119,7 +175,7 @@ async function writeWord({ rich, page, title = '', running }) {
               }
             }
           : undefined,
-      children: place.has(block) ? writer.children(block, place.get(block)) : []
+      children: marked(block, place.has(block) ? writer.children(block, place.get(block)) : [])
     });
   }
   // Word shows a one-cell table with its own place like a text box, and every version can change it.
@@ -155,6 +211,10 @@ async function writeWord({ rich, page, title = '', running }) {
         })
       ]
     });
+  }
+  // A heading or caption that something points at gets a name in Word.
+  function marked(block, children) {
+    return /^pages-(?:heading|caption)-[\w-]{1,30}$/.test(block.anchor || '') ? [new docx.Bookmark({ id: block.anchor, children })] : children;
   }
   function flow(parts) {
     const out = [];
@@ -224,6 +284,7 @@ async function writeWord({ rich, page, title = '', running }) {
     creator: 'Brightdesk Pages',
     numbering: NUMBERING,
     styles: {
+      paragraphStyles: styles.map(readStyle).map(wordStyle),
       default: {
         document: {
           run: { font: 'Calibri', size: 22 },

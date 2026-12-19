@@ -53,6 +53,7 @@ function arrangePagesWindow() {
   arrangePagesStatusBar();
   arrangePagesReview();
   arrangePagesObjects();
+  arrangePagesExtras();
   arrangePagesFileArea();
   document.addEventListener('selectionchange', schedulePagesFontReadout);
 }
@@ -136,10 +137,64 @@ function pagesToolStack(container, className) {
   return stack;
 }
 
+const pagesCaretBlock = () => {
+  const node = window.getSelection()?.anchorNode;
+  return (node?.nodeType === Node.TEXT_NODE ? node.parentElement : node)?.closest?.(PAGES_BLOCKS);
+};
+// How many letters of its line are in front of the caret. The browser moves the caret to the start of a line that becomes a list or a heading.
+function pagesCaretPlace() {
+  const selection = window.getSelection();
+  const block = pagesCaretBlock();
+  if (!selection.isCollapsed || !block || !editor.contains(block)) return null;
+  const before = document.createRange();
+  before.selectNodeContents(block);
+  before.setEnd(selection.anchorNode, selection.anchorOffset);
+  return before.toString().length;
+}
+function setPagesCaretPlace(block, place) {
+  if (!block || !editor.contains(block)) return;
+  const words = document.createTreeWalker(block, NodeFilter.SHOW_TEXT);
+  let left = place;
+  while (words.nextNode()) {
+    if (left <= words.currentNode.length) {
+      window.getSelection().collapse(words.currentNode, left);
+      return;
+    }
+    left -= words.currentNode.length;
+  }
+}
+// The browser puts a new list inside the paragraph it came from, where a list may not be.
+function freePagesLists() {
+  editor.querySelectorAll('p > ol, p > ul').forEach(list => {
+    const paragraph = list.parentElement;
+    if (paragraph.children.length === 1 && paragraph.textContent === list.textContent) paragraph.replaceWith(list);
+  });
+}
+
+// Puts something in the line with the caret. The browser adds an empty line when that is at the end of a paragraph.
+function insertPagesInline(html, { spaced = false } = {}) {
+  const loose = () => [...editor.querySelectorAll('.pages-document-page > br')];
+  const before = loose();
+  let space = '';
+  if (spaced) {
+    // One space in front of it. A space at the very end of a line would be lost.
+    const { anchorNode, anchorOffset } = window.getSelection();
+    const words = anchorNode?.nodeType === Node.TEXT_NODE ? anchorNode.data.slice(0, anchorOffset) : '';
+    if (/\s$/.test(words)) document.execCommand('delete');
+    if (words && !/[([“‘]$/.test(words)) space = ' ';
+  }
+  document.execCommand('insertHTML', false, space + html);
+  loose().forEach(line => !before.includes(line) && line.remove());
+}
+
 function changePagesText(command, value) {
   editor.focus();
   if (pagesSavedEditorRange) restorePagesEditorSelection();
+  const place = /List$|^formatBlock$/.test(command) ? pagesCaretPlace() : null;
   document.execCommand(command, false, value);
+  const line = pagesCaretBlock();
+  if (/List$/.test(command)) freePagesLists();
+  if (place !== null) setPagesCaretPlace(line, place);
   rememberPagesEditorSelection();
   finishPagesFormattingChange();
 }
@@ -339,6 +394,7 @@ function addPagesHomeRibbon(toolbar) {
     caption: word('numbering'),
     action: () => changePagesText('insertOrderedList')
   });
+  pagesTool(listRow, { icon: 'levels', caption: 'List on several levels', action: openPagesLevelsMenu });
   pagesTool(listRow, {
     icon: 'outdent',
     caption: 'Decrease indent',
@@ -394,6 +450,7 @@ function addPagesHomeRibbon(toolbar) {
   });
 
   addPagesStylesGallery(toolbar);
+  addPagesOwnStyles(toolbar);
 
   const editing = pagesToolStack(ribbonGroup(toolbar, word('editing')), 'pages-tool-stack');
   pagesTool(editing, {
@@ -472,6 +529,7 @@ function currentPagesStyle() {
   const block = (inside?.nodeType === Node.TEXT_NODE ? inside.parentElement : inside)?.closest('h1,h2,h3,p');
   if (!block) return 'normal';
   if (block.tagName !== 'P') return { H1: 'heading-one', H2: 'heading-two' }[block.tagName] || '';
+  if (pagesOwnStyleId(block)) return `own-${pagesOwnStyleId(block)}`;
   const named = ['title', 'subtitle', 'no-spacing'].find(name => block.classList.contains(`pages-doc-${name}`));
   return named || 'normal';
 }

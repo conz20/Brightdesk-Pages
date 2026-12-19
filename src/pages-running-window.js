@@ -233,11 +233,7 @@ function editPagesFootnote(mark) {
           text: '1'
         });
         fresh.dataset.note = text;
-        const loose = () => [...editor.querySelectorAll('.pages-document-page > br')];
-        const before = loose();
-        document.execCommand('insertHTML', false, `${fresh.outerHTML}\u200b`);
-        // The browser adds an empty line when the note goes at the end of a paragraph.
-        loose().forEach(line => !before.includes(line) && line.remove());
+        insertPagesInline(`${fresh.outerHTML}\u200b`);
         rememberPagesEditorSelection();
         finishPagesFormattingChange();
         setStatus('Footnote added');
