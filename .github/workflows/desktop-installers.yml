@@ -197,6 +197,11 @@ jobs:
         with:
           toolchain: 1.100.1
       - run: npm ci --no-audit --no-fund
+      - name: Install Linux audio build headers
+        if: matrix.platform == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends pkg-config libasound2-dev
       - run: npm run dist:desktop:${{ matrix.platform }}
       - run: npm run verify:desktop:${{ matrix.platform }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
