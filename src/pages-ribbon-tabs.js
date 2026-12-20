@@ -46,7 +46,9 @@ function currentPagesTopBlock() {
   putPagesCaretBack();
   let node = window.getSelection().getRangeAt(0).startContainer;
   while (node && node !== editor && !node.parentElement?.classList.contains('pages-document-page')) node = node.parentElement;
-  return node && node !== editor ? node : editor.querySelector('.pages-document-page')?.lastElementChild || null;
+  const block = node && node !== editor ? node : editor.querySelector('.pages-document-page')?.lastElementChild || null;
+  // A table over several pages counts as one.
+  return block?.tagName === 'TABLE' ? joinPagesTable(block) : block;
 }
 
 function makePagesElement(tag, { text, ...properties } = {}) {
@@ -476,6 +478,7 @@ function addPagesLayoutRibbon(toolbar) {
     menu: true,
     action: openPagesBreaksMenu
   });
+  addPagesLineTools(pagesToolStack(setup, 'pages-tool-stack'));
 
   const paragraph = ribbonGroup(toolbar, t('common.paragraph'));
   const indents = pagesToolStack(paragraph, 'pages-tool-stack');
@@ -490,6 +493,13 @@ function addPagesLayoutRibbon(toolbar) {
     hint: 'Where the Tab key takes the words, with dots in between if you like',
     size: 'large',
     action: openPagesTabs
+  });
+  pagesTool(paragraph, {
+    icon: 'borders',
+    caption: 'Borders',
+    hint: 'Lines around a paragraph and a colour behind it',
+    size: 'large',
+    action: openPagesBorders
   });
 }
 

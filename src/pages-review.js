@@ -188,6 +188,7 @@
         color: run.color ? run.color.slice(1) : run.link ? '0563C1' : undefined,
         shading: run.highlight ? { type: 'clear', color: 'auto', fill: run.highlight.slice(1) } : undefined,
         size: run.size ? Math.round(run.size * 2) : undefined,
+        characterSpacing: run.spread ? Math.round(run.spread * 20) : undefined,
         font: run.font || undefined,
         break: newLine ? 1 : undefined
       };

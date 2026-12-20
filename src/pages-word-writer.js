@@ -8,6 +8,8 @@ const { paper } = require('./pages-formats');
 const labels = require('./pages-labels');
 const { toWord } = require('./pages-objects');
 const { normalizeExtras, readTabs, readStyle, LEVELS } = require('./pages-extras');
+const looks = require('./pages-looks');
+const { normalizePageLayout } = require('./page-layout');
 
 const DEEPEST = 8;
 const BOX_FILLS = { grey: 'F0F0F3', blue: 'E6EEFB', green: 'E6F4EA', yellow: 'FFF6D6' };
@@ -166,8 +168,10 @@ async function writeWord({ rich, page, title = '', running, extras }) {
             instance: list
           }
         : undefined,
-      border:
-        block.type === 'line'
+      shading: block.shade ? { type: docx.ShadingType.CLEAR, color: 'auto', fill: block.shade } : undefined,
+      border: block.border
+        ? borderOf(block.border)
+        : block.type === 'line'
           ? {
               bottom: {
                 style: docx.BorderStyle.SINGLE,
@@ -178,6 +182,59 @@ async function writeWord({ rich, page, title = '', running, extras }) {
             }
           : undefined,
       children: marked(block, place.has(block) ? writer.children(block, place.get(block)) : [])
+    });
+  }
+  const WORD_LINES = { s: 'SINGLE', d: 'DASHED', o: 'DOTTED', w: 'DOUBLE' };
+  function borderOf(written) {
+    const border = looks.readBorder(written);
+    if (!border) return undefined;
+    const line = { style: docx.BorderStyle[WORD_LINES[border.line]], color: border.colour, size: border.width * 6, space: 3 };
+    return Object.fromEntries(border.sides.map(side => [looks.SIDES[side], line]));
+  }
+  // A table with its joined boxes, its style and the rows that come back on every page.
+  function wholeTable(block) {
+    const spans = block.spans || block.rows.map(row => row.map(() => ({})));
+    const wide = Math.max(1, ...block.rows.map(row => row.length));
+    const shares = block.columns?.length === wide ? block.columns : Array(wide).fill(100 / wide);
+    const widths = shares.map(share => Math.floor((room * share) / 100));
+    const none = { style: docx.BorderStyle.NONE, size: 0, color: 'auto' };
+    const edge = line => (line ? { style: docx.BorderStyle.SINGLE, size: line.width * 6, color: line.colour } : none);
+    const makeCell = (row, column) => {
+      const span = spans[row]?.[column];
+      if (span === null) return [];
+      const { across = 1, down = 1, shade } = span || {};
+      const look = block.look && looks.cellLook(block.look, { row, column, across, down, rows: block.rows.length, columns: wide, heads: block.heads || 1 });
+      const inside = block.rows[row][column]?.length ? block.rows[row][column] : [{ type: 'p' }];
+      const ink = shade ? looks.isDark(shade) && '#ffffff' : look?.ink && `#${look.ink}`;
+      paragraphsOf(inside).forEach(part =>
+        part.runs.forEach(run => Object.assign(run, look?.bold ? { bold: true } : {}, ink && !run.color ? { color: ink } : {}))
+      );
+      // The space around the words comes from the box, as on the page.
+      if (inside.length === 1 && inside[0].type === 'p') inside[0].tight = true;
+      const fill = shade || look?.fill;
+      return [
+        new docx.TableCell({
+          columnSpan: across > 1 ? across : undefined,
+          rowSpan: down > 1 ? down : undefined,
+          margins: { top: 80, bottom: 80, left: 110, right: 110 },
+          width: { size: widths.slice(column, column + across).reduce((sum, width) => sum + width, 0), type: docx.WidthType.DXA },
+          shading: fill ? { type: docx.ShadingType.CLEAR, color: 'auto', fill } : undefined,
+          borders: look ? { top: edge(look.borders.t), bottom: edge(look.borders.b), left: edge(look.borders.l), right: edge(look.borders.r) } : undefined,
+          children: flow(inside)
+        })
+      ];
+    };
+    return new docx.Table({
+      width: { size: room, type: docx.WidthType.DXA },
+      columnWidths: widths,
+      ...(block.columns ? { layout: docx.TableLayoutType.FIXED } : {}),
+      rows: block.rows.map(
+        (_, row) =>
+          new docx.TableRow({
+            tableHeader: row < (block.heads || 0) || undefined,
+            children: Array.from({ length: wide }, (__, column) => makeCell(row, column)).flat()
+          })
+      )
     });
   }
   // Word shows a one-cell table with its own place like a text box, and every version can change it.
@@ -273,25 +330,7 @@ async function writeWord({ rich, page, title = '', running, extras }) {
       if (block.type === 'table') {
         if (newPage) out.push(new docx.Paragraph({ pageBreakBefore: true }));
         before = null;
-        const width = Math.max(1, ...block.rows.map(row => row.length));
-        out.push(
-          new docx.Table({
-            width: { size: room, type: docx.WidthType.DXA },
-            columnWidths: Array.from({ length: width }, () => Math.floor(room / width)),
-            rows: block.rows.map(
-              row =>
-                new docx.TableRow({
-                  children: Array.from(
-                    { length: width },
-                    (_, at) =>
-                      new docx.TableCell({
-                        children: flow(row[at]?.length ? row[at] : [{ type: 'p' }])
-                      })
-                  )
-                })
-            )
-          })
-        );
+        out.push(wholeTable(block));
       } else out.push(paragraph(block, newPage));
       newPage = false;
     }
@@ -310,6 +349,7 @@ async function writeWord({ rich, page, title = '', running, extras }) {
   // Written first, because this also collects the footnotes and comments.
   const bodies = parts.map(part => flow(part.blocks));
   const wanted = normalizeRunning(running);
+  const { lineNumbers, hyphens } = normalizePageLayout(page);
   const edge = kind =>
     wanted
       ? {
@@ -319,6 +359,7 @@ async function writeWord({ rich, page, title = '', running, extras }) {
   const file = new docx.Document({
     title,
     creator: 'Brightdesk Pages',
+    ...(hyphens ? { hyphenation: { autoHyphenation: true } } : {}),
     numbering: NUMBERING,
     styles: {
       paragraphStyles: styles.map(readStyle).map(wordStyle),
@@ -340,6 +381,9 @@ async function writeWord({ rich, page, title = '', running, extras }) {
           type: at ? docx.SectionType[section.kind === 'continuous' ? 'CONTINUOUS' : 'NEXT_PAGE'] : undefined,
           column: section.columns > 1 ? { count: section.columns, space: 540, equalWidth: true } : undefined,
           titlePage: (at === 0 && wanted?.firstDifferent) || undefined,
+          lineNumbers: lineNumbers
+            ? { countBy: 1, distance: 360, restart: docx.LineNumberRestartFormat[lineNumbers === 'page' ? 'NEW_PAGE' : 'CONTINUOUS'] }
+            : undefined,
           page: {
             // The writer turns the paper itself when it lies on its side.
             size: {
