@@ -112,6 +112,15 @@ function setUp() {
   const keyFile = path.join(temp, "ssh-file");
   fs.writeFileSync(keyFile, dummy);
 
+  // GitHub answers an unsigned request with 401 for a private repository.
+  const bin = path.join(temp, "bin");
+  fs.mkdirSync(bin);
+  fs.writeFileSync(
+    path.join(bin, "curl"),
+    "#!/bin/bash\nprintf '%s' \"${ARCHIVE_STATUS:-401}\"\n",
+    { mode: 0o755 },
+  );
+
   const archive = path.join(temp, "remote", "Brightdesk-Archives.git");
   const run = (id, extra = {}) => {
     const summary = path.join(temp, "summary-" + id + ".md");
@@ -121,6 +130,7 @@ function setUp() {
       timeout: 240000,
       env: {
         ...env,
+        PATH: bin + path.delimiter + process.env.PATH,
         RUNNER_TEMP: path.join(temp, "runner"),
         GITHUB_STEP_SUMMARY: summary,
         GITHUB_RUN_ID: id,
@@ -132,7 +142,10 @@ function setUp() {
         ...extra,
       },
     });
-    return { ...result, summary: fs.readFileSync(summary, "utf8") };
+    return {
+      ...result,
+      summary: fs.existsSync(summary) ? fs.readFileSync(summary, "utf8") : "",
+    };
   };
   const state = (file) =>
     JSON.parse(git("-C", archive, "show", stateBranch + ":" + file));
@@ -288,6 +301,99 @@ test(
     }
   },
 );
+
+test(
+  "a branch name reused as a folder does not block later backups, and the old work is kept",
+  { skip },
+  () => {
+    const { temp, git, archive, run } = setUp();
+    try {
+      const work = path.join(temp, "work", "Brightdesk-Pages");
+      const remote = path.join(temp, "remote", "Brightdesk-Pages.git");
+      const before = git("-C", work, "rev-parse", "HEAD");
+      git("-C", work, "push", "--quiet", remote, "main:work", "main:tidy/up");
+      const first = run("1");
+      assert.equal(first.status, 0, first.stdout + first.stderr);
+
+      git("-C", work, "push", "--quiet", remote, ":work", ":tidy/up");
+      git("-C", work, "push", "--quiet", remote, "main:work/new", "main:tidy");
+      const second = run("2");
+      assert.equal(second.status, 0, second.stdout + second.stderr);
+
+      const names = git(
+        "-C",
+        archive,
+        "for-each-ref",
+        "--format=%(refname:lstrip=3) %(objectname)",
+        "refs/archive/Brightdesk-Pages",
+      ).split("\n");
+      const stable = names.filter((line) => line.startsWith("heads/"));
+      assert.deepEqual(
+        stable.map((line) => line.split(" ")[0]),
+        ["heads/main", "heads/tidy", "heads/work/new"],
+      );
+      for (const old of ["heads/work", "heads/tidy/up"]) {
+        assert.ok(
+          names.some(
+            (line) =>
+              line.includes("-run1-") && line.endsWith("/" + old + " " + before),
+          ),
+          "The first snapshot of " + old + " must be kept",
+        );
+      }
+    } finally {
+      fs.rmSync(temp, { recursive: true, force: true });
+    }
+  },
+);
+
+test(
+  "an archived branch that no snapshot holds is never removed",
+  { skip },
+  () => {
+    const { temp, git, archive, run } = setUp();
+    try {
+      const work = path.join(temp, "work", "Brightdesk-Pages");
+      const only = "refs/archive/Brightdesk-Pages/heads/work";
+      git("-C", work, "push", "--quiet", archive, "main:" + only);
+      git(
+        "-C",
+        work,
+        "push",
+        "--quiet",
+        path.join(temp, "remote", "Brightdesk-Pages.git"),
+        "main:work/new",
+      );
+      const result = run("1");
+      assert.notEqual(result.status, 0);
+      assert.match(result.summary, /FAILED: Brightdesk-Pages \(branch name/);
+      assert.ok(git("-C", archive, "rev-parse", only));
+    } finally {
+      fs.rmSync(temp, { recursive: true, force: true });
+    }
+  },
+);
+
+for (const [status, reason] of [
+  ["200", /Brightdesk-Archives is public/],
+  ["503", /could not be confirmed/],
+]) {
+  test(
+    "nothing is backed up when the Archive privacy check returns " + status,
+    { skip },
+    () => {
+      const { temp, git, archive, run } = setUp();
+      try {
+        const result = run("1", { ARCHIVE_STATUS: status });
+        assert.notEqual(result.status, 0);
+        assert.match(result.stdout, reason);
+        assert.equal(git("-C", archive, "for-each-ref", "refs/archive"), "");
+      } finally {
+        fs.rmSync(temp, { recursive: true, force: true });
+      }
+    },
+  );
+}
 
 for (const [visibility, body] of [
   ["public", '{"visibility":"public"}'],
