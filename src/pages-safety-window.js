@@ -239,7 +239,8 @@ function stopPagesEvent(event) {
   event.stopImmediatePropagation();
   sayPagesGuard();
 }
-const captionOf = tool => (tool.getAttribute('aria-label') || tool.textContent).trim();
+// The lists above are in English, so this is the English name in every language.
+const captionOf = tool => window.BrightdeskWindowWords.nameOf(tool);
 function guardPagesTools(event) {
   const mode = pagesGuardMode();
   if (!mode || !event.target.closest) return;

@@ -523,6 +523,7 @@ function addPagesPartTools(toolbar) {
         [
           ...parts.map(part => ({
             caption: part.name,
+            own: true,
             pick: () => insertPagesHtml(part.html)
           })),
           { caption: 'Save the chosen text…', pick: savePagesPart },

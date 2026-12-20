@@ -13,6 +13,8 @@
         openTab: id => selectPagesRibbonTab(id),
         hideRibbon: () => togglePagesRibbon(),
         work: '#editor',
+        // A shortcut works on what is selected now, not on what was selected for the last button.
+        beforeShortcut: () => rememberPagesEditorSelection(),
         say: words => setStatus(words)
       }
     });

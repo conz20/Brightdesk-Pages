@@ -566,6 +566,7 @@ function openPagesCiteMenu(button) {
     [
       ...pagesExtras.inOrder(pagesExtrasNow().sources).map(source => ({
         caption: `${pagesExtras.cite(source, 'apa').slice(1, -1)}: ${source.title.slice(0, 50)}`,
+        own: true,
         pick: () => citePagesSource(source)
       })),
       {
