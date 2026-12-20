@@ -66,8 +66,10 @@ Commit `4682783c7c5db51588449b0d4b3fa98555740320`, Node.js 26.14.0, Rust 1.100.1
 
 | System | Result |
 | --- | --- |
-| Linux x64, deb and AppImage, built and run locally (Ubuntu 24.04) | Passed |
-| Windows and macOS installers | Outstanding: runs in this repository's installer job |
+| Windows Server 2025 x64, installer, commit `d77b212`, GitHub job 156078753702 | Passed |
+| Linux x64, deb and AppImage, commit `d77b212`, GitHub job 156078753713 | Passed |
+| macOS arm64, disk image and package, commit `d996437` (before voice conversion was added), GitHub job 156048025882 | Passed |
+| macOS arm64, with voice conversion | Outstanding |
 
 The internet is replaced by a local stand-in that records every request made by the windows and by the program behind them. Nothing was requested until new fonts were asked for, and then only `raw.githubusercontent.com` was contacted. Automatic updates stay switched off until a release exists.
 
@@ -75,4 +77,4 @@ The local Linux builds did not contain the Rust part, which can only be built on
 
 This check found that nothing could be typed in a new document, because an empty page gave the caret nowhere to stand. Fixed and tested.
 
-**Still outstanding:** upgrading from an older version (no earlier release exists, so the same version was installed again), an internet connection that is slow or drops part-way through a font download, and import and export of files while offline.
+**Still outstanding:** upgrading from an older version (no earlier release exists, so the same version was installed again), Intel Macs, and importing and exporting files through the installed window while offline. With every network connection removed from the test computer, the full test suite passes, including a font download that drops halfway.
