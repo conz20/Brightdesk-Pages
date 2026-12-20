@@ -33,10 +33,12 @@ cleanup() {
   # failure before publication. A fully verified published recovery is kept.
   if [[ "$release_published" != "true" && -n "$release_id" ]]; then
     if curl --fail --silent --show-error --request DELETE \
+      --header "Authorization: Bearer $RECOVERY_WRITE_TOKEN" \
       "$API_BASE/repos/$RECOVERY_REPOSITORY/releases/$release_id" >/dev/null; then
       if [[ -n "$release_tag" ]]; then
         encoded_release_tag="$(jq -rn --arg tag "$release_tag" '$tag | @uri')"
         if ! curl --fail --silent --show-error --request DELETE \
+          --header "Authorization: Bearer $RECOVERY_WRITE_TOKEN" \
           "$API_BASE/repos/$RECOVERY_REPOSITORY/git/refs/tags/$encoded_release_tag" >/dev/null; then
           echo "::warning::The failed recovery draft was deleted, but its temporary tag could not be removed. Review the private Release-Tools repository."
         fi
@@ -91,6 +93,18 @@ verify_archive_refs_unchanged() {
 
   echo "Brightdesk-Archives refs remained unchanged ($stage)."
 }
+
+# The bundle contains private source code. Never upload it to a repository that
+# other people can read, and stop if the visibility cannot be confirmed.
+recovery_visibility="$(curl --fail --silent --show-error --max-time 30 \
+  --header "Authorization: Bearer $RECOVERY_WRITE_TOKEN" \
+  --header "Accept: application/vnd.github+json" \
+  --header "X-GitHub-Api-Version: 2022-11-28" \
+  "$API_BASE/repos/$RECOVERY_REPOSITORY" | jq -r '.visibility // "unknown"')" || recovery_visibility="unknown"
+if [[ "$recovery_visibility" != "private" ]]; then
+  echo "::error::The recovery destination is not confirmed as private. The private Archive was not read and nothing was uploaded."
+  exit 1
+fi
 
 echo "::group::Clone and validate the complete private archive"
 if ! GIT_ASKPASS="$work/archive-askpass.sh" GIT_TERMINAL_PROMPT=0 \

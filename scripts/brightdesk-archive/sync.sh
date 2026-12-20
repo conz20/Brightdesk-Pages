@@ -38,11 +38,10 @@ repos=(
   Brightdesk-Assets Brightdesk-Printing Brightdesk-Voice Brightdesk-Resource-Delivery
 )
 
+# Keep this list in step with live GitHub visibility. A repository listed here is
+# read with the App token and shown under a generic label in public logs.
 private_repos=(
-  Brightdesk-Notes Brightdesk-AI Brightdesk-Lists Brightdesk-Fonts
-  Brightdesk-Localization Brightdesk-Engine Brightdesk-Common-Libs
-  Brightdesk-Common-Actions Brightdesk-Release-Tools Brightdesk-Services Brightdesk-Type-Preview
-  Brightdesk-Printing Brightdesk-Voice Brightdesk-Resource-Delivery
+  Brightdesk-Lists
 )
 
 source_repo_count="${#repos[@]}"
@@ -50,8 +49,8 @@ private_source_repo_count="${#private_repos[@]}"
 public_source_repo_count="$((source_repo_count - private_source_repo_count))"
 portfolio_repo_count="$((source_repo_count + 1))"
 
-if (( source_repo_count != 28 || private_source_repo_count != 14 || public_source_repo_count != 14 )); then
-  echo "::error::The archive source inventory does not match the reviewed 28-repository working scope (14 public, 14 private). No backup was attempted."
+if (( source_repo_count != 28 || private_source_repo_count != 1 || public_source_repo_count != 27 )); then
+  echo "::error::The archive source inventory does not match the reviewed 28-repository working scope (27 public, 1 private). No backup was attempted."
   exit 1
 fi
 
@@ -456,6 +455,11 @@ done
 archive_state="$work/archive-state"
 archive_state_ready=false
 
+configure_archive_state_identity() {
+  git -C "$archive_state" config user.name "Brightdesk Archive Automation"
+  git -C "$archive_state" config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+}
+
 ensure_archive_state() {
   if [[ "$archive_state_ready" == "true" ]]; then
     return 0
@@ -486,7 +490,7 @@ ensure_archive_state() {
       return 1
     fi
     if ! git -C "$archive_state" checkout --quiet --orphan "$ARCHIVE_STATE_BRANCH" ||
-       ! git -C "$archive_state" rm --quiet -r --ignore-unmatch .; then
+       ! git -C "$archive_state" rm --quiet -r --force --ignore-unmatch .; then
       echo "::error::Could not initialise the isolated Archive state branch."
       return 1
     fi
@@ -502,11 +506,14 @@ ensure_archive_state() {
       return 1
     fi
     git -C "$archive_state" add -- ARCHIVE-MANIFEST.json VERSION-REGISTER.json
-    git -C "$archive_state" commit --quiet -m "archive: initialise dedicated metadata state branch"
+    configure_archive_state_identity
+    if ! git -C "$archive_state" commit --quiet -m "archive: initialise dedicated metadata state branch"; then
+      echo "::error::Could not record the initial Archive state branch commit."
+      return 1
+    fi
   fi
 
-  git -C "$archive_state" config user.name "Brightdesk Archive Automation"
-  git -C "$archive_state" config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+  configure_archive_state_identity
   archive_state_ready=true
 }
 
