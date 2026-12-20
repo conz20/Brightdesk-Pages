@@ -151,6 +151,10 @@ jobs:
           toolchain: 1.100.1
       - run: npm ci --no-audit --no-fund
       - run: npm run dist:desktop:${{ matrix.platform }}
+      - name: Check and start the Rust document engine from the installer's own package
+        run: |
+          node scripts/verify-packaged-document-engine.js ${{ matrix.platform }} release/apps/pages
+          node scripts/smoke-packaged-document-engine.js ${{ matrix.platform }} release/apps/pages
       - run: npm run verify:desktop:${{ matrix.platform }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
