@@ -81,3 +81,16 @@ test('the language files people already have are not changed by an update', () =
 test('left and right stay the real sides of the page in Arabic', () => {
   assert.match(read('pages-look.css'), /\[dir="rtl"\] \.pages-dialog \.pages-running-row \{ direction: ltr; \}/);
 });
+
+test('shortcuts find their buttons and tabs by the English name', () => {
+  const shortcuts = read('frame/shortcuts.js');
+  assert.match(shortcuts, /const englishOf = part => \(window\.BrightdeskWindowWords \? window\.BrightdeskWindowWords\.nameOf\(part\)/);
+  assert.match(shortcuts, /const captionOf = button => englishOf\(/);
+  assert.match(read('app.js'), /\^\(\?:common\|ribbon\)/);
+});
+
+test('a shortcut works on the words that are selected now', () => {
+  const shortcuts = read('frame/shortcuts.js');
+  assert.ok(shortcuts.indexOf('own.beforeShortcut?.();') < shortcuts.indexOf('press(entry.press)'));
+  assert.match(read('pages-shortcuts.js'), /beforeShortcut: \(\) => rememberPagesEditorSelection\(\)/);
+});

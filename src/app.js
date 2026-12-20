@@ -2758,7 +2758,7 @@ function showDisplayLanguage() {
   const pack = installedPack(state.displayLanguage);
   const english = installedPack('en-AU')?.translations || {};
   // Labels such as Bold come from the language pack itself, so their English names are read from there.
-  const names = Object.entries(pack?.translations || {}).filter(([key]) => key.startsWith('common.') && english[key]);
+  const names = Object.entries(pack?.translations || {}).filter(([key]) => /^(?:common|ribbon)\./.test(key) && english[key]);
   window.BrightdeskWindowWords.setWords(pack?.windowWords, Object.fromEntries(names.map(([key, shown]) => [shown, english[key]])));
 }
 async function followComputerLanguage() {
