@@ -33,6 +33,19 @@ The stylesheet is packaged with the desktop product and does not load from GitHu
 
 Brightdesk Pages is its own separate program. It opens, works and closes without Brightdesk Suite, which is only an optional launcher. Pages uses the whole window for your document: a title bar with the AutoSave switch, Save, Undo, Redo, the document name and command search, then the ribbon tabs. Language settings and update checks are in the Help tab. Windows, macOS and Linux each supply their own window buttons.
 
+## Languages
+
+The main window of Pages can be shown in 16 languages: English (Australia), Arabic, Chinese (Simplified and Traditional), French, German, Hindi, Indonesian, Italian, Japanese, Korean, Portuguese (Brazil), Russian, Spanish, Turkish and Vietnamese.
+
+- The first time it opens, Pages uses the language of the computer when it is one of these, and English otherwise. Another language can be chosen under Help, Languages. It works at once and needs no internet.
+- Command search finds a command by its name in the chosen language and by its English name.
+- Only the window is translated. Documents, file names and your own style names stay as you wrote them.
+- **Not yet read by native speakers.** The translations were written by an AI assistant. Corrections are welcome.
+- **Still in English:** longer button tips, drop-down menus, pop-up windows, the File area and most messages.
+- In Arabic the window runs from right to left. The document area keeps its left-to-right layout.
+
+The words are in `src/window-words/`, one file for each language, and `src/window-words.js` shows them. The tests fail when a word, or a blank such as `{count}`, is missing. Do not change the four oldest files in `src/languages/`: Pages refuses an installed language file that differs from its own.
+
 ## Fonts and text sizes
 
 The Font and Font size boxes are drop-down lists you can scroll through or type in. Select some text, then choose its font and size from the Home ribbon. Printing, PDF and Word files keep both. A Word file you open shows the fonts and sizes Word would use, whether they were chosen for the words or come from a style, the theme or the document's defaults. If the computer does not have Calibri, Cambria, Arial, Times New Roman, Courier New, Georgia or Aptos, a built-in free font is drawn instead and the document keeps the name.

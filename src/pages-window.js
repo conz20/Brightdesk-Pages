@@ -642,7 +642,7 @@ function listPagesForNavigation() {
       const name = document.createElement('b');
       name.textContent = `Page ${index + 1}`;
       const start = document.createElement('span');
-      start.textContent = page.innerText.trim().replace(/\s+/g, ' ').slice(0, 90) || 'Empty page';
+      start.textContent = page.innerText.trim().replace(/\s+/g, ' ').slice(0, 90) || window.BrightdeskWindowWords.say('Empty page');
       button.append(name, start);
       button.addEventListener('click', () => page.scrollIntoView({ block: 'start' }));
       return button;
@@ -681,8 +681,12 @@ function arrangePagesCommandSearch() {
     // Commands that start with the words come first.
     const matches = query
       ? commands
-          .map(command => ({ command, at: command.caption.toLocaleLowerCase().indexOf(query) }))
-          .filter(({ at }) => at >= 0)
+          .map(command => {
+            // Found by its name in this language and by its English name.
+            const places = [window.BrightdeskWindowWords.say(command.caption), command.caption].map(name => name.toLocaleLowerCase().indexOf(query));
+            return { command, at: Math.min(...places.filter(at => at >= 0)) };
+          })
+          .filter(({ at }) => Number.isFinite(at))
           .sort((a, b) => Math.min(a.at, 1) - Math.min(b.at, 1))
           .slice(0, 8)
           .map(({ command }) => command)
@@ -733,7 +737,7 @@ function arrangePagesCommandSearch() {
 // Reads the real ribbon, so every command found here is one that exists and works.
 function collectPagesCommands() {
   if (state.view !== 'workspace') return [];
-  const nameOf = button => button.getAttribute('aria-label') || button.innerText.trim();
+  const nameOf = window.BrightdeskWindowWords.nameOf;
   const tools = () => [...document.querySelectorAll('#toolbar button:not([aria-disabled])')];
   const openTab = state.ribbonTab;
   const commands = [];
