@@ -327,7 +327,7 @@ html.pages-window .pages-editor-column[data-view="outline"] .pages-document-page
 
 /* Home tools */
 html.pages-window #editor.is-painting { cursor: copy; }
-html.pages-window #editor.shows-marks :is(p, h1, h2, h3, li)::after { content: "¶"; display: inline-block; width: 0; color: #5f5f9f; font-weight: 400; white-space: nowrap; }
+html.pages-window #editor.shows-marks :is(p, h1, h2, h3, li)::after, html.pages-window .pages-split-view > .editor.shows-marks :is(p, h1, h2, h3, li)::after { content: "¶"; display: inline-block; width: 0; color: #5f5f9f; font-weight: 400; white-space: nowrap; }
 
 /* Dictation panel */
 html.pages-window .pages-dictation { position: absolute; z-index: 40; right: 0; bottom: 46px; left: 0; display: flex; align-items: center; gap: 13px; width: max-content; margin: 0 auto; padding: 9px 20px 9px 10px; color: var(--pl-ink); background: var(--pl-ribbon); border: 1px solid var(--pl-line); border-radius: 30px; box-shadow: 0 6px 22px rgba(0, 0, 0, .28); }

@@ -96,6 +96,10 @@
         { keys: 'Mod+Shift+Enter', does: 'Column break', run: () => insertPagesColumnBreak() },
         { keys: 'Shift+Enter', does: 'New line in the same paragraph', builtIn: true },
         { keys: 'Mod+K', does: 'Link', press: 'Link' },
+        { keys: 'Mod+Shift+F5', does: 'Bookmark', run: () => openPagesBookmarks() },
+        { keys: 'F3', does: 'Put in the Quick Part whose name is in front of the cursor', run: () => insertPagesPartHere() },
+        { keys: 'Alt+F3', does: 'Save the chosen text as a Quick Part', run: () => savePagesPart() },
+        { keys: 'Alt+Shift+X', does: 'Mark the chosen words for the index', run: () => markPagesIndexEntry() },
         { keys: 'Alt+=', does: 'Equation', press: 'Equation' },
         { keys: 'Alt+F1', does: 'Chart', press: 'Chart' },
         { keys: 'Mod+Alt+F', does: 'Footnote', run: () => editPagesFootnote() },
@@ -142,6 +146,7 @@
         { keys: 'Mod+Alt+P', does: 'Print layout', press: 'Print layout' },
         { keys: 'Mod+Alt+O', does: 'Outline', press: 'Outline' },
         { keys: 'Mod+Alt+N', does: 'Draft', press: 'Draft' },
+        { keys: 'Mod+Alt+S', does: 'Split the window', run: () => togglePagesSplit() },
         { keys: 'Mod+0', does: 'Zoom to 100%', press: '100%' },
         { keys: 'Mod+N', does: 'New document', builtIn: true }
       ]

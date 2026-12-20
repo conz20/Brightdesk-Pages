@@ -46,7 +46,9 @@ function currentPagesTopBlock() {
   putPagesCaretBack();
   let node = window.getSelection().getRangeAt(0).startContainer;
   while (node && node !== editor && !node.parentElement?.classList.contains('pages-document-page')) node = node.parentElement;
-  return node && node !== editor ? node : editor.querySelector('.pages-document-page')?.lastElementChild || null;
+  const block = node && node !== editor ? node : editor.querySelector('.pages-document-page')?.lastElementChild || null;
+  // A table over several pages counts as one.
+  return block?.tagName === 'TABLE' ? joinPagesTable(block) : block;
 }
 
 function makePagesElement(tag, { text, ...properties } = {}) {
@@ -305,6 +307,8 @@ function addPagesInsertRibbon(toolbar) {
   const drawings = toolbar.lastElementChild.firstElementChild;
   [
     ['shapes', 'Shapes', 'Boxes, arrows, stars, speech bubbles and more', openPagesShapes],
+    ['icons', 'Icons', 'More than 5,000 free icons that work offline', () => void openPagesIcon()],
+    ['diagram', 'Diagram', 'Steps, circles, trees and more, made from a list of words', () => openPagesDiagram()],
     ['chart', 'Chart', 'Draw numbers as columns, lines or a pie', () => openPagesChart()],
     ['pen', 'Draw', 'Draw by hand with a mouse, pen or finger', () => openPagesDrawing()]
   ].forEach(([icon, caption, hint, action]) => pagesTool(drawings, { icon, caption, hint, size: 'large', action }));
@@ -316,12 +320,14 @@ function addPagesInsertRibbon(toolbar) {
     action: insertPagesTextBox
   });
 
-  pagesTool(ribbonGroup(toolbar, 'Links'), {
+  const links = pagesToolStack(ribbonGroup(toolbar, 'Links'), 'pages-tool-stack');
+  pagesTool(links, {
     icon: 'link',
     caption: 'Link',
-    size: 'large',
+    size: 'small',
     action: insertPagesLink
   });
+  addPagesBookmarkTool(links);
 
   const edges = ribbonGroup(toolbar, 'Header & Footer');
   ['header', 'footer'].forEach(part =>
@@ -342,7 +348,18 @@ function addPagesInsertRibbon(toolbar) {
     action: togglePagesPageNumbers
   });
 
-  const text = pagesToolStack(ribbonGroup(toolbar, 'Text'), 'pages-tool-stack');
+  addPagesPartTools(toolbar);
+
+  const textGroup = ribbonGroup(toolbar, 'Text');
+  pagesTool(textGroup, {
+    icon: 'signature',
+    caption: 'Signature line',
+    hint: 'A line with a name under it, to sign by typing or drawing',
+    size: 'large',
+    action: () => openPagesSignature()
+  });
+  pagesTool(textGroup, { icon: 'wordArt', caption: 'WordArt', hint: 'Large words with colours, edges and bends', size: 'large', action: () => openPagesWordArt() });
+  const text = pagesToolStack(textGroup, 'pages-tool-stack');
   pagesTool(text, {
     icon: 'calendar',
     caption: word('date'),
@@ -476,6 +493,7 @@ function addPagesLayoutRibbon(toolbar) {
     menu: true,
     action: openPagesBreaksMenu
   });
+  addPagesLineTools(pagesToolStack(setup, 'pages-tool-stack'));
 
   const paragraph = ribbonGroup(toolbar, t('common.paragraph'));
   const indents = pagesToolStack(paragraph, 'pages-tool-stack');
@@ -490,6 +508,13 @@ function addPagesLayoutRibbon(toolbar) {
     hint: 'Where the Tab key takes the words, with dots in between if you like',
     size: 'large',
     action: openPagesTabs
+  });
+  pagesTool(paragraph, {
+    icon: 'borders',
+    caption: 'Borders',
+    hint: 'Lines around a paragraph and a colour behind it',
+    size: 'large',
+    action: openPagesBorders
   });
 }
 
@@ -581,6 +606,7 @@ function addPagesReferencesRibbon(toolbar) {
     action: insertPagesCaption
   });
   addPagesReferenceTools(toolbar);
+  addPagesIndexTools(toolbar);
 }
 
 /* ---------- Mailings and email ---------- */
@@ -790,28 +816,29 @@ function addPagesReviewRibbon(toolbar) {
     size: 'large',
     action: showPagesWordCount
   });
-  const speech = ribbonGroup(toolbar, 'Speech');
+  const speech = pagesToolStack(ribbonGroup(toolbar, 'Speech & language'), 'pages-tool-stack');
   pagesTool(speech, {
     icon: 'speak',
     caption: 'Read aloud',
     hint: 'Start, pause or resume using a voice on this computer',
-    size: 'large',
+    size: 'small',
     action: togglePagesReadAloud
   });
   pagesTool(speech, {
     icon: 'stop',
     caption: 'Stop',
     hint: 'Stop reading the document',
-    size: 'large',
+    size: 'small',
     action: () => stopPagesReadAloud()
   });
-  pagesTool(ribbonGroup(toolbar, 'Language'), {
+  pagesTool(speech, {
     icon: 'language',
     caption: 'Language',
-    size: 'large',
+    size: 'small',
     action: () => $('manage-languages').click()
   });
   addPagesReviewGroups(toolbar);
+  addPagesSafetyTools(toolbar);
   addCompare();
 }
 

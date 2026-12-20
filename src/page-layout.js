@@ -24,7 +24,13 @@
     const size = Object.hasOwn(PAGE_SIZES, value.size) ? value.size : DEFAULT_PAGE_LAYOUT.size;
     const orientation = value.orientation === 'landscape' ? 'landscape' : 'portrait';
     const margin = Object.hasOwn(PAGE_MARGINS, value.margin) ? value.margin : DEFAULT_PAGE_LAYOUT.margin;
-    return { size, orientation, margin };
+    return {
+      size,
+      orientation,
+      margin,
+      ...(['page', 'all'].includes(value.lineNumbers) ? { lineNumbers: value.lineNumbers } : {}),
+      ...(value.hyphens === true ? { hyphens: true } : {})
+    };
   }
 
   function getPageDimensions(value = {}) {

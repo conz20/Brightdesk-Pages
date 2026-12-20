@@ -435,7 +435,7 @@ function comparePagesHtml(oldHtml, newHtml) {
 
 async function comparePagesWithFile(openIsNewer) {
   try {
-    const other = await window.brightdesk.openFile();
+    const other = await unlockPagesFile(await window.brightdesk.openFile());
     if (!other) return;
     const html = other.docs?.pages?.html || (other.kind === 'pages' && (other.html || `<p>${makePagesElement('p', { text: other.text || '' }).innerHTML}</p>`));
     if (!html) return setStatus('That file is not a document, so it could not be compared.');

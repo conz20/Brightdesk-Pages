@@ -32,9 +32,11 @@ function paginateBlocks(blocks, availableHeight) {
     const gapBefore = Math.max(0, Number(block?.gapBefore) || 0);
     // Footnotes sit at the bottom of the page that holds their numbers, so they take room from its text.
     const notes = Math.max(0, Number(block?.notesHeight) || 0);
+    // A table that goes on here shows its heading again, which takes room too.
+    const again = Math.max(0, Number(block?.againHeight) || 0);
     if (currentPage.length && height > 0 && usedHeight + Math.max(gapAfter, gapBefore) + height + usedNotes + notes > limit) finishPage();
 
-    usedHeight = Math.min(limit, usedHeight + (currentPage.length ? Math.max(gapAfter, gapBefore) : gapBefore) + height);
+    usedHeight = Math.min(limit, usedHeight + (currentPage.length ? Math.max(gapAfter, gapBefore) : gapBefore + again) + height);
     gapAfter = Math.max(0, Number(block?.gapAfter) || 0);
     usedNotes += notes;
     currentPage.push(index);

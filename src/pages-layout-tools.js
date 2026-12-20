@@ -355,6 +355,8 @@ function makePagesObjectBar(object) {
   else {
     if (object.hasAttribute('data-pages-object')) add('pen', 'Change', () => changePagesObject(object));
     else add('crop', 'Crop', () => cropPagesPicture(object));
+    add('pictureLook', 'Brightness, contrast and colour', () => openPagesPictureLook(object));
+    if (!object.hasAttribute('data-pages-object')) add('cutout', 'Remove the background', () => void cutOutPagesPicture(object));
     add('caption', 'Describe the picture', () => describePagesPicture(object));
   }
   add('close', isPagesBox(object) ? 'Delete the text box' : 'Delete the picture', () => {

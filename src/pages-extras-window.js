@@ -29,6 +29,7 @@ function applyPagesExtras() {
   const { styles } = pagesExtrasNow();
   pagesOwnSheet.replaceSync(pagesExtras.styleSheet(styles));
   window.BrightdeskPagesOwnStyle = id => styles.find(style => style.id === id);
+  showPagesGuard();
 }
 const pagesOwnStyleId = block => /^pages-own-([a-z0-9]+)$/.exec(block?.className || '')?.[1] || '';
 
@@ -717,12 +718,13 @@ function openPagesReference() {
       };
     })
   ];
-  if (!places.length) return setStatus('Add a heading or a caption first, so there is something to point at.');
+  places.push(...pagesBookmarks().map(({ id, name }) => ({ id, group: 'Bookmarks', label: name })));
+  if (!places.length) return setStatus('Add a heading, a caption or a bookmark first, so there is something to point at.');
   const list = makePagesElement('select', {
     size: 9,
     className: 'pages-place-list'
   });
-  ['Headings', 'Figures and tables'].forEach(group => {
+  ['Headings', 'Figures and tables', 'Bookmarks'].forEach(group => {
     const part = makePagesElement('optgroup', { label: group });
     part.append(...places.filter(place => place.group === group).map(place => makePagesElement('option', { value: place.id, text: place.label })));
     if (part.children.length) list.append(part);
