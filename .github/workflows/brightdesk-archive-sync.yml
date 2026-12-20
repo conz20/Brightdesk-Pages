@@ -37,7 +37,7 @@ jobs:
       - name: Check Git LFS is available on the hosted runner
         run: git lfs version
       - name: Test archive inventory, verification, token boundaries and version recovery rules
-        run: node --test tests/brightdesk-archive-sync.test.js tests/brightdesk-archive-version-control.test.js tests/brightdesk-version-history.test.js
+        run: node --test tests/brightdesk-archive-sync.test.js tests/brightdesk-archive-end-to-end.test.js tests/brightdesk-archive-version-control.test.js tests/brightdesk-version-history.test.js
 
   mirror:
     name: Mirror 28 source repositories into Brightdesk Archives
@@ -62,28 +62,14 @@ jobs:
           persist-credentials: false
       - name: Check Git LFS is available
         run: git lfs version
-      - name: Create a short-lived Contents read-only token for the 14 private source repositories
+      - name: Create a short-lived Contents read-only token for the one private source repository
         id: source-token
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
           client-id: ${{ vars.BRIGHTDESK_APP_ID }}
           private-key: ${{ secrets.BRIGHTDESK_APP_PRIVATE_KEY }}
           owner: ${{ github.repository_owner }}
-          repositories: |
-            Brightdesk-Notes
-            Brightdesk-AI
-            Brightdesk-Lists
-            Brightdesk-Fonts
-            Brightdesk-Localization
-            Brightdesk-Engine
-            Brightdesk-Common-Libs
-            Brightdesk-Common-Actions
-            Brightdesk-Release-Tools
-            Brightdesk-Services
-            Brightdesk-Type-Preview
-            Brightdesk-Printing
-            Brightdesk-Voice
-            Brightdesk-Resource-Delivery
+          repositories: Brightdesk-Lists
           permission-contents: read
       - name: Configure the Archive-only SSH deploy key
         shell: bash
