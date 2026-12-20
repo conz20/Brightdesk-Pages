@@ -88,7 +88,14 @@ jobs:
           if [[ "$GROUP" == lib ]]; then target=(--lib); else target=(--test "$GROUP"); fi
           cargo test --locked "${target[@]}" >"$log" 2>&1
           code=$?
-          echo "$GROUP: $(grep -c '\.\.\. ok' "$log") passed, $(grep -c '\.\.\. FAILED' "$log") failed"
+          # "test result: ok. 12 passed; 0 failed; ..." is printed in quiet mode too.
+          passed=$(awk '/^test result:/ {n += $4} END {print n + 0}' "$log")
+          failed=$(awk '/^test result:/ {n += $6} END {print n + 0}' "$log")
+          echo "$GROUP: $passed passed, $failed failed"
+          if (( passed == 0 )); then
+            echo "::error::No $GROUP tests ran, so this is not a pass."
+            exit 1
+          fi
           if (( code != 0 )); then
             echo "::error::The $GROUP tests failed; private test details are withheld from public logs."
             exit 1
