@@ -1,0 +1,66 @@
+{
+  "modern-resume": {
+    "made": "a597c9ab839ff300",
+    "pictures": 1
+  },
+  "classic-resume": {
+    "made": "b7d9391661ea9611",
+    "pictures": 1
+  },
+  "cover-letter": {
+    "made": "0f57acf2cc54d753",
+    "pictures": 1
+  },
+  "business-letter": {
+    "made": "f3268fe11dd9759d",
+    "pictures": 1
+  },
+  "business-report": {
+    "made": "803e971056d2ee2d",
+    "pictures": 3
+  },
+  "project-proposal": {
+    "made": "8ce7856b54fe7b45",
+    "pictures": 2
+  },
+  "meeting-minutes": {
+    "made": "c5c93ee862612337",
+    "pictures": 1
+  },
+  "invoice": {
+    "made": "305f71b405d4d491",
+    "pictures": 1
+  },
+  "quote": {
+    "made": "b827eb37854d5443",
+    "pictures": 1
+  },
+  "newsletter": {
+    "made": "6f701657c8853054",
+    "pictures": 1
+  },
+  "essay": {
+    "made": "1c18b188a985b753",
+    "pictures": 2
+  },
+  "lesson-plan": {
+    "made": "6008a4003badc286",
+    "pictures": 1
+  },
+  "event-flyer": {
+    "made": "a569be39fcf16836",
+    "pictures": 1
+  },
+  "invitation": {
+    "made": "2ebe33770a497992",
+    "pictures": 1
+  },
+  "recipe": {
+    "made": "4dafc442144dc5e7",
+    "pictures": 1
+  },
+  "weekly-planner": {
+    "made": "8396a2a7b630f0e6",
+    "pictures": 1
+  }
+}
