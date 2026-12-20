@@ -61,6 +61,7 @@ module.exports = {
   directories: { output: path.join('release', 'apps', appId) },
   publish: [],
   win: {
+    icon: 'installer/icons/icon.ico',
     target: ['nsis'],
     artifactName: 'Brightdesk-' + appSlug + '-${version}-${arch}.${ext}'
   },
@@ -74,6 +75,7 @@ module.exports = {
     license: 'TERMS_AND_CONDITIONS.txt'
   },
   mac: {
+    icon: 'installer/icons/icon.icns',
     target: ['dmg', 'pkg', 'zip'],
     category: 'public.app-category.productivity',
     extendInfo: { NSMicrophoneUsageDescription: 'Brightdesk Pages accesses the microphone only after you explicitly start dictation or local voice conversion.' },
@@ -86,6 +88,7 @@ module.exports = {
     installLocation: '/Applications'
   },
   linux: {
+    icon: 'installer/icons/linux',
     syncDesktopName: true,
     syncDesktopName: true,
     target: ['AppImage', 'deb'],
