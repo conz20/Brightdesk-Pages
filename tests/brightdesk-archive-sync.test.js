@@ -205,6 +205,8 @@ test('unchanged five-minute check exits before cloning any repository', () => {
   ].join('\n');
   fs.writeFileSync(mockGit, mock);
   fs.chmodSync(mockGit, 0o755);
+  // GitHub answers an unsigned request with 401 for a private repository.
+  fs.writeFileSync(path.join(bin, 'curl'), '#!/bin/sh\nprintf 401\n', { mode: 0o755 });
   try {
     const result = spawnSync('bash', [path.join(root, 'scripts', 'brightdesk-archive', 'sync.sh')], {
       encoding: 'utf8',
@@ -451,6 +453,8 @@ test('changed-only mode clones and snapshots only repositories whose refs change
   ].join('\n');
   fs.writeFileSync(mockGit, mock);
   fs.chmodSync(mockGit, 0o755);
+  // GitHub answers an unsigned request with 401 for a private repository.
+  fs.writeFileSync(path.join(bin, 'curl'), '#!/bin/sh\nprintf 401\n', { mode: 0o755 });
   try {
     const result = spawnSync('bash', [path.join(root, 'scripts', 'brightdesk-archive', 'sync.sh')], {
       encoding: 'utf8',
@@ -509,6 +513,8 @@ test('changed-only mode fails closed before cloning when any source ref scan fai
   ].join('\n');
   fs.writeFileSync(mockGit, mock);
   fs.chmodSync(mockGit, 0o755);
+  // GitHub answers an unsigned request with 401 for a private repository.
+  fs.writeFileSync(path.join(bin, 'curl'), '#!/bin/sh\nprintf 401\n', { mode: 0o755 });
   try {
     const result = spawnSync('bash', [path.join(root, 'scripts', 'brightdesk-archive', 'sync.sh')], {
       encoding: 'utf8',

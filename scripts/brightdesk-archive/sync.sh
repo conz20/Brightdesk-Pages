@@ -54,6 +54,18 @@ if (( source_repo_count != 28 || private_source_repo_count != 1 || public_source
   exit 1
 fi
 
+# The Archive receives private source code, so it must never be readable by the
+# public. GitHub answers an unsigned Git request with 401 for a private repository.
+archive_public_status="$(curl --disable --silent --output /dev/null --write-out '%{http_code}' --max-time 20 --retry 2 \
+  'https://github.com/conz20/Brightdesk-Archives.git/info/refs?service=git-upload-pack' || true)"
+if [[ "$archive_public_status" == "200" ]]; then
+  echo "::error::Brightdesk-Archives is public but would receive private source code. No backup was attempted. Make it private again."
+  exit 1
+elif [[ "$archive_public_status" != "401" ]]; then
+  echo "::error::The privacy of Brightdesk-Archives could not be confirmed. No backup was attempted."
+  exit 1
+fi
+
 is_private_repo() {
   local candidate="$1"
   local private_repo
@@ -78,6 +90,31 @@ repo_label() {
     fi
   done
   printf '%s' "$candidate"
+}
+
+# Git cannot hold both "work" and "work/new". When a source reuses a deleted
+# name that way, the old stable ref blocks every later push. Remove only that
+# blocking ref, and only when an earlier snapshot holds the same name and SHA.
+clear_blocking_refs() {
+  local bare_dir="$1" repo_name="$2" expected_refs="$3"
+  local prefix="refs/archive/$repo_name/"
+  local existing="$work/$repo_name.existing-refs"
+  local blocking="$work/$repo_name.blocking-refs"
+  local old_sha old_ref
+  GIT_TERMINAL_PROMPT=0 git -C "$bare_dir" ls-remote --refs archive "$prefix*" > "$existing" 2> "$work/blocking-$repo_name.err" || return 1
+  awk -v snapshots="${prefix}snapshots/" '
+    function parent(ref) { return sub(/\/[^\/]*$/, "", ref) ? ref : "" }
+    index($2, snapshots) == 1 { next }
+    NR == FNR { wanted[$2] = 1; for (p = parent($2); p != ""; p = parent(p)) above[p] = 1; next }
+    { hit = ($2 in above); for (p = parent($2); p != "" && !hit; p = parent(p)) hit = (p in wanted); if (hit) print $1, $2 }
+  ' "$expected_refs" "$existing" > "$blocking" || return 1
+  while read -r old_sha old_ref; do
+    awk -v sha="$old_sha" -v start="${prefix}snapshots/" -v name="${old_ref#"$prefix"}" '
+      $1 == sha && index($2, start) == 1 { rest = substr($2, length(start) + 1); sub(/^[^\/]*\//, "", rest); if (rest == name) found = 1 }
+      END { exit !found }
+    ' "$existing" || return 1
+    GIT_TERMINAL_PROMPT=0 git -C "$bare_dir" push --quiet --force-with-lease="$old_ref:$old_sha" archive ":$old_ref" 2>> "$work/blocking-$repo_name.err" || return 1
+  done < "$blocking"
 }
 
 # Include the workflow run and retry number so concurrent/manual reruns never
@@ -295,6 +332,13 @@ for repo in "${repos[@]}"; do
   # Stable refs may advance; timestamped snapshots are never force-pushed.
   # Deleted source refs are not pruned from the recovery archive.
   git -C "$dir" remote add archive "$archive_url"
+  if ! clear_blocking_refs "$dir" "$repo" "$expected"; then
+    echo "::error::An older archived branch or tag name blocks $display_repo and is not safely held in a snapshot. Nothing was removed without a saved copy."
+    printf -- '- FAILED: %s (branch name conflict)\n' "$display_repo" >> "$GITHUB_STEP_SUMMARY"
+    failures=$((failures + 1))
+    echo "::endgroup::"
+    continue
+  fi
   if ! GIT_TERMINAL_PROMPT=0 git -C "$dir" push --quiet archive "+refs/heads/*:refs/archive/$repo/heads/*" "+refs/tags/*:refs/archive/$repo/tags/*" "refs/archive/$repo/snapshots/$stamp/*:refs/archive/$repo/snapshots/$stamp/*" 2> "$work/archive-push-$repo.err"; then
     echo "::error::Archive push failed for $display_repo. Existing archive refs were not intentionally deleted."
     printf -- '- FAILED: %s (push)\n' "$display_repo" >> "$GITHUB_STEP_SUMMARY"
