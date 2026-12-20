@@ -58,23 +58,68 @@ jobs:
           - platform: win
             runner: windows-latest
             package_args: --win --dir --x64
+            resources_dir: win-unpacked/resources
           - platform: mac
             runner: macos-latest
             package_args: --mac --dir --universal
+            resources_dir: mac-universal/Brightdesk Pages.app/Contents/Resources
           - platform: linux
             runner: ubuntu-latest
             package_args: --linux --dir --x64
+            resources_dir: linux-unpacked/resources
     runs-on: ${{ matrix.runner }}
     steps:
+      - name: Keep the exact committed line endings
+        if: matrix.platform == 'win'
+        run: git config --global core.autocrlf false
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 26.14.0
+          package-manager-cache: false
+      - name: Configure the Windows x64 MSVC toolchain
+        if: matrix.platform == 'win'
+        shell: pwsh
+        run: |
+          $vswhere = Join-Path (Join-Path $env:SystemDrive 'Program Files (x86)') 'Microsoft Visual Studio\Installer\vswhere.exe'
+          if (-not (Test-Path $vswhere)) { throw 'Visual Studio vswhere.exe was not found on the Windows runner.' }
+          $installationPath = & $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          if (-not $installationPath) { throw 'The Visual Studio C++ x64 build tools are not installed.' }
+          $vcvars = Join-Path $installationPath 'VC\Auxiliary\Build\vcvars64.bat'
+          if (-not (Test-Path $vcvars)) { throw 'vcvars64.bat was not found.' }
+          $cmdLine = 'call "' + $vcvars + '" >nul && set'
+          $environmentLines = & $env:ComSpec /d /c $cmdLine
+          if ($LASTEXITCODE -ne 0) { throw 'vcvars64.bat failed to configure MSVC.' }
+          $compiler = Get-ChildItem (Join-Path $installationPath 'VC\Tools\MSVC') -Directory | Sort-Object Name -Descending | Select-Object -First 1
+          $compilerPath = Join-Path $compiler.FullName 'bin\Hostx64\x64\cl.exe'
+          if (-not (Test-Path $compilerPath)) { throw 'MSVC x64 cl.exe was not found.' }
+          $allowedNames = '^(PATH|INCLUDE|LIB|LIBPATH|VCINSTALLDIR|VCToolsInstallDir|VCToolsVersion|VSINSTALLDIR|WindowsSdkDir|WindowsSDKVersion|WindowsSDKLibVersion|UniversalCRTSdkDir|UCRTVersion|VisualStudioVersion|VSCMD_ARG_TGT_ARCH|VSCMD_VER)$'
+          foreach ($line in $environmentLines) {
+            if ($line -match '^([^=]+)=(.*)$') {
+              $name = $matches[1]
+              $value = $matches[2]
+              if ($name -match $allowedNames) { "$name=$value" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append }
+            }
+          }
+          Write-Host "Configured MSVC x64 compiler: $compilerPath"
+          Write-Host "Compiler version: $((Get-Item $compilerPath).VersionInfo.FileVersion)"
+      - name: Install Windows CMake and Ninja
+        if: matrix.platform == 'win'
+        shell: pwsh
+        run: choco install cmake ninja --yes --no-progress
+      - name: Install macOS CMake and Ninja
+        if: matrix.platform == 'mac'
+        run: brew install cmake ninja pkg-config
       - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # Rust 1.100.1
         with:
           toolchain: 1.100.1
+      - name: Install Linux audio development headers
+        if: matrix.platform == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends pkg-config libasound2-dev cmake ninja-build
       - name: Build the Pages native adapter for this runner
         run: node scripts/build-document-engine.js ${{ matrix.platform }}
       - name: Install locked desktop packaging dependencies
@@ -83,6 +128,8 @@ jobs:
         run: npx electron-builder ${{ matrix.package_args }} --publish never --config electron-builder.app.config.js
         env:
           BRIGHTDESK_APP_ID: pages
+      - name: Verify the packaged Pages app contains the local Voice native runtime
+        run: node scripts/verify-native-voice-runtime.js "release/apps/pages/${{ matrix.resources_dir }}/native-host"
       - name: Verify the packaged Pages app contains its native sidecar
         run: node scripts/verify-packaged-document-engine.js ${{ matrix.platform }} release/apps/pages
       - name: Start the packaged native sidecar offline and lay out a local document
