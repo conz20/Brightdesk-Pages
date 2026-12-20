@@ -3295,6 +3295,17 @@ $('check-current-document').addEventListener('click',checkCurrentDocumentSpellin
 $('back-to-apps').addEventListener('click',()=>{state.view=state.setupComplete?'workspace':'manager';render();});
 $('finish-app-setup').addEventListener('click',()=>{if(state.setupComplete){state.view='workspace';render();}else completeAppSetup();});
 $('doc-title').addEventListener('change',()=>{activeDoc().title=$('doc-title').value;persist();});
+// A page keeps its header and footer in a shadow root, and the caret cannot sit in such a page while it is empty.
+// So an empty document gets its first line as soon as someone goes to write in it.
+function startPagesFirstLine() {
+  const page = editor.firstElementChild;
+  if (state.app !== 'pages' || editor.childElementCount !== 1 || !page.classList.contains('pages-document-page') || page.childNodes.length) return;
+  const line = document.createElement('p');
+  line.append(document.createElement('br'));
+  page.append(line);
+  window.getSelection().collapse(line, 0);
+}
+['focus', 'mousedown', 'keydown'].forEach(name => editor.addEventListener(name, startPagesFirstLine));
 editor.addEventListener('blur', () => rememberPagesEditorSelection());
 window.BrightdeskPagesTypingWindow?.start();
 editor.addEventListener('input',()=>{if(state.app==='pages'){activeDoc().html=serializePagesDocument();schedulePagesPagination();}else{activeDoc().html=editor.innerHTML;}persist();refreshPagesOutline();if(!$('pages-find-panel').hidden)refreshPagesFindStatus();});
