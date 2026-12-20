@@ -26,27 +26,23 @@ test('archive job covers exactly the 28 non-archive repositories', () => {
   assert.ok(repositories.includes('Brightdesk-Resource-Delivery'));
 });
 
-test('source allowlist matches the current 14-public / 14-private working split', () => {
+test('source allowlist matches the current 27-public / 1-private working split', () => {
   const repositories = readList('repos');
   const privateRepositories = readList('private_repos');
-  assert.equal(privateRepositories.length, 14);
-  assert.equal(new Set(privateRepositories).size, 14);
+  assert.deepEqual(privateRepositories, ['Brightdesk-Lists']);
   assert.ok(privateRepositories.every(repository => repositories.includes(repository)));
-  assert.equal(repositories.length - privateRepositories.length, 14);
-  assert.ok(privateRepositories.includes('Brightdesk-Resource-Delivery'));
+  assert.equal(repositories.length - privateRepositories.length, 27);
 });
 
 test('mirror workflow mints a short-lived GitHub App token for source reads only', () => {
   assert.match(workflow, /actions\/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3\.4\.0/);
   assert.match(workflow, /client-id: \$\{\{ vars\.BRIGHTDESK_APP_ID \}\}/);
   assert.match(workflow, /private-key: \$\{\{ secrets\.BRIGHTDESK_APP_PRIVATE_KEY \}\}/);
-  const sourceTokenStep = workflow.split('      - name: Create a short-lived Contents read-only token for the 14 private source repositories')[1]
+  const sourceTokenStep = workflow.split('      - name: Create a short-lived Contents read-only token for the one private source repository')[1]
     ?.split('      - name: Configure the Archive-only SSH deploy key')[0] ?? '';
-  assert.ok(sourceTokenStep, 'The mirror must request a token specifically for its 14 private sources');
-  const sourceTokenRepositories = sourceTokenStep.match(/^\s+Brightdesk-[^\r\n]+$/gm) ?? [];
-  assert.equal(sourceTokenRepositories.length, 14);
-  assert.ok(sourceTokenRepositories.includes('            Brightdesk-Resource-Delivery'));
-  assert.ok(!sourceTokenRepositories.includes('            Brightdesk-Developer-Tools'));
+  assert.ok(sourceTokenStep, 'The mirror must request a token specifically for its private source');
+  assert.deepEqual(sourceTokenStep.match(/Brightdesk-[A-Za-z-]+/g), ['Brightdesk-Lists'],
+    'The source token must reach only the repository that is still private');
   assert.match(workflow, /permission-contents: read/);
   assert.doesNotMatch(workflow, /repositories: Brightdesk-Archives[\s\S]*permission-contents: write/);
   assert.match(workflow, /secrets\.BRIGHTDESK_ARCHIVE_DEPLOY_KEY/);
@@ -209,6 +205,8 @@ test('unchanged five-minute check exits before cloning any repository', () => {
   ].join('\n');
   fs.writeFileSync(mockGit, mock);
   fs.chmodSync(mockGit, 0o755);
+  // GitHub answers an unsigned request with 401 for a private repository.
+  fs.writeFileSync(path.join(bin, 'curl'), '#!/bin/sh\nprintf 401\n', { mode: 0o755 });
   try {
     const result = spawnSync('bash', [path.join(root, 'scripts', 'brightdesk-archive', 'sync.sh')], {
       encoding: 'utf8',
@@ -455,6 +453,8 @@ test('changed-only mode clones and snapshots only repositories whose refs change
   ].join('\n');
   fs.writeFileSync(mockGit, mock);
   fs.chmodSync(mockGit, 0o755);
+  // GitHub answers an unsigned request with 401 for a private repository.
+  fs.writeFileSync(path.join(bin, 'curl'), '#!/bin/sh\nprintf 401\n', { mode: 0o755 });
   try {
     const result = spawnSync('bash', [path.join(root, 'scripts', 'brightdesk-archive', 'sync.sh')], {
       encoding: 'utf8',
@@ -513,6 +513,8 @@ test('changed-only mode fails closed before cloning when any source ref scan fai
   ].join('\n');
   fs.writeFileSync(mockGit, mock);
   fs.chmodSync(mockGit, 0o755);
+  // GitHub answers an unsigned request with 401 for a private repository.
+  fs.writeFileSync(path.join(bin, 'curl'), '#!/bin/sh\nprintf 401\n', { mode: 0o755 });
   try {
     const result = spawnSync('bash', [path.join(root, 'scripts', 'brightdesk-archive', 'sync.sh')], {
       encoding: 'utf8',
