@@ -1968,6 +1968,8 @@ function renderToolbar() {
       if (launchAppId === 'pages') {
         const paneButton = addButton(view, 'Navigation pane', () => setPagesNavigationOpen(!pagesNavigationIsOpen()), 'Show or hide headings, pages and search results');
         paneButton.setAttribute('aria-pressed', String(pagesNavigationIsOpen()));
+        const splitButton = addButton(view, 'Split', togglePagesSplit, 'See two places of this document at the same time');
+        splitButton.setAttribute('aria-pressed', String(pagesIsSplit()));
       }
       if (launchAppId === 'pages') addButton(view, label('focusMode'), togglePagesFocusMode);
       else addButton(view, label('focusMode'), () => { state.focusMode = !state.focusMode; $('workspace').classList.toggle('focus-mode', state.focusMode);

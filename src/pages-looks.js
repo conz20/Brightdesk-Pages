@@ -430,7 +430,8 @@
     'data-pages-parts': (tag, value) => tag === 'TABLE' && Boolean(value) && readParts(value) !== null,
     'data-pages-columns': (tag, value) => tag === 'TABLE' && readColumns(value) !== null,
     'data-pages-formula': (tag, value) => tag === 'SPAN' && FORMULA.test(value),
-    'data-pages-number': (tag, value) => tag === 'SPAN' && Object.hasOwn(NUMBERS, value)
+    'data-pages-number': (tag, value) => tag === 'SPAN' && Object.hasOwn(NUMBERS, value),
+    'data-pages-effect': (tag, value) => tag === 'SPAN' && ['shadow', 'glow', 'outline'].includes(value)
   };
   const isLookAttribute = (tag, name, value) => Object.hasOwn(CHECKS, name) && CHECKS[name](tag, value);
 

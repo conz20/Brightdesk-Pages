@@ -395,6 +395,7 @@ function addPagesHomeRibbon(toolbar) {
   });
   pagesTool(textRow, { text: { mark: 'Aa' }, caption: 'Change case', action: openPagesCaseMenu });
   pagesTool(textRow, { icon: 'letterSpace', caption: 'Space between letters', action: openPagesLetterSpace });
+  pagesTool(textRow, { icon: 'textEffect', caption: 'Text effects', hint: 'A shadow, a glow or only the outline', action: openPagesEffects });
 
   const paragraph = ribbonGroup(toolbar, word('paragraph'));
   const rows = pagesToolStack(paragraph, 'pages-tool-rows');

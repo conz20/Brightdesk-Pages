@@ -146,6 +146,7 @@
         { keys: 'Mod+Alt+P', does: 'Print layout', press: 'Print layout' },
         { keys: 'Mod+Alt+O', does: 'Outline', press: 'Outline' },
         { keys: 'Mod+Alt+N', does: 'Draft', press: 'Draft' },
+        { keys: 'Mod+Alt+S', does: 'Split the window', run: () => togglePagesSplit() },
         { keys: 'Mod+0', does: 'Zoom to 100%', press: '100%' },
         { keys: 'Mod+N', does: 'New document', builtIn: true }
       ]

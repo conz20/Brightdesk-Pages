@@ -63,6 +63,9 @@ const PAGES_DRAW = {
   chart: object => drawPagesChart(object),
   equation: drawPagesEquation,
   signature: object => pagesObjects.drawSignature(object),
+  wordart: object => drawPagesWordArt(object),
+  icon: object => pagesArt.drawIcon(object),
+  diagram: object => pagesArt.drawDiagram(object),
   drawing: object => ({
     svg: pagesObjects.drawStrokes(object),
     width: object.width,
@@ -117,6 +120,9 @@ async function putPagesObject(made, old) {
         shape: 'Shape added',
         chart: 'Chart added',
         equation: 'Equation added',
+        wordart: 'WordArt added',
+        icon: 'Icon added. Click it twice to change it',
+        diagram: 'Diagram added. Click it twice to change it',
         signature: 'Signature line added. Click it twice to sign',
         drawing: 'Drawing added'
       }[object.kind]
@@ -135,6 +141,9 @@ function changePagesObject(picture) {
       chart: openPagesChart,
       equation: openPagesEquation,
       signature: openPagesSignature,
+      wordart: openPagesWordArt,
+      icon: openPagesIcon,
+      diagram: openPagesDiagram,
       drawing: openPagesDrawing
     })[object.kind](object, picture);
 }

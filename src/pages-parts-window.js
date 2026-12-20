@@ -298,7 +298,7 @@ function addPagesBookmarkTool(group) {
     icon: 'bookmark',
     caption: 'Bookmark',
     hint: 'Give a place a name, so you can go to it or point at it',
-    size: 'large',
+    size: 'small',
     action: openPagesBookmarks
   });
 }
@@ -508,12 +508,12 @@ function openPagesParts() {
   });
 }
 function addPagesPartTools(toolbar) {
-  const group = ribbonGroup(toolbar, 'Parts');
+  const group = pagesToolStack(ribbonGroup(toolbar, 'Parts'), 'pages-tool-stack');
   pagesTool(group, {
     icon: 'quickPart',
     caption: 'Quick Parts',
     hint: 'Text you use often. Save it once, and put it in again with F3',
-    size: 'large',
+    size: 'small',
     menu: true,
     action: button => {
       const parts = readPagesParts();
@@ -536,7 +536,7 @@ function addPagesPartTools(toolbar) {
     icon: 'fillIn',
     caption: 'Box to fill in',
     hint: 'A place for text, a tick, a choice or a date, for forms',
-    size: 'large',
+    size: 'small',
     menu: true,
     action: button =>
       openPagesMenu(

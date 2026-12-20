@@ -34,6 +34,7 @@ window.BrightdeskPagesRichText = (() => {
     if (own.color || element.getAttribute('color')) next.color = hex(getComputedStyle(element).color);
     if (own.backgroundColor || tag === 'MARK') next.highlight = hex(getComputedStyle(element).backgroundColor);
     if (points(own.fontSize)) next.size = points(own.fontSize);
+    if (element.hasAttribute('data-pages-effect')) next.effect = element.getAttribute('data-pages-effect');
     if (own.letterSpacing) next.spread = parseFloat(own.letterSpacing) || 0;
     // In Word the style itself carries the look. Other formats get it on the words.
     const named = !review && /^pages-own-([a-z0-9]+)$/.exec(element.className)?.[1];

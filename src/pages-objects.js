@@ -1,10 +1,13 @@
 // Shapes, charts, equations and drawings in a document: what they may hold, and how an equation is read.
 // On the page each one is a picture that remembers what it was made from, so it can be changed later.
 ((root, factory) => {
-  const api = factory(typeof module === 'object' && module.exports ? require('./shape-library') : root.BrightdeskShapeLibrary);
+  const api = factory(
+    typeof module === 'object' && module.exports ? require('./shape-library') : root.BrightdeskShapeLibrary,
+    typeof module === 'object' && module.exports ? require('./pages-art') : root.BrightdeskPagesArt
+  );
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.BrightdeskPagesObjects = api;
-})(typeof window === 'undefined' ? globalThis : window, shapes => {
+})(typeof window === 'undefined' ? globalThis : window, (shapes, art) => {
   'use strict';
 
   const CHARTS = ['column', 'stacked', 'bar', 'line', 'area', 'pie', 'doughnut', 'scatter'];
@@ -55,6 +58,9 @@
             points: stroke.points.map(Math.round)
           }))
       },
+    wordart: value => art.readWords(value),
+    icon: value => art.readIcon(value),
+    diagram: value => art.readDiagram(value),
     // Like the signature line of other word processors: a line with a name under it, and room to sign.
     signature: value => {
       const signs = KINDS.drawing({ strokes: value.strokes || [] });
@@ -417,6 +423,14 @@
   }
 
   const SAYS = {
+    wordart: object => `WordArt: ${object.words}`,
+    icon: object => `Icon: ${object.name.replaceAll('-', ' ')}`,
+    diagram: object =>
+      `Diagram: ${object.words
+        .split('\n')
+        .map(line => line.trim())
+        .filter(Boolean)
+        .join(', ')}`,
     signature: ({ name, role, signed, date, strokes }) =>
       `Signature line${name || role ? `: ${[name, role].filter(Boolean).join(', ')}` : ''}${signed || strokes.length ? `. Signed${signed ? ` by ${signed}` : ''}${date ? `, ${date}` : ''}` : ''}`,
     shape: object => `Shape: ${object.shape}${object.words ? `. ${object.words}` : ''}`,

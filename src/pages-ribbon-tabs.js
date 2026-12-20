@@ -307,6 +307,8 @@ function addPagesInsertRibbon(toolbar) {
   const drawings = toolbar.lastElementChild.firstElementChild;
   [
     ['shapes', 'Shapes', 'Boxes, arrows, stars, speech bubbles and more', openPagesShapes],
+    ['icons', 'Icons', 'More than 5,000 free icons that work offline', () => void openPagesIcon()],
+    ['diagram', 'Diagram', 'Steps, circles, trees and more, made from a list of words', () => openPagesDiagram()],
     ['chart', 'Chart', 'Draw numbers as columns, lines or a pie', () => openPagesChart()],
     ['pen', 'Draw', 'Draw by hand with a mouse, pen or finger', () => openPagesDrawing()]
   ].forEach(([icon, caption, hint, action]) => pagesTool(drawings, { icon, caption, hint, size: 'large', action }));
@@ -318,11 +320,11 @@ function addPagesInsertRibbon(toolbar) {
     action: insertPagesTextBox
   });
 
-  const links = ribbonGroup(toolbar, 'Links');
+  const links = pagesToolStack(ribbonGroup(toolbar, 'Links'), 'pages-tool-stack');
   pagesTool(links, {
     icon: 'link',
     caption: 'Link',
-    size: 'large',
+    size: 'small',
     action: insertPagesLink
   });
   addPagesBookmarkTool(links);
@@ -356,6 +358,7 @@ function addPagesInsertRibbon(toolbar) {
     size: 'large',
     action: () => openPagesSignature()
   });
+  pagesTool(textGroup, { icon: 'wordArt', caption: 'WordArt', hint: 'Large words with colours, edges and bends', size: 'large', action: () => openPagesWordArt() });
   const text = pagesToolStack(textGroup, 'pages-tool-stack');
   pagesTool(text, {
     icon: 'calendar',

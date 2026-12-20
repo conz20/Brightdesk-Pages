@@ -1,9 +1,12 @@
 // What a comment and a tracked change look like inside a Pages document. Used by the window and by Word export.
 ((root, factory) => {
-  const api = factory(typeof module === 'object' && module.exports ? require('./pages-parts') : root.BrightdeskPagesParts);
+  const api = factory(
+    typeof module === 'object' && module.exports ? require('./pages-parts') : root.BrightdeskPagesParts,
+    typeof module === 'object' && module.exports ? require('./pages-art') : root.BrightdeskPagesArt
+  );
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.BrightdeskPagesReview = api;
-})(typeof window === 'undefined' ? globalThis : window, parts => {
+})(typeof window === 'undefined' ? globalThis : window, (parts, art) => {
   'use strict';
 
   const MAX_TEXT = 5000;
@@ -183,6 +186,10 @@
         return run.page ? [new docx.PageReference(place, { hyperlink: true })] : [new docx.InternalHyperlink({ anchor: place, children: pieces })];
       return link && !run.change ? [new docx.ExternalHyperlink({ link, children: pieces })] : pieces;
     };
+    const withEffect = (made, effect) => {
+      if (Object.hasOwn(art.EFFECTS, effect || '')) art.EFFECTS[effect].word.forEach(xml => made.properties.push(raw(xml)));
+      return made;
+    };
     const writeWords = (run, newLine) => {
       // What is not said here comes from the style of the paragraph.
       const look = {
@@ -200,7 +207,7 @@
         font: run.font || undefined,
         break: newLine ? 1 : undefined
       };
-      if (!run.change) return new docx.TextRun(look);
+      if (!run.change) return withEffect(new docx.TextRun(look), run.effect);
       changes += 1;
       const Run = run.change.kind === 'insert' ? docx.InsertedTextRun : docx.DeletedTextRun;
       return new Run({
