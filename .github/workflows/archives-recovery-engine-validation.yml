@@ -1,0 +1,143 @@
+name: Brightdesk Archives Recovery Engine validation
+run-name: Brightdesk Archives Recovery Engine exact-commit validation
+
+# Tests one exact, private Brightdesk-Archives commit on public runners, because
+# that repository has no free Actions minutes. It follows the same rules as
+# archives-private-pr-validation.yml: read-only access to Archives, no deploy
+# key, and no private test output in these public logs.
+on:
+  push:
+    branches:
+      - ci/archives-recovery-engine-validation
+
+permissions:
+  contents: read
+
+concurrency:
+  group: brightdesk-archives-recovery-engine-validation
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_QUIET: "true"
+
+jobs:
+  validate:
+    name: Recovery Engine on ${{ matrix.os }}
+    if: github.actor == 'conz20'
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    defaults:
+      run:
+        shell: bash
+        working-directory: archives/recovery-engine
+    steps:
+      - name: Create a short-lived Contents read-only token for Brightdesk Archives only
+        id: archive-read-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.BRIGHTDESK_APP_ID }}
+          private-key: ${{ secrets.BRIGHTDESK_APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: Brightdesk-Archives
+          permission-contents: read
+
+      - name: Check out the exact Archives commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: conz20/Brightdesk-Archives
+          ref: 6d801cae8f6d5c7ce250a5632e6ddc3c288fa9b4
+          token: ${{ steps.archive-read-token.outputs.token }}
+          path: archives
+          persist-credentials: false
+
+      - name: Set up Node.js 26.14.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26.14.0
+          package-manager-cache: false
+
+      - name: Set up Rust 1.100.1
+        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # Rust 1.100.1
+        with:
+          toolchain: 1.100.1
+          components: clippy, rustfmt
+
+      - name: Show the tool versions
+        run: |
+          rustc --version
+          node --version
+          git --version
+
+      # One step per group, so a failure can be located without its output.
+      - name: Formatting
+        run: cargo fmt --check >"$RUNNER_TEMP/out.log" 2>&1 || { echo "::error::Formatting failed; details withheld."; exit 1; }
+      - name: Lint
+        run: cargo clippy --all-targets --locked >"$RUNNER_TEMP/out.log" 2>&1 || { echo "::error::Lint failed; details withheld."; exit 1; }
+      - name: Build
+        run: cargo build --release --locked >"$RUNNER_TEMP/out.log" 2>&1 || { echo "::error::Build failed; details withheld."; exit 1; }
+
+      - name: Unit tests
+        if: ${{ !cancelled() }}
+        run: &run-tests |
+          set -uo pipefail
+          log="$RUNNER_TEMP/out.log"
+          if [[ "$GROUP" == lib ]]; then target=(--lib); else target=(--test "$GROUP"); fi
+          cargo test --locked "${target[@]}" >"$log" 2>&1
+          code=$?
+          echo "$GROUP: $(grep -c '\.\.\. ok' "$log") passed, $(grep -c '\.\.\. FAILED' "$log") failed"
+          if (( code != 0 )); then
+            echo "::error::The $GROUP tests failed; private test details are withheld from public logs."
+            exit 1
+          fi
+        env:
+          GROUP: lib
+      - name: Record tests
+        if: ${{ !cancelled() }}
+        run: *run-tests
+        env:
+          GROUP: inspect
+      - name: Archive tests
+        if: ${{ !cancelled() }}
+        run: *run-tests
+        env:
+          GROUP: verify
+      - name: Package tests
+        if: ${{ !cancelled() }}
+        run: *run-tests
+        env:
+          GROUP: package
+      - name: Comparison tests
+        if: ${{ !cancelled() }}
+        run: *run-tests
+        env:
+          GROUP: compare
+      - name: Recovery tests
+        if: ${{ !cancelled() }}
+        run: *run-tests
+        env:
+          GROUP: stage
+      - name: Program tests
+        if: ${{ !cancelled() }}
+        run: *run-tests
+        env:
+          GROUP: program
+
+      - name: Adapter and owner command tests
+        if: ${{ !cancelled() }}
+        working-directory: archives
+        env:
+          REQUIRE_RECOVERY_ENGINE: "true"
+        run: |
+          set -uo pipefail
+          log="$RUNNER_TEMP/out.log"
+          node --test --test-reporter=tap tests/brightdesk-recovery-engine.test.js >"$log" 2>&1
+          code=$?
+          grep -E '^# (pass|fail|skipped) [0-9]+$' "$log"
+          if (( code != 0 )); then
+            echo "::error::The adapter tests failed; private test details are withheld from public logs."
+            exit 1
+          fi
