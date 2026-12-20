@@ -980,6 +980,7 @@ html.pages-dark-mode .pages-format-select{background:#252b39;color:#e6e9f1;borde
 .editor table[data-pages-fixed]{table-layout:fixed}
 .editor table[data-pages-fixed] :is(td,th){min-width:0;overflow-wrap:break-word}
 .editor :is(td,th)[data-pages-dressed]{border-top:var(--pt-t);border-bottom:var(--pt-b);border-left:var(--pt-l);border-right:var(--pt-r);color:var(--pt-ink);background-color:var(--pt-fill);font-weight:var(--pt-bold);print-color-adjust:exact}
+.editor table[data-pages-table="plain"] :is(td,th){vertical-align:top}
 .editor :is(td,th) > p:first-child{margin-top:0}
 .editor :is(td,th) > p:last-child{margin-bottom:0}
 .editor [data-pages-chosen]{box-shadow:inset 0 0 0 999px rgba(47,95,208,.16)}

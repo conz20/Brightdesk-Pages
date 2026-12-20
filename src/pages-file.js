@@ -11,13 +11,15 @@ const readPagesDocument = () => {
   return JSON.stringify(state.docs.pages);
 };
 
-async function showPagesDocument(document) {
+async function showPagesDocument(next) {
   await clearPageRecoverySnapshot();
-  state.docs.pages = document;
+  state.docs.pages = next;
   ensurePagesWordCraftDocumentId(state.docs.pages);
   state.ribbonTab = 'home';
   savePagesNow();
   render();
+  // A tab gets its width from the fonts, so it waits for them.
+  void document.fonts.ready.then(layoutPagesTabs);
 }
 
 // Paper, direction and margins belong to the document, so the Print page changes the document itself.
@@ -96,6 +98,7 @@ function arrangePagesFileArea() {
         ];
       },
       compatibility: () => normalisePagesImportWarnings(activeDoc().importWarnings),
+      templates: { items: window.BrightdeskPagesTemplates.items, build: window.BrightdeskPagesTemplates.build, alwaysLight: true },
       documents: {
         store: 'brightdesk-pages-documents',
         caption: 'Blank document',
