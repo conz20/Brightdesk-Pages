@@ -54,6 +54,9 @@ function arrangePagesWindow() {
   arrangePagesReview();
   arrangePagesObjects();
   arrangePagesExtras();
+  arrangePagesTables();
+  arrangePagesParts();
+  arrangePagesSafety();
   arrangePagesProofing();
   arrangePagesFileArea();
   document.addEventListener('selectionchange', schedulePagesFontReadout);
@@ -391,6 +394,8 @@ function addPagesHomeRibbon(toolbar) {
     action: paint('Text colour', PAGES_TEXT_COLOURS, 'color')
   });
   pagesTool(textRow, { text: { mark: 'Aa' }, caption: 'Change case', action: openPagesCaseMenu });
+  pagesTool(textRow, { icon: 'letterSpace', caption: 'Space between letters', action: openPagesLetterSpace });
+  pagesTool(textRow, { icon: 'textEffect', caption: 'Text effects', hint: 'A shadow, a glow or only the outline', action: openPagesEffects });
 
   const paragraph = ribbonGroup(toolbar, word('paragraph'));
   const rows = pagesToolStack(paragraph, 'pages-tool-rows');

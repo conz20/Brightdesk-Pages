@@ -1,10 +1,10 @@
 // What a document can hold besides its text: the person's own styles and the sources it cites.
 // Also tab stops, numbering on several levels, and links to another place in the document.
 ((root, factory) => {
-  const api = factory();
+  const api = factory(typeof module === 'object' && module.exports ? require('./pages-parts') : root.BrightdeskPagesParts);
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.BrightdeskPagesExtras = api;
-})(typeof window === 'undefined' ? globalThis : window, () => {
+})(typeof window === 'undefined' ? globalThis : window, parts => {
   'use strict';
 
   const ID = /^[a-z0-9]{1,12}$/;
@@ -164,8 +164,10 @@
     if (value === null || typeof value !== 'object') return null;
     const styles = unique((Array.isArray(value.styles) ? value.styles : []).slice(0, 60).map(readStyle).filter(Boolean));
     const sources = unique((Array.isArray(value.sources) ? value.sources : []).slice(0, 500).map(readSource).filter(Boolean));
-    if (!styles.length && !sources.length) return null;
-    return { styles, sources, citing: among(value.citing, CITING, 'apa') };
+    const facts = parts.readFacts(value.facts ?? null);
+    const guard = parts.readGuard(value.guard ?? null);
+    if (!styles.length && !sources.length && !facts && !guard) return null;
+    return { styles, sources, citing: among(value.citing, CITING, 'apa'), ...(facts ? { facts } : {}), ...(guard ? { guard } : {}) };
   }
 
   /* ---------- tab stops ---------- */
@@ -264,7 +266,7 @@
     'data-pages-ref': (tag, value) => tag === 'A' && ['text', 'number', 'page'].includes(value),
     'data-pages-levels': (tag, value) => tag === 'OL' && Object.hasOwn(LEVELS, value)
   };
-  const isExtraAttribute = (tag, name, value) => Object.hasOwn(CHECKS, name) && CHECKS[name](tag, value);
+  const isExtraAttribute = (tag, name, value) => (Object.hasOwn(CHECKS, name) && CHECKS[name](tag, value)) || parts.isPartAttribute(tag, name, value);
 
   return Object.freeze({
     KINDS,

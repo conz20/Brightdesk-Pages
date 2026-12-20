@@ -34,6 +34,8 @@ window.BrightdeskPagesRichText = (() => {
     if (own.color || element.getAttribute('color')) next.color = hex(getComputedStyle(element).color);
     if (own.backgroundColor || tag === 'MARK') next.highlight = hex(getComputedStyle(element).backgroundColor);
     if (points(own.fontSize)) next.size = points(own.fontSize);
+    if (element.hasAttribute('data-pages-effect')) next.effect = element.getAttribute('data-pages-effect');
+    if (own.letterSpacing) next.spread = parseFloat(own.letterSpacing) || 0;
     // In Word the style itself carries the look. Other formats get it on the words.
     const named = !review && /^pages-own-([a-z0-9]+)$/.exec(element.className)?.[1];
     const look = named && window.BrightdeskPagesOwnStyle?.(named);
@@ -71,6 +73,20 @@ window.BrightdeskPagesRichText = (() => {
       runs.push({ text: '\t', ...style });
       return;
     }
+    if (node.matches('.pages-field')) {
+      const { pagesField: kind, pagesHint: hint, pagesChoices: choices } = node.dataset;
+      const field = {
+        kind,
+        ...(hint ? { hint } : {}),
+        ...(choices ? { choices: choices.split('|') } : {}),
+        ...(node.hasAttribute('data-pages-empty') ? { empty: true } : {})
+      };
+      runs.push({ text: node.textContent, ...style, field });
+      return;
+    }
+    // Only Word files have a place for these marks.
+    const name = review && node.matches('.pages-bookmark') ? node.id.replace('pages-bookmark-', '') : '';
+    if (name) runs.push({ text: '', mark: { kind: 'bookmark', name } });
     if (node.matches('.pages-ref[data-pages-ref="page"]')) style = { ...style, page: true };
     if (review) style = review(node, style);
     else if (node.tagName === 'DEL') return;
@@ -78,7 +94,7 @@ window.BrightdeskPagesRichText = (() => {
     else if (node.tagName === 'IMG')
       runs.push({
         picture: {
-          data: node.src,
+          data: bakePagesPicture(node),
           alt: node.alt,
           width: node.offsetWidth,
           height: node.offsetHeight,
@@ -87,6 +103,9 @@ window.BrightdeskPagesRichText = (() => {
         }
       });
     else node.childNodes.forEach(child => runsOf(child, styleOf(node, style), runs));
+    if (name) runs.push({ text: '', mark: { kind: 'bookmarkEnd', name } });
+    if (review && node.matches('.pages-index-mark'))
+      runs.push({ text: '', mark: { kind: 'entry', entry: node.getAttribute('data-pages-entry') || node.textContent } });
   }
   function line(nodes, more, style = {}) {
     const runs = [];
@@ -98,15 +117,17 @@ window.BrightdeskPagesRichText = (() => {
   function lookOf(element) {
     const look = /^pages-doc-(title|subtitle)$/.exec(element.className)?.[1];
     const own = /^pages-own-([a-z0-9]+)$/.exec(element.className)?.[1];
-    return look ? { look } : own ? { own } : element.className === 'pages-doc-no-spacing' ? { tight: true } : {};
+    return look ? { look } : own ? { own } : ['pages-doc-no-spacing', 'pages-index-letter', 'pages-index-entry', 'pages-index-below', 'pages-figure-entry'].includes(element.className) ? { tight: true } : {};
   }
   // A place that something points at, and where the Tab key stops.
   function marksOf(element) {
     const tabs = element.getAttribute?.('data-pages-tabs');
-    const indent = Math.min(1200, Math.round(parseFloat(element.style?.marginLeft) || 0));
+    const indent = element.className === 'pages-index-below' ? 24 : Math.min(1200, Math.round(parseFloat(element.style?.marginLeft) || 0));
     return {
       ...(/^pages-(heading|caption)-/.test(element.id) ? { anchor: element.id } : {}),
       ...(tabs ? { tabs } : {}),
+      ...(element.getAttribute?.('data-pages-border') ? { border: element.getAttribute('data-pages-border') } : {}),
+      ...(element.getAttribute?.('data-pages-shade') ? { shade: element.getAttribute('data-pages-shade') } : {}),
       ...(indent >= 1 && element.tagName !== 'LI' ? { indent } : {})
     };
   }
@@ -148,18 +169,12 @@ window.BrightdeskPagesRichText = (() => {
           blocks: inside
         });
       } else if (tag === 'UL' || tag === 'OL') readList(node, blocks, 0);
+      else if (tag === 'TABLE' && node.hasAttribute('data-pages-more')) continue;
       else if (tag === 'TABLE')
         blocks.push({
           type: 'table',
           ...(node.dataset.pagesLabels ? { labels: node.dataset.pagesLabels } : {}),
-          rows: [...node.rows].map(row =>
-            [...row.cells].map(cell => {
-              const inside = [];
-              read(cell, inside);
-              if (cell.tagName === 'TH') inside.forEach(part => part.runs?.forEach(run => Object.assign(run, { bold: true })));
-              return inside;
-            })
-          )
+          ...readTable(node)
         });
       else if (/^H[1-6]$/.test(tag))
         blocks.push(line([...node.childNodes], { type: tag.toLowerCase(), ...marksOf(node), ...alignOf(node) }, styleOf(node, {})));
@@ -180,6 +195,46 @@ window.BrightdeskPagesRichText = (() => {
         );
     }
     finish();
+  }
+  // Every row gets all its places. A place that a joined box covers is empty in "rows" and null in "spans".
+  function readTable(table) {
+    const rows = table.hasAttribute('data-pages-labels') ? [...table.rows] : pagesTableRows(table);
+    const grid = pagesLooks.gridOf(rows.map(row => [...row.cells].map(cell => ({ across: cell.colSpan, down: cell.rowSpan }))));
+    const attribute = name => table.getAttribute(name);
+    const spans = grid.places.map((line, row) =>
+      Array.from({ length: grid.columns }, (_, column) => {
+        const box = line[column];
+        if (!box) return {};
+        if (box.row !== row || box.column !== column) return null;
+        const shade = rows[row].cells[box.index].getAttribute('data-pages-shade');
+        return { ...(box.across > 1 ? { across: box.across } : {}), ...(box.down > 1 ? { down: box.down } : {}), ...(shade ? { shade } : {}) };
+      })
+    );
+    return {
+      ...(attribute('data-pages-table') || attribute('data-pages-parts')
+        ? {
+            look: {
+              style: attribute('data-pages-table') || 'grid',
+              parts: pagesLooks.readParts(attribute('data-pages-parts')) || [],
+              hue: attribute('data-pages-hue') || 'blue'
+            }
+          }
+        : {}),
+      ...(attribute('data-pages-columns') ? { columns: pagesLooks.readColumns(attribute('data-pages-columns')) } : {}),
+      ...(table.tHead ? { heads: rows.filter(row => row.parentElement.tagName === 'THEAD').length } : {}),
+      spans,
+      rows: spans.map((line, row) =>
+        line.map((span, column) => {
+          const box = grid.places[row][column];
+          const inside = [];
+          if (!span || !box) return inside;
+          const cell = rows[row].cells[box.index];
+          read(cell, inside);
+          if (cell.tagName === 'TH') inside.forEach(part => part.runs?.forEach(run => Object.assign(run, { bold: true })));
+          return inside;
+        })
+      )
+    };
   }
   function readList(list, blocks, level, scheme = list.getAttribute('data-pages-levels') || '', above = []) {
     const kind = list.tagName === 'OL' ? 'numbers' : 'bullets';

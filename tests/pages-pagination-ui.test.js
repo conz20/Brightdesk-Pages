@@ -18,8 +18,8 @@ test('laying out the pages keeps the caret and leaves settled pages alone', () =
 test('a new document has a line to type in', () => {
   const app = read('app.js');
   const layout = app.slice(app.indexOf('function paginatePagesDocument()'), app.indexOf('function schedulePagesPagination()'));
-  assert.ok(layout.indexOf('if (!sourceNodes.length)') > 0);
-  assert.ok(layout.indexOf('sourceNodes.push(line)') < layout.indexOf('const flowItems = []'));
+  assert.ok(layout.indexOf('if (!allNodes.length)') > 0);
+  assert.ok(layout.indexOf('allNodes.push(line)') < layout.indexOf('const flowItems = []'));
   assert.ok(!read('styles.css').includes('.pages-document-page:empty'), 'the hint may not stand in for the line');
 });
 

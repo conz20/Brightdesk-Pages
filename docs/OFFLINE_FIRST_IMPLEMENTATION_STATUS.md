@@ -69,7 +69,7 @@ Commit `4682783c7c5db51588449b0d4b3fa98555740320`, Node.js 26.14.0, Rust 1.100.1
 | Windows Server 2025 x64, installer, commit `d77b212`, GitHub job 156078753702 | Passed |
 | Linux x64, deb and AppImage, commit `d77b212`, GitHub job 156078753713 | Passed |
 | macOS arm64, disk image and package, commit `d996437` (before voice conversion was added), GitHub job 156048025882 | Passed |
-| macOS arm64, with voice conversion | Outstanding |
+| macOS arm64, disk image and package, with voice conversion, commit `a8db871`, GitHub job 156094041171 | Passed |
 
 The internet is replaced by a local stand-in that records every request made by the windows and by the program behind them. Nothing was requested until new fonts were asked for, and then only `raw.githubusercontent.com` was contacted. Automatic updates stay switched off until a release exists.
 

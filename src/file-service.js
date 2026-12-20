@@ -15,6 +15,8 @@ const { assertDocxZipEntryCount } = require('./docx-zip-preflight');
 const { applyDocxTextTransaction } = require('./docx-text-transaction');
 
 const pagesFormats = require('./pages-formats');
+const officePassword = require('./office-password');
+const { factsFromWord } = require('./word-facts');
 const MAX_PROJECT_BYTES = 50 * 1024 * 1024;
 const MAX_WORDCRAFT_DOCX_EXPORT_BYTES = 50 * 1024 * 1024;
 const MAX_WORDCRAFT_DOCX_CHUNK_BYTES = 256 * 1024;
@@ -317,7 +319,21 @@ async function openOfficeFile(filePath, options = {}) {
   const ext = path.extname(filePath).toLowerCase();
   const stat = await fs.stat(filePath);
   if (stat.size > 50 * 1024 * 1024) throw new Error('This file is over the 50 MB import limit.');
-  const buffer = await fs.readFile(filePath);
+  let buffer = await fs.readFile(filePath);
+  if (officePassword.isLocked(buffer)) {
+    buffer = officePassword.unlock(buffer, options.password);
+    // A copy without the password must not stay on this computer.
+    options = {};
+  }
+  if (ext === '.doc' || ext === '.dot') {
+    const { html, warnings } = require('./old-word-file').readOldWord(buffer);
+    return { kind: 'pages', title: path.basename(filePath, path.extname(filePath)), html, importWarnings: warnings };
+  }
+  if (ext === '.tex') {
+    assertDocumentTextLimit(buffer.byteLength);
+    const { warnings, title, ...made } = require('./pages-latex').fromLatex(decodeUtf8(buffer, 'This LaTeX file is not valid UTF-8 text.'));
+    return { kind: 'pages', title: title || path.basename(filePath, path.extname(filePath)), ...made, importWarnings: warnings };
+  }
   if (ext === '.docx') {
     assertDocxZipEntryCount(buffer);
     const JSZip = require('jszip');
@@ -393,12 +409,15 @@ async function openOfficeFile(filePath, options = {}) {
       );
     }
     let running = null;
+    let facts = null;
     try {
       const parts = await require('jszip').loadAsync(buffer);
-      running = await runningFromWord(async name => {
+      const read = async name => {
         const entry = parts.file(name);
         return entry && (entry._data?.uncompressedSize || 0) <= MAX_DOCUMENT_TEXT_BYTES ? entry.async('string') : null;
-      });
+      };
+      facts = await factsFromWord(read);
+      running = await runningFromWord(read);
     } catch {
       importWarnings.push('The header and footer of this Word file could not be read.');
     }
@@ -428,6 +447,7 @@ async function openOfficeFile(filePath, options = {}) {
       importWarnings: importWarnings.slice(0, 20),
       docxLossReport: inspection.lossReport,
       ...(running ? { running } : {}),
+      ...(facts ? { extras: facts } : {}),
       ...(docxSourceId ? { docxSourceId } : {})
     };
   }
@@ -489,7 +509,7 @@ async function openOfficeFile(filePath, options = {}) {
     }
     return validateProject(project);
   }
-  throw new Error(`Brightdesk cannot open ${ext || 'this file type'} yet. Supported: DOCX, XLSX, CSV, PPTX, TXT, MD, HTML and BDESK.`);
+  throw new Error(`Brightdesk cannot open ${ext || 'this file type'} yet. Supported: DOCX, DOC, XLSX, CSV, PPTX, TXT, MD, HTML, TEX and BDESK.`);
 }
 function htmlToBlocks(html) {
   const stripped = String(html || '')
@@ -510,9 +530,22 @@ function htmlToBlocks(html) {
 async function exportOfficeFile(payload, filePath, options = {}) {
   const kind = payload.kind;
   const ext = path.extname(filePath).toLowerCase();
+  const { password } = options;
+  if (password && !['.bdesk', '.docx'].includes(ext)) throw new Error('Only Word files and Brightdesk files can have a password.');
+  // The old file is replaced only by a complete new one. With a password, only the locked file is ever written to the disk.
+  const put = async contents => {
+    const partial = `${filePath}.${process.pid}.part`;
+    try {
+      await fs.writeFile(partial, password ? officePassword.lock(Buffer.from(contents), password) : contents);
+      await fs.rename(partial, filePath);
+    } catch (error) {
+      await fs.rm(partial, { force: true });
+      throw error;
+    }
+  };
   if (ext === '.bdesk') {
     const project = validateProject(payload.project);
-    await fs.writeFile(filePath, JSON.stringify(project, null, 2));
+    await put(JSON.stringify(project, null, 2));
     return;
   }
   if (kind === 'pages' && ext === '.docx' && payload.wordcraftDocxBase64 !== undefined) {
@@ -524,7 +557,7 @@ async function exportOfficeFile(payload, filePath, options = {}) {
     if (bytes.length < 4 || bytes.length > 700 * 1024 || bytes.toString('base64') !== encoded || !bytes.subarray(0, 2).equals(Buffer.from('PK'))) {
       throw new Error('The WordCraft DOCX export is invalid or exceeds the 700 KB first-pass limit.');
     }
-    await fs.writeFile(filePath, bytes);
+    await put(bytes);
     return { exportedWordCraftDocx: true, bytes: bytes.length };
   }
   if (kind === 'pages' && ext === '.docx') {
@@ -555,7 +588,7 @@ async function exportOfficeFile(payload, filePath, options = {}) {
         error.code = 'DOCX_TEXT_TRANSACTION_REJECTED';
         throw error;
       }
-      await fs.writeFile(filePath, transaction.buffer);
+      await put(transaction.buffer);
       return {
         appliedDocxTextTransaction: true,
         changedRunCount: transaction.changedRunCount,
@@ -568,7 +601,7 @@ async function exportOfficeFile(payload, filePath, options = {}) {
         throw new Error('The retained original DOCX package is not available on this device.');
       }
       const originalPackage = await options.docxPackageStore.read(payload.docxSourceId);
-      await fs.writeFile(filePath, originalPackage);
+      await put(originalPackage);
       return { preservedSourcePackage: true };
     }
     const blocks = payload.blocks?.length ? payload.blocks : htmlToBlocks(payload.html).map(text => ({ text, type: 'paragraph' }));
@@ -580,15 +613,7 @@ async function exportOfficeFile(payload, filePath, options = {}) {
           runs: runs || [{ text: text || '', bold, italic, underline }]
         }));
     const contents = await writeWord({ rich, page: payload.page, title: payload.title, running: payload.running, extras: payload.extras });
-    // The old file is replaced only by a complete new one.
-    const partial = `${filePath}.${process.pid}.part`;
-    try {
-      await fs.writeFile(partial, contents);
-      await fs.rename(partial, filePath);
-    } catch (error) {
-      await fs.rm(partial, { force: true });
-      throw error;
-    }
+    await put(contents);
     return;
   }
   if (kind === 'sheets' && (ext === '.xlsx' || ext === '.xlsm')) {
@@ -629,17 +654,13 @@ async function exportOfficeFile(payload, filePath, options = {}) {
     await pptx.writeFile({ fileName: filePath });
     return;
   }
+  if (kind === 'pages' && ext === '.tex') {
+    await put(require('./pages-latex').toLatex(payload.rich || [], { title: payload.title, page: payload.page, facts: payload.extras?.facts }));
+    return;
+  }
   if (kind === 'pages' && pagesFormats.canWrite(ext)) {
     const contents = await pagesFormats.write(ext, payload);
-    // The old file is replaced only by a complete new one.
-    const partial = `${filePath}.${process.pid}.part`;
-    try {
-      await fs.writeFile(partial, contents);
-      await fs.rename(partial, filePath);
-    } catch (error) {
-      await fs.rm(partial, { force: true });
-      throw error;
-    }
+    await put(contents);
     return;
   }
   if (kind === 'pages' && ext === '.html') {

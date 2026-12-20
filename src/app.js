@@ -398,6 +398,7 @@ function isSafePagesInlineStyle(value) {
         || PAGES_FONT_NAME.test(normalValue.replace(/^"(.*)"$/, '$1'));
     }
     if (property === 'font-size') return PAGES_FONT_POINTS.test(normalValue);
+    if (property === 'letter-spacing') return /^-?\d{1,2}(?:\.\d)?pt$/.test(normalValue);
     if (property === 'color') return PAGES_TEXT_COLOURS.some(([, colour]) => colour === normalValue);
     if (property === 'background-color') return PAGES_HIGHLIGHTS.some(([, colour]) => colour === normalValue);
     return false;
@@ -450,7 +451,8 @@ function safeHtml(html) {
             || window.BrightdeskPagesSections.isLayoutAttribute(child.tagName, attr.name, attr.value)
             || window.BrightdeskPagesObjects.isObjectAttribute(child.tagName, attr.name, attr.value)
             || window.BrightdeskPagesExtras.isExtraAttribute(child.tagName, attr.name, attr.value)
-            || window.BrightdeskPagesLabels.isLabelAttribute(child.tagName, attr.name, attr.value);
+            || window.BrightdeskPagesLabels.isLabelAttribute(child.tagName, attr.name, attr.value)
+            || window.BrightdeskPagesLooks.isLookAttribute(child.tagName, attr.name, attr.value);
           if (!isReviewMark && !isPicture && !isWebLink && !isPagesParagraph && !isSpan && !isPageBreak && !isDocxSourceParagraph && !isTitleStyle && !isNoSpacingStyle && !isSubtitleStyle && !isHeadingId && !isTocClass && !isTocTitle && !isTocLevel && !isInternalTocLink && !isInlineFontStyle && !isBlockStyle) child.removeAttribute(attr.name);
         });
         walk(child);
@@ -1112,7 +1114,8 @@ function applyPagesInlineFormat(property, value) {
   if (property === 'font-size' && !SAFE_PAGES_FONT_SIZES.has(value)) return false;
   if (property === 'color' && !PAGES_TEXT_COLOURS.some(([, colour]) => colour === value)) return false;
   if (property === 'background-color' && !PAGES_HIGHLIGHTS.some(([, colour]) => colour === value)) return false;
-  if (!['font-family', 'font-size', 'color', 'background-color'].includes(property)) return false;
+  if (property === 'letter-spacing' && !/^-?\d{1,2}(?:\.\d)?pt$/.test(value)) return false;
+  if (!['font-family', 'font-size', 'color', 'background-color', 'letter-spacing'].includes(property)) return false;
   const styleValue = property === 'font-family' ? pagesFontStyle(value) : value;
 
   editor.focus();
@@ -1160,7 +1163,7 @@ function applyPagesInlineFormat(property, value) {
   selection.addRange(formattedRange);
   pagesSavedEditorRange = formattedRange.cloneRange();
   finishPagesFormattingChange();
-  setStatus({ 'font-family': 'Font family applied.', 'font-size': 'Font size applied.', color: 'Text colour applied.', 'background-color': 'Highlight applied.' }[property]);
+  setStatus({ 'font-family': 'Font family applied.', 'font-size': 'Font size applied.', color: 'Text colour applied.', 'background-color': 'Highlight applied.', 'letter-spacing': 'Space between letters changed.' }[property]);
   return true;
 }
 
@@ -1884,6 +1887,7 @@ function renderToolbar() {
     else if (launchAppId === 'pages' && tab === 'layout') addPagesLayoutRibbon(toolbar);
     else if (launchAppId === 'pages' && tab === 'references') addPagesReferencesRibbon(toolbar);
     else if (launchAppId === 'pages' && tab === 'review') addPagesReviewRibbon(toolbar);
+    else if (launchAppId === 'pages' && tab === 'table') addPagesTableRibbon(toolbar);
     else if (tab === 'home') {
       addPagesFontControls(toolbar);
       const font = group('text');
@@ -1964,6 +1968,8 @@ function renderToolbar() {
       if (launchAppId === 'pages') {
         const paneButton = addButton(view, 'Navigation pane', () => setPagesNavigationOpen(!pagesNavigationIsOpen()), 'Show or hide headings, pages and search results');
         paneButton.setAttribute('aria-pressed', String(pagesNavigationIsOpen()));
+        const splitButton = addButton(view, 'Split', togglePagesSplit, 'See two places of this document at the same time');
+        splitButton.setAttribute('aria-pressed', String(pagesIsSplit()));
       }
       if (launchAppId === 'pages') addButton(view, label('focusMode'), togglePagesFocusMode);
       else addButton(view, label('focusMode'), () => { state.focusMode = !state.focusMode; $('workspace').classList.toggle('focus-mode', state.focusMode);
@@ -2092,6 +2098,8 @@ function serializePagesDocument() {
       output.append(node.cloneNode(true));
     }
   }
+  if (typeof joinPagesTables === 'function') joinPagesTables(output);
+  if (typeof cleanPagesFields === 'function') cleanPagesFields(output);
   // This mark only tells the screen which lines run across the columns.
   return output.innerHTML.replaceAll(' data-pages-across=""', '');
 }
@@ -2182,7 +2190,7 @@ function measurePagesDocumentBlocks(items, settings) {
       const rect = measured.getBoundingClientRect();
       const style = getComputedStyle(measured);
       return { ...item, notesHeight, height: rect.height, gapBefore: Number.parseFloat(style.marginTop) || 0, gapAfter: Number.parseFloat(style.marginBottom) || 0 };
-    });
+    }).flatMap(item => launchAppId === 'pages' ? cutPagesTables([item], measurer) : [item]);
   } finally {
     measurer.remove();
   }
@@ -2205,15 +2213,17 @@ function paginatePagesDocument() {
     : null;
   const existingPages = [...editor.children].filter(node => node.classList.contains('pages-document-page'));
   numberPagesNotes();
-  if (launchAppId === 'pages') { refreshPagesExtras(); layoutPagesTabs(); }
-  const sourceNodes = getPagesSourceNodes();
-  if (!sourceNodes.length) {
+  if (launchAppId === 'pages') { refreshPagesLooks(); refreshPagesExtras(); refreshPagesParts(); refreshPagesSums(); dressPagesTables(); hyphenatePages(); layoutPagesTabs(); }
+  const allNodes = getPagesSourceNodes();
+  if (!allNodes.length) {
     // The caret needs a line to stand in. Without one nothing can be typed in a new document.
     const line = document.createElement('p');
     line.append(document.createElement('br'));
     (existingPages[0] || editor).append(line);
-    sourceNodes.push(line);
+    allNodes.push(line);
   }
+  // The rest of a table on a later page belongs to the table where it starts.
+  const sourceNodes = launchAppId === 'pages' ? firstPagesTables(allNodes, pagesNeedFlow()) : allNodes;
   const flowItems = [];
   let pendingBreaks = [];
   let orphanBreaks = [];
@@ -2246,9 +2256,16 @@ function paginatePagesDocument() {
   const flowPages = flowing ? fillPagesFlow(measured, () => makePagesMeasurer(80), node => measurePagesFlowNotes(node, documentSettings)) : null;
   const groups = flowPages ? flowPages.map(page => page.items) : pagePagination.paginateBlocks(measured, availableHeight);
   const pageGroups = groups.length ? groups : [[]];
+  const tableParts = sharePagesTables(pageGroups, measured);
   // When every line stays on its page nothing is moved, so the caret, the selection and Undo are left alone.
   const contentsOf = (indices, pageIndex) => [
-    ...indices.flatMap(index => measured[index] ? [...measured[index].leadingBreaks, measured[index].node, ...measured[index].trailingBreaks] : []),
+    ...indices.flatMap((index, at) => {
+      const block = measured[index];
+      if (!block) return [];
+      // All rows of a table on one page are one table.
+      const isSame = at > 0 && block.table && measured[indices[at - 1]]?.table === block.table;
+      return [...block.leadingBreaks, ...(isSame ? [] : [tableParts.get(block.table)?.get(pageIndex) || block.node]), ...block.trailingBreaks];
+    }),
     ...(pageIndex === 0 ? orphanBreaks : [])
   ];
   const settled = editor.childNodes.length === existingPages.length && existingPages.length === pageGroups.length &&
@@ -2315,10 +2332,12 @@ function paginatePagesDocument() {
     }
   });
 
+  if (launchAppId === 'pages') { dressPagesTables(); if (settled) placePagesLineNumbers(); }
   showPagesHint();
   if (settled) return pageGroups.length;
   existingPages.forEach(page => page.remove());
   showPagesHint();
+  if (launchAppId === 'pages') placePagesLineNumbers();
   if (held && editor.contains(held[0]) && editor.contains(held[2])) selection.setBaseAndExtent(...held);
   return pageGroups.length;
 }
@@ -3093,7 +3112,7 @@ async function exportPayload(){
       try {
         docxSourceLayoutUnchanged=await fingerprintPagesDocxLayoutState(doc)===doc.docxSourceLayoutFingerprint;
         // The text-only Word path has no place for comments, tracked changes, sections or boxes, so it must not be used for them.
-        if(editor.querySelector('ins, del, [data-pages-comment], .pages-footnote, hr[data-pages-section], hr[data-pages-column-break], [data-pages-wrap], [class^="pages-own-"], .pages-tab, [data-pages-levels], .pages-ref')) docxSourceLayoutUnchanged=docxSourceUnchanged;
+        if(editor.querySelector('ins, del, [data-pages-comment], .pages-footnote, hr[data-pages-section], hr[data-pages-column-break], [data-pages-wrap], [class^="pages-own-"], .pages-index-mark, .pages-bookmark, .pages-field, .pages-tab, [data-pages-levels], .pages-ref')) docxSourceLayoutUnchanged=docxSourceUnchanged;
         if(docxSourceLayoutUnchanged && !docxSourceUnchanged) docxProjection=sourceProjection;
       } catch { docxSourceLayoutUnchanged=false; }
     }
@@ -3148,7 +3167,7 @@ function escapeHtml(value){return String(value).replace(/[&<>"']/g,ch=>({'&':'&a
 async function openFile(){
   if(pagesAutosave.hasUnsavedChanges()&&!confirm('You have changes that are not saved. Open another file and lose them?'))return false;
   try{
-    const data=await window.brightdesk.openFile();
+    const data=await drawPagesFileEquations(await unlockPagesFile(await window.brightdesk.openFile()));
     if(!data)return false;
     const freshDocxImport = data?.kind === 'pages' && typeof data.docxSourceId === 'string';
     stopPagesReadAloud(false);
