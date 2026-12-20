@@ -46,3 +46,18 @@ Required outcome:
 For every test, record the exact repository, full commit SHA, product version, OS/version/architecture, network isolation method, test procedure, result, benchmark inputs/results and CI/report link. Use legal/synthetic fixtures only; redact customer documents, tokens and local private paths.
 
 A development-only sidecar test, documentation, compilation or generic CI job does not prove the installed Pages product uses Rust or works offline.
+
+## Packaged Rust evidence, 20 December 2026
+
+Commit `4682783c7c5db51588449b0d4b3fa98555740320`, Node.js 26.14.0, Rust 1.100.1, Electron 45.8.0, GitHub-hosted runners.
+
+| Build | Result | Rust inside the packaged program |
+| --- | --- | --- |
+| [Build win desktop installer](https://github.com/conz20/Brightdesk-Pages/actions/runs/50559958623/job/156009268576) | success | No packaged check in this job |
+| [Build mac desktop installer](https://github.com/conz20/Brightdesk-Pages/actions/runs/50559958623/job/156009268480) | success | No packaged check in this job |
+| [Build native document engine (linux)](https://github.com/conz20/Brightdesk-Pages/actions/runs/50559958623/job/156009268475) | success | Engine started offline and laid out a document; the product launched and restarted |
+| [Build native document engine (win)](https://github.com/conz20/Brightdesk-Pages/actions/runs/50559958623/job/156009268472) | success | Engine started offline and laid out a document; the product launched and restarted |
+| [Build native document engine (mac)](https://github.com/conz20/Brightdesk-Pages/actions/runs/50559958623/job/156009268467) | success | Engine started offline and laid out a document; the product launched and restarted |
+| [Build linux desktop installer](https://github.com/conz20/Brightdesk-Pages/actions/runs/50559958623/job/156009268464) | success | No packaged check in this job |
+
+**Not shown by these builds:** running the installer itself, upgrading, removing, and the offline and reconnection tests in section 8 of the contract.
