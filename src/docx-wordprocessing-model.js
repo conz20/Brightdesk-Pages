@@ -619,7 +619,7 @@ function parseStyleDefinitions(xml) {
     return {
       styleId: attribute(style, 'styleId') || null,
       type: attribute(style, 'type') || null,
-      default: xmlFlag(firstChild(style, 'default')),
+      default: ['1', 'true', 'on'].includes(attribute(style, 'default')),
       custom: attribute(style, 'customStyle') === '1',
       name: attribute(name, 'val') || null,
       basedOn: attribute(basedOn, 'val') || null,
@@ -629,6 +629,23 @@ function parseStyleDefinitions(xml) {
       runProperties: parseRunProperties(firstChild(style, 'rPr'))
     };
   });
+}
+
+// What Word uses before any style: the document's default text, and the two theme fonts.
+function parseTextDefaults(stylesXml, themeXml) {
+  const defaults = { runProperties: {}, themeFonts: {} };
+  if (stylesXml) {
+    const root = assertRootNamespace(parseXml(stylesXml, 'styles'), 'styles', WORDPROCESSING_NAMESPACES, 'styles');
+    defaults.runProperties = parseRunProperties(firstChild(firstChild(firstChild(root, 'docDefaults'), 'rPrDefault'), 'rPr'));
+  }
+  if (themeXml) {
+    const scheme = firstChild(firstChild(firstChild(parseXml(themeXml, 'theme'), 'theme'), 'themeElements'), 'fontScheme');
+    for (const kind of ['major', 'minor']) {
+      const name = attribute(firstChild(firstChild(scheme, `${kind}Font`), 'latin'), 'typeface');
+      if (name) defaults.themeFonts[kind] = name;
+    }
+  }
+  return defaults;
 }
 
 function parseNumberingDefinitions(xml) {
@@ -773,6 +790,14 @@ async function readWordprocessingDocument(zip, inventory) {
     relatedPartXml(zip, validatedInventory.relationships, validatedInventory.mainDocumentPart, '/numbering', MAX_WORDPROCESSING_NUMBERING_XML_BYTES, 'numbering')
   ]);
 
+  // A document stays readable when its theme is damaged or missing.
+  let themeXml = null;
+  let defaults = parseTextDefaults(stylesXml, null);
+  try {
+    themeXml = await relatedPartXml(zip, validatedInventory.relationships, validatedInventory.mainDocumentPart, '/theme', MAX_WORDPROCESSING_STYLES_XML_BYTES, 'theme');
+    defaults = parseTextDefaults(stylesXml, themeXml);
+  } catch {}
+
   return validateWordprocessingModel({
     schemaVersion: 1,
     conformance: documentNamespace === STRICT_WORDPROCESSING_NAMESPACE ? 'strict' : 'transitional',
@@ -786,6 +811,7 @@ async function readWordprocessingDocument(zip, inventory) {
         : '').filter(Boolean).join('\n')
     },
     styles: parseStyleDefinitions(stylesXml),
+    defaults,
     numbering: parseNumberingDefinitions(numberingXml),
     relationships: validatedInventory.relationships.map(item => ({
       sourcePart: item.sourcePart,

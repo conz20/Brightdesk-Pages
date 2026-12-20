@@ -22,7 +22,7 @@ function getDocxExportWarning(payload, extension) {
   if (payload.docxSourceId && payload.docxSourceUnchanged === true) return null;
   const warnings = normaliseExportWarnings(payload.importWarnings);
   if (payload.docxSourceId && payload.docxSourceUnchanged !== true) {
-    warnings.unshift('This imported Word document has been edited. DOCX export will rebuild the package from Pages-supported content instead of retaining the untouched original package; unsupported Word content may be lost.');
+    warnings.unshift('This Word file has been edited, so Pages writes a new one. Word features that Pages does not have may be lost.');
     warnings.splice(MAX_EXPORT_WARNING_COUNT);
   }
   if (!warnings.length) return null;

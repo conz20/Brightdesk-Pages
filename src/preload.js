@@ -67,6 +67,8 @@ contextBridge.exposeInMainWorld('brightdesk', {
   setProofingLanguage: (code) => ipcRenderer.invoke('languages:set-proofing', code),
   listDictionaries: () => ipcRenderer.invoke('dictionaries:list'),
   listDictionaryCatalogue: () => ipcRenderer.invoke('dictionaries:catalog'),
+  checkGrammar: payload => ipcRenderer.invoke('words:grammar', payload),
+  findSynonyms: word => ipcRenderer.invoke('words:synonyms', word),
   checkSpelling: (payload) => ipcRenderer.invoke('dictionaries:check', payload),
   listRecoveries: () => ipcRenderer.invoke('recovery:list'),
   saveRecovery: (snapshot) => ipcRenderer.invoke('recovery:save', snapshot),

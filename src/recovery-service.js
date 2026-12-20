@@ -6,6 +6,8 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const { normalizePageLayout } = require('./page-layout');
 const { normalizeStyleSet, normalizeWatermark, normalizePageColor, normalizePageBorder } = require('./pages-style-sets');
+const { normalizeRunning } = require('./pages-running');
+const { normalizeExtras } = require('./pages-extras');
 
 const MAX_RECOVERY_HTML_BYTES = 10 * 1024 * 1024;
 const MAX_RECOVERY_FILE_BYTES = MAX_RECOVERY_HTML_BYTES * 6 + 16 * 1024;
@@ -54,7 +56,11 @@ function validateSnapshot(value) {
     hasDocxSourceId !== hasDocxSourceFingerprint ||
     (hasDocxSourceId && (typeof value.docxSourceId !== 'string' || !DOCX_SOURCE_ID_PATTERN.test(value.docxSourceId))) ||
     (hasDocxSourceFingerprint && (typeof value.docxSourceFingerprint !== 'string' || !DOCX_SOURCE_ID_PATTERN.test(value.docxSourceFingerprint))) ||
-    (hasDocxSourceLayoutFingerprint && (!hasDocxSourceId || !hasDocxSourceFingerprint || typeof value.docxSourceLayoutFingerprint !== 'string' || !DOCX_SOURCE_ID_PATTERN.test(value.docxSourceLayoutFingerprint)))
+    (hasDocxSourceLayoutFingerprint &&
+      (!hasDocxSourceId ||
+        !hasDocxSourceFingerprint ||
+        typeof value.docxSourceLayoutFingerprint !== 'string' ||
+        !DOCX_SOURCE_ID_PATTERN.test(value.docxSourceLayoutFingerprint)))
   ) {
     throw new Error('Recovery snapshot retained DOCX package metadata is invalid.');
   }
@@ -65,16 +71,20 @@ function validateSnapshot(value) {
     title: value.title,
     html: value.html,
     importWarnings: normalizeImportWarnings(value.importWarnings),
-    ...(hasDocxSourceId ? {
-      docxSourceId: value.docxSourceId,
-      docxSourceFingerprint: value.docxSourceFingerprint,
-      ...(hasDocxSourceLayoutFingerprint ? { docxSourceLayoutFingerprint: value.docxSourceLayoutFingerprint } : {})
-    } : {}),
+    ...(hasDocxSourceId
+      ? {
+          docxSourceId: value.docxSourceId,
+          docxSourceFingerprint: value.docxSourceFingerprint,
+          ...(hasDocxSourceLayoutFingerprint ? { docxSourceLayoutFingerprint: value.docxSourceLayoutFingerprint } : {})
+        }
+      : {}),
     pageSettings: normalizePageLayout(value.pageSettings || {}),
     styleSet: normalizeStyleSet(value.styleSet),
     watermark: normalizeWatermark(value.watermark),
     pageColor: normalizePageColor(value.pageColor),
     pageBorder: normalizePageBorder(value.pageBorder),
+    ...(normalizeRunning(value.running) ? { running: normalizeRunning(value.running) } : {}),
+    ...(normalizeExtras(value.extras) ? { extras: normalizeExtras(value.extras) } : {}),
     savedAt: new Date(value.savedAt).toISOString()
   };
 }
@@ -119,8 +129,11 @@ class RecoveryService {
       }
       const text = await handle.readFile('utf8');
       let parsed;
-      try { parsed = JSON.parse(text); }
-      catch { throw new Error('Recovery snapshot contains invalid JSON.'); }
+      try {
+        parsed = JSON.parse(text);
+      } catch {
+        throw new Error('Recovery snapshot contains invalid JSON.');
+      }
       return validateSnapshot(parsed);
     } finally {
       if (handle) await handle.close();
@@ -144,6 +157,8 @@ class RecoveryService {
       watermark: payload?.watermark,
       pageColor: payload?.pageColor,
       pageBorder: payload?.pageBorder,
+      running: payload?.running,
+      extras: payload?.extras,
       savedAt: new Date().toISOString()
     });
     const destination = this.snapshotPath(record.id);
@@ -186,8 +201,9 @@ class RecoveryService {
   async readSnapshot(id) {
     await this.ensureDirectory();
     const filePath = this.snapshotPath(id);
-    try { return await this.readSnapshotFile(filePath); }
-    catch (error) {
+    try {
+      return await this.readSnapshotFile(filePath);
+    } catch (error) {
       if (error.code === 'ENOENT') return null;
       throw error;
     }
@@ -197,8 +213,12 @@ class RecoveryService {
     await this.ensureDirectory();
     const filePath = this.snapshotPath(id);
     let info;
-    try { info = await fs.lstat(filePath); }
-    catch (error) { if (error.code === 'ENOENT') return false; throw error; }
+    try {
+      info = await fs.lstat(filePath);
+    } catch (error) {
+      if (error.code === 'ENOENT') return false;
+      throw error;
+    }
     if (info.isSymbolicLink() || !info.isFile()) {
       throw new Error('Recovery snapshot must be a regular file, not a symbolic link.');
     }

@@ -1,8 +1,8 @@
-/* global $, editor, state, activeDoc, clone, defaults, pageLayout, persist, render, serializePagesDocument, pageHasRecoverableState, ensurePagesWordCraftDocumentId, clearPageRecoverySnapshot, savePagesNow, executePagesQuickCommand, openFile, saveProject, exportPdf, emailPagesDocument, applyPageLayout, renderToolbar, setPagesTheme, setStatus, pagesSaveWord, readPagesFinalText */
+/* global $, editor, state, activeDoc, clone, defaults, pageLayout, persist, render, serializePagesDocument, pageHasRecoverableState, ensurePagesWordCraftDocumentId, clearPageRecoverySnapshot, savePagesNow, executePagesQuickCommand, openFile, saveProject, exportPdf, emailPagesDocument, applyPageLayout, renderToolbar, setPagesTheme, setStatus, pagesSaveWord, readPagesFinalText, normalisePagesImportWarnings */
 /* exported arrangePagesFileArea, openPagesFileArea */
 // The File area of Pages: new and recent documents, saving, and the Print page.
 
-const PAGES_PAPER_MARGINS = ['normal', 'narrow', 'moderate', 'wide'];
+const PAGES_PAPER_MARGINS = ['normal', 'narrow', 'moderate', 'wide', 'none'];
 let pagesFileArea = null;
 
 const readPagesDocument = () => {
@@ -22,7 +22,10 @@ async function showPagesDocument(document) {
 
 // Paper, direction and margins belong to the document, so the Print page changes the document itself.
 const pagesPaper = {
-  papers: ['A4', 'Letter', 'Legal'],
+  // Asked for later, because this file is read before the page sizes are.
+  get papers() {
+    return Object.keys(pageLayout.PAGE_SIZES);
+  },
   margins: PAGES_PAPER_MARGINS,
   read() {
     const { size, orientation, margin } = pageLayout.normalizePageLayout(activeDoc().pageSettings || {});
@@ -44,6 +47,24 @@ const pagesPaper = {
   }
 };
 
+// The finished text in a format other programs read. The Pages document itself stays as it is.
+async function exportPagesAs(format) {
+  try {
+    const changes = editor.querySelector('ins, del, [data-pages-comment]');
+    const result = await window.brightdesk.exportFile({
+      kind: 'pages',
+      format,
+      title: $('doc-title').value || 'Document',
+      rich: window.BrightdeskPagesRichText.read(editor),
+      page: pageLayout.normalizePageLayout(activeDoc().pageSettings || {}),
+      running: pagesRunning.runningOf(activeDoc()) || undefined
+    });
+    if (!result?.canceled) setStatus(changes ? 'Saved with all changes accepted and without comments' : 'Saved');
+  } catch (error) {
+    alert(`The file could not be saved: ${error.message}`);
+  }
+}
+
 function openPagesFileArea(page) {
   readPagesDocument();
   persist();
@@ -58,6 +79,13 @@ function arrangePagesFileArea() {
       paper: pagesPaper,
       exportCaption: 'Save as Word document…',
       exportAbout: 'Opens in Word and other word processors. Comments and tracked changes are kept.',
+      exportItems: [
+        ['odt', 'OpenDocument text', 'For LibreOffice and other word processors. Keeps headings, lists, tables, pictures and styles.'],
+        ['rtf', 'Rich Text', 'Opens in almost every word processor, old and new.'],
+        ['md', 'Markdown', 'Plain words with simple marks for headings, lists, links and tables.'],
+        ['txt', 'Plain text', 'Only the words.']
+      ].map(([format, caption, about]) => ({ caption, about, drawing: 'file', pick: () => void exportPagesAs(format) })),
+      settings: [window.BrightdeskPagesTypingWindow.settings()],
       facts: () => {
         const words = readPagesFinalText(() => editor.innerText).match(/\S+/g) || [];
         return [
@@ -65,6 +93,7 @@ function arrangePagesFileArea() {
           ['Words', String(words.length)]
         ];
       },
+      compatibility: () => normalisePagesImportWarnings(activeDoc().importWarnings),
       documents: {
         store: 'brightdesk-pages-documents',
         caption: 'Blank document',

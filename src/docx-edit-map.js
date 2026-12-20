@@ -1,6 +1,7 @@
 'use strict';
 
 const { validateWordprocessingModel } = require('./docx-wordprocessing-model');
+const { paragraphFontStyle } = require('./word-fonts');
 
 function unsupported(reason) {
   return { supported: false, reason, bindings: [], edits: [] };
@@ -70,8 +71,10 @@ function validateSimpleSourceModel(value) {
   return { source, runs };
 }
 
-function isSimpleProjectionParagraph(item) {
+// The words may carry the font the file already gives them. Any other font is a change this mapping cannot save.
+function isSimpleProjectionParagraph(item, source, paragraph) {
   return Boolean(item && typeof item === 'object' &&
+    (!item.fontStyle || item.fontStyle === paragraphFontStyle(source, paragraph)) &&
     typeof item.tagName === 'string' &&
     ['p', 'h1', 'h2', 'h3'].includes(item.tagName.toLowerCase()) &&
     typeof item.text === 'string' &&
@@ -90,7 +93,7 @@ function createDocxSourceParagraphBindings(model, projection) {
     const item = projection[index];
     const paragraph = validated.source.body.blocks[index];
     const expectedTag = expectedParagraphTag(paragraph);
-    if (!expectedTag || !isSimpleProjectionParagraph(item) || item.tagName.toLowerCase() !== expectedTag ||
+    if (!expectedTag || !isSimpleProjectionParagraph(item, validated.source, paragraph) || item.tagName.toLowerCase() !== expectedTag ||
         item.text !== validated.runs[index].text) {
       return unsupported('The editor projection does not exactly match the original simple Word paragraphs.');
     }
@@ -115,7 +118,7 @@ function buildDocxTextEditsFromProjection(model, projection) {
     const item = projection[index];
     const paragraph = validated.source.body.blocks[index];
     const expectedTag = expectedParagraphTag(paragraph, validated.source.styles);
-    if (!expectedTag || !isSimpleProjectionParagraph(item) ||
+    if (!expectedTag || !isSimpleProjectionParagraph(item, validated.source, paragraph) ||
         item.sourceParagraphIndex !== index ||
         item.tagName.toLowerCase() !== expectedTag) {
       return unsupported('The editor paragraphs were added, removed, reordered, reformatted or structurally changed.');

@@ -154,8 +154,8 @@ test('the Pages Home ribbon offers the WordCraft font families and retains the s
   assert.ok(app.includes("addChoice('pages-font-size'"));
   assert.ok(app.includes("editor.addEventListener('blur', () => rememberPagesEditorSelection())"));
   assert.ok(app.includes('rememberPagesEditorSelection(true)'));
-  assert.ok(app.includes("property === 'font-family' && !Object.hasOwn(SAFE_PAGES_FONT_FAMILIES, value)"));
-  assert.ok(app.includes("const styleValue = property === 'font-family' ? SAFE_PAGES_FONT_FAMILIES[value] : value"));
+  assert.ok(app.includes("property === 'font-family' && !pagesFontStyle(value)"));
+  assert.ok(app.includes("const styleValue = property === 'font-family' ? pagesFontStyle(value) : value"));
   assert.ok(app.includes('span.style.setProperty(property, styleValue)'));
   assert.ok(app.includes('activeDoc().html = serializePagesDocument()'));
   assert.ok(app.includes('schedulePagesPagination()'));

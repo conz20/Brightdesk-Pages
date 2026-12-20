@@ -59,6 +59,6 @@ test('an edited imported DOCX requires confirmation even without detected featur
   }, '.docx');
   assert.equal(warning.warningCount, 1);
   assert.match(warning.detail, /has been edited/);
-  assert.match(warning.detail, /original package/);
+  assert.match(warning.detail, /has been edited.*may be lost/);
   assert.deepEqual(warning.buttons, ['Cancel export', 'Export anyway']);
 });

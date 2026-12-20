@@ -144,7 +144,7 @@ function makePagesTableHeader(table) {
 }
 
 function describePagesPicture(picture) {
-  const words = makePagesField('What does the picture show?');
+  const words = makePagesField('What does the picture show, for people who cannot see it?', picture.alt);
   openPagesDialog({
     title: 'Describe picture',
     content: [words.label],

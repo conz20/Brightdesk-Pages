@@ -1,6 +1,6 @@
 // The standalone Pages window: title bar, Home ribbon, navigation tabs, command search and status bar.
 // Loaded before app.js and shares its helpers ($, state, editor, persist). Nothing here runs on load.
-/* global $, state, editor, t, pagesRibbonIcons, pagesAutosave, launchAppId, ribbonTabs, SAFE_PAGES_FONT_SIZES */
+/* global arrangePagesProofing, $, state, editor, t, pagesRibbonIcons, pagesAutosave, launchAppId, ribbonTabs, SAFE_PAGES_FONT_SIZES */
 /* exported arrangePagesWindow, addPagesHomeRibbon, addPagesHelpRibbon, updatePagesStatusBar, showPagesSaveState */
 
 const PAGES_TEXT_COLOURS = [
@@ -52,6 +52,9 @@ function arrangePagesWindow() {
   $('pages-focus-toggle').addEventListener('click', togglePagesFocusMode);
   arrangePagesStatusBar();
   arrangePagesReview();
+  arrangePagesObjects();
+  arrangePagesExtras();
+  arrangePagesProofing();
   arrangePagesFileArea();
   document.addEventListener('selectionchange', schedulePagesFontReadout);
 }
@@ -135,10 +138,74 @@ function pagesToolStack(container, className) {
   return stack;
 }
 
+const pagesCaretBlock = () => {
+  const node = window.getSelection()?.anchorNode;
+  return (node?.nodeType === Node.TEXT_NODE ? node.parentElement : node)?.closest?.(PAGES_BLOCKS);
+};
+// How many letters of its line are in front of the caret. The browser moves the caret to the start of a line that becomes a list or a heading.
+function pagesLinePlace() {
+  const selection = window.getSelection();
+  const block = pagesCaretBlock();
+  if (!selection.isCollapsed || !block || !editor.contains(block)) return null;
+  const before = document.createRange();
+  before.selectNodeContents(block);
+  before.setEnd(selection.anchorNode, selection.anchorOffset);
+  return before.toString().length;
+}
+function setPagesLinePlace(block, place) {
+  if (!block || !editor.contains(block)) return;
+  const words = document.createTreeWalker(block, NodeFilter.SHOW_TEXT);
+  let left = place;
+  while (words.nextNode()) {
+    if (left <= words.currentNode.length) {
+      window.getSelection().collapse(words.currentNode, left);
+      return;
+    }
+    left -= words.currentNode.length;
+  }
+}
+// The browser puts a new list inside the paragraph it came from, where a list may not be.
+function freePagesLists() {
+  editor.querySelectorAll('p > ol, p > ul').forEach(list => {
+    const paragraph = list.parentElement;
+    if (paragraph.children.length === 1 && paragraph.textContent === list.textContent) paragraph.replaceWith(list);
+  });
+}
+
+// Puts something in the line with the caret. The browser adds an empty line when that is at the end of a paragraph.
+function insertPagesInline(html, { spaced = false } = {}) {
+  const loose = () => [...editor.querySelectorAll('.pages-document-page > br')];
+  const before = loose();
+  let space = '';
+  let spaceNode = null;
+  if (spaced) {
+    // One space in front of it. A plain space at the end of a line would be lost, so it goes in as a fixed one first.
+    const selection = window.getSelection();
+    const { anchorNode: node, anchorOffset: offset } = selection;
+    const words = node?.nodeType === Node.TEXT_NODE ? node.data.slice(0, offset) : '';
+    const bare = words.trimEnd();
+    if (bare && !/[([“‘]$/.test(bare)) {
+      space = '\u00a0';
+      spaceNode = node;
+      selection.setBaseAndExtent(node, bare.length, node, offset);
+    }
+  }
+  document.execCommand('insertHTML', false, space + html);
+  if (space) {
+    const before = editor.contains(spaceNode) ? spaceNode : null;
+    if (before?.data.endsWith(space)) before.replaceData(before.length - 1, 1, ' ');
+  }
+  loose().forEach(line => !before.includes(line) && line.remove());
+}
+
 function changePagesText(command, value) {
   editor.focus();
   if (pagesSavedEditorRange) restorePagesEditorSelection();
+  const place = /List$|^formatBlock$/.test(command) ? pagesLinePlace() : null;
   document.execCommand(command, false, value);
+  const line = pagesCaretBlock();
+  if (/List$/.test(command)) freePagesLists();
+  if (place !== null) setPagesLinePlace(line, place);
   rememberPagesEditorSelection();
   finishPagesFormattingChange();
 }
@@ -338,6 +405,7 @@ function addPagesHomeRibbon(toolbar) {
     caption: word('numbering'),
     action: () => changePagesText('insertOrderedList')
   });
+  pagesTool(listRow, { icon: 'levels', caption: 'List on several levels', action: openPagesLevelsMenu });
   pagesTool(listRow, {
     icon: 'outdent',
     caption: 'Decrease indent',
@@ -393,6 +461,7 @@ function addPagesHomeRibbon(toolbar) {
   });
 
   addPagesStylesGallery(toolbar);
+  addPagesOwnStyles(toolbar);
 
   const editing = pagesToolStack(ribbonGroup(toolbar, word('editing')), 'pages-tool-stack');
   pagesTool(editing, {
@@ -471,6 +540,7 @@ function currentPagesStyle() {
   const block = (inside?.nodeType === Node.TEXT_NODE ? inside.parentElement : inside)?.closest('h1,h2,h3,p');
   if (!block) return 'normal';
   if (block.tagName !== 'P') return { H1: 'heading-one', H2: 'heading-two' }[block.tagName] || '';
+  if (pagesOwnStyleId(block)) return `own-${pagesOwnStyleId(block)}`;
   const named = ['title', 'subtitle', 'no-spacing'].find(name => block.classList.contains(`pages-doc-${name}`));
   return named || 'normal';
 }
@@ -481,7 +551,8 @@ function updatePagesFontReadout() {
   if (!family || !size) return;
   const now = currentPagesFont();
   family.options[0].textContent = now.family;
-  size.options[0].textContent = String(Math.round(now.size));
+  // Word's half sizes, such as 10.5, are shown as they are. Anything between is rounded.
+  size.options[0].textContent = String(Math.abs((now.size % 1) - 0.5) < 0.01 ? Math.round(now.size * 2) / 2 : Math.round(now.size));
   const style = currentPagesStyle();
   document.querySelectorAll('#toolbar .pages-style-preview').forEach(button => {
     button.setAttribute('aria-pressed', String(button.dataset.style === style));

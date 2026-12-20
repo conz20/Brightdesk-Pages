@@ -13,14 +13,24 @@ const scripts = [...html.matchAll(/<script src="([^"]+)"/g)].map(match => match[
 
 test('page scripts load together without clashing in the shared global scope', () => {
   // Classic scripts share one scope: a repeated top-level const stops the whole second file.
-  const element = () => new Proxy(function () {}, {
-    get: (target, key) => key === Symbol.toPrimitive ? () => '' : key === Symbol.iterator ? [][Symbol.iterator].bind([]) : element(),
-    set: () => true,
-    apply: () => element()
-  });
+  const element = () =>
+    new Proxy(function () {}, {
+      get: (target, key) => (key === Symbol.toPrimitive ? () => '' : key === Symbol.iterator ? [][Symbol.iterator].bind([]) : element()),
+      set: () => true,
+      apply: () => element()
+    });
   // Browsers give each classic script its own URL; vendored scripts resolve their assets from it.
   const page = { currentScript: { src: '' }, baseURI: pathToFileURL(path.join(src, 'index.html')).href };
-  const window = { document: new Proxy(page, { get: (target, key) => key in target ? target[key] : element() }), localStorage: { getItem: () => null, setItem() {} }, crypto: globalThis.crypto, TextEncoder, TextDecoder, URL, setTimeout, console };
+  const window = {
+    document: new Proxy(page, { get: (target, key) => (key in target ? target[key] : element()) }),
+    localStorage: { getItem: () => null, setItem() {} },
+    crypto: globalThis.crypto,
+    TextEncoder,
+    TextDecoder,
+    URL,
+    setTimeout,
+    console
+  };
   window.brightdesk = { version: '0.1.0' };
   window.window = window;
   const context = vm.createContext(window);
@@ -31,7 +41,10 @@ test('page scripts load together without clashing in the shared global scope', (
   }
   const used = new Set([...fs.readFileSync(path.join(src, 'app.js'), 'utf8').matchAll(/window\.(Brightdesk\w+)(?:\.|;|\?\.)/g)].map(match => match[1]));
   assert.ok(used.size > 5);
-  assert.deepEqual([...used].filter(name => !window[name]), []);
+  assert.deepEqual(
+    [...used].filter(name => !window[name]),
+    []
+  );
 });
 
 test('every element the page scripts look up by ID exists', () => {
@@ -63,4 +76,17 @@ test('focus mode uses the active product instead of a name that does not exist',
   const app = fs.readFileSync(path.join(src, 'app.js'), 'utf8');
   assert.match(app, /classList\.toggle\('todo-mode', state\.app === 'todo'\)/);
   assert.doesNotMatch(app, /classList\.toggle\('todo-mode', isTodo\)/);
+});
+
+test('no two Pages scripts use the same name for a function', () => {
+  // The later one would quietly take the place of the first.
+  const owner = new Map();
+  const twice = [];
+  for (const script of scripts.filter(name => /^(?:pages?-|app\.js)/.test(name))) {
+    for (const [, name] of fs.readFileSync(path.join(src, script), 'utf8').matchAll(/^(?:async )?function (\w+)/gm)) {
+      if (owner.has(name)) twice.push(`${name}: ${owner.get(name)} and ${script}`);
+      else owner.set(name, script);
+    }
+  }
+  assert.deepEqual(twice, []);
 });

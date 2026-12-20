@@ -2,14 +2,13 @@
 <html lang="en-AU">
 <head>
   <meta charset="UTF-8" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data:; font-src 'self' file:; connect-src 'none'; object-src 'none'; base-uri 'self';">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data:; font-src 'self' file: brightdesk-font:; connect-src 'none'; object-src 'none'; base-uri 'self';">
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="color-scheme" content="light" />
   <title>Brightdesk Pages</title>
   <link rel="icon" type="image/svg+xml" href="assets/brand/brightdesk-mark.svg">
   <link rel="stylesheet" href="fonts.css" />
   <link rel="stylesheet" href="styles.css" />
-  <link rel="stylesheet" href="pages-import-warning.css" />
   <link rel="stylesheet" href="design-system.css" />
   <link rel="stylesheet" href="motion.css" />
   <link rel="stylesheet" href="vendor/brightdesk-design-system/placeholder.css" />
@@ -95,14 +94,6 @@
           <button id="recovery-open" class="primary" type="button">Recover copy</button>
           <button id="recovery-discard" class="secondary" type="button">Discard</button>
         </div>
-      </section>
-      <section id="pages-import-warning" class="pages-import-warning" aria-labelledby="pages-import-warning-title" role="status" aria-live="polite" hidden>
-        <div class="pages-import-warning-heading">
-          <strong id="pages-import-warning-title">Some Word features may not be preserved</strong>
-          <span>DOCX import notice</span>
-        </div>
-        <p>Pages can open and edit the readable document content, but this file contains features that may change or be omitted during DOCX export. Keep the original DOCX when you need to retain those features.</p>
-        <ul id="pages-import-warning-list"></ul>
       </section>
       <div id="pages-editor-layout" class="pages-editor-layout">
         <aside id="pages-navigation-pane" class="pages-navigation-pane" aria-label="Document navigation">
@@ -257,13 +248,29 @@
   <script src="pages-autosave.js"></script>
   <script src="pages-document-rules.js"></script>
   <script src="pages-review.js"></script>
+  <script src="pages-running.js"></script>
+  <script src="pages-sections.js"></script>
+  <script src="shape-library.js"></script>
+  <script src="sheet-charts.js"></script>
+  <script src="pages-objects.js"></script>
+  <script src="pages-extras.js"></script>
+  <script src="pages-compare.js"></script>
+  <script src="pages-labels.js"></script>
   <script src="pages-window.js"></script>
   <script src="pages-ribbon-tabs.js"></script>
+  <script src="pages-running-window.js"></script>
+  <script src="pages-layout-tools.js"></script>
+  <script src="pages-objects-window.js"></script>
+  <script src="pages-extras-window.js"></script>
   <script src="pages-accessibility.js"></script>
   <script src="status-bar-menu.js"></script>
   <script src="pages-status-bar.js"></script>
   <script src="pages-home-tools.js"></script>
   <script src="pages-review-tools.js"></script>
+  <script src="pages-proofing-window.js"></script>
+  <script src="pages-typing-rules.js"></script>
+  <script src="pages-typing.js"></script>
+  <script src="pages-rich-text.js"></script>
   <script src="frame/print-settings.js"></script>
   <script src="frame/document-shelf.js"></script>
   <script src="frame/file-area.js"></script>
@@ -273,5 +280,6 @@
   <script src="frame/shortcuts.js"></script>
   <script src="pages-shortcuts.js"></script>
   <script src="app.js"></script>
+  <script type="module" src="vendor/brightdesk-type-preview/ui/font-menu.mjs" data-font-menus=".pages-font-family-select" data-size-menus=".pages-font-size-select"></script>
 </body>
 </html>
