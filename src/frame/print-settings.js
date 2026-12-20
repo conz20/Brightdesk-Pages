@@ -13,7 +13,11 @@
     A5: ['A5', 148, 210],
     Letter: ['Letter', 216, 279],
     Legal: ['Legal', 216, 356],
-    Tabloid: ['Tabloid', 279, 432]
+    Tabloid: ['Tabloid', 279, 432],
+    DL: ['Envelope DL', 110, 220],
+    C6: ['Envelope C6', 114, 162],
+    C5: ['Envelope C5', 162, 229],
+    Com10: ['Envelope No. 10', 104.8, 241.3]
   };
   // Inches.
   const MARGINS = {
@@ -23,6 +27,10 @@
     wide: ['Wide margins', 1, 2],
     none: ['No margins', 0, 0]
   };
+  // The desktop side knows ordinary paper by name. Envelopes need their size, in inches for a PDF and in thousandths of a millimetre for a printer.
+  const ENVELOPES = ['DL', 'C6', 'C5', 'Com10'];
+  const pageSizeOf = (paper, perMillimetre) =>
+    ENVELOPES.includes(paper) ? { width: PAPERS[paper][1] * perMillimetre, height: PAPERS[paper][2] * perMillimetre } : paper;
   const SIDES = { one: 'simplex', long: 'longEdge', short: 'shortEdge' };
   const PER_SHEET = [1, 2, 4, 6, 9, 16];
   const MAX_PAGES = 10000;
@@ -119,7 +127,7 @@
   function pdfOptions(choices, pages) {
     return {
       printBackground: true,
-      pageSize: choices.paper,
+      pageSize: pageSizeOf(choices.paper, 1 / 25.4),
       landscape: choices.landscape,
       margins: edges(choices.ownPages ? 'none' : choices.margins, 1),
       // Such a product also knows which of its pages lie on their side.
@@ -149,7 +157,7 @@
       collate: choices.collate,
       copies: choices.copies,
       duplexMode: SIDES[choices.sides],
-      pageSize: choices.paper
+      pageSize: pageSizeOf(choices.paper, 1000)
     };
     if (pages.length === count) return [job];
     const ranges = runs(pages).map(([from, to]) => ({
@@ -162,6 +170,7 @@
 
   return Object.freeze({
     PAPERS,
+    pageSizeOf,
     MARGINS,
     PER_SHEET,
     DEFAULTS,

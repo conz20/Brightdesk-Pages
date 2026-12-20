@@ -124,7 +124,8 @@ function pagesDocxFingerprintInput(doc) {
     watermark: pagesStyleSets.normalizeWatermark(doc.watermark),
     pageColor: pagesStyleSets.normalizePageColor(doc.pageColor),
     pageBorder: pagesStyleSets.normalizePageBorder(doc.pageBorder),
-    ...(pagesRunning.runningOf(doc) ? { running: pagesRunning.runningOf(doc) } : {})
+    ...(pagesRunning.runningOf(doc) ? { running: pagesRunning.runningOf(doc) } : {}),
+    ...(pagesExtrasOf(doc) ? { extras: pagesExtrasOf(doc) } : {})
   };
 }
 async function fingerprintPagesDocxState(doc) {
@@ -174,6 +175,7 @@ function pageHasRecoverableState(doc) {
     || pagesStyleSets.normalizePageColor(doc.pageColor) !== 'white'
     || pagesStyleSets.normalizePageBorder(doc.pageBorder) !== 'subtle'
     || pagesRunning.runningOf(doc) !== null
+    || pagesExtrasOf(doc) !== null
     || normalisePagesImportWarnings(doc.importWarnings).length > 0;
 }
 function markPageRecoveryDirty() {
@@ -241,6 +243,7 @@ async function flushPageRecovery() {
     pageColor: pagesStyleSets.normalizePageColor(doc.pageColor),
     pageBorder: pagesStyleSets.normalizePageBorder(doc.pageBorder),
     running: pagesRunning.runningOf(doc) || undefined,
+    extras: pagesExtrasOf(doc) || undefined,
     importWarnings: normalisePagesImportWarnings(doc.importWarnings),
     ...(doc.docxSourceId && doc.docxSourceFingerprint ? {
       docxSourceId: doc.docxSourceId,
@@ -395,6 +398,7 @@ function isSafePagesInlineStyle(value) {
         || PAGES_FONT_NAME.test(normalValue.replace(/^"(.*)"$/, '$1'));
     }
     if (property === 'font-size') return PAGES_FONT_POINTS.test(normalValue);
+    if (property === 'letter-spacing') return /^-?\d{1,2}(?:\.\d)?pt$/.test(normalValue);
     if (property === 'color') return PAGES_TEXT_COLOURS.some(([, colour]) => colour === normalValue);
     if (property === 'background-color') return PAGES_HIGHLIGHTS.some(([, colour]) => colour === normalValue);
     return false;
@@ -445,7 +449,10 @@ function safeHtml(html) {
           const isReviewMark = window.BrightdeskPagesReview.isReviewAttribute(child.tagName, attr.name, attr.value)
             || pagesRunning.isNoteAttribute(child.tagName, attr.name, attr.value)
             || window.BrightdeskPagesSections.isLayoutAttribute(child.tagName, attr.name, attr.value)
-            || window.BrightdeskPagesObjects.isObjectAttribute(child.tagName, attr.name, attr.value);
+            || window.BrightdeskPagesObjects.isObjectAttribute(child.tagName, attr.name, attr.value)
+            || window.BrightdeskPagesExtras.isExtraAttribute(child.tagName, attr.name, attr.value)
+            || window.BrightdeskPagesLabels.isLabelAttribute(child.tagName, attr.name, attr.value)
+            || window.BrightdeskPagesLooks.isLookAttribute(child.tagName, attr.name, attr.value);
           if (!isReviewMark && !isPicture && !isWebLink && !isPagesParagraph && !isSpan && !isPageBreak && !isDocxSourceParagraph && !isTitleStyle && !isNoSpacingStyle && !isSubtitleStyle && !isHeadingId && !isTocClass && !isTocTitle && !isTocLevel && !isInternalTocLink && !isInlineFontStyle && !isBlockStyle) child.removeAttribute(attr.name);
         });
         walk(child);
@@ -767,6 +774,7 @@ function applyPagesParagraphStyle(styleKey) {
   while (block && block !== editor && !['P','H1','H2','H3','DIV'].includes(block.tagName)) block = block.parentElement;
   if (block && block !== editor) {
     block.classList.remove('pages-doc-title', 'pages-doc-no-spacing', 'pages-doc-subtitle');
+    if (launchAppId === 'pages' && pagesOwnStyleId(block)) block.removeAttribute('class');
     if (style.className) block.classList.add(style.className);
   }
   persist();
@@ -1106,7 +1114,8 @@ function applyPagesInlineFormat(property, value) {
   if (property === 'font-size' && !SAFE_PAGES_FONT_SIZES.has(value)) return false;
   if (property === 'color' && !PAGES_TEXT_COLOURS.some(([, colour]) => colour === value)) return false;
   if (property === 'background-color' && !PAGES_HIGHLIGHTS.some(([, colour]) => colour === value)) return false;
-  if (!['font-family', 'font-size', 'color', 'background-color'].includes(property)) return false;
+  if (property === 'letter-spacing' && !/^-?\d{1,2}(?:\.\d)?pt$/.test(value)) return false;
+  if (!['font-family', 'font-size', 'color', 'background-color', 'letter-spacing'].includes(property)) return false;
   const styleValue = property === 'font-family' ? pagesFontStyle(value) : value;
 
   editor.focus();
@@ -1154,7 +1163,7 @@ function applyPagesInlineFormat(property, value) {
   selection.addRange(formattedRange);
   pagesSavedEditorRange = formattedRange.cloneRange();
   finishPagesFormattingChange();
-  setStatus({ 'font-family': 'Font family applied.', 'font-size': 'Font size applied.', color: 'Text colour applied.', 'background-color': 'Highlight applied.' }[property]);
+  setStatus({ 'font-family': 'Font family applied.', 'font-size': 'Font size applied.', color: 'Text colour applied.', 'background-color': 'Highlight applied.', 'letter-spacing': 'Space between letters changed.' }[property]);
   return true;
 }
 
@@ -1878,6 +1887,7 @@ function renderToolbar() {
     else if (launchAppId === 'pages' && tab === 'layout') addPagesLayoutRibbon(toolbar);
     else if (launchAppId === 'pages' && tab === 'references') addPagesReferencesRibbon(toolbar);
     else if (launchAppId === 'pages' && tab === 'review') addPagesReviewRibbon(toolbar);
+    else if (launchAppId === 'pages' && tab === 'table') addPagesTableRibbon(toolbar);
     else if (tab === 'home') {
       addPagesFontControls(toolbar);
       const font = group('text');
@@ -1916,9 +1926,9 @@ function renderToolbar() {
         select.addEventListener('change', () => { const next = pageLayout.normalizePageLayout({ ...activeDoc().pageSettings, [key]: select.value }); activeDoc().pageSettings = next; applyPageLayout(); activeDoc().html = serializePagesDocument(); persist(); });
         wrap.append(select); page.append(wrap);
       };
-      addPageSelect('Paper', 'size', [['A4','A4'],['Letter','US Letter'],['Legal','US Legal']]);
+      addPageSelect('Paper', 'size', Object.entries(pageLayout.PAGE_SIZES).map(([id, size]) => [id, size.label]));
       addPageSelect('Orientation', 'orientation', [['portrait','Portrait'],['landscape','Landscape']]);
-      addPageSelect('Margins', 'margin', [['normal','Normal'],['narrow','Narrow'],['moderate','Moderate'],['wide','Wide']]);
+      addPageSelect('Margins', 'margin', [['normal','Normal'],['narrow','Narrow'],['moderate','Moderate'],['wide','Wide'],['none','No margins']]);
     } else if (tab === 'references') {
       const references = group('Document references');
       addButton(references, 'Table of contents', insertOrUpdatePagesTableOfContents, 'Insert or update a linked table of contents from document headings');
@@ -1958,6 +1968,8 @@ function renderToolbar() {
       if (launchAppId === 'pages') {
         const paneButton = addButton(view, 'Navigation pane', () => setPagesNavigationOpen(!pagesNavigationIsOpen()), 'Show or hide headings, pages and search results');
         paneButton.setAttribute('aria-pressed', String(pagesNavigationIsOpen()));
+        const splitButton = addButton(view, 'Split', togglePagesSplit, 'See two places of this document at the same time');
+        splitButton.setAttribute('aria-pressed', String(pagesIsSplit()));
       }
       if (launchAppId === 'pages') addButton(view, label('focusMode'), togglePagesFocusMode);
       else addButton(view, label('focusMode'), () => { state.focusMode = !state.focusMode; $('workspace').classList.toggle('focus-mode', state.focusMode);
@@ -2086,6 +2098,8 @@ function serializePagesDocument() {
       output.append(node.cloneNode(true));
     }
   }
+  if (typeof joinPagesTables === 'function') joinPagesTables(output);
+  if (typeof cleanPagesFields === 'function') cleanPagesFields(output);
   // This mark only tells the screen which lines run across the columns.
   return output.innerHTML.replaceAll(' data-pages-across=""', '');
 }
@@ -2176,7 +2190,7 @@ function measurePagesDocumentBlocks(items, settings) {
       const rect = measured.getBoundingClientRect();
       const style = getComputedStyle(measured);
       return { ...item, notesHeight, height: rect.height, gapBefore: Number.parseFloat(style.marginTop) || 0, gapAfter: Number.parseFloat(style.marginBottom) || 0 };
-    });
+    }).flatMap(item => launchAppId === 'pages' ? cutPagesTables([item], measurer) : [item]);
   } finally {
     measurer.remove();
   }
@@ -2191,7 +2205,10 @@ function paginatePagesDocument() {
     : null;
   const existingPages = [...editor.children].filter(node => node.classList.contains('pages-document-page'));
   numberPagesNotes();
-  const sourceNodes = getPagesSourceNodes();
+  if (launchAppId === 'pages') { refreshPagesLooks(); refreshPagesExtras(); refreshPagesParts(); refreshPagesSums(); dressPagesTables(); hyphenatePages(); layoutPagesTabs(); }
+  const allNodes = getPagesSourceNodes();
+  // The rest of a table on a later page belongs to the table where it starts.
+  const sourceNodes = launchAppId === 'pages' ? firstPagesTables(allNodes, pagesNeedFlow()) : allNodes;
   const flowItems = [];
   let pendingBreaks = [];
   let orphanBreaks = [];
@@ -2224,9 +2241,16 @@ function paginatePagesDocument() {
   const flowPages = flowing ? fillPagesFlow(measured, () => makePagesMeasurer(80), node => measurePagesFlowNotes(node, documentSettings)) : null;
   const groups = flowPages ? flowPages.map(page => page.items) : pagePagination.paginateBlocks(measured, availableHeight);
   const pageGroups = groups.length ? groups : [[]];
+  const tableParts = sharePagesTables(pageGroups, measured);
   // When every line stays on its page nothing is moved, so the caret, the selection and Undo are left alone.
   const contentsOf = (indices, pageIndex) => [
-    ...indices.flatMap(index => measured[index] ? [...measured[index].leadingBreaks, measured[index].node, ...measured[index].trailingBreaks] : []),
+    ...indices.flatMap((index, at) => {
+      const block = measured[index];
+      if (!block) return [];
+      // All rows of a table on one page are one table.
+      const isSame = at > 0 && block.table && measured[indices[at - 1]]?.table === block.table;
+      return [...block.leadingBreaks, ...(isSame ? [] : [tableParts.get(block.table)?.get(pageIndex) || block.node]), ...block.trailingBreaks];
+    }),
     ...(pageIndex === 0 ? orphanBreaks : [])
   ];
   const settled = editor.childNodes.length === existingPages.length && existingPages.length === pageGroups.length &&
@@ -2292,8 +2316,10 @@ function paginatePagesDocument() {
     }
   });
 
+  if (launchAppId === 'pages') { dressPagesTables(); if (settled) placePagesLineNumbers(); }
   if (settled) return pageGroups.length;
   existingPages.forEach(page => page.remove());
+  if (launchAppId === 'pages') placePagesLineNumbers();
   if (held && editor.contains(held[0]) && editor.contains(held[2])) selection.setBaseAndExtent(...held);
   return pageGroups.length;
 }
@@ -2347,6 +2373,7 @@ function insertPagesPageBreak() {
 
 function applyPageLayout() {
   if (!pageLayout || state.app !== 'pages') return;
+  applyPagesExtras();
   applyPagesDocumentDesign();
   const settings = pageLayout.normalizePageLayout(activeDoc().pageSettings || {});
   activeDoc().pageSettings = settings;
@@ -3067,7 +3094,7 @@ async function exportPayload(){
       try {
         docxSourceLayoutUnchanged=await fingerprintPagesDocxLayoutState(doc)===doc.docxSourceLayoutFingerprint;
         // The text-only Word path has no place for comments, tracked changes, sections or boxes, so it must not be used for them.
-        if(editor.querySelector('ins, del, [data-pages-comment], .pages-footnote, hr[data-pages-section], hr[data-pages-column-break], [data-pages-wrap]')) docxSourceLayoutUnchanged=docxSourceUnchanged;
+        if(editor.querySelector('ins, del, [data-pages-comment], .pages-footnote, hr[data-pages-section], hr[data-pages-column-break], [data-pages-wrap], [class^="pages-own-"], .pages-index-mark, .pages-bookmark, .pages-field, .pages-tab, [data-pages-levels], .pages-ref')) docxSourceLayoutUnchanged=docxSourceUnchanged;
         if(docxSourceLayoutUnchanged && !docxSourceUnchanged) docxProjection=sourceProjection;
       } catch { docxSourceLayoutUnchanged=false; }
     }
@@ -3076,6 +3103,7 @@ async function exportPayload(){
       rich:window.BrightdeskPagesRichText.read(editor, { withReview:true }),
       page:pageLayout.normalizePageLayout(doc.pageSettings || {}),
       running:pagesRunning.runningOf(doc) || undefined,
+      extras:pagesExtrasOf(doc) || undefined,
       importWarnings:normalisePagesImportWarnings(doc.importWarnings),
       ...(doc.docxSourceId ? { docxSourceId:doc.docxSourceId, docxSourceUnchanged, docxSourceLayoutUnchanged, ...(docxProjection ? { docxProjection } : {}) } : {})
     };
@@ -3108,6 +3136,7 @@ function importProject(data){
     html:data.html?safeHtml(data.html):`<p>${escapeHtml(data.text||'')}</p>`,
     importWarnings:normalisePagesImportWarnings(data.importWarnings),
     ...(pagesRunning.normalizeRunning(data.running) ? { running:pagesRunning.normalizeRunning(data.running) } : {}),
+    ...(pagesExtrasOf(data) ? { extras:pagesExtrasOf(data) } : {}),
     ...(typeof data.docxSourceId==='string' && /^[a-f0-9]{64}$/.test(data.docxSourceId) ? { docxSourceId:data.docxSourceId } : {})
   };
   if(kind==='pages') ensurePagesWordCraftDocumentId(state.docs.pages);
@@ -3120,7 +3149,7 @@ function escapeHtml(value){return String(value).replace(/[&<>"']/g,ch=>({'&':'&a
 async function openFile(){
   if(pagesAutosave.hasUnsavedChanges()&&!confirm('You have changes that are not saved. Open another file and lose them?'))return false;
   try{
-    const data=await window.brightdesk.openFile();
+    const data=await drawPagesFileEquations(await unlockPagesFile(await window.brightdesk.openFile()));
     if(!data)return false;
     const freshDocxImport = data?.kind === 'pages' && typeof data.docxSourceId === 'string';
     stopPagesReadAloud(false);
@@ -3247,6 +3276,17 @@ function setApp(app){if((launchAppId && app !== launchAppId) || !(configs[app] |
 document.querySelectorAll('.nav[data-app]').forEach(btn=>btn.addEventListener('click',()=>setApp(btn.dataset.app)));
 $('manage-apps').addEventListener('click',()=>{if (launchAppId) return; state.view='manager';render();});
 $('manage-languages').addEventListener('click',openLanguageManager);
+$('manage-voice-conversion').addEventListener('click', async () => {
+  const button = $('manage-voice-conversion');
+  button.disabled = true;
+  try {
+    await window.brightdesk.openVoiceConversion();
+  } catch (error) {
+    alert('Brightdesk Voice could not open: ' + (error?.message || 'conversion-failed'));
+  } finally {
+    button.disabled = false;
+  }
+});
 $('display-language').addEventListener('change',event=>changeDisplayLanguage(event.target.value));
 $('proofing-language').addEventListener('change',event=>changeProofingLanguage(event.target.value));
 $('dictionary-search').addEventListener('input',renderAvailableDictionaryCatalogue);
@@ -3343,6 +3383,7 @@ $('recovery-open').addEventListener('click',async()=>{
       pageColor:pagesStyleSets.normalizePageColor(record.pageColor),
       pageBorder:pagesStyleSets.normalizePageBorder(record.pageBorder),
       ...(pagesRunning.normalizeRunning(record.running) ? { running:pagesRunning.normalizeRunning(record.running) } : {}),
+      ...(pagesExtrasOf(record) ? { extras:pagesExtrasOf(record) } : {}),
       importWarnings:normalisePagesImportWarnings(record.importWarnings),
       ...(record.docxSourceId && record.docxSourceFingerprint ? {
         docxSourceId:record.docxSourceId,

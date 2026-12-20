@@ -15,6 +15,8 @@ const { assertDocxZipEntryCount } = require('./docx-zip-preflight');
 const { applyDocxTextTransaction } = require('./docx-text-transaction');
 
 const pagesFormats = require('./pages-formats');
+const officePassword = require('./office-password');
+const { factsFromWord } = require('./word-facts');
 const MAX_PROJECT_BYTES = 50 * 1024 * 1024;
 const MAX_WORDCRAFT_DOCX_EXPORT_BYTES = 50 * 1024 * 1024;
 const MAX_WORDCRAFT_DOCX_CHUNK_BYTES = 256 * 1024;
@@ -59,10 +61,8 @@ function assertSafeDocxEntryNames(zip) {
     const name = entry.name;
     const originalName = entry.unsafeOriginalName;
     const segments = name.split('/');
-    const hasInvalidSegment = segments.some((segment, index) =>
-      segment === '.' ||
-      segment === '..' ||
-      (segment === '' && !(entry.dir === true && index === segments.length - 1))
+    const hasInvalidSegment = segments.some(
+      (segment, index) => segment === '.' || segment === '..' || (segment === '' && !(entry.dir === true && index === segments.length - 1))
     );
 
     if (
@@ -152,10 +152,13 @@ function validateProject(project) {
       const hasSourceId = doc.docxSourceId !== undefined;
       const hasFingerprint = doc.docxSourceFingerprint !== undefined;
       const hasLayoutFingerprint = doc.docxSourceLayoutFingerprint !== undefined;
-      if (hasSourceId !== hasFingerprint ||
-          (hasSourceId && (typeof doc.docxSourceId !== 'string' || !/^[a-f0-9]{64}$/.test(doc.docxSourceId))) ||
-          (hasFingerprint && (typeof doc.docxSourceFingerprint !== 'string' || !/^[a-f0-9]{64}$/.test(doc.docxSourceFingerprint))) ||
-          (hasLayoutFingerprint && (!hasSourceId || !hasFingerprint || typeof doc.docxSourceLayoutFingerprint !== 'string' || !/^[a-f0-9]{64}$/.test(doc.docxSourceLayoutFingerprint)))) {
+      if (
+        hasSourceId !== hasFingerprint ||
+        (hasSourceId && (typeof doc.docxSourceId !== 'string' || !/^[a-f0-9]{64}$/.test(doc.docxSourceId))) ||
+        (hasFingerprint && (typeof doc.docxSourceFingerprint !== 'string' || !/^[a-f0-9]{64}$/.test(doc.docxSourceFingerprint))) ||
+        (hasLayoutFingerprint &&
+          (!hasSourceId || !hasFingerprint || typeof doc.docxSourceLayoutFingerprint !== 'string' || !/^[a-f0-9]{64}$/.test(doc.docxSourceLayoutFingerprint)))
+      ) {
         throw new Error('The Brightdesk Pages document has invalid retained DOCX package metadata.');
       }
     }
@@ -177,7 +180,11 @@ function validateProject(project) {
     if (appId === 'slides' && doc.slides !== undefined) {
       if (!Array.isArray(doc.slides) || doc.slides.length > MAX_SLIDES) throw new Error('The Brightdesk Decks presentation has an invalid slide collection.');
       for (const slide of doc.slides) {
-        if (!isPlainObject(slide) || (slide.title !== undefined && typeof slide.title !== 'string') || (slide.body !== undefined && typeof slide.body !== 'string')) {
+        if (
+          !isPlainObject(slide) ||
+          (slide.title !== undefined && typeof slide.title !== 'string') ||
+          (slide.body !== undefined && typeof slide.body !== 'string')
+        ) {
           throw new Error('The Brightdesk Decks presentation contains an invalid slide.');
         }
       }
@@ -187,17 +194,30 @@ function validateProject(project) {
     }
   }
   let serialized;
-  try { serialized = JSON.stringify(project); } catch { throw new Error('This Brightdesk project cannot be saved as JSON.'); }
+  try {
+    serialized = JSON.stringify(project);
+  } catch {
+    throw new Error('This Brightdesk project cannot be saved as JSON.');
+  }
   if (Buffer.byteLength(serialized, 'utf8') > MAX_PROJECT_BYTES) throw new Error('This Brightdesk project exceeds the 50 MB size limit.');
   return project;
 }
 
 function cleanFileName(value) {
-  return String(value || 'Brightdesk file').replace(/[<>:"/\\|?*\x00-\x1F]/g, '_').slice(0, 120) || 'Brightdesk file';
+  return (
+    String(value || 'Brightdesk file')
+      .replace(/[<>:"/\\|?*\x00-\x1F]/g, '_')
+      .slice(0, 120) || 'Brightdesk file'
+  );
 }
 function parseDelimited(text, delimiter) {
   const rows = [];
-  let row = [], cell = '', quoted = false, quoteClosed = false, fieldStarted = false, cellCount = 0;
+  let row = [],
+    cell = '',
+    quoted = false,
+    quoteClosed = false,
+    fieldStarted = false,
+    cellCount = 0;
   const pushCell = () => {
     cellCount++;
     if (cellCount > MAX_SHEET_CELLS) {
@@ -218,14 +238,22 @@ function parseDelimited(text, delimiter) {
 
     if (quoted) {
       if (ch === '"') {
-        if (text[i + 1] === '"') { cell += '"'; i++; }
-        else { quoted = false; quoteClosed = true; }
+        if (text[i + 1] === '"') {
+          cell += '"';
+          i++;
+        } else {
+          quoted = false;
+          quoteClosed = true;
+        }
       } else cell += ch;
       continue;
     }
 
     if (quoteClosed) {
-      if (ch === delimiter) { pushCell(); continue; }
+      if (ch === delimiter) {
+        pushCell();
+        continue;
+      }
       if (isNewline) {
         if (ch === '\r' && text[i + 1] === '\n') i++;
         pushCell();
@@ -260,8 +288,12 @@ function parseDelimited(text, delimiter) {
   }
   return rows;
 }
-function parseCsv(text) { return parseDelimited(text, ','); }
-function parseTsv(text) { return parseDelimited(text, '\t'); }
+function parseCsv(text) {
+  return parseDelimited(text, ',');
+}
+function parseTsv(text) {
+  return parseDelimited(text, '\t');
+}
 function ensureExtension(filePath, defaultExtension) {
   const extension = String(defaultExtension || '').replace(/^\./, '');
   if (!extension) return filePath;
@@ -287,13 +319,30 @@ async function openOfficeFile(filePath, options = {}) {
   const ext = path.extname(filePath).toLowerCase();
   const stat = await fs.stat(filePath);
   if (stat.size > 50 * 1024 * 1024) throw new Error('This file is over the 50 MB import limit.');
-  const buffer = await fs.readFile(filePath);
+  let buffer = await fs.readFile(filePath);
+  if (officePassword.isLocked(buffer)) {
+    buffer = officePassword.unlock(buffer, options.password);
+    // A copy without the password must not stay on this computer.
+    options = {};
+  }
+  if (ext === '.doc' || ext === '.dot') {
+    const { html, warnings } = require('./old-word-file').readOldWord(buffer);
+    return { kind: 'pages', title: path.basename(filePath, path.extname(filePath)), html, importWarnings: warnings };
+  }
+  if (ext === '.tex') {
+    assertDocumentTextLimit(buffer.byteLength);
+    const { warnings, title, ...made } = require('./pages-latex').fromLatex(decodeUtf8(buffer, 'This LaTeX file is not valid UTF-8 text.'));
+    return { kind: 'pages', title: title || path.basename(filePath, path.extname(filePath)), ...made, importWarnings: warnings };
+  }
   if (ext === '.docx') {
     assertDocxZipEntryCount(buffer);
     const JSZip = require('jszip');
     let zip;
-    try { zip = await JSZip.loadAsync(buffer); }
-    catch { throw new Error('This DOCX file is not a valid Office Open XML package.'); }
+    try {
+      zip = await JSZip.loadAsync(buffer);
+    } catch {
+      throw new Error('This DOCX file is not a valid Office Open XML package.');
+    }
     assertSafeDocxEntryNames(zip);
     assertDocxPackageSize(zip);
     if (!zip.file('[Content_Types].xml')) {
@@ -323,26 +372,27 @@ async function openOfficeFile(filePath, options = {}) {
     // Mammoth's converter expects the conventional /word/document.xml path and
     // Transitional markup. Strict files and valid packages with a different
     // main-part location use Pages' explicit, escaped source-model projection.
-    const canUseMammoth = inventory.mainDocumentPart === 'word/document.xml' &&
-      docxSourceModel?.conformance === 'transitional';
+    const canUseMammoth = inventory.mainDocumentPart === 'word/document.xml' && docxSourceModel?.conformance === 'transitional';
     if (canUseMammoth) {
       try {
         const mammoth = require('mammoth');
         const fonts = createWordFontCarrier(docxSourceModel);
-        const result = await mammoth.convertToHtml(
-          { buffer },
-          { includeEmbeddedStyleMap: false, ...fonts.options }
-        );
+        const result = await mammoth.convertToHtml({ buffer }, { includeEmbeddedStyleMap: false, ...fonts.options });
         html = fonts.finish(notesFromWord(result.value), MAX_DOCUMENT_TEXT_BYTES);
-        if (result.messages.some(item => /^Unrecognised (?:paragraph|run|table) style/.test(item.message))) conversionMessages = ['Some Word styles look different in Pages.'];
+        if (result.messages.some(item => /^Unrecognised (?:paragraph|run|table) style/.test(item.message)))
+          conversionMessages = ['Some Word styles look different in Pages.'];
       } catch (error) {
         if (!docxSourceModel) throw new Error(`This DOCX file could not be converted: ${error.message}`);
-        importWarnings.push('Pages used its structured Word source projection because the HTML conversion engine could not read this file. Some advanced layout, numbering and visual features are shown as a simplified preview; the original package is retained separately.');
+        importWarnings.push(
+          'Pages used its structured Word source projection because the HTML conversion engine could not read this file. Some advanced layout, numbering and visual features are shown as a simplified preview; the original package is retained separately.'
+        );
       }
     } else if (docxSourceModel) {
-      importWarnings.push(docxSourceModel.conformance === 'strict'
-        ? 'This is a Strict OOXML document. Pages built a simplified local preview from its structured source model; advanced drawing, layout, field and numbering presentation is not yet fully rendered.'
-        : 'This document uses a non-standard main document part location. Pages built a simplified local preview from its structured source model.');
+      importWarnings.push(
+        docxSourceModel.conformance === 'strict'
+          ? 'This is a Strict OOXML document. Pages built a simplified local preview from its structured source model; advanced drawing, layout, field and numbering presentation is not yet fully rendered.'
+          : 'This document uses a non-standard main document part location. Pages built a simplified local preview from its structured source model.'
+      );
     }
 
     if (!html) {
@@ -354,15 +404,20 @@ async function openOfficeFile(filePath, options = {}) {
     assertDocumentTextLimit(Buffer.byteLength(html, 'utf8'));
     importWarnings.push(...conversionMessages);
     if (!docxSourceModel) {
-      importWarnings.push('Pages could not build a structured Word source model for every element in this document. The original package remains the preservation reference; unsupported editing is not enabled.');
+      importWarnings.push(
+        'Pages could not build a structured Word source model for every element in this document. The original package remains the preservation reference; unsupported editing is not enabled.'
+      );
     }
     let running = null;
+    let facts = null;
     try {
       const parts = await require('jszip').loadAsync(buffer);
-      running = await runningFromWord(async name => {
+      const read = async name => {
         const entry = parts.file(name);
         return entry && (entry._data?.uncompressedSize || 0) <= MAX_DOCUMENT_TEXT_BYTES ? entry.async('string') : null;
-      });
+      };
+      facts = await factsFromWord(read);
+      running = await runningFromWord(read);
     } catch {
       importWarnings.push('The header and footer of this Word file could not be read.');
     }
@@ -371,14 +426,18 @@ async function openOfficeFile(filePath, options = {}) {
       try {
         docxSourceId = await options.retainDocxPackage(buffer);
       } catch {
-        importWarnings.push('The original DOCX package could not be retained locally. The document is still available, but later DOCX export will use conversion and may lose unsupported Word content.');
+        importWarnings.push(
+          'The original DOCX package could not be retained locally. The document is still available, but later DOCX export will use conversion and may lose unsupported Word content.'
+        );
       }
     }
     if (docxSourceId && docxSourceModel && typeof options.retainDocxModel === 'function') {
       try {
         await options.retainDocxModel(docxSourceId, docxSourceModel);
       } catch {
-        importWarnings.push('Pages could not retain its structured Word source model locally. The original DOCX package is still preserved; the model can be rebuilt when the file is imported again.');
+        importWarnings.push(
+          'Pages could not retain its structured Word source model locally. The original DOCX package is still preserved; the model can be rebuilt when the file is imported again.'
+        );
       }
     }
     return {
@@ -388,12 +447,14 @@ async function openOfficeFile(filePath, options = {}) {
       importWarnings: importWarnings.slice(0, 20),
       docxLossReport: inspection.lossReport,
       ...(running ? { running } : {}),
+      ...(facts ? { extras: facts } : {}),
       ...(docxSourceId ? { docxSourceId } : {})
     };
   }
   if (ext === '.xlsx' || ext === '.xlsm') {
     const ExcelJS = require('exceljs');
-    const workbook = new ExcelJS.Workbook(); await workbook.xlsx.load(buffer);
+    const workbook = new ExcelJS.Workbook();
+    await workbook.xlsx.load(buffer);
     const sheet = workbook.worksheets[0];
     if (!sheet) return { kind: 'sheets', title: path.basename(filePath, ext), cells: [[]] };
     assertSheetDimensions(sheet.rowCount, sheet.columnCount);
@@ -420,7 +481,9 @@ async function openOfficeFile(filePath, options = {}) {
     const slideEntries = Object.values(zip.files).filter(entry => /^ppt\/slides\/slide\d+\.xml$/.test(entry.name));
     const totalSlideBytes = slideEntries.reduce((total, entry) => total + (entry._data?.uncompressedSize || 0), 0);
     if (totalSlideBytes > 50 * 1024 * 1024) throw new Error('The presentation contains too much uncompressed slide XML to import safely.');
-    const names = Object.keys(zip.files).filter(n => /^ppt\/slides\/slide\d+\.xml$/.test(n)).sort((a,b) => Number(a.match(/slide(\d+)/)[1]) - Number(b.match(/slide(\d+)/)[1]));
+    const names = Object.keys(zip.files)
+      .filter(n => /^ppt\/slides\/slide\d+\.xml$/.test(n))
+      .sort((a, b) => Number(a.match(/slide(\d+)/)[1]) - Number(b.match(/slide(\d+)/)[1]));
     assertPresentationSlideLimit(names.length);
     const parser = new XMLParser({ ignoreAttributes: true, removeNSPrefix: false });
     const slides = [];
@@ -439,23 +502,50 @@ async function openOfficeFile(filePath, options = {}) {
   if (ext === '.bdesk') {
     const jsonText = decodeUtf8(buffer, 'This Brightdesk project file is not valid UTF-8 JSON.');
     let project;
-    try { project = JSON.parse(jsonText); }
-    catch { throw new Error('This Brightdesk project file is not valid JSON.'); }
+    try {
+      project = JSON.parse(jsonText);
+    } catch {
+      throw new Error('This Brightdesk project file is not valid JSON.');
+    }
     return validateProject(project);
   }
-  throw new Error(`Brightdesk cannot open ${ext || 'this file type'} yet. Supported: DOCX, XLSX, CSV, PPTX, TXT, MD, HTML and BDESK.`);
+  throw new Error(`Brightdesk cannot open ${ext || 'this file type'} yet. Supported: DOCX, DOC, XLSX, CSV, PPTX, TXT, MD, HTML, TEX and BDESK.`);
 }
 function htmlToBlocks(html) {
-  const stripped = String(html || '').replace(/<br\s*\/?>/gi, '\n').replace(/<\/(p|div|h[1-6]|li)>/gi, '\n');
-  const noTags = stripped.replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"');
-  return noTags.split(/\n+/).map(text => text.trim()).filter(Boolean);
+  const stripped = String(html || '')
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<\/(p|div|h[1-6]|li)>/gi, '\n');
+  const noTags = stripped
+    .replace(/<[^>]*>/g, '')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"');
+  return noTags
+    .split(/\n+/)
+    .map(text => text.trim())
+    .filter(Boolean);
 }
 async function exportOfficeFile(payload, filePath, options = {}) {
   const kind = payload.kind;
   const ext = path.extname(filePath).toLowerCase();
+  const { password } = options;
+  if (password && !['.bdesk', '.docx'].includes(ext)) throw new Error('Only Word files and Brightdesk files can have a password.');
+  // The old file is replaced only by a complete new one. With a password, only the locked file is ever written to the disk.
+  const put = async contents => {
+    const partial = `${filePath}.${process.pid}.part`;
+    try {
+      await fs.writeFile(partial, password ? officePassword.lock(Buffer.from(contents), password) : contents);
+      await fs.rename(partial, filePath);
+    } catch (error) {
+      await fs.rm(partial, { force: true });
+      throw error;
+    }
+  };
   if (ext === '.bdesk') {
     const project = validateProject(payload.project);
-    await fs.writeFile(filePath, JSON.stringify(project, null, 2));
+    await put(JSON.stringify(project, null, 2));
     return;
   }
   if (kind === 'pages' && ext === '.docx' && payload.wordcraftDocxBase64 !== undefined) {
@@ -467,26 +557,38 @@ async function exportOfficeFile(payload, filePath, options = {}) {
     if (bytes.length < 4 || bytes.length > 700 * 1024 || bytes.toString('base64') !== encoded || !bytes.subarray(0, 2).equals(Buffer.from('PK'))) {
       throw new Error('The WordCraft DOCX export is invalid or exceeds the 700 KB first-pass limit.');
     }
-    await fs.writeFile(filePath, bytes);
+    await put(bytes);
     return { exportedWordCraftDocx: true, bytes: bytes.length };
   }
   if (kind === 'pages' && ext === '.docx') {
     if (payload.docxTextEdits !== undefined) {
-      if (!Array.isArray(payload.docxTextEdits) || payload.docxTextEdits.length === 0 ||
-          typeof payload.docxSourceId !== 'string' || payload.docxSourceUnchanged !== false ||
-          payload.docxSourceLayoutUnchanged !== true) {
+      if (
+        !Array.isArray(payload.docxTextEdits) ||
+        payload.docxTextEdits.length === 0 ||
+        typeof payload.docxSourceId !== 'string' ||
+        payload.docxSourceUnchanged !== false ||
+        payload.docxSourceLayoutUnchanged !== true
+      ) {
         throw new Error('A DOCX text transaction requires a verified source package, one or more edits and an unchanged layout baseline.');
       }
       if (!options.docxPackageStore || typeof options.docxPackageStore.read !== 'function') {
         throw new Error('The retained original DOCX package is not available for safe text editing.');
       }
       let originalPackage;
-      try { originalPackage = await options.docxPackageStore.read(payload.docxSourceId); }
-      catch (error) { error.code = 'DOCX_TEXT_TRANSACTION_REJECTED'; throw error; }
+      try {
+        originalPackage = await options.docxPackageStore.read(payload.docxSourceId);
+      } catch (error) {
+        error.code = 'DOCX_TEXT_TRANSACTION_REJECTED';
+        throw error;
+      }
       let transaction;
-      try { transaction = await applyDocxTextTransaction(originalPackage, { edits: payload.docxTextEdits }); }
-      catch (error) { error.code = 'DOCX_TEXT_TRANSACTION_REJECTED'; throw error; }
-      await fs.writeFile(filePath, transaction.buffer);
+      try {
+        transaction = await applyDocxTextTransaction(originalPackage, { edits: payload.docxTextEdits });
+      } catch (error) {
+        error.code = 'DOCX_TEXT_TRANSACTION_REJECTED';
+        throw error;
+      }
+      await put(transaction.buffer);
       return {
         appliedDocxTextTransaction: true,
         changedRunCount: transaction.changedRunCount,
@@ -499,7 +601,7 @@ async function exportOfficeFile(payload, filePath, options = {}) {
         throw new Error('The retained original DOCX package is not available on this device.');
       }
       const originalPackage = await options.docxPackageStore.read(payload.docxSourceId);
-      await fs.writeFile(filePath, originalPackage);
+      await put(originalPackage);
       return { preservedSourcePackage: true };
     }
     const blocks = payload.blocks?.length ? payload.blocks : htmlToBlocks(payload.html).map(text => ({ text, type: 'paragraph' }));
@@ -510,55 +612,55 @@ async function exportOfficeFile(payload, filePath, options = {}) {
           ...(type === 'li' ? { list: 'bullets', level: 0 } : {}),
           runs: runs || [{ text: text || '', bold, italic, underline }]
         }));
-    const contents = await writeWord({ rich, page: payload.page, title: payload.title, running: payload.running });
-    // The old file is replaced only by a complete new one.
-    const partial = `${filePath}.${process.pid}.part`;
-    try {
-      await fs.writeFile(partial, contents);
-      await fs.rename(partial, filePath);
-    } catch (error) {
-      await fs.rm(partial, { force: true });
-      throw error;
-    }
+    const contents = await writeWord({ rich, page: payload.page, title: payload.title, running: payload.running, extras: payload.extras });
+    await put(contents);
     return;
   }
   if (kind === 'sheets' && (ext === '.xlsx' || ext === '.xlsm')) {
     const ExcelJS = require('exceljs');
-    const workbook = new ExcelJS.Workbook(); const sheet = workbook.addWorksheet(payload.title || 'Sheet 1');
-    (payload.rows || []).forEach((row, r) => row.forEach((value, c) => {
-      const cell = sheet.getCell(r + 1, c + 1);
-      if (typeof value === 'string' && value.startsWith('=')) cell.value = { formula: value.slice(1) };
-      else cell.value = value === '' || value == null ? null : (Number.isFinite(Number(value)) && String(value).trim() !== '' ? Number(value) : value);
-    }));
+    const workbook = new ExcelJS.Workbook();
+    const sheet = workbook.addWorksheet(payload.title || 'Sheet 1');
+    (payload.rows || []).forEach((row, r) =>
+      row.forEach((value, c) => {
+        const cell = sheet.getCell(r + 1, c + 1);
+        if (typeof value === 'string' && value.startsWith('=')) cell.value = { formula: value.slice(1) };
+        else cell.value = value === '' || value == null ? null : Number.isFinite(Number(value)) && String(value).trim() !== '' ? Number(value) : value;
+      })
+    );
     sheet.views = [{ state: 'frozen', ySplit: 1, xSplit: 1 }];
-    sheet.columns.forEach(col => { col.width = 16; });
-    await workbook.xlsx.writeFile(filePath); return;
+    sheet.columns.forEach(col => {
+      col.width = 16;
+    });
+    await workbook.xlsx.writeFile(filePath);
+    return;
   }
   if (kind === 'sheets' && ext === '.csv') {
     const csv = (payload.rows || []).map(row => row.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\r\n');
-    await fs.writeFile(filePath, '\uFEFF' + csv, 'utf8'); return;
+    await fs.writeFile(filePath, '\uFEFF' + csv, 'utf8');
+    return;
   }
   if (kind === 'slides' && ext === '.pptx') {
     const PptxGenJS = require('pptxgenjs');
-    const pptx = new PptxGenJS(); pptx.layout = 'LAYOUT_WIDE'; pptx.author = 'Brightdesk'; pptx.subject = 'Brightdesk presentation';
-    for (const data of (payload.slides || [])) {
-      const slide = pptx.addSlide(); slide.background = { color: 'F6F5FF' };
+    const pptx = new PptxGenJS();
+    pptx.layout = 'LAYOUT_WIDE';
+    pptx.author = 'Brightdesk';
+    pptx.subject = 'Brightdesk presentation';
+    for (const data of payload.slides || []) {
+      const slide = pptx.addSlide();
+      slide.background = { color: 'F6F5FF' };
       slide.addText(data.title || '', { x: 0.8, y: 1.1, w: 11, h: 1.2, fontFace: 'Aptos Display', fontSize: 30, bold: true, color: '38356F' });
       slide.addText(data.body || '', { x: 0.85, y: 2.65, w: 10.8, h: 3.7, fontFace: 'Aptos', fontSize: 20, color: '55566B', breakLine: false, valign: 'top' });
     }
-    await pptx.writeFile({ fileName: filePath }); return;
+    await pptx.writeFile({ fileName: filePath });
+    return;
+  }
+  if (kind === 'pages' && ext === '.tex') {
+    await put(require('./pages-latex').toLatex(payload.rich || [], { title: payload.title, page: payload.page, facts: payload.extras?.facts }));
+    return;
   }
   if (kind === 'pages' && pagesFormats.canWrite(ext)) {
     const contents = await pagesFormats.write(ext, payload);
-    // The old file is replaced only by a complete new one.
-    const partial = `${filePath}.${process.pid}.part`;
-    try {
-      await fs.writeFile(partial, contents);
-      await fs.rename(partial, filePath);
-    } catch (error) {
-      await fs.rm(partial, { force: true });
-      throw error;
-    }
+    await put(contents);
     return;
   }
   if (kind === 'pages' && ext === '.html') {
@@ -566,18 +668,25 @@ async function exportOfficeFile(payload, filePath, options = {}) {
     await fs.writeFile(filePath, html, 'utf8');
     return;
   }
-  if (kind === 'notes' && (ext === '.md' || ext === '.txt')) { await fs.writeFile(filePath, payload.text || '', 'utf8'); return; }
+  if (kind === 'notes' && (ext === '.md' || ext === '.txt')) {
+    await fs.writeFile(filePath, payload.text || '', 'utf8');
+    return;
+  }
   throw new Error(`This export format is not available for ${kind}.`);
 }
 
 async function writeWordCraftDocxFromChunks(filePath, options = {}) {
-  if (typeof filePath !== 'string' || !path.isAbsolute(filePath)
-      || !Number.isSafeInteger(options.expectedBytes)
-      || options.expectedBytes < 4
-      || options.expectedBytes > MAX_WORDCRAFT_DOCX_EXPORT_BYTES
-      || typeof options.expectedSha256 !== 'string'
-      || !/^[a-f0-9]{64}$/.test(options.expectedSha256)
-      || !options.chunks || !(Symbol.asyncIterator in Object(options.chunks) || Symbol.iterator in Object(options.chunks))) {
+  if (
+    typeof filePath !== 'string' ||
+    !path.isAbsolute(filePath) ||
+    !Number.isSafeInteger(options.expectedBytes) ||
+    options.expectedBytes < 4 ||
+    options.expectedBytes > MAX_WORDCRAFT_DOCX_EXPORT_BYTES ||
+    typeof options.expectedSha256 !== 'string' ||
+    !/^[a-f0-9]{64}$/.test(options.expectedSha256) ||
+    !options.chunks ||
+    !(Symbol.asyncIterator in Object(options.chunks) || Symbol.iterator in Object(options.chunks))
+  ) {
     throw new Error('The chunked WordCraft DOCX export metadata is invalid.');
   }
 
@@ -616,8 +725,7 @@ async function writeWordCraftDocxFromChunks(filePath, options = {}) {
     if (actualSha256 !== options.expectedSha256) {
       throw new Error('The WordCraft DOCX export failed its SHA-256 integrity check.');
     }
-    if (prefix.length !== 4 || prefix[0] !== 0x50 || prefix[1] !== 0x4b
-        || prefix[2] !== 0x03 || prefix[3] !== 0x04) {
+    if (prefix.length !== 4 || prefix[0] !== 0x50 || prefix[1] !== 0x4b || prefix[2] !== 0x03 || prefix[3] !== 0x04) {
       throw new Error('The WordCraft export is not a valid ZIP-based DOCX package.');
     }
 
@@ -635,4 +743,16 @@ async function writeWordCraftDocxFromChunks(filePath, options = {}) {
   }
 }
 
-module.exports = { cleanFileName, parseCsv, parseTsv, ensureExtension, openOfficeFile, exportOfficeFile, validateProject, assertSheetDimensions, assertDocxPackageSize, assertSafeDocxEntryNames, writeWordCraftDocxFromChunks };
+module.exports = {
+  cleanFileName,
+  parseCsv,
+  parseTsv,
+  ensureExtension,
+  openOfficeFile,
+  exportOfficeFile,
+  validateProject,
+  assertSheetDimensions,
+  assertDocxPackageSize,
+  assertSafeDocxEntryNames,
+  writeWordCraftDocxFromChunks
+};

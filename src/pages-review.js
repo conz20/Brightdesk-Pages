@@ -1,9 +1,12 @@
 // What a comment and a tracked change look like inside a Pages document. Used by the window and by Word export.
 ((root, factory) => {
-  const api = factory();
+  const api = factory(
+    typeof module === 'object' && module.exports ? require('./pages-parts') : root.BrightdeskPagesParts,
+    typeof module === 'object' && module.exports ? require('./pages-art') : root.BrightdeskPagesArt
+  );
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.BrightdeskPagesReview = api;
-})(typeof window === 'undefined' ? globalThis : window, () => {
+})(typeof window === 'undefined' ? globalThis : window, (parts, art) => {
   'use strict';
 
   const MAX_TEXT = 5000;
@@ -40,7 +43,7 @@
   function isReviewAttribute(tagName, name, value) {
     if (tagName === 'SPAN') return name === 'data-pages-comment' && readComment(value) !== null;
     if (tagName !== 'INS' && tagName !== 'DEL') return false;
-    return (name === 'data-by' && isName(value)) || (name === 'datetime' && isTime(value));
+    return (name === 'data-by' && isName(value)) || (name === 'datetime' && isTime(value)) || (name === 'data-block' && value === 'true');
   }
 
   const changeOf = element => ({
@@ -98,6 +101,7 @@
       run !== null &&
       typeof run === 'object' &&
       typeof run.text === 'string' &&
+      (run.mark === undefined || typeof run.mark === 'object') &&
       Array.isArray(run.comments) &&
       run.comments.every(comment => readComment(JSON.stringify(comment)) !== null) &&
       (run.footnote === undefined || typeof run.footnote === 'string') &&
@@ -160,7 +164,13 @@
       ];
     };
     let changes = 0;
+    const numbers = new Map();
+    const numberOf = name => numbers.get(name) || numbers.set(name, 100_000 + numbers.size).get(name);
+    const raw = xml => docx.ImportedXmlComponent.fromXmlString(xml);
+    let boxes = 200_000;
     const write = run => {
+      if (run.mark) return parts.wordMark(run.mark, numberOf).map(raw);
+      if (run.field) return [raw(parts.wordField(run, (boxes += 1)))];
       if (run.picture?.equation && equation) return [equation(run.picture.equation)];
       if (run.picture) return picture(run);
       if (run.footnote !== undefined) {
@@ -170,13 +180,22 @@
       }
       const pieces = run.text.split('\n').map((text, at) => writeWords({ ...run, text }, at > 0));
       const link = /^(?:https?:|mailto:)/i.test(run.link || '') ? run.link : '';
+      const target = (run.link || '').slice(1);
+      const place = parts.isPlace(target) ? target.slice(parts.PLACE.length) : /^#(pages-(?:heading|caption)-[\w-]+)$/.exec(run.link || '')?.[1];
+      if (place && !run.change)
+        return run.page ? [new docx.PageReference(place, { hyperlink: true })] : [new docx.InternalHyperlink({ anchor: place, children: pieces })];
       return link && !run.change ? [new docx.ExternalHyperlink({ link, children: pieces })] : pieces;
     };
+    const withEffect = (made, effect) => {
+      if (Object.hasOwn(art.EFFECTS, effect || '')) art.EFFECTS[effect].word.forEach(xml => made.properties.push(raw(xml)));
+      return made;
+    };
     const writeWords = (run, newLine) => {
+      // What is not said here comes from the style of the paragraph.
       const look = {
-        text: run.text,
-        bold: run.bold === true,
-        italics: run.italic === true,
+        ...(run.text.includes('\t') ? { children: run.text.split(/(\t)/).map(piece => (piece === '\t' ? new docx.Tab() : piece)) } : { text: run.text }),
+        bold: run.bold === true || undefined,
+        italics: run.italic === true || undefined,
         underline: run.underline === true || run.link ? {} : undefined,
         strike: run.strike === true || undefined,
         superScript: run.raised === 'super' || undefined,
@@ -184,10 +203,11 @@
         color: run.color ? run.color.slice(1) : run.link ? '0563C1' : undefined,
         shading: run.highlight ? { type: 'clear', color: 'auto', fill: run.highlight.slice(1) } : undefined,
         size: run.size ? Math.round(run.size * 2) : undefined,
+        characterSpacing: run.spread ? Math.round(run.spread * 20) : undefined,
         font: run.font || undefined,
         break: newLine ? 1 : undefined
       };
-      if (!run.change) return new docx.TextRun(look);
+      if (!run.change) return withEffect(new docx.TextRun(look), run.effect);
       changes += 1;
       const Run = run.change.kind === 'insert' ? docx.InsertedTextRun : docx.DeletedTextRun;
       return new Run({

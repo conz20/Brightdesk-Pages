@@ -8,14 +8,19 @@ const { flatten } = require('./pages-sections');
 const PAPERS = {
   A4: [21, 29.7],
   Letter: [21.59, 27.94],
-  Legal: [21.59, 35.56]
+  Legal: [21.59, 35.56],
+  DL: [11, 22],
+  C6: [11.4, 16.2],
+  C5: [16.2, 22.9],
+  Com10: [10.48, 24.13]
 };
 // Top and bottom, then left and right, in centimetres.
 const MARGINS = {
   normal: [2.54, 2.54],
   narrow: [1.27, 1.27],
   moderate: [2.54, 1.91],
-  wide: [2.54, 5.08]
+  wide: [2.54, 5.08],
+  none: [0, 0]
 };
 const HEADINGS = { h1: 20, h2: 16, h3: 14, h4: 12, h5: 11, h6: 11 };
 const DEEPEST = 8;
@@ -62,7 +67,7 @@ function toText(all) {
         .map(run => (run.picture ? `[${run.picture.alt || 'Picture'}]` : run.footnote === undefined ? run.text : `[${notes.push(run.footnote)}]`))
         .join('');
     let text = words(block);
-    if (isItem(block)) text = `${'    '.repeat(block.level || 0)}${block.list === 'numbers' ? `${number}.` : '•'} ${text}`;
+    if (isItem(block)) text = `${'    '.repeat(block.level || 0)}${block.list === 'numbers' ? block.label || `${number}.` : '•'} ${text}`;
     if (block.type === 'table') text = block.rows.map(row => row.map(cell => cell.map(words).join(' ')).join('\t')).join('\n');
     if (block.type === 'line') text = '----------';
     if (block.type === 'break') text = '';
@@ -108,7 +113,7 @@ function toMarkdown(all) {
     const number = count(block);
     let text = markRuns(block.runs, notes).trim();
     if (HEADINGS[block.type]) text = `${'#'.repeat(Number(block.type[1]))} ${text.replace(/\s*\n/g, ' ')}`;
-    else if (isItem(block)) text = `${'  '.repeat(block.level || 0)}${block.list === 'numbers' ? `${number}.` : '-'} ${text}`;
+    else if (isItem(block)) text = `${'  '.repeat(block.level || 0)}${block.list === 'numbers' ? block.label || `${number}.` : '-'} ${text}`;
     else if (block.type === 'quote') text = `> ${text.replaceAll('\n', '\n> ')}`;
     else if (block.type === 'line') text = '---';
     else if (block.type === 'table') {
@@ -186,7 +191,7 @@ function toRtf(all, page, running, title = '') {
       block.type === 'quote' ? '\\li720\\ri720\\sa160\\i' : '',
       !isItem(block) && !HEADINGS[block.type] && block.type !== 'quote' && !end.includes('cell') ? '\\sa160' : ''
     ].join('');
-    const mark = isItem(block) ? `{\\f0\\fs${base * 2} ${block.list === 'numbers' ? `${number}.` : '\\u8226?'}\\tab}` : '';
+    const mark = isItem(block) ? `{\\f0\\fs${base * 2} ${block.list === 'numbers' ? block.label || `${number}.` : '\\u8226?'}\\tab}` : '';
     return `\\pard${end.includes('cell') ? '\\intbl' : ''}\\plain${shape} ${mark}${(block.runs || []).map(run => runOf(run, base)).join('')}${end}\n`;
   }
   const count = counter();

@@ -2,6 +2,7 @@ const { app, BrowserWindow, Menu, ipcMain, dialog, shell, systemPreferences, uti
 const { installFonts } = require('./vendor/brightdesk-type-preview/electron/fonts.cjs');
 installFonts(require('electron'));
 const { createSpeechService } = require('./speech-service');
+const { createVoiceManagerHost } = require('@brightdesk/voice/electron/voice-manager');
 const { buildEmailLink } = require('./pages-document-rules');
 const { createPrintService } = require('./frame/print-service');
 const { blockSpellCheckDownloads } = require('./spellcheck-network');
@@ -15,6 +16,8 @@ const { canGrantSpeechMediaPermission, canCheckSpeechMediaPermission } = require
 const path = require('node:path');
 const crypto = require('node:crypto');
 const fs = require('node:fs/promises');
+const { checkGrammar, findSynonyms } = require('./words-service');
+const { pageSizeOf } = require('./frame/print-settings');
 const { openOfficeFile, exportOfficeFile, cleanFileName, ensureExtension, writeWordCraftDocxFromChunks } = require('./file-service');
 const { BUILTIN_LANGUAGES, validateLanguagePack, getBuiltinLanguage } = require('./language-service');
 const { DictionaryService } = require('./dictionary-service');
@@ -30,6 +33,7 @@ const { DOCUMENT_ENGINE_PROTOCOL_VERSION } = require('./document-engine-contract
 const { DocumentEngineProcess, resolveDocumentEnginePath } = require('./document-engine-process');
 const { createSingleFlight } = require('./single-flight');
 let mainWindow;
+let voiceManagerHost;
 let agreementWindow;
 let termsAccepted = false;
 let autoUpdater;
@@ -587,6 +591,14 @@ ipcMain.handle('dictionaries:catalog', async event => {
 });
 
 
+ipcMain.handle('words:grammar', async (event, payload) => {
+  if (!senderIsMain(event)) throw new Error('Invalid sender.');
+  return checkGrammar(payload?.paragraphs, String(payload?.locale || 'en-AU'));
+});
+ipcMain.handle('words:synonyms', async (event, word) => {
+  if (!senderIsMain(event)) throw new Error('Invalid sender.');
+  return findSynonyms(word);
+});
 ipcMain.handle('dictionaries:check', async (event, payload) => {
   if (!senderIsMain(event)) throw new Error('Invalid sender.');
   if (!payload || typeof payload.locale !== 'string' || typeof payload.text !== 'string') throw new Error('A dictionary language and document text are required.');
@@ -637,10 +649,32 @@ ipcMain.handle('file:open', async event => {
   if (!senderIsMain(event)) throw new Error('Invalid sender.');
   const result = await dialog.showOpenDialog(mainWindow, {
     properties: ['openFile'],
-    filters: [{ name: 'Office files', extensions: ['docx','xlsx','xlsm','csv','tsv','pptx','txt','md','html','bdesk'] }, { name: 'All files', extensions: ['*'] }]
+    filters: [{ name: 'Office files', extensions: selectedProductId === 'pages' ? ['docx','doc','dot','bdesk','tex','md','html'] : ['docx','xlsx','xlsm','csv','tsv','pptx','txt','md','html','bdesk'] }, { name: 'All files', extensions: ['*'] }]
   });
   if (result.canceled || !result.filePaths[0]) return null;
-  return openOfficeFile(result.filePaths[0], {
+  return openChosen(result.filePaths[0]);
+});
+// A file with a password stays chosen until the right password is given, or another file is opened.
+let lockedFile = null;
+async function openChosen(filePath, password) {
+  lockedFile = null;
+  try {
+    return await openFromDisk(filePath, password);
+  } catch (error) {
+    if (!['NEEDS_PASSWORD', 'WRONG_PASSWORD'].includes(error.code)) throw error;
+    lockedFile = filePath;
+    return { locked: true, name: path.basename(filePath), wrong: error.code === 'WRONG_PASSWORD' };
+  }
+}
+ipcMain.handle('file:unlock', (event, password) => {
+  if (!senderIsMain(event)) throw new Error('Invalid sender.');
+  if (!lockedFile) throw new Error('Choose the file again.');
+  return openChosen(lockedFile, String(password ?? ''));
+});
+const readPassword = value => (typeof value === 'string' && value ? { password: value } : {});
+async function openFromDisk(filePath, password) {
+  const opened = await openOfficeFile(filePath, {
+    password,
     retainDocxPackage: bytes => {
       if (!docxPackageStore) throw new Error('Local DOCX package storage is not ready.');
       return docxPackageStore.store(bytes);
@@ -650,7 +684,8 @@ ipcMain.handle('file:open', async event => {
       return docxPackageStore.storeModel(sourceId, model);
     }
   });
-});
+  return opened?.docs ? checkRetainedWord(opened) : opened;
+}
 ipcMain.handle('docx:read-source-model', async (event, sourceId) => {
   if (!senderIsMain(event)) throw new Error('Invalid sender.');
   if (selectedProductId && selectedProductId !== 'pages') {
@@ -673,9 +708,10 @@ const PAGES_FORMATS = [
   { name: 'OpenDocument text', extensions: ['odt'] },
   { name: 'Rich Text', extensions: ['rtf'] },
   { name: 'Markdown', extensions: ['md'] },
+  { name: 'LaTeX document', extensions: ['tex'] },
   { name: 'Plain text', extensions: ['txt'] }
 ];
-ipcMain.handle('file:export', async (event, payload) => {
+ipcMain.handle('file:export', async (event, payload, password) => {
   if (!senderIsMain(event)) throw new Error('Invalid sender.');
   if (!payload || !['pages','sheets','slides','notes'].includes(payload.kind)) throw new Error('Unsupported export request.');
   const filters = {
@@ -687,9 +723,11 @@ ipcMain.handle('file:export', async (event, payload) => {
   // A format that was chosen by name is the only one the window offers.
   const chosen = payload.kind === 'pages' && PAGES_FORMATS.find(format => format.extensions[0] === payload.format);
   if (chosen) filters.splice(0, filters.length, chosen);
+  if (password) filters.splice(1);
   const result = await dialog.showSaveDialog(mainWindow, { defaultPath: cleanFileName(payload.title), filters });
   if (result.canceled || !result.filePath) return { canceled: true };
   let filePath = ensureExtension(result.filePath, filters[0]?.extensions?.[0]);
+  if (password && path.extname(filePath).toLowerCase() !== '.docx') filePath += '.docx';
   if (chosen && path.extname(filePath).toLowerCase() !== `.${chosen.extensions[0]}`) filePath += `.${chosen.extensions[0]}`;
   let preservingOriginalDocx = payload.kind === 'pages' && path.extname(filePath).toLowerCase() === '.docx' && payload.docxSourceId && payload.docxSourceUnchanged === true;
   let applyingDocxTextTransaction = false;
@@ -751,7 +789,7 @@ ipcMain.handle('file:export', async (event, payload) => {
   }
   let exportResult;
   try {
-    exportResult = await exportOfficeFile(exportPayload, filePath, { docxPackageStore });
+    exportResult = await exportOfficeFile(exportPayload, filePath, { docxPackageStore, ...readPassword(password) });
   } catch (error) {
     if (!applyingDocxTextTransaction || error?.code !== 'DOCX_TEXT_TRANSACTION_REJECTED') throw error;
     const fallbackPayload = {
@@ -777,22 +815,24 @@ ipcMain.handle('file:export', async (event, payload) => {
       if (confirmation.response !== 1) return { canceled: true };
     }
     applyingDocxTextTransaction = false;
-    exportResult = await exportOfficeFile(fallbackPayload, filePath, { docxPackageStore });
+    exportResult = await exportOfficeFile(fallbackPayload, filePath, { docxPackageStore, ...readPassword(password) });
   }
   return { canceled: false, filePath, ...(exportResult?.preservedSourcePackage ? { preservedSourcePackage: true } : {}), ...(exportResult?.appliedDocxTextTransaction ? { appliedDocxTextTransaction: true, changedRunCount: exportResult.changedRunCount, changedParagraphCount: exportResult.changedParagraphCount } : {}) };
 });
-ipcMain.handle('project:save', async (event, project) => {
+ipcMain.handle('project:save', async (event, project, password) => {
   if (!senderIsMain(event)) throw new Error('Invalid sender.');
   const result = await dialog.showSaveDialog(mainWindow, { defaultPath: cleanFileName(project?.title || 'Brightdesk project') + '.bdesk', filters: [{ name: 'Brightdesk project', extensions: ['bdesk'] }] });
   if (result.canceled || !result.filePath) return { canceled: true };
   const filePath = ensureExtension(result.filePath, 'bdesk');
-  await exportOfficeFile({ project }, filePath); return { canceled: false, filePath };
+  await exportOfficeFile({ project }, filePath, readPassword(password)); return { canceled: false, filePath };
 });
 ipcMain.handle('project:open', async event => {
   if (!senderIsMain(event)) throw new Error('Invalid sender.');
   const result = await dialog.showOpenDialog(mainWindow, { properties: ['openFile'], filters: [{ name: 'Brightdesk project', extensions: ['bdesk'] }] });
   if (result.canceled || !result.filePaths[0]) return null;
-  const project = await openOfficeFile(result.filePaths[0]);
+  return openChosen(result.filePaths[0]);
+});
+async function checkRetainedWord(project) {
   const pagesDocument = project?.docs?.pages;
   if (pagesDocument?.docxSourceId && docxPackageStore) {
     let sourceAvailable = false;
@@ -807,13 +847,13 @@ ipcMain.handle('project:open', async event => {
     }
   }
   return project;
-});
+}
 ipcMain.handle('file:pdf', async (event, payload) => {
   if (!senderIsMain(event)) throw new Error('Invalid sender.');
   const result = await dialog.showSaveDialog(mainWindow, { defaultPath: cleanFileName(payload?.title || 'Brightdesk document') + '.pdf', filters: [{ name: 'PDF document', extensions: ['pdf'] }] });
   if (result.canceled || !result.filePath) return { canceled: true };
   const filePath = ensureExtension(result.filePath, 'pdf');
-  const requestedPageSize = ['A4', 'Letter', 'Legal'].includes(payload?.pageSize) ? payload.pageSize : 'A4';
+  const requestedPageSize = pageSizeOf(['A4', 'Letter', 'Legal', 'DL', 'C6', 'C5', 'Com10'].includes(payload?.pageSize) ? payload.pageSize : 'A4', 1 / 25.4);
   const pdf = await mainWindow.webContents.printToPDF({
     printBackground: true,
     pageSize: requestedPageSize,
@@ -849,7 +889,13 @@ ipcMain.handle('updates:check', async event => { if (!senderIsMain(event)) throw
 ipcMain.handle('updates:download', async event => { if (!senderIsMain(event)) throw new Error('Invalid sender.'); if (!autoUpdater) return { ok: false }; await autoUpdater.downloadUpdate(); return { ok: true }; });
 ipcMain.handle('updates:install', async event => { if (!senderIsMain(event)) throw new Error('Invalid sender.'); if (!autoUpdater) return { ok: false }; autoUpdater.quitAndInstall(); return { ok: true }; });
 
-app.whenReady().then(async () => { app.setName(packageConfig.productName || 'Brightdesk'); docxPackageStore = new DocxPackageStore(app.getPath('userData')); pagesWordcraftModelStore = new PagesWordcraftModelStore(app.getPath('userData')); dictionaryService = new DictionaryService(app.getPath('userData')); recoveryService = new RecoveryService(app.getPath('userData')); Menu.setApplicationMenu(null); termsAccepted = await hasCurrentTermsAcceptance(); if (termsAccepted) { createWindow(); initUpdater(); } else { createAgreementWindow(); } app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) { if (termsAccepted) createWindow(); else createAgreementWindow(); } }); });
+app.whenReady().then(async () => { app.setName(packageConfig.productName || 'Brightdesk'); docxPackageStore = new DocxPackageStore(app.getPath('userData')); pagesWordcraftModelStore = new PagesWordcraftModelStore(app.getPath('userData')); dictionaryService = new DictionaryService(app.getPath('userData')); recoveryService = new RecoveryService(app.getPath('userData'));
+  voiceManagerHost = createVoiceManagerHost({
+    electron: require('electron'),
+    productName: 'Brightdesk Pages',
+    getMainWindow: () => mainWindow
+  }); Menu.setApplicationMenu(null); termsAccepted = await hasCurrentTermsAcceptance(); if (termsAccepted) { createWindow(); initUpdater(); } else { createAgreementWindow(); } app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) { if (termsAccepted) createWindow(); else createAgreementWindow(); } }); });
+app.on('before-quit', () => { void voiceManagerHost?.dispose(); });
 app.on('before-quit', () => { documentEngineProcess?.close(); });
 app.on('before-quit', () => { quitting = true; });
 app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });

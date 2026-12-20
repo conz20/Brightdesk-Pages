@@ -6,3 +6,5 @@ These two standard GNU licence text files are included unchanged for the Estonia
 - `LGPL-2.1.txt` — official text: https://www.gnu.org/licenses/old-licenses/lgpl-2.1.txt
 
 The dictionary data remains subject to the individual upstream licence expression recorded in `src/dictionary-catalog.json`. The Brightdesk catalogue retains each package's upstream `readme.md` as attribution evidence when installing a dictionary.
+
+`WordNet-3.1.txt` is the licence of the Princeton WordNet data. The synonyms in `src/thesaurus/en.txt.gz` are made from it with `scripts/build-thesaurus.js`.
