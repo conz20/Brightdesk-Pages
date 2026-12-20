@@ -1004,3 +1004,24 @@ html.pages-dark-mode .pages-format-select{background:#252b39;color:#e6e9f1;borde
 .pages-cutout canvas{max-width:100%;max-height:44vh;cursor:crosshair;touch-action:none}
 .pages-dialog label > output{float:right;font-weight:600}
 .pages-dialog .pages-dialog-steps button[aria-pressed="true"]{border-color:var(--pl-accent);background:var(--pl-tint)}
+.editor .pages-index{columns:2;column-gap:36px;margin:0 0 4px}
+.editor .pages-index h2{column-span:all}
+.editor .pages-index p{margin:0;font-size:12.5px;line-height:1.5;break-inside:avoid}
+.editor .pages-index .pages-index-letter{padding-top:9px;font-weight:700;break-after:avoid}
+.editor .pages-index .pages-index-below{padding-left:18px}
+.editor .pages-figures p{margin:0;line-height:1.7}
+.editor .pages-index-mark{background:linear-gradient(#8a7bd8,#8a7bd8) 0 100%/100% 1px no-repeat}
+.editor .pages-bookmark{box-shadow:-2px 0 0 #8a7bd8,2px 0 0 #8a7bd8}
+.editor .pages-field{padding:0 3px;border-radius:3px;background:#eef1fb;box-shadow:0 0 0 1px #c3cbe8;cursor:pointer}
+.editor .pages-field[data-pages-empty]{color:#5f6274}
+.editor .pages-field:hover{box-shadow:0 0 0 1.5px #5a6fc4}
+.editor[data-guard="forms"] .pages-field{background:#fff6d6;box-shadow:0 0 0 1px #d2b55b}
+.editor:is([data-guard="read"],[data-guard="forms"],[data-guard="comments"]){caret-color:transparent}
+.pages-field-editor{position:fixed;z-index:60;padding:6px;background:var(--pl-ribbon);border:1px solid var(--pl-line);border-radius:7px;box-shadow:0 8px 24px #0003}
+.pages-field-editor input{box-sizing:border-box;width:240px;height:32px;padding:0 9px;color:var(--pl-ink);background:var(--pl-field);border:1px solid var(--pl-track);border-radius:5px;font:inherit;color-scheme:light}
+html.pages-dark-mode .pages-field-editor input{color-scheme:dark}
+.pages-dialog-note{margin:0 0 12px;font-size:12.5px;line-height:1.45;opacity:.85}
+.pages-dialog .pages-sign{display:grid;gap:6px;margin-bottom:12px}
+.pages-sign-pad{width:100%;max-width:560px;aspect-ratio:320/84;background:#fff;border:1px solid var(--pl-track);border-radius:6px;cursor:crosshair;touch-action:none}
+.pages-dialog .pages-sign button{justify-self:start}
+@media print{.editor :is(.pages-index-mark,.pages-bookmark,.pages-field){background:none!important;box-shadow:none!important}}

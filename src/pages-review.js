@@ -1,9 +1,9 @@
 // What a comment and a tracked change look like inside a Pages document. Used by the window and by Word export.
 ((root, factory) => {
-  const api = factory();
+  const api = factory(typeof module === 'object' && module.exports ? require('./pages-parts') : root.BrightdeskPagesParts);
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.BrightdeskPagesReview = api;
-})(typeof window === 'undefined' ? globalThis : window, () => {
+})(typeof window === 'undefined' ? globalThis : window, parts => {
   'use strict';
 
   const MAX_TEXT = 5000;
@@ -98,6 +98,7 @@
       run !== null &&
       typeof run === 'object' &&
       typeof run.text === 'string' &&
+      (run.mark === undefined || typeof run.mark === 'object') &&
       Array.isArray(run.comments) &&
       run.comments.every(comment => readComment(JSON.stringify(comment)) !== null) &&
       (run.footnote === undefined || typeof run.footnote === 'string') &&
@@ -160,7 +161,13 @@
       ];
     };
     let changes = 0;
+    const numbers = new Map();
+    const numberOf = name => numbers.get(name) || numbers.set(name, 100_000 + numbers.size).get(name);
+    const raw = xml => docx.ImportedXmlComponent.fromXmlString(xml);
+    let boxes = 200_000;
     const write = run => {
+      if (run.mark) return parts.wordMark(run.mark, numberOf).map(raw);
+      if (run.field) return [raw(parts.wordField(run, (boxes += 1)))];
       if (run.picture?.equation && equation) return [equation(run.picture.equation)];
       if (run.picture) return picture(run);
       if (run.footnote !== undefined) {
@@ -170,7 +177,8 @@
       }
       const pieces = run.text.split('\n').map((text, at) => writeWords({ ...run, text }, at > 0));
       const link = /^(?:https?:|mailto:)/i.test(run.link || '') ? run.link : '';
-      const place = /^#(pages-(?:heading|caption)-[\w-]+)$/.exec(run.link || '')?.[1];
+      const target = (run.link || '').slice(1);
+      const place = parts.isPlace(target) ? target.slice(parts.PLACE.length) : /^#(pages-(?:heading|caption)-[\w-]+)$/.exec(run.link || '')?.[1];
       if (place && !run.change)
         return run.page ? [new docx.PageReference(place, { hyperlink: true })] : [new docx.InternalHyperlink({ anchor: place, children: pieces })];
       return link && !run.change ? [new docx.ExternalHyperlink({ link, children: pieces })] : pieces;

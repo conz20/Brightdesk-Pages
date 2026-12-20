@@ -19,7 +19,7 @@ test('DOCX export cancellation returns before writing the new file', () => {
   const main = read('main.js');
   const confirmAt = main.indexOf('const lossWarning = preservingOriginalDocx || applyingDocxTextTransaction ? null : getDocxExportWarning(exportPayload, path.extname(filePath));');
   const cancelAt = main.indexOf('if (confirmation.response !== 1) return { canceled: true };', confirmAt);
-  const exportAt = main.indexOf('exportResult = await exportOfficeFile(exportPayload, filePath, { docxPackageStore });', confirmAt);
+  const exportAt = main.indexOf('exportResult = await exportOfficeFile(exportPayload, filePath, { docxPackageStore, ...readPassword(password) });', confirmAt);
   assert.ok(confirmAt >= 0);
   assert.ok(cancelAt > confirmAt);
   assert.ok(exportAt > cancelAt);
@@ -38,7 +38,7 @@ test('an unchanged DOCX source skips conversion-loss confirmation and is passed 
   const main = read('main.js');
   assert.match(main, /preservingOriginalDocx\s*=\s*payload\.kind === 'pages'[\s\S]*?payload\.docxSourceUnchanged === true/);
   assert.match(main, /preservingOriginalDocx \|\| applyingDocxTextTransaction \? null : getDocxExportWarning/);
-  assert.match(main, /exportOfficeFile\(exportPayload, filePath, \{ docxPackageStore \}\)/);
+  assert.match(main, /exportOfficeFile\(exportPayload, filePath, \{ docxPackageStore, \.\.\.readPassword\(password\) \}\)/);
   assert.match(main, /preservedSourcePackage: true/);
 });
 
@@ -48,7 +48,7 @@ test('missing or corrupted local DOCX source requires a warning before conversio
   assert.match(main, /retained original DOCX package is not available or failed its integrity check/);
   assert.match(main, /docxSourceUnchanged: false/);
   assert.match(main, /getDocxExportWarning\(exportPayload, path\.extname\(filePath\)\)/);
-  assert.match(main, /exportOfficeFile\(exportPayload, filePath, \{ docxPackageStore \}\)/);
+  assert.match(main, /exportOfficeFile\(exportPayload, filePath, \{ docxPackageStore, \.\.\.readPassword\(password\) \}\)/);
 });
 test('a rejected safe DOCX transaction requires a second cancel-first conversion confirmation', () => {
   const main = read('main.js');
@@ -56,7 +56,7 @@ test('a rejected safe DOCX transaction requires a second cancel-first conversion
   assert.match(main, /The safe text-only DOCX transaction could not be applied/);
   assert.match(main, /const fallbackWarning = getDocxExportWarning\(fallbackPayload/);
   assert.match(main, /if \(confirmation\.response !== 1\) return \{ canceled: true \};/);
-  assert.match(main, /exportOfficeFile\(fallbackPayload, filePath, \{ docxPackageStore \}\)/);
+  assert.match(main, /exportOfficeFile\(fallbackPayload, filePath, \{ docxPackageStore, \.\.\.readPassword\(password\) \}\)/);
 });
 test('safe text-only DOCX edits bypass conversion warning only after source and layout verification', () => {
   const main = read('main.js');

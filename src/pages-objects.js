@@ -54,7 +54,21 @@
             soft: stroke.soft === true,
             points: stroke.points.map(Math.round)
           }))
-      }
+      },
+    // Like the signature line of other word processors: a line with a name under it, and room to sign.
+    signature: value => {
+      const signs = KINDS.drawing({ strokes: value.strokes || [] });
+      return (
+        signs && {
+          kind: 'signature',
+          name: text(value.name, 80).trim(),
+          role: text(value.role, 80).trim(),
+          signed: text(value.signed, 80).trim(),
+          date: text(value.date, 40).trim(),
+          strokes: signs.strokes
+        }
+      );
+    }
   };
   function normalize(value) {
     if (value === null || typeof value !== 'object' || !Object.hasOwn(KINDS, value.kind)) return null;
@@ -379,7 +393,32 @@
     return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">${lines.join('')}</svg>`;
   }
 
+  const SIGN = { width: 320, height: 132, line: 84 };
+  const escape = words => String(words).replace(/[&<>"]/g, sign => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[sign]);
+  function drawSignature({ name, role, signed, date, strokes }) {
+    const { width, height, line } = SIGN;
+    const words = (value, x, y, size, look = '') =>
+      value ? `<text x="${x}" y="${y}" font-family="Carlito, Calibri, sans-serif" font-size="${size}" fill="#26262c" ${look}>${escape(value)}</text>` : '';
+    const drawn = strokes.length ? drawStrokes({ width, height: line, strokes }).replace('<svg ', '<svg x="0" y="0" ') : '';
+    const inside = [
+      words('×', 10, line - 8, 24),
+      drawn,
+      words(signed, 34, line - 10, Math.min(34, Math.round(500 / Math.max(10, signed.length))), 'font-style="italic"'),
+      words(date, width - 8, 14, 12, 'text-anchor="end"'),
+      `<path d="M8 ${line}H${width - 8}" stroke="#26262c" stroke-width="1.5"/>`,
+      words(name, 10, line + 20, 14),
+      words(role, 10, line + 38, 13)
+    ];
+    return {
+      svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">${inside.join('')}</svg>`,
+      width,
+      height
+    };
+  }
+
   const SAYS = {
+    signature: ({ name, role, signed, date, strokes }) =>
+      `Signature line${name || role ? `: ${[name, role].filter(Boolean).join(', ')}` : ''}${signed || strokes.length ? `. Signed${signed ? ` by ${signed}` : ''}${date ? `, ${date}` : ''}` : ''}`,
     shape: object => `Shape: ${object.shape}${object.words ? `. ${object.words}` : ''}`,
     chart: object => `Chart${object.title ? `: ${object.title}` : ''}`,
     equation: object => `Equation: ${object.words}`,
@@ -397,6 +436,8 @@
     toMathml,
     toWord,
     drawStrokes,
+    SIGN,
+    drawSignature,
     describe
   });
 });

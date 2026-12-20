@@ -318,12 +318,14 @@ function addPagesInsertRibbon(toolbar) {
     action: insertPagesTextBox
   });
 
-  pagesTool(ribbonGroup(toolbar, 'Links'), {
+  const links = ribbonGroup(toolbar, 'Links');
+  pagesTool(links, {
     icon: 'link',
     caption: 'Link',
     size: 'large',
     action: insertPagesLink
   });
+  addPagesBookmarkTool(links);
 
   const edges = ribbonGroup(toolbar, 'Header & Footer');
   ['header', 'footer'].forEach(part =>
@@ -344,7 +346,17 @@ function addPagesInsertRibbon(toolbar) {
     action: togglePagesPageNumbers
   });
 
-  const text = pagesToolStack(ribbonGroup(toolbar, 'Text'), 'pages-tool-stack');
+  addPagesPartTools(toolbar);
+
+  const textGroup = ribbonGroup(toolbar, 'Text');
+  pagesTool(textGroup, {
+    icon: 'signature',
+    caption: 'Signature line',
+    hint: 'A line with a name under it, to sign by typing or drawing',
+    size: 'large',
+    action: () => openPagesSignature()
+  });
+  const text = pagesToolStack(textGroup, 'pages-tool-stack');
   pagesTool(text, {
     icon: 'calendar',
     caption: word('date'),
@@ -591,6 +603,7 @@ function addPagesReferencesRibbon(toolbar) {
     action: insertPagesCaption
   });
   addPagesReferenceTools(toolbar);
+  addPagesIndexTools(toolbar);
 }
 
 /* ---------- Mailings and email ---------- */
@@ -800,28 +813,29 @@ function addPagesReviewRibbon(toolbar) {
     size: 'large',
     action: showPagesWordCount
   });
-  const speech = ribbonGroup(toolbar, 'Speech');
+  const speech = pagesToolStack(ribbonGroup(toolbar, 'Speech & language'), 'pages-tool-stack');
   pagesTool(speech, {
     icon: 'speak',
     caption: 'Read aloud',
     hint: 'Start, pause or resume using a voice on this computer',
-    size: 'large',
+    size: 'small',
     action: togglePagesReadAloud
   });
   pagesTool(speech, {
     icon: 'stop',
     caption: 'Stop',
     hint: 'Stop reading the document',
-    size: 'large',
+    size: 'small',
     action: () => stopPagesReadAloud()
   });
-  pagesTool(ribbonGroup(toolbar, 'Language'), {
+  pagesTool(speech, {
     icon: 'language',
     caption: 'Language',
-    size: 'large',
+    size: 'small',
     action: () => $('manage-languages').click()
   });
   addPagesReviewGroups(toolbar);
+  addPagesSafetyTools(toolbar);
   addCompare();
 }
 

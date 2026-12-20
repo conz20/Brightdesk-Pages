@@ -72,6 +72,20 @@ window.BrightdeskPagesRichText = (() => {
       runs.push({ text: '\t', ...style });
       return;
     }
+    if (node.matches('.pages-field')) {
+      const { pagesField: kind, pagesHint: hint, pagesChoices: choices } = node.dataset;
+      const field = {
+        kind,
+        ...(hint ? { hint } : {}),
+        ...(choices ? { choices: choices.split('|') } : {}),
+        ...(node.hasAttribute('data-pages-empty') ? { empty: true } : {})
+      };
+      runs.push({ text: node.textContent, ...style, field });
+      return;
+    }
+    // Only Word files have a place for these marks.
+    const name = review && node.matches('.pages-bookmark') ? node.id.replace('pages-bookmark-', '') : '';
+    if (name) runs.push({ text: '', mark: { kind: 'bookmark', name } });
     if (node.matches('.pages-ref[data-pages-ref="page"]')) style = { ...style, page: true };
     if (review) style = review(node, style);
     else if (node.tagName === 'DEL') return;
@@ -88,6 +102,9 @@ window.BrightdeskPagesRichText = (() => {
         }
       });
     else node.childNodes.forEach(child => runsOf(child, styleOf(node, style), runs));
+    if (name) runs.push({ text: '', mark: { kind: 'bookmarkEnd', name } });
+    if (review && node.matches('.pages-index-mark'))
+      runs.push({ text: '', mark: { kind: 'entry', entry: node.getAttribute('data-pages-entry') || node.textContent } });
   }
   function line(nodes, more, style = {}) {
     const runs = [];
@@ -99,12 +116,12 @@ window.BrightdeskPagesRichText = (() => {
   function lookOf(element) {
     const look = /^pages-doc-(title|subtitle)$/.exec(element.className)?.[1];
     const own = /^pages-own-([a-z0-9]+)$/.exec(element.className)?.[1];
-    return look ? { look } : own ? { own } : element.className === 'pages-doc-no-spacing' ? { tight: true } : {};
+    return look ? { look } : own ? { own } : ['pages-doc-no-spacing', 'pages-index-letter', 'pages-index-entry', 'pages-index-below', 'pages-figure-entry'].includes(element.className) ? { tight: true } : {};
   }
   // A place that something points at, and where the Tab key stops.
   function marksOf(element) {
     const tabs = element.getAttribute?.('data-pages-tabs');
-    const indent = Math.min(1200, Math.round(parseFloat(element.style?.marginLeft) || 0));
+    const indent = element.className === 'pages-index-below' ? 24 : Math.min(1200, Math.round(parseFloat(element.style?.marginLeft) || 0));
     return {
       ...(/^pages-(heading|caption)-/.test(element.id) ? { anchor: element.id } : {}),
       ...(tabs ? { tabs } : {}),

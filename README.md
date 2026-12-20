@@ -130,6 +130,14 @@ These are configured build targets, not confirmation that a package has passed i
 - **Long tables** go on over the next pages, and their heading can come back on every page. In a document with columns or text beside pictures, a table stays in one piece.
 - **Look of a picture**: brightness, contrast, colour and ten ways to recolour it. The original is kept. **Remove the background** works on this computer, without the internet.
 - **Borders and shading** for paragraphs, **space between letters**, **line numbers** in the margin, and **hyphens** for long words at the end of a line in English, German, French and Spanish. Word files keep all of these.
+- **Index**: mark words, one place or everywhere, and add an index that keeps its page numbers right. **Table of figures** lists every caption.
+- **Bookmarks** give a place a name to go to or point at. **Quick Parts** keep text you use often: type the name and press F3.
+- **Boxes to fill in** for forms: text, a tick, a list to choose from or a date. Word files keep them as content controls.
+- **Protection**: allow no changes, only comments, only the boxes to fill in, or only tracked changes, with or without a password. A Word file keeps the same protection without the password.
+- **Save with a password** as a Word or Brightdesk file. The file is locked with AES-256, and nobody can open it without the password.
+- **Inspect a document** before you share it, and take out comments, tracked changes, names and other facts. **Document properties** go into Word files.
+- **Signature lines** to sign by typing or drawing. They are pictures of a signature, not digital certificates.
+- **Open old Word files** (.doc, Word 97 to 2003): headings, text, lists, tables, links and PNG or JPEG pictures. **Open and save LaTeX** (.tex) with equations.
 - Recover a recent unsaved copy of the active Pages document after an unexpected close; recovery data remains on this device.
 - Flow content onto multiple paper pages and insert explicit page breaks. PDF export uses the selected paper size and orientation.
 

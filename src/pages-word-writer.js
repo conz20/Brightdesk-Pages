@@ -10,6 +10,7 @@ const { toWord } = require('./pages-objects');
 const { normalizeExtras, readTabs, readStyle, LEVELS } = require('./pages-extras');
 const looks = require('./pages-looks');
 const { normalizePageLayout } = require('./page-layout');
+const { putFactsInWord } = require('./word-facts');
 
 const DEEPEST = 8;
 const BOX_FILLS = { grey: 'F0F0F3', blue: 'E6EEFB', green: 'E6F4EA', yellow: 'FFF6D6' };
@@ -139,7 +140,7 @@ async function writeWord({ rich, page, title = '', running, extras }) {
   let list = 0;
   let before = null;
 
-  const styles = normalizeExtras(extras)?.styles || [];
+  const { styles = [], facts, guard } = normalizeExtras(extras) || {};
   const known = new Set(styles.map(style => style.id));
   const TAB_TYPES = { l: 'LEFT', c: 'CENTER', r: 'RIGHT', d: 'DECIMAL' };
   const LEADERS = { '.': 'DOT', '-': 'HYPHEN', _: 'UNDERSCORE' };
@@ -407,7 +408,7 @@ async function writeWord({ rich, page, title = '', running, extras }) {
       };
     })
   });
-  return docx.Packer.toBuffer(file);
+  return putFactsInWord(await docx.Packer.toBuffer(file), { facts, guard });
 }
 
 module.exports = { writeWord };

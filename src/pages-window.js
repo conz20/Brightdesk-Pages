@@ -55,6 +55,8 @@ function arrangePagesWindow() {
   arrangePagesObjects();
   arrangePagesExtras();
   arrangePagesTables();
+  arrangePagesParts();
+  arrangePagesSafety();
   arrangePagesProofing();
   arrangePagesFileArea();
   document.addEventListener('selectionchange', schedulePagesFontReadout);

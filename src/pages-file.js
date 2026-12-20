@@ -1,4 +1,4 @@
-/* global $, editor, state, activeDoc, clone, defaults, pageLayout, persist, render, serializePagesDocument, pageHasRecoverableState, ensurePagesWordCraftDocumentId, clearPageRecoverySnapshot, savePagesNow, executePagesQuickCommand, openFile, saveProject, exportPdf, emailPagesDocument, applyPageLayout, renderToolbar, setPagesTheme, setStatus, pagesSaveWord, readPagesFinalText, normalisePagesImportWarnings */
+/* global pagesExtrasOf, $, editor, state, activeDoc, clone, defaults, pageLayout, persist, render, serializePagesDocument, pageHasRecoverableState, ensurePagesWordCraftDocumentId, clearPageRecoverySnapshot, savePagesNow, executePagesQuickCommand, openFile, saveProject, exportPdf, emailPagesDocument, applyPageLayout, renderToolbar, setPagesTheme, setStatus, pagesSaveWord, readPagesFinalText, normalisePagesImportWarnings */
 /* exported arrangePagesFileArea, openPagesFileArea */
 // The File area of Pages: new and recent documents, saving, and the Print page.
 
@@ -57,7 +57,8 @@ async function exportPagesAs(format) {
       title: $('doc-title').value || 'Document',
       rich: window.BrightdeskPagesRichText.read(editor),
       page: pageLayout.normalizePageLayout(activeDoc().pageSettings || {}),
-      running: pagesRunning.runningOf(activeDoc()) || undefined
+      running: pagesRunning.runningOf(activeDoc()) || undefined,
+      extras: pagesExtrasOf(activeDoc()) || undefined
     });
     if (!result?.canceled) setStatus(changes ? 'Saved with all changes accepted and without comments' : 'Saved');
   } catch (error) {
@@ -82,6 +83,7 @@ function arrangePagesFileArea() {
       exportItems: [
         ['odt', 'OpenDocument text', 'For LibreOffice and other word processors. Keeps headings, lists, tables, pictures and styles.'],
         ['rtf', 'Rich Text', 'Opens in almost every word processor, old and new.'],
+        ['tex', 'LaTeX document', 'For typesetting with LaTeX. Keeps headings, lists, tables, notes and equations. Pictures show their description.'],
         ['md', 'Markdown', 'Plain words with simple marks for headings, lists, links and tables.'],
         ['txt', 'Plain text', 'Only the words.']
       ].map(([format, caption, about]) => ({ caption, about, drawing: 'file', pick: () => void exportPagesAs(format) })),

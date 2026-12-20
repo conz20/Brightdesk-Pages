@@ -62,6 +62,7 @@ const PAGES_DRAW = {
   shape: drawPagesShape,
   chart: object => drawPagesChart(object),
   equation: drawPagesEquation,
+  signature: object => pagesObjects.drawSignature(object),
   drawing: object => ({
     svg: pagesObjects.drawStrokes(object),
     width: object.width,
@@ -116,6 +117,7 @@ async function putPagesObject(made, old) {
         shape: 'Shape added',
         chart: 'Chart added',
         equation: 'Equation added',
+        signature: 'Signature line added. Click it twice to sign',
         drawing: 'Drawing added'
       }[object.kind]
     );
@@ -132,6 +134,7 @@ function changePagesObject(picture) {
       shape: openPagesShape,
       chart: openPagesChart,
       equation: openPagesEquation,
+      signature: openPagesSignature,
       drawing: openPagesDrawing
     })[object.kind](object, picture);
 }

@@ -2097,6 +2097,7 @@ function serializePagesDocument() {
     }
   }
   if (typeof joinPagesTables === 'function') joinPagesTables(output);
+  if (typeof cleanPagesFields === 'function') cleanPagesFields(output);
   // This mark only tells the screen which lines run across the columns.
   return output.innerHTML.replaceAll(' data-pages-across=""', '');
 }
@@ -2202,7 +2203,7 @@ function paginatePagesDocument() {
     : null;
   const existingPages = [...editor.children].filter(node => node.classList.contains('pages-document-page'));
   numberPagesNotes();
-  if (launchAppId === 'pages') { refreshPagesLooks(); refreshPagesExtras(); refreshPagesSums(); dressPagesTables(); hyphenatePages(); layoutPagesTabs(); }
+  if (launchAppId === 'pages') { refreshPagesLooks(); refreshPagesExtras(); refreshPagesParts(); refreshPagesSums(); dressPagesTables(); hyphenatePages(); layoutPagesTabs(); }
   const allNodes = getPagesSourceNodes();
   // The rest of a table on a later page belongs to the table where it starts.
   const sourceNodes = launchAppId === 'pages' ? firstPagesTables(allNodes, pagesNeedFlow()) : allNodes;
@@ -3091,7 +3092,7 @@ async function exportPayload(){
       try {
         docxSourceLayoutUnchanged=await fingerprintPagesDocxLayoutState(doc)===doc.docxSourceLayoutFingerprint;
         // The text-only Word path has no place for comments, tracked changes, sections or boxes, so it must not be used for them.
-        if(editor.querySelector('ins, del, [data-pages-comment], .pages-footnote, hr[data-pages-section], hr[data-pages-column-break], [data-pages-wrap], [class^="pages-own-"], .pages-tab, [data-pages-levels], .pages-ref')) docxSourceLayoutUnchanged=docxSourceUnchanged;
+        if(editor.querySelector('ins, del, [data-pages-comment], .pages-footnote, hr[data-pages-section], hr[data-pages-column-break], [data-pages-wrap], [class^="pages-own-"], .pages-index-mark, .pages-bookmark, .pages-field, .pages-tab, [data-pages-levels], .pages-ref')) docxSourceLayoutUnchanged=docxSourceUnchanged;
         if(docxSourceLayoutUnchanged && !docxSourceUnchanged) docxProjection=sourceProjection;
       } catch { docxSourceLayoutUnchanged=false; }
     }
@@ -3146,7 +3147,7 @@ function escapeHtml(value){return String(value).replace(/[&<>"']/g,ch=>({'&':'&a
 async function openFile(){
   if(pagesAutosave.hasUnsavedChanges()&&!confirm('You have changes that are not saved. Open another file and lose them?'))return false;
   try{
-    const data=await window.brightdesk.openFile();
+    const data=await drawPagesFileEquations(await unlockPagesFile(await window.brightdesk.openFile()));
     if(!data)return false;
     const freshDocxImport = data?.kind === 'pages' && typeof data.docxSourceId === 'string';
     stopPagesReadAloud(false);
