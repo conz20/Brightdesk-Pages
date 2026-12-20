@@ -37,7 +37,8 @@
     "verify:desktop:win": "node scripts/verify-desktop-installers.js win release/apps pages",
     "verify:desktop:mac": "node scripts/verify-desktop-installers.js mac release/apps pages",
     "verify:desktop:linux": "node scripts/verify-desktop-installers.js linux release/apps pages",
-    "build:document-engine": "node scripts/build-document-engine.js"
+    "build:document-engine": "node scripts/build-document-engine.js",
+    "verify:voice-native": "node scripts/verify-native-voice-runtime.js"
   },
   "dependencies": {
     "docx": "9.16.2",
@@ -50,7 +51,8 @@
     "mammoth": "1.13.0",
     "nspell": "2.1.5",
     "pptxgenjs": "4.0.1",
-    "sherpa-onnx": "2.0.4"
+    "sherpa-onnx": "2.0.4",
+    "@brightdesk/voice": "git+https://github.com/conz20/Brightdesk-Voice.git#d4e58376eee41178a3e6e9a25a738945d897b46d"
   },
   "devDependencies": {
     "electron": "45.8.0",
