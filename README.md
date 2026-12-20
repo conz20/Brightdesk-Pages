@@ -35,13 +35,13 @@ Brightdesk Pages is its own separate program. It opens, works and closes without
 
 ## Languages
 
-The main window of Pages can be shown in 16 languages: English (Australia), Arabic, Chinese (Simplified and Traditional), French, German, Hindi, Indonesian, Italian, Japanese, Korean, Portuguese (Brazil), Russian, Spanish, Turkish and Vietnamese.
+The window of Pages, its menus and its File area can be shown in 16 languages: English (Australia), Arabic, Chinese (Simplified and Traditional), French, German, Hindi, Indonesian, Italian, Japanese, Korean, Portuguese (Brazil), Russian, Spanish, Turkish and Vietnamese.
 
 - The first time it opens, Pages uses the language of the computer when it is one of these, and English otherwise. Another language can be chosen under Help, Languages. It works at once and needs no internet.
 - Command search finds a command by its name in the chosen language and by its English name.
 - Only the window is translated. Documents, file names and your own style names stay as you wrote them.
 - **Not yet read by native speakers.** The translations were written by an AI assistant. Corrections are welcome.
-- **Still in English:** longer button tips, drop-down menus, pop-up windows, the File area and most messages.
+- **Still in English:** longer button tips and explanations, names of shapes and icons, the Fonts window and most messages.
 - In Arabic the window runs from right to left. The document area keeps its left-to-right layout.
 
 The words are in `src/window-words/`, one file for each language, and `src/window-words.js` shows them. The tests fail when a word, or a blank such as `{count}`, is missing. Do not change the four oldest files in `src/languages/`: Pages refuses an installed language file that differs from its own.

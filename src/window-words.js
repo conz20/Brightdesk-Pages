@@ -14,9 +14,11 @@
     '#pages-navigation-pane',
     '#pages-status-bar',
   ];
+  // Menus, pop-up windows and the File area are made when they are opened.
+  const OPENED = '.pages-menu, dialog.pages-dialog, .bd-file-area';
   // Words of the person inside those places: headings, pages of the document and fonts.
   const OWN_WORDS =
-    '[contenteditable="true"], .pages-document-page, .pages-outline-item, .pages-page-link span, [data-style^="own-"], .language-card';
+    '[contenteditable="true"], .pages-document-page, .pages-outline-item, .pages-page-link span, [data-style^="own-"], .language-card, [data-own-words], .pages-source > p, .pages-place-list, .bd-file-row:has(time) b, .bd-file-facts dd';
   const ATTRIBUTES = ['title', 'aria-label', 'placeholder', 'data-tooltip'];
   const SHORTCUTS =
     /^(.*?)((?: \((?:(?:Ctrl|Alt|Shift|Cmd)\+[^)]*|F\d{1,2}|(?:Shift|Alt|Ctrl)\+F\d{1,2})\))+)$/;
@@ -132,6 +134,14 @@
 
   let observer = null;
   let active = false;
+  function watch(place) {
+    translateAll(place);
+    observer?.observe(place, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ATTRIBUTES });
+  }
+  // For something that was just made, so that it has its real size before it is put in its place.
+  function show(element) {
+    if (active) watch(element);
+  }
   function setWords(words, names = {}) {
     englishNames = names;
     const next = words && typeof words === 'object' ? words : {};
@@ -141,30 +151,23 @@
     active = !isEmpty;
     translate = makeTranslator(next);
     observer?.disconnect();
-    const places = PLACES.map((selector) =>
-      document.querySelector(selector),
-    ).filter(Boolean);
-    places.forEach(translateAll);
-    if (!active) return;
-    observer = new MutationObserver((changes) => {
-      for (const change of changes) {
-        if (change.type === 'childList')
-          change.addedNodes.forEach((node) => {
-            if (node.isConnected) translateAll(node);
-          });
-        else if (change.type === 'characterData') translateText(change.target);
-        else translateAttributes(change.target);
-      }
-    });
-    places.forEach((place) =>
-      observer.observe(place, {
-        subtree: true,
-        childList: true,
-        characterData: true,
-        attributes: true,
-        attributeFilter: ATTRIBUTES,
-      }),
-    );
+    observer = active ? new MutationObserver(translateChanges) : null;
+    // Going back to English puts the words of the program back in the same places.
+    PLACES.forEach(selector => document.querySelectorAll(selector).forEach(watch));
+    document.querySelectorAll(OPENED).forEach(watch);
+    observer?.observe(document.body, { childList: true });
+  }
+  function translateChanges(changes) {
+    for (const change of changes) {
+      if (change.type === 'characterData') translateText(change.target);
+      else if (change.type === 'attributes') translateAttributes(change.target);
+      else
+        for (const node of change.addedNodes) {
+          if (!node.isConnected) continue;
+          if (change.target !== document.body) translateAll(node);
+          else if (node.matches?.(OPENED)) watch(node);
+        }
+    }
   }
 
   // The English name of a button, whatever language it is shown in.
@@ -192,6 +195,7 @@
 
   window.BrightdeskWindowWords = {
     setWords,
+    show,
     nameOf,
     say: (text) => translate(text),
     makeTranslator,

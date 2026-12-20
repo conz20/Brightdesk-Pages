@@ -54,6 +54,13 @@ test('words that are not from the window stay as they are', () => {
   for (const own of ['My holiday', 'Apply Grandma paragraph style', 'Page one of two', 'Bold (my note)', 'constructor', 'toString']) assert.equal(say(own), own);
 });
 
+test('menus mark the words that somebody typed, so they are never translated', () => {
+  assert.match(read('window-words.js'), /\[data-own-words\]/);
+  assert.match(read('pages-window.js'), /if \(own\) choice\.dataset\.ownWords = '';/);
+  for (const [file, caption] of [['pages-parts-window.js', 'caption: part\\.name,'], ['pages-ribbon-tabs.js', 'caption: name,'], ['pages-extras-window.js', 'source\\.title\\.slice\\(0, 50\\)\\}`,']])
+    assert.match(read(file), new RegExp(`${caption}\\s+own: true,`), file);
+});
+
 test('broken window words are refused', () => {
   assert.throws(() => validateWindowWords([]), /JSON object/);
   assert.throws(() => validateWindowWords({}), /missing/);
@@ -69,4 +76,8 @@ test('the language files people already have are not changed by an update', () =
   // Pages refuses an installed language file that differs from its own, so new words go in src/window-words.
   assert.match(read('main.js'), /path\.join\(__dirname, 'window-words'/);
   for (const code of ['en-AU', 'fr-FR', 'de-DE', 'es-ES']) assert.equal('windowWords' in JSON.parse(read('languages', `${code}.json`)), false);
+});
+
+test('left and right stay the real sides of the page in Arabic', () => {
+  assert.match(read('pages-look.css'), /\[dir="rtl"\] \.pages-dialog \.pages-running-row \{ direction: ltr; \}/);
 });

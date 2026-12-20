@@ -724,6 +724,7 @@ function addPagesMailingsRibbon(toolbar) {
         'Merge fields',
         pagesRecipients.fields.map(name => ({
           caption: name,
+          own: true,
           pick: () => insertPagesText(`«${name}»`)
         })),
         'pages-menu-fields'

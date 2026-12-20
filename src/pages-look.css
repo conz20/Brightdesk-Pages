@@ -336,3 +336,7 @@ html.pages-window .pages-dictation .icon-accent { stroke: #fff; }
 html.pages-window .pages-dictation :is(b, small) { display: block; min-width: 190px; font-size: 13.5px; }
 html.pages-window .pages-dictation small { color: var(--pl-muted); font-size: 12px; }
 html.pages-window .workspace { position: relative; }
+/* Arabic: Left and Right mean the real sides of the page, and Back points back. */
+html.pages-window[dir="rtl"] .pages-dialog .pages-running-row { direction: ltr; }
+html.pages-window[dir="rtl"] .pages-dialog .pages-running-row :is(legend, label) { direction: rtl; }
+html.pages-window[dir="rtl"] .bd-file-rail > button[aria-label]:first-child svg { transform: scaleX(-1); }

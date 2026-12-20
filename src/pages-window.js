@@ -272,9 +272,11 @@ function openPagesMenu(button, label, choices, className) {
   menu.popover = 'auto';
   menu.setAttribute('role', 'group');
   menu.setAttribute('aria-label', label);
-  choices.forEach(({ caption, swatch, current, pick }) => {
+  choices.forEach(({ caption, swatch, current, own, pick }) => {
     const choice = document.createElement('button');
     choice.type = 'button';
+    // Words that somebody typed are never translated.
+    if (own) choice.dataset.ownWords = '';
     if (swatch) {
       const chip = document.createElement('span');
       chip.className = 'pages-menu-swatch';
@@ -295,6 +297,7 @@ function openPagesMenu(button, label, choices, className) {
     if (event.newState === 'closed') menu.remove();
   });
   document.body.append(menu);
+  window.BrightdeskWindowWords.show(menu);
   menu.showPopover();
   const place = button.getBoundingClientRect();
   menu.style.left = `${Math.max(6, Math.min(place.left, window.innerWidth - menu.offsetWidth - 6))}px`;
