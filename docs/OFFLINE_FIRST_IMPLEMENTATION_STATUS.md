@@ -53,11 +53,11 @@ Commit `4682783c7c5db51588449b0d4b3fa98555740320`, Node.js 26.14.0, Rust 1.100.1
 
 | Build | Result | Rust inside the packaged program |
 | --- | --- | --- |
-| [Build win desktop installer](https://github.com/conz20/Brightdesk-Pages/actions/runs/50559958623/job/156009268576) | success | No packaged check in this job |
-| [Build mac desktop installer](https://github.com/conz20/Brightdesk-Pages/actions/runs/50559958623/job/156009268480) | success | No packaged check in this job |
+| [Build win desktop installer](https://github.com/conz20/Brightdesk-Pages/actions/runs/50559958623/job/156009268576) | success | Engine checked and started from the installer's own package |
+| [Build mac desktop installer](https://github.com/conz20/Brightdesk-Pages/actions/runs/50559958623/job/156009268480) | success | Engine checked and started from the installer's own package |
 | [Build native document engine (linux)](https://github.com/conz20/Brightdesk-Pages/actions/runs/50559958623/job/156009268475) | success | Engine started offline and laid out a document; the product launched and restarted |
 | [Build native document engine (win)](https://github.com/conz20/Brightdesk-Pages/actions/runs/50559958623/job/156009268472) | success | Engine started offline and laid out a document; the product launched and restarted |
 | [Build native document engine (mac)](https://github.com/conz20/Brightdesk-Pages/actions/runs/50559958623/job/156009268467) | success | Engine started offline and laid out a document; the product launched and restarted |
-| [Build linux desktop installer](https://github.com/conz20/Brightdesk-Pages/actions/runs/50559958623/job/156009268464) | success | No packaged check in this job |
+| [Build linux desktop installer](https://github.com/conz20/Brightdesk-Pages/actions/runs/50559958623/job/156009268464) | success | Engine checked and started from the installer's own package |
 
 **Not shown by these builds:** running the installer itself, upgrading, removing, and the offline and reconnection tests in section 8 of the contract.
