@@ -58,15 +58,15 @@ jobs:
           - platform: win
             runner: windows-latest
             package_args: --win --dir --x64
-            unpacked_dir: win-unpacked
+            resources_dir: win-unpacked/resources
           - platform: mac
             runner: macos-latest
             package_args: --mac --dir --universal
-            unpacked_dir: mac-universal
+            resources_dir: mac-universal/Brightdesk Pages.app/Contents/Resources
           - platform: linux
             runner: ubuntu-latest
             package_args: --linux --dir --x64
-            unpacked_dir: linux-unpacked
+            resources_dir: linux-unpacked/resources
     runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -101,7 +101,7 @@ jobs:
             }
           }
           Write-Host "Configured MSVC x64 compiler: $compilerPath"
-          & $compilerPath /Bv
+          Write-Host "Compiler version: $((Get-Item $compilerPath).VersionInfo.FileVersion)"
       - name: Install Windows CMake and Ninja
         if: matrix.platform == 'win'
         shell: pwsh
@@ -126,7 +126,7 @@ jobs:
         env:
           BRIGHTDESK_APP_ID: pages
       - name: Verify the packaged Pages app contains the local Voice native runtime
-        run: node scripts/verify-native-voice-runtime.js release/apps/pages/${{ matrix.unpacked_dir }}/resources/native-host
+        run: node scripts/verify-native-voice-runtime.js "release/apps/pages/${{ matrix.resources_dir }}/native-host"
       - name: Verify the packaged Pages app contains its native sidecar
         run: node scripts/verify-packaged-document-engine.js ${{ matrix.platform }} release/apps/pages
       - name: Start the packaged native sidecar offline and lay out a local document
