@@ -60,4 +60,19 @@ Commit `4682783c7c5db51588449b0d4b3fa98555740320`, Node.js 26.14.0, Rust 1.100.1
 | [Build native document engine (mac)](https://github.com/conz20/Brightdesk-Pages/actions/runs/50559958623/job/156009268467) | success | Engine started offline and laid out a document; the product launched and restarted |
 | [Build linux desktop installer](https://github.com/conz20/Brightdesk-Pages/actions/runs/50559958623/job/156009268464) | success | Engine checked and started from the installer's own package |
 
-**Not shown by these builds:** running the installer itself, upgrading, removing, and the offline and reconnection tests in section 8 of the contract.
+## Installed product evidence, 20 December 2026
+
+`node scripts/verify-installer.js <win|mac|linux> <installer folder>` installs the finished installer, makes work through the product's own window with the internet cut off, ends the program without warning, opens it again, loses and regains the connection, installs again over the top, checks the work is still there, and uninstalls. Node.js 26.14.0, Electron 45.8.0.
+
+| System | Result |
+| --- | --- |
+| Linux x64, deb and AppImage, built and run locally (Ubuntu 24.04) | Passed |
+| Windows and macOS installers | Outstanding: runs in this repository's installer job |
+
+The internet is replaced by a local stand-in that records every request made by the windows and by the program behind them. Nothing was requested until new fonts were asked for, and then only `raw.githubusercontent.com` was contacted. Automatic updates stay switched off until a release exists.
+
+The local Linux builds did not contain the Rust part, which can only be built on GitHub here. They show the offline behaviour, not Rust.
+
+This check found that nothing could be typed in a new document, because an empty page gave the caret nowhere to stand. Fixed and tested.
+
+**Still outstanding:** upgrading from an older version (no earlier release exists, so the same version was installed again), an internet connection that is slow or drops part-way through a font download, and import and export of files while offline.
