@@ -218,7 +218,7 @@ The mirror remains owner-gated. Before activation, the owner must add the deploy
 
 - `src/` — the Brightdesk Pages editor and supporting desktop code.
 - `assets/icons/pages.svg` — original Brightdesk Pages application icon.
-- `installer/icons/` — The Windows, macOS and Linux installers use the icon files in `installer/icons/`, made from `assets/icons/pages.svg`. Sizes up to 48 pixels use a simpler drawing, so the icon stays clear on a taskbar. The finished installers still need to be looked at on a real Windows, macOS and Linux computer.
+- `installer/icons/` — The Windows, macOS and Linux installers use the icon files in `installer/icons/`, made from `assets/icons/pages.svg`. Sizes up to 48 pixels use a simpler drawing, so the icon stays clear on a taskbar. The finished installers still need to be looked at on a real Windows, macOS and Linux computer. The small Brightdesk logo, `src/assets/brand/brightdesk-mark.svg`, matches the new Brightdesk Office Suite icon: the same four panels on a deep ink tile.
 - `assets/previews/pages-workspace.svg` — vector drawing of the real window.
 - `scripts/` — build and release verification tools.
 - `tests/` — automated checks.
