@@ -59,6 +59,8 @@ function arrangePagesWindow() {
   arrangePagesSafety();
   arrangePagesProofing();
   arrangePagesFileArea();
+  // The window opens on Home once everything else is in place.
+  if (state.view === 'workspace') setTimeout(() => pagesFileArea.openAtStart());
   document.addEventListener('selectionchange', schedulePagesFontReadout);
 }
 

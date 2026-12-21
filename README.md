@@ -132,6 +132,8 @@ These are configured build targets, not confirmation that a package has passed i
 - **Shapes**: more than 150 to choose from, such as boxes, arrows, flowchart shapes, stars, banners and speech bubbles, with your own colours, size and words, from the Insert tab.
 - **Charts**: type or paste numbers and draw them as columns, bars, lines, an area, a pie, a ring or dots.
 - **Templates with real pictures**: 16 ready-made documents (resumes, letters, a report, a proposal, minutes, an invoice, a newsletter, a lesson plan, a flyer, an invitation and more) on the Home and New pages. Search or choose a group, look at every page in a large picture, then press Create. The pictures are taken from Brightdesk Pages itself, so they show what opens. They come with the product and work offline.
+- **Opens on Home, like Word**: the window starts on the Home page, with a blank file, the template pictures and recent work. Back or Esc goes straight to your work, and File > Options > Start up turns this off. `tests/start-on-home.test.js` covers it.
+- **A real picture of the empty file**: like Word, the empty file is the first card among the templates on Home and New, with a picture of what opens, taken from the product itself in light and dark. `npm run templates:pictures blank` takes it again.
 - **Equations**: write maths the way you say it, such as x = (-b ± sqrt(b^2 - 4ac))/(2a), and see it at once. Alt+= opens it. In a Word file it is a real equation that can be changed there.
 - Pictures in a Word file are no longer cut off to the height of one line in LibreOffice.
 - **Draw by hand** with a pen, a marker and an eraser, using a mouse, a pen or a finger.
@@ -212,13 +214,13 @@ The private [Brightdesk-Archives](https://github.com/conz20/Brightdesk-Archives)
 
 The branch-scoped `archives-private-pr-validation.yml` workflow runs the Brightdesk-Archives handoff PR regression suite on a standard public GitHub-hosted runner. It uses a short-lived GitHub App token restricted to Contents: Read on Brightdesk-Archives, checks out the explicitly pinned PR commit, and runs the Node.js and Python test suites. It is triggered only by an owner push to the named Pages handoff branch. It checks only whether the Archive deploy-key secret exists and whether its derived public fingerprint matches the approved key; it never prints or uses the private key, performs an SSH write, starts a mirror or publishes private test details in public logs. This is validation only, not backup evidence.
 
-The mirror remains owner-gated. Before activation, the owner must add the deploy key's public half to Brightdesk-Archives with write access and save the matching private half as the Pages Actions secret `BRIGHTDESK_ARCHIVE_DEPLOY_KEY`. The existing `BRIGHTDESK_ARCHIVE_BACKUP_ENABLED` variable must also be deliberately enabled. Until the first run verifies all 28 repositories, exact refs and commit SHAs, Git objects, Git LFS payloads where present, Version History and the Archive manifest by read-back, no complete backup or restore is claimed. Passing code tests alone is not backup evidence. The pull-request check also runs the real backup script end to end against throwaway repositories, including a fresh runner's first backup, a second backup and a restore. The separate second-copy job refuses to run unless its destination repository is confirmed private. The backup itself also stops before reading any source unless Brightdesk-Archives is confirmed private. If a source reuses a deleted branch name as a folder (for example `work`, then `work/new`), the old stable ref is removed only when an earlier snapshot already holds the same name and commit.
+The mirror remains owner-gated. Before activation, the owner must add the deploy key's public half to Brightdesk-Archives with write access and save the matching private half as the Pages Actions secret `BRIGHTDESK_ARCHIVE_DEPLOY_KEY`. The existing `BRIGHTDESK_ARCHIVE_BACKUP_ENABLED` variable must also be deliberately enabled. On 21 December 2026 the owner made a new deploy key, installed it this way, and the three Archive workflows and their tests were changed to pin its fingerprint in place of the earlier key's. Each workflow still refuses to connect if the stored key does not match. Until the first run verifies all 28 repositories, exact refs and commit SHAs, Git objects, Git LFS payloads where present, Version History and the Archive manifest by read-back, no complete backup or restore is claimed. Passing code tests alone is not backup evidence. The pull-request check also runs the real backup script end to end against throwaway repositories, including a fresh runner's first backup, a second backup and a restore. The separate second-copy job refuses to run unless its destination repository is confirmed private. The backup itself also stops before reading any source unless Brightdesk-Archives is confirmed private. If a source reuses a deleted branch name as a folder (for example `work`, then `work/new`), the old stable ref is removed only when an earlier snapshot already holds the same name and commit.
 
 ## Project files
 
 - `src/` — the Brightdesk Pages editor and supporting desktop code.
 - `assets/icons/pages.svg` — original Brightdesk Pages application icon.
-- `installer/icons/` — The Windows, macOS and Linux installers use the icon files in `installer/icons/`, made from `assets/icons/pages.svg`. Sizes up to 48 pixels use a simpler drawing, so the icon stays clear on a taskbar. The finished installers still need to be looked at on a real Windows, macOS and Linux computer.
+- `installer/icons/` — The Windows, macOS and Linux installers use the icon files in `installer/icons/`, made from `assets/icons/pages.svg`. Sizes up to 48 pixels use a simpler drawing, so the icon stays clear on a taskbar. The finished installers still need to be looked at on a real Windows, macOS and Linux computer. The small Brightdesk logo, `src/assets/brand/brightdesk-mark.svg`, matches the new Brightdesk Office Suite icon: the same four panels on a deep ink tile.
 - `assets/previews/pages-workspace.svg` — vector drawing of the real window.
 - `scripts/` — build and release verification tools.
 - `tests/` — automated checks.
@@ -302,6 +304,19 @@ This is maintainer-only automation, not a customer-facing feature or runtime dep
 ## Brightdesk Suite launch registration
 
 The standalone installer preserves the native application identifiers expected by Brightdesk Suite: macOS bundle ID: `org.brightdesk.pages`, Windows Start Menu shortcut `Programs/Brightdesk/Brightdesk Pages.lnk`, and Linux desktop entry `org.brightdesk.pages.desktop`. The installer configuration keeps these names aligned with the Suite's separate-app launcher. Native installation and open/close verification is still required on each operating system; configuration alone is not proof that an installer has been tested.
+
+## Offline acceptance
+
+`tests/offline-acceptance.e2e.test.js` opens the real Pages three times with the network turned off, using a new, empty profile. `tests/offline/network-recorder.js` blocks every connection the main process or any window tries to make, and writes each attempt down. It is the same file used in Brightdesk Notes. The Pages-specific steps are in `tests/offline/product-steps.js`. The test checks that:
+
+- the first-start agreement, typing a new document and installing a bundled language pack all work without a connection;
+- typing still saves while an update check fails, and the check can be tried again without restarting;
+- after closing and reopening, all the words are still there and Find locates them;
+- no request carries the document, and nothing tries to reach anywhere except the official update locations. In the current run, Pages made no network attempts at all.
+
+It needs a display, so `npm test` skips it. To run it, use `BRIGHTDESK_OFFLINE_E2E=1 npm run test:offline` on Windows or macOS, and put `xvfb-run -a` in front on Linux. To keep the evidence files, set `BRIGHTDESK_OFFLINE_REPORT` to a folder. `.github/workflows/offline-acceptance.yml` runs it on Windows, macOS and Linux for every change to Pages and keeps the evidence for 30 days.
+
+It runs Pages from source. The installed builds and update checks against a real release have not been tested offline yet, so the offline-first status remains **Not yet evidenced** until they are.
 
 ## Local dependency folder
 

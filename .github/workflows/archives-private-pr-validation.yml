@@ -69,7 +69,7 @@ jobs:
           printf '%s\n' "$ARCHIVE_DEPLOY_KEY" > "$key_path"
           chmod 600 "$key_path"
           fingerprint="$(ssh-keygen -y -P '' -f "$key_path" | ssh-keygen -lf - -E sha256 | awk '{print $2}')"
-          expected_fingerprint="SHA256:6y7Ivm/zXyrL5F/PPNuqSmgMmfAcuidpTErrqhTvoMA"
+          expected_fingerprint="SHA256:owWXeS5hlzSZFCK0uvZBShTxCvp5uzj6U/Gt62Jn2ic"
           rm -f "$key_path"
           if [[ "$fingerprint" != "$expected_fingerprint" ]]; then
             echo "::error::The Archive deploy-key secret does not match the approved public-key fingerprint. No SSH connection or Archive write was attempted."
