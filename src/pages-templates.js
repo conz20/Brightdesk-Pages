@@ -1693,6 +1693,507 @@
           )
         );
       }
+    },
+    {
+      id: 'creative-resume',
+      name: 'Creative resume',
+      group: 'Resumes and letters',
+      about: 'A bright resume with a wide coloured heading and two columns. Good for design, media, events and shops.',
+      inside: ['Large name on a warm colour', 'Experience beside skills and tools', 'Fits on one page'],
+      words: 'cv curriculum vitae colourful designer job application',
+      page: { margin: 'narrow' },
+      styles: {
+        gname: ['Name', { font: 'Playfair Display', size: 40, bold: true, colour: '#ffffff', spacing: 1, before: 22, after: 4 }],
+        grole: ['Role', { font: 'Inter', size: 13, colour: '#ffe4dc', after: 10 }],
+        gmeta: ['Contact details', { font: 'Inter', size: 10, colour: '#ffffff', after: 20 }],
+        ghead: ['Section heading', { font: 'Playfair Display', size: 17, bold: true, colour: '#b83a26', before: 16, after: 8 }],
+        gjob: ['Job', { font: 'Inter', size: 11, bold: true, colour: '#2f2320', before: 8, after: 2 }],
+        gwhen: ['Place and time', { font: 'Inter', size: 9.5, colour: '#8a625a', after: 4 }],
+        gtext: ['Text', { font: 'Inter', size: 10, colour: '#3a2d2a', spacing: 1.5, after: 8 }]
+      },
+      html: () => {
+        const job = (name, when, words) => p('gjob', name) + p('gwhen', when) + p('gtext', words);
+        return (
+          table(
+            [100],
+            [
+              [
+                cell(p('gname', 'Lucia Moretti') + p('grole', 'Graphic designer and illustrator') + p('gmeta', 'lucia@example.com | 0400 000 000 | example.com/lucia'), {
+                  shade: 'c8452f'
+                })
+              ]
+            ]
+          ) +
+          table(
+            [62, 3, 35],
+            [
+              [
+                cell(
+                  p('ghead', 'Hello') +
+                    p('gtext', 'I make brands, books and posters that people remember. I listen first, sketch by hand and keep every deadline.') +
+                    p('ghead', 'Experience') +
+                    job('Senior designer', 'Paper Lantern Studio, Fremantle | 2022 to now', 'Lead the look of twelve brands, from the first sketch to the sign above the door.') +
+                    job('Designer', 'City Festival, Perth | 2019 to 2022', 'Designed three festivals: posters, tickets, maps and a stage 20 metres wide.') +
+                    job('Junior designer', 'Bright Print, Perth | 2017 to 2019', 'Prepared more than 400 jobs for print without a single reprint.') +
+                    p('ghead', 'Education') +
+                    job('Bachelor of Design', 'Your university | 2014 to 2016', 'Final project shown at the state library.')
+                ),
+                '',
+                cell(
+                  p('ghead', 'What I do best') +
+                    list(['Brands and logos', 'Books and magazines', 'Illustration', 'Signs and exhibitions']) +
+                    p('ghead', 'Tools') +
+                    p('gtext', 'Pencil and ink, vector drawing, page layout, photo editing') +
+                    p('ghead', 'Languages') +
+                    p('gtext', 'English and Italian') +
+                    p('ghead', 'Awards') +
+                    p('gtext', 'Poster of the year, 2023<br>Young designer prize, 2020') +
+                    p('ghead', 'Away from work') +
+                    p('gtext', 'Printmaking, swimming in the sea and cooking for too many people'),
+                  { shade: 'fdf0ec' }
+                )
+              ]
+            ]
+          )
+        );
+      }
+    },
+    {
+      id: 'meeting-agenda',
+      name: 'Meeting agenda',
+      group: 'Reports and proposals',
+      about: 'Send it before the meeting, so everyone knows what is talked about, for how long and who leads.',
+      inside: ['Date, place and people at the top', 'Topics with a time and a name', 'What to bring and room for notes'],
+      words: 'schedule topics minutes board',
+      page: { margin: 'moderate' },
+      styles: {
+        atitle: ['Title', { font: 'Archivo', size: 30, bold: true, colour: '#8a4b08', spacing: 1, after: 3 }],
+        asub: ['Subtitle', { font: 'Inter', size: 12, colour: '#6f6254', after: 14 }],
+        alab: ['Label', { font: 'Inter', size: 9, bold: true, colour: '#8a4b08', before: 7, after: 2 }],
+        aval: ['Fact', { font: 'Inter', size: 11, bold: true, colour: '#33291d', after: 7 }],
+        ahead: ['Heading', { font: 'Archivo', size: 15, bold: true, colour: '#8a4b08', before: 18, after: 8 }],
+        atext: ['Text', { font: 'Inter', size: 10.5, colour: '#33291d', spacing: 1.5, after: 4 }]
+      },
+      html: () => {
+        const c = text => p('atext', text);
+        const fact = (label, text) => cell(p('alab', label) + p('aval', text), { shade: 'fdf1df' });
+        return (
+          p('atitle', 'Meeting agenda') +
+          p('asub', 'Planning the spring program', { border: 'b 2 s d98a1f' }) +
+          table([30, 25, 45], [[fact('DATE', '[Date]'), fact('TIME', '2 pm to 3 pm'), fact('PLACE', 'Meeting room 1')]]) +
+          p('ahead', 'What we want to leave with') +
+          c('A list of six events, with a name and a budget beside each one.') +
+          p('ahead', 'Topics') +
+          table(
+            [16, 46, 20, 18],
+            [
+              headRow('Time', 'Topic', 'Led by', 'Minutes'),
+              [c('2:00'), c('Welcome and last actions'), c('Mei Tan'), c('5')],
+              [c('2:05'), c('What people liked last year'), c('Ben Cole'), c('10')],
+              [c('2:15'), c('Ideas for spring'), c('Everyone'), c('20')],
+              [c('2:35'), c('Budget and rooms'), c('Ana Ruiz'), c('15')],
+              [c('2:50'), c('Who does what'), c('Mei Tan'), c('10')]
+            ],
+            { look: 'strong', hue: 'orange', parts: 'head' }
+          ) +
+          p('ahead', 'Please bring') +
+          list(['Two ideas for an event', 'Your calendar for September to November', 'Prices from last year']) +
+          p('ahead', 'Notes') +
+          p('atext', '', { border: 'b 1 o d9b98a' }).repeat(4)
+        );
+      }
+    },
+    {
+      id: 'press-release',
+      name: 'Press release',
+      group: 'Business',
+      about: 'Tell newspapers and websites your news in the order they expect: headline, facts, a quote and who to call.',
+      inside: ['Headline and one-line summary', 'Who, what, when, where and why', 'About your company and a contact'],
+      words: 'news media announcement journalist',
+      page: { margin: 'normal' },
+      running: { footer: { left: 'Example Company', right: 'Page {page}' } },
+      styles: {
+        ntag: ['Label', { font: 'Inter', size: 11, bold: true, colour: '#ffffff', before: 8, after: 8 }],
+        nwhen: ['Release time', { font: 'Inter', size: 10.5, bold: true, colour: '#a01746', before: 14, after: 10 }],
+        ntitle: ['Headline', { font: 'Archivo', size: 28, bold: true, colour: '#221a1f', spacing: 1.15, after: 8 }],
+        nsub: ['Summary', { font: 'Inter', size: 13, colour: '#6a5862', spacing: 1.5, after: 16 }],
+        ntext: ['Text', { font: 'Inter', size: 10.5, colour: '#2d2429', spacing: 1.5, after: 11 }],
+        nquote: ['Quote', { font: 'Source Serif 4', size: 15, italic: true, colour: '#a01746', spacing: 1.5, before: 6, after: 12 }],
+        nhead: ['Heading', { font: 'Archivo', size: 13, bold: true, colour: '#a01746', before: 12, after: 6 }]
+      },
+      html: () =>
+        table([100], [[cell(p('ntag', 'EXAMPLE COMPANY | PRESS RELEASE'), { shade: 'a01746' })]]) +
+        p('nwhen', 'FOR RELEASE ON [DATE]') +
+        p('ntitle', 'Local bakery sends its bread to school, by bicycle') +
+        p('nsub', 'From Monday, 1,200 children in Ballarat get a fresh breakfast before their first lesson.') +
+        p(
+          'ntext',
+          '<strong>BALLARAT, [Date]</strong> – Example Company starts a free breakfast for six schools this Monday. Every morning at seven, four riders bring warm bread, fruit and milk from the bakery to the school gates.'
+        ) +
+        p('ntext', 'The idea came from a teacher, who saw that one child in five arrived hungry. A test at one school last winter showed calmer mornings and fewer late arrivals.') +
+        p('nquote', '“We bake at four anyway. A few more trays can change a whole day.”', { border: 'l 4 s a01746', indent: 14 }) +
+        p('ntext', 'Priya Nair, owner of Example Company') +
+        p('ntext', 'The program runs until the end of the school year. Parents, neighbours and shops can help with a donation or by riding one morning a month.') +
+        p('nhead', 'About Example Company', { border: 't 1 s dcb3c3' }) +
+        p('ntext', 'Example Company is a family bakery with 18 staff. It has baked bread in Ballarat since 1998.') +
+        p('nhead', 'Contact for the media') +
+        p('ntext', 'Daniel Moss | 0400 000 000 | media@example.com<br>Photos are available on request.')
+    },
+    {
+      id: 'receipt',
+      name: 'Receipt',
+      group: 'Business',
+      about: 'Confirm that you were paid: by whom, for what, how much and how.',
+      inside: ['Receipt number and date', 'What was paid, with GST', 'Space for a signature'],
+      words: 'payment proof cash paid sales',
+      page: { margin: 'moderate' },
+      styles: {
+        etitle: ['Title', { font: 'Archivo', size: 32, bold: true, colour: '#1c6b3c', spacing: 1, after: 2 }],
+        emeta: ['Details', { font: 'Inter', size: 10, colour: '#55655b', after: 2 }],
+        eright: ['Company details', { font: 'Inter', size: 10, colour: '#55655b', align: 'right', after: 2 }],
+        elab: ['Label', { font: 'Inter', size: 9, bold: true, colour: '#1c6b3c', before: 8, after: 3 }],
+        etext: ['Text', { font: 'Inter', size: 10.5, colour: '#22302a', spacing: 1.5, after: 4 }],
+        ebig: ['Amount', { font: 'Archivo', size: 24, bold: true, colour: '#1c6b3c', align: 'center', before: 12, after: 12 }]
+      },
+      html: () => {
+        const c = text => p('etext', text);
+        return (
+          table(
+            [50, 50],
+            [
+              [
+                cell(p('etitle', 'Receipt') + p('emeta', 'Number R-1001') + p('emeta', '[Date]')),
+                cell(p('eright', '<strong>Example Company</strong>') + p('eright', '1 Example Road, Perth WA 6000') + p('eright', '08 5550 0000'))
+              ]
+            ]
+          ) +
+          p('etext', '', { border: 'b 2 s 1c6b3c' }) +
+          table(
+            [50, 50],
+            [
+              [
+                cell(p('elab', 'RECEIVED FROM') + c('Customer name') + c('24 Example Avenue, Perth WA 6000'), { shade: 'eaf5ee' }),
+                cell(p('elab', 'PAID BY') + c('Bank card') + c('In full, on [Date]'), { shade: 'eaf5ee' })
+              ]
+            ]
+          ) +
+          p('elab', '') +
+          table(
+            [52, 14, 17, 17],
+            [
+              headRow('What was paid', '>Number', '>Price', '>Amount'),
+              [c('Bicycle service'), right('1'), right('$120.00'), right('$120.00')],
+              [c('Brake pads'), right('2'), right('$18.00'), right('$36.00')],
+              [c('Inner tube'), right('1'), right('$14.00'), right('$14.00')],
+              [cell('<strong>Total, with $15.45 GST</strong>', { across: 3 }), '<td><p style="text-align: right"><strong>$170.00</strong></p></td>']
+            ],
+            { look: 'strong', hue: 'green', parts: 'head' }
+          ) +
+          p('elab', '') +
+          table([100], [[cell(p('ebig', 'Paid in full: $170.00'), { shade: 'eaf5ee' })]]) +
+          p('elab', 'SIGNED FOR EXAMPLE COMPANY') +
+          c('') +
+          p('etext', 'Name and signature', { border: 't 1 s 9fbfac' }) +
+          c('Thank you. Please keep this receipt for your records.')
+        );
+      }
+    },
+    {
+      id: 'research-paper',
+      name: 'Research paper',
+      group: 'School and study',
+      about: 'A paper with a title, a short summary, numbered parts, a table and references, set up for easy reading.',
+      inside: ['Title, writers and summary', 'Numbered parts and a table of results', 'References at the end'],
+      words: 'thesis university science abstract academic',
+      page: { margin: 'moderate' },
+      running: { footer: { right: 'Page {page} of {pages}' } },
+      styles: {
+        zttl: ['Title', { font: 'Source Serif 4', size: 22, bold: true, colour: '#1b1b22', align: 'center', spacing: 1.15, before: 6, after: 8 }],
+        zwho: ['Writers', { font: 'Source Serif 4', size: 11, colour: '#4c4c57', align: 'center', after: 2 }],
+        zabs: ['Summary', { font: 'Source Serif 4', size: 10.5, italic: true, colour: '#2d2d36', align: 'justify', spacing: 1.5, after: 6 }],
+        zhead: ['Heading', { font: 'Source Serif 4', size: 13.5, bold: true, colour: '#1b1b22', before: 14, after: 6 }],
+        ztext: ['Text', { font: 'Source Serif 4', size: 11, colour: '#1b1b22', align: 'justify', spacing: 1.15, after: 8 }],
+        zcap: ['Caption', { font: 'Source Serif 4', size: 9.5, colour: '#4c4c57', before: 6, after: 6 }]
+      },
+      html: () => {
+        const c = text => p('zcap', text);
+        return (
+          p('zttl', 'Shade from street trees and the heat of small shopping streets') +
+          p('zwho', 'First Writer and Second Writer') +
+          p('zwho', 'Your university, [Date]') +
+          p('zhead', 'Summary', { border: 't 1 s 8d8d99' }) +
+          p('zabs', 'We measured the temperature of twelve shopping streets on ten hot days. Streets with trees on both sides were 3.1 °C cooler at three in the afternoon. We describe how the measurements were made and what they mean for planning.', {
+            border: 'b 1 s 8d8d99'
+          }) +
+          p('zhead', '1. Introduction') +
+          p('ztext', 'Hot days are becoming more common in cities. Trees give shade and cool the air, but most studies look at parks. This paper asks what trees do for small streets with shops.') +
+          p('zhead', '2. Method') +
+          p('ztext', 'Twelve streets of the same width were chosen, four of each kind. A sensor at a height of two metres measured the air every ten minutes, from noon to six.') +
+          p('zhead', '3. Results') +
+          table(
+            [46, 27, 27],
+            [
+              headRow('Kind of street', '>Average', '>Highest'),
+              [c('No trees'), right('34.6 °C'), right('38.2 °C')],
+              [c('Trees on one side'), right('33.0 °C'), right('36.4 °C')],
+              [c('Trees on both sides'), right('31.5 °C'), right('34.1 °C')]
+            ],
+            { look: 'plain', parts: 'head' }
+          ) +
+          p('zcap', 'Table 1. Air temperature at 3 pm on ten hot days. Example figures.') +
+          p('zhead', '4. What it means') +
+          p('ztext', 'Trees on one side bring about half of the effect. Where there is no room for two rows, planting the sunny side first makes sense.') +
+          p('zhead', 'References') +
+          p('zcap', 'Smith, J. (2024). <em>The title of a book</em>. Name of the publisher.') +
+          p('zcap', 'Lee, A., &amp; Brown, C. (2023). The title of an article. <em>Name of the Journal, 12</em>(3), 45–67.')
+        );
+      }
+    },
+    {
+      id: 'certificate',
+      name: 'Certificate',
+      group: 'School and study',
+      about: 'A festive certificate for a course, a competition or a thank you, made for printing sideways.',
+      inside: ['Large name in the middle', 'Reason, date and two signatures', 'A frame around the page'],
+      words: 'award diploma prize achievement completion',
+      page: { margin: 'moderate', orientation: 'landscape' },
+      colour: 'warm',
+      border: 'double',
+      styles: {
+        dkick: ['Small line', { font: 'Inter', size: 13, bold: true, colour: '#9a7421', align: 'center', before: 70, after: 18 }],
+        dbig: ['Certificate title', { font: 'Playfair Display', size: 50, bold: true, colour: '#1f3a4d', align: 'center', spacing: 1, after: 28 }],
+        dline: ['Line', { font: 'Source Serif 4', size: 15, colour: '#4a5660', align: 'center', spacing: 1.5, after: 16 }],
+        dname: ['Name', { font: 'Playfair Display', size: 42, italic: true, colour: '#9a7421', align: 'center', spacing: 1.5, before: 6, after: 20 }],
+        dsign: ['Signature', { font: 'Inter', size: 10.5, colour: '#4a5660', align: 'center', before: 6 }]
+      },
+      html: () =>
+        p('dkick', 'EXAMPLE LEARNING CENTRE') +
+        p('dbig', 'Certificate of Achievement') +
+        p('dline', 'This certificate is presented to') +
+        p('dname', 'Amelia Hartley', { border: 'b 1 s cdb27c' }) +
+        p('dline', 'for completing the course <strong>First Aid at Work</strong><br>with eighteen hours of practice and an excellent final test.') +
+        p('dline', '[Date]') +
+        p('dline', '') +
+        table(
+          [10, 32, 16, 32, 10],
+          [['', cell(p('dsign', 'Course leader', { border: 't 1 s 9a7421' })), '', cell(p('dsign', 'Director', { border: 't 1 s 9a7421' })), '']]
+        )
+    },
+    {
+      id: 'brochure',
+      name: 'Three-part brochure',
+      group: 'Business',
+      about: 'A sideways page in three parts to print and fold: what you do, what it costs and where to find you.',
+      inside: ['Three panels, side by side', 'Services with prices', 'Opening times and contact details'],
+      words: 'leaflet pamphlet tri-fold flyer marketing',
+      page: { margin: 'narrow', orientation: 'landscape' },
+      border: 'none',
+      styles: {
+        ohead: ['Heading', { font: 'Archivo', size: 18, bold: true, colour: '#0f5e74', before: 12, after: 8 }],
+        otext: ['Text', { font: 'Inter', size: 10.5, colour: '#24343a', spacing: 1.5, after: 8 }],
+        oname: ['Service', { font: 'Inter', size: 11, bold: true, colour: '#0f5e74', before: 6, after: 1 }],
+        okick: ['Small line', { font: 'Inter', size: 10, bold: true, colour: '#a9e0e8', before: 70, after: 10 }],
+        obig: ['Cover title', { font: 'Archivo', size: 36, bold: true, colour: '#ffffff', spacing: 1, after: 14 }],
+        olight: ['Cover text', { font: 'Inter', size: 12, colour: '#e3f5f8', spacing: 1.5, after: 10 }]
+      },
+      html: () => {
+        const service = (name, price, words) => p('oname', `${name}, ${price}`) + p('otext', words);
+        return table(
+          [32, 2, 32, 2, 32],
+          [
+            [
+              cell(
+                p('ohead', 'What we do') +
+                  service('Tidy garden', '$60 an hour', 'Mowing, edges, weeding and everything taken away.') +
+                  service('New beds', 'from $450', 'Good soil, native plants and a watering plan.') +
+                  service('Trees and hedges', 'from $180', 'Safe cutting by two trained people.') +
+                  service('A year of care', '$140 a month', 'One visit a month, and we choose the right jobs for the season.') +
+                  p('otext', '')
+              ),
+              '',
+              cell(
+                p('ohead', 'Why people call us') +
+                  list(['A fixed price before we start', 'The same two gardeners every time', 'We come when we say we will']) +
+                  p('ohead', 'Where to find us') +
+                  p('otext', '1 Example Road, Hobart TAS 7000<br>03 5550 0000<br>hello@example.com') +
+                  p('ohead', 'Open') +
+                  p('otext', 'Monday to Friday, 7 am to 4 pm<br>Saturday, 8 am to noon'),
+                { shade: 'e6f4f7' }
+              ),
+              '',
+              cell(
+                p('okick', 'EXAMPLE GARDENS') +
+                  p('obig', 'A garden you want to sit in') +
+                  p('olight', 'Planting, tidying and care for gardens of every size.') +
+                  p('olight', '') +
+                  p('olight', 'Ask for a free first visit.') +
+                  p('olight', '').repeat(9),
+                { shade: '0f5e74' }
+              )
+            ]
+          ]
+        );
+      }
+    },
+    {
+      id: 'menu',
+      name: 'Menu',
+      group: 'Home and events',
+      about: 'A menu for a café, a wedding or a dinner at home, with courses, dishes and prices.',
+      inside: ['Starters, mains and desserts', 'A short line under each dish', 'Prices lined up at the right'],
+      words: 'restaurant cafe food dinner wedding dishes',
+      page: { margin: 'normal' },
+      border: 'none',
+      styles: {
+        mname: ['Name of the place', { font: 'Playfair Display', size: 42, bold: true, colour: '#ffffff', align: 'center', spacing: 1, before: 18, after: 4 }],
+        msub: ['Line below the name', { font: 'Inter', size: 11, colour: '#d9e5d6', align: 'center', after: 18 }],
+        mhead: ['Course', { font: 'Playfair Display', size: 22, italic: true, colour: '#33513a', align: 'center', before: 18, after: 10 }],
+        mdish: ['Dish', { font: 'Inter', size: 12, bold: true, colour: '#26332a', before: 5, after: 2 }],
+        mnote: ['Description', { font: 'Source Serif 4', size: 11, italic: true, colour: '#66756a', after: 6 }],
+        mfoot: ['Last line', { font: 'Inter', size: 9.5, colour: '#66756a', align: 'center', before: 16 }]
+      },
+      html: () => {
+        const dish = (name, price, words) => p('mdish', `${name}${tab}${price}`, { tabs: '600r' }) + p('mnote', words);
+        return (
+          table([100], [[cell(p('mname', 'The Olive Branch') + p('msub', 'Kitchen and garden, open from noon'), { shade: '33513a' })]]) +
+          p('mhead', 'To start') +
+          dish('Tomato and basil soup', '$12', 'With warm bread from our oven') +
+          dish('Grilled peaches', '$15', 'Fresh cheese, mint and honey') +
+          dish('Mushroom toast', '$14', 'Garlic, thyme and a soft egg') +
+          p('mhead', 'Main dishes') +
+          dish('Lemon chicken', '$28', 'Roast potatoes and green beans') +
+          dish('Fish of the day', '$32', 'Ask us what came in this morning') +
+          dish('Pumpkin risotto', '$25', 'Sage and toasted seeds, vegetarian') +
+          p('mhead', 'Something sweet') +
+          dish('Chocolate cake', '$13', 'Served warm, with cream') +
+          dish('Berries and ice cream', '$11', 'Whatever the garden gives us') +
+          p('mfoot', 'Please tell us about allergies before you order.', { border: 't 1 s b8c9bb' })
+        );
+      }
+    },
+    {
+      id: 'memo',
+      name: 'Memo',
+      group: 'Business',
+      about: 'A short note to people at work: who it is for, what it is about and what they need to do.',
+      inside: ['To, from, date and subject', 'The main point first', 'What to do, and by when'],
+      words: 'memorandum office internal notice announcement',
+      page: { margin: 'normal' },
+      styles: {
+        hbig: ['Title', { font: 'Archivo', size: 34, bold: true, colour: '#1f3f7d', spacing: 1, after: 10 }],
+        hlab: ['Label', { font: 'Inter', size: 10.5, bold: true, colour: '#1f3f7d', before: 4, after: 4 }],
+        hval: ['Detail', { font: 'Inter', size: 10.5, colour: '#262b38', before: 4, after: 4 }],
+        hhead: ['Heading', { font: 'Archivo', size: 14, bold: true, colour: '#1f3f7d', before: 14, after: 6 }],
+        htext: ['Text', { font: 'Inter', size: 10.5, colour: '#262b38', spacing: 1.5, after: 10 }]
+      },
+      html: () => {
+        const line = (label, text) => [p('hlab', label), p('hval', text)];
+        return (
+          p('hbig', 'Memo') +
+          table([18, 82], [line('To', 'Everyone in the shop and the workshop'), line('From', 'Grace Webb'), line('Date', '[Date]'), line('Subject', '<strong>New opening times from 1 March</strong>')]) +
+          p('htext', '', { border: 'b 2 s 1f3f7d' }) +
+          p('htext', 'From 1 March we open at eight instead of nine, Monday to Friday. Weekend times stay the same.') +
+          p('hhead', 'Why we are changing') +
+          p('htext', 'Four customers in ten told us that they would like to come before work. A test in November brought 30 more visitors a week.') +
+          p('hhead', 'What this means for you') +
+          list(['The early shift starts at 7:45.', 'The late shift ends at 4:45, one hour earlier than now.', 'Deliveries still arrive at ten.']) +
+          p('hhead', 'What to do') +
+          p('htext', 'Please tell Grace by Friday which shift you prefer. The new plan is on the wall from next Wednesday.')
+        );
+      }
+    },
+    {
+      id: 'handbook',
+      name: 'Team handbook',
+      group: 'Reports and proposals',
+      about: 'Everything a new person needs to know, with a cover, short chapters and a table of people to ask.',
+      inside: ['Cover page', 'Welcome, working hours and leave', 'Who to ask for what'],
+      words: 'employee manual guide policy onboarding',
+      pictures: 2,
+      page: { margin: 'normal' },
+      running: { footer: { left: 'Team handbook', right: 'Page {page} of {pages}' }, firstDifferent: true },
+      styles: {
+        jgap: ['Space', { font: 'Inter', size: 40, spacing: 2 }],
+        jkick: ['Cover line', { font: 'Inter', size: 12, bold: true, colour: '#cfe9d6', after: 14 }],
+        jbig: ['Cover title', { font: 'Playfair Display', size: 54, bold: true, colour: '#ffffff', spacing: 1, after: 18 }],
+        jsub: ['Cover subtitle', { font: 'Inter', size: 15, colour: '#e4f3e8', spacing: 1.5 }],
+        jhead: ['Heading', { font: 'Playfair Display', size: 20, bold: true, colour: '#1c5a38', before: 14, after: 8 }],
+        jtext: ['Text', { font: 'Inter', size: 10.5, colour: '#24332b', spacing: 1.5, after: 8 }]
+      },
+      html: () => {
+        const c = text => p('jtext', text);
+        return (
+          table(
+            [100],
+            [[cell(p('jgap', '').repeat(3) + p('jkick', 'EXAMPLE COMPANY') + p('jbig', 'Team<br>handbook') + p('jsub', 'How we work, who helps you and what you can count on') + p('jgap', '').repeat(3) + p('jsub', '[Month and year]'), { shade: '1c5a38' })]]
+          ) +
+          newPage +
+          p('jhead', 'Welcome') +
+          c('We are glad that you are here. This handbook answers most questions of your first weeks. If something is missing, ask. The next edition will be better because of you.') +
+          p('jhead', 'Working hours') +
+          list(['Shop: Monday to Saturday, 8 am to 5 pm', 'Office: Monday to Friday, 9 am to 5 pm', 'Half an hour for lunch, away from your desk']) +
+          p('jhead', 'Leave') +
+          c('Ask for a holiday at least two weeks before it starts. When you are ill, call before eight in the morning. Get well first, messages can wait.') +
+          p('jhead', 'Who to ask') +
+          table(
+            [40, 32, 28],
+            [
+              headRow('Question', 'Person', 'Phone'),
+              [c('Pay and holidays'), c('Grace Webb'), c('0491 570 006')],
+              [c('Machines and repairs'), c('Leo Hart'), c('0491 570 156')],
+              [c('Computer and phone'), c('Ivy Chen'), c('0491 570 157')]
+            ],
+            { look: 'strong', hue: 'green', parts: 'head' }
+          ) +
+          p('jhead', 'Three things that matter to us') +
+          list(['We help before we are asked.', 'We say when something goes wrong.', 'We leave a place cleaner than we found it.'])
+        );
+      }
+    },
+    {
+      id: 'business-cards',
+      name: 'Business cards',
+      group: 'Business',
+      about: 'Eight cards on one page, ready to print and cut. Change the first one and copy it to the others.',
+      inside: ['Eight cards on an A4 page', 'Name, role and contact details', 'Lines that show where to cut'],
+      words: 'visiting card contact print name',
+      page: { margin: 'narrow' },
+      border: 'none',
+      styles: {
+        qname: ['Name', { font: 'Archivo', size: 17, bold: true, colour: '#14504e', before: 22, after: 1 }],
+        qrole: ['Role', { font: 'Inter', size: 10, colour: '#5d6f6d', after: 14 }],
+        qline: ['Contact details', { font: 'Inter', size: 9.5, colour: '#2b3635', after: 3 }],
+        qlast: ['Company', { font: 'Archivo', size: 10, bold: true, colour: '#d06a1f', before: 8, after: 20 }]
+      },
+      html: () => {
+        const card = cell(
+          p('qname', 'Amelia Hartley') + p('qrole', 'Project manager') + p('qline', '0400 000 000') + p('qline', 'amelia@example.com') + p('qline', '1 Example Road, Melbourne VIC 3000') + p('qlast', 'EXAMPLE COMPANY')
+        );
+        return table([50, 50], Array.from({ length: 4 }, () => [card, card]), { look: 'boxed', hue: 'grey' });
+      }
+    },
+    {
+      id: 'thank-you-card',
+      name: 'Thank you card',
+      group: 'Home and events',
+      about: 'A warm card to print or send after a wedding, a birthday or a kind favour.',
+      inside: ['Large handwritten-style greeting', 'Room for your own words', 'A soft page colour'],
+      words: 'greeting card thanks birthday wedding note',
+      page: { margin: 'moderate', orientation: 'landscape' },
+      colour: 'warm',
+      border: 'none',
+      styles: {
+        utop: ['Small line', { font: 'Inter', size: 12, bold: true, colour: '#f7d9cf', align: 'center', before: 40, after: 10 }],
+        ubig: ['Greeting', { font: 'Playfair Display', size: 66, italic: true, colour: '#ffffff', align: 'center', spacing: 1, after: 44 }],
+        utext: ['Text', { font: 'Source Serif 4', size: 16, colour: '#5a3a35', align: 'center', spacing: 1.5, after: 12 }],
+        uname: ['Names', { font: 'Playfair Display', size: 22, italic: true, colour: '#b0503f', align: 'center', before: 8 }]
+      },
+      html: () =>
+        table([100], [[cell(p('utop', 'FROM ALL OF US') + p('ubig', 'Thank you'), { shade: 'b0503f' })]]) +
+        p('utext', '') +
+        p('utext', 'Dear Mei and Tom,') +
+        p('utext', 'thank you for the beautiful bowl and for dancing until the very last song.<br>The day would not have been the same without you.') +
+        p('uname', 'Eleanor and James')
     }
   ];
 
