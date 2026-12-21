@@ -523,5 +523,15 @@
   "Brightdesk is up to date.": "Brightdesk は最新の状態です。",
   "Downloading update: {blank}%": "更新をダウンロードしています: {blank}%",
   "Brightdesk {blank} and its updated product features are ready. Restart to apply the update.": "Brightdesk {blank} と更新された製品機能の準備ができました。再起動すると更新が適用されます。",
-  "Update service is not configured in this build.": "このビルドでは更新サービスが設定されていません。"
+  "Update service is not configured in this build.": "このビルドでは更新サービスが設定されていません。",
+  "Type page numbers such as 1, 3-5. There is {count}.": "1, 3-5 のようにページ番号を入力してください。全部で {count} です。",
+  "Type page numbers such as 1, 3-5. There are {count}.": "1, 3-5 のようにページ番号を入力してください。全部で {count} です。",
+  "There is no even page to print.": "印刷する偶数ページはありません。",
+  "Printing was cancelled.": "印刷をキャンセルしました。",
+  "Printing did not work. Check that the printer is on and connected.": "印刷できませんでした。プリンターの電源が入っていて接続されているか確認してください。",
+  "The PDF could not be saved. Choose another place and try again.": "PDF を保存できませんでした。別の場所を選んで、もう一度お試しください。",
+  "The printer did not take it.": "プリンターが受け付けませんでした。",
+  "The printer did not take it. {name}": "プリンターが受け付けませんでした。{name}",
+  "That did not work. Your document is unchanged.": "うまくいきませんでした。文書は変更されていません。",
+  "{name} cannot be used here": "{name} はここでは使用できません"
 }

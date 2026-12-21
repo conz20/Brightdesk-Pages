@@ -523,5 +523,15 @@
   "Brightdesk is up to date.": "Brightdesk अप टू डेट है।",
   "Downloading update: {blank}%": "अपडेट डाउनलोड हो रहा है: {blank}%",
   "Brightdesk {blank} and its updated product features are ready. Restart to apply the update.": "Brightdesk {blank} और इसकी अपडेट की गई सुविधाएँ तैयार हैं। अपडेट लागू करने के लिए फिर से शुरू करें।",
-  "Update service is not configured in this build.": "इस बिल्ड में अपडेट सेवा सेट नहीं है।"
+  "Update service is not configured in this build.": "इस बिल्ड में अपडेट सेवा सेट नहीं है।",
+  "Type page numbers such as 1, 3-5. There is {count}.": "पेज नंबर लिखें, जैसे 1, 3-5। कुल {count} हैं।",
+  "Type page numbers such as 1, 3-5. There are {count}.": "पेज नंबर लिखें, जैसे 1, 3-5। कुल {count} हैं।",
+  "There is no even page to print.": "प्रिंट करने के लिए कोई सम पेज नहीं है।",
+  "Printing was cancelled.": "प्रिंट करना रद्द किया गया।",
+  "Printing did not work. Check that the printer is on and connected.": "प्रिंट नहीं हो सका। जाँचें कि प्रिंटर चालू और जुड़ा हुआ है।",
+  "The PDF could not be saved. Choose another place and try again.": "PDF सेव नहीं हो सका। कोई दूसरी जगह चुनें और फिर से कोशिश करें।",
+  "The printer did not take it.": "प्रिंटर ने इसे स्वीकार नहीं किया।",
+  "The printer did not take it. {name}": "प्रिंटर ने इसे स्वीकार नहीं किया। {name}",
+  "That did not work. Your document is unchanged.": "यह नहीं चला। आपका दस्तावेज़ नहीं बदला।",
+  "{name} cannot be used here": "{name} का यहाँ उपयोग नहीं हो सकता"
 }

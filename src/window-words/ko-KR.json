@@ -523,5 +523,15 @@
   "Brightdesk is up to date.": "Brightdesk가 최신 상태입니다.",
   "Downloading update: {blank}%": "업데이트 다운로드 중: {blank}%",
   "Brightdesk {blank} and its updated product features are ready. Restart to apply the update.": "Brightdesk {blank} 및 업데이트된 제품 기능이 준비되었습니다. 업데이트를 적용하려면 다시 시작하세요.",
-  "Update service is not configured in this build.": "이 빌드에는 업데이트 서비스가 설정되어 있지 않습니다."
+  "Update service is not configured in this build.": "이 빌드에는 업데이트 서비스가 설정되어 있지 않습니다.",
+  "Type page numbers such as 1, 3-5. There is {count}.": "1, 3-5처럼 페이지 번호를 입력하세요. 모두 {count}개입니다.",
+  "Type page numbers such as 1, 3-5. There are {count}.": "1, 3-5처럼 페이지 번호를 입력하세요. 모두 {count}개입니다.",
+  "There is no even page to print.": "인쇄할 짝수 페이지가 없습니다.",
+  "Printing was cancelled.": "인쇄를 취소했습니다.",
+  "Printing did not work. Check that the printer is on and connected.": "인쇄하지 못했습니다. 프린터가 켜져 있고 연결되어 있는지 확인하세요.",
+  "The PDF could not be saved. Choose another place and try again.": "PDF를 저장할 수 없습니다. 다른 위치를 선택하고 다시 시도하세요.",
+  "The printer did not take it.": "프린터가 받지 않았습니다.",
+  "The printer did not take it. {name}": "프린터가 받지 않았습니다. {name}",
+  "That did not work. Your document is unchanged.": "작업이 되지 않았습니다. 문서는 변경되지 않았습니다.",
+  "{name} cannot be used here": "여기에서는 {name}을(를) 사용할 수 없습니다"
 }

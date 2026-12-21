@@ -523,5 +523,15 @@
   "Brightdesk is up to date.": "Brightdesk è aggiornato.",
   "Downloading update: {blank}%": "Download dell’aggiornamento: {blank}%",
   "Brightdesk {blank} and its updated product features are ready. Restart to apply the update.": "Brightdesk {blank} e le sue funzioni aggiornate sono pronti. Riavvia per applicare l’aggiornamento.",
-  "Update service is not configured in this build.": "Il servizio di aggiornamento non è configurato in questa build."
+  "Update service is not configured in this build.": "Il servizio di aggiornamento non è configurato in questa build.",
+  "Type page numbers such as 1, 3-5. There is {count}.": "Digita numeri di pagina come 1, 3-5. Ce ne sono {count}.",
+  "Type page numbers such as 1, 3-5. There are {count}.": "Digita numeri di pagina come 1, 3-5. Ce ne sono {count}.",
+  "There is no even page to print.": "Non ci sono pagine pari da stampare.",
+  "Printing was cancelled.": "La stampa è stata annullata.",
+  "Printing did not work. Check that the printer is on and connected.": "La stampa non è riuscita. Controlla che la stampante sia accesa e collegata.",
+  "The PDF could not be saved. Choose another place and try again.": "Impossibile salvare il PDF. Scegli un altro percorso e riprova.",
+  "The printer did not take it.": "La stampante non lo ha accettato.",
+  "The printer did not take it. {name}": "La stampante non lo ha accettato. {name}",
+  "That did not work. Your document is unchanged.": "Non ha funzionato. Il documento non è cambiato.",
+  "{name} cannot be used here": "{name} non si può usare qui"
 }
