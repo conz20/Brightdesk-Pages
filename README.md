@@ -132,6 +132,7 @@ These are configured build targets, not confirmation that a package has passed i
 - **Shapes**: more than 150 to choose from, such as boxes, arrows, flowchart shapes, stars, banners and speech bubbles, with your own colours, size and words, from the Insert tab.
 - **Charts**: type or paste numbers and draw them as columns, bars, lines, an area, a pie, a ring or dots.
 - **Templates with real pictures**: 16 ready-made documents (resumes, letters, a report, a proposal, minutes, an invoice, a newsletter, a lesson plan, a flyer, an invitation and more) on the Home and New pages. Search or choose a group, look at every page in a large picture, then press Create. The pictures are taken from Brightdesk Pages itself, so they show what opens. They come with the product and work offline.
+- **Opens on Home, like Word**: the window starts on the Home page, with a blank file, the template pictures and recent work. Back or Esc goes straight to your work, and File > Options > Start up turns this off. `tests/start-on-home.test.js` covers it.
 - **Equations**: write maths the way you say it, such as x = (-b ± sqrt(b^2 - 4ac))/(2a), and see it at once. Alt+= opens it. In a Word file it is a real equation that can be changed there.
 - Pictures in a Word file are no longer cut off to the height of one line in LibreOffice.
 - **Draw by hand** with a pen, a marker and an eraser, using a mouse, a pen or a finger.
