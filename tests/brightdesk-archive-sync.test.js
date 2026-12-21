@@ -145,6 +145,17 @@ test('the deploy-key write probe works from a shallow checkout and leaves no ref
   }
 });
 
+test('pull-request validation cannot cancel a scheduled or manual mirror run', () => {
+  const block = workflow.match(/\nconcurrency:\n([\s\S]*?)\n\njobs:/)?.[1] ?? '';
+  const group = block.match(/^\s*group:\s*(.+)$/m)?.[1] ?? '';
+  assert.match(group, /github\.event_name == 'pull_request' && format\('brightdesk-archive-sync-pr-\{0\}', github\.event\.pull_request\.number\)/,
+    'Pull-request validation must use its own per-PR concurrency group');
+  assert.match(group, /\|\| 'brightdesk-portfolio-archive-sync' \}\}$/,
+    'Scheduled and manual mirror runs must keep the single shared mirror group');
+  assert.match(block, /cancel-in-progress: \$\{\{ github\.event_name == 'pull_request' \}\}/,
+    'Only superseded pull-request validation may be cancelled; a running mirror never is');
+});
+
 test('archive sync shell script passes Bash syntax validation', () => {
   const scriptPath = path.join(root, 'scripts', 'brightdesk-archive', 'sync.sh');
   const result = spawnSync('bash', ['-n', scriptPath], { encoding: 'utf8' });
