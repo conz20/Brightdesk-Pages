@@ -533,5 +533,13 @@
   "The printer did not take it.": "प्रिंटर ने इसे स्वीकार नहीं किया।",
   "The printer did not take it. {name}": "प्रिंटर ने इसे स्वीकार नहीं किया। {name}",
   "That did not work. Your document is unchanged.": "यह नहीं चला। आपका दस्तावेज़ नहीं बदला।",
-  "{name} cannot be used here": "{name} का यहाँ उपयोग नहीं हो सकता"
+  "{name} cannot be used here": "{name} का यहाँ उपयोग नहीं हो सकता",
+  "Could not save locally": "इस कंप्यूटर पर सेव नहीं हो सका",
+  "Exported successfully": "एक्सपोर्ट सफल रहा",
+  "Writing…": "लिखा जा रहा है…",
+  "Listening…": "सुना जा रहा है…",
+  "That was missed. Say it again.": "यह छूट गया। फिर से बोलें।",
+  "Drag the PDF into your new email": "PDF को अपने नए ईमेल में ड्रैग करें",
+  "Email opened": "ईमेल खुला",
+  "Email opened. It was too long, so only the start is in it": "ईमेल खुला। यह बहुत लंबा था, इसलिए इसमें केवल शुरुआत है"
 }

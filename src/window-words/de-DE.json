@@ -533,5 +533,13 @@
   "The printer did not take it.": "Der Drucker hat es nicht angenommen.",
   "The printer did not take it. {name}": "Der Drucker hat es nicht angenommen. {name}",
   "That did not work. Your document is unchanged.": "Das hat nicht funktioniert. Ihr Dokument ist unverändert.",
-  "{name} cannot be used here": "{name} kann hier nicht verwendet werden"
+  "{name} cannot be used here": "{name} kann hier nicht verwendet werden",
+  "Could not save locally": "Konnte nicht lokal gespeichert werden",
+  "Exported successfully": "Erfolgreich exportiert",
+  "Writing…": "Schreiben …",
+  "Listening…": "Zuhören …",
+  "That was missed. Say it again.": "Das wurde nicht verstanden. Sagen Sie es noch einmal.",
+  "Drag the PDF into your new email": "Ziehen Sie das PDF in Ihre neue E-Mail",
+  "Email opened": "E-Mail geöffnet",
+  "Email opened. It was too long, so only the start is in it": "E-Mail geöffnet. Sie war zu lang, daher steht nur der Anfang darin"
 }

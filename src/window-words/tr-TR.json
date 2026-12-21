@@ -533,5 +533,13 @@
   "The printer did not take it.": "Yazıcı bunu almadı.",
   "The printer did not take it. {name}": "Yazıcı bunu almadı. {name}",
   "That did not work. Your document is unchanged.": "Bu işe yaramadı. Belgeniz değişmedi.",
-  "{name} cannot be used here": "{name} burada kullanılamaz"
+  "{name} cannot be used here": "{name} burada kullanılamaz",
+  "Could not save locally": "Bu bilgisayara kaydedilemedi",
+  "Exported successfully": "Başarıyla dışa aktarıldı",
+  "Writing…": "Yazılıyor…",
+  "Listening…": "Dinleniyor…",
+  "That was missed. Say it again.": "Bu kaçırıldı. Yeniden söyleyin.",
+  "Drag the PDF into your new email": "PDF'yi yeni e-postanıza sürükleyin",
+  "Email opened": "E-posta açıldı",
+  "Email opened. It was too long, so only the start is in it": "E-posta açıldı. Çok uzun olduğu için yalnızca başı içinde"
 }

@@ -533,5 +533,13 @@
   "The printer did not take it.": "Máy in không nhận.",
   "The printer did not take it. {name}": "Máy in không nhận. {name}",
   "That did not work. Your document is unchanged.": "Không thực hiện được. Tài liệu của bạn không thay đổi.",
-  "{name} cannot be used here": "Không thể dùng {name} ở đây"
+  "{name} cannot be used here": "Không thể dùng {name} ở đây",
+  "Could not save locally": "Không thể lưu trên máy tính này",
+  "Exported successfully": "Đã xuất thành công",
+  "Writing…": "Đang viết…",
+  "Listening…": "Đang nghe…",
+  "That was missed. Say it again.": "Chưa nghe rõ. Hãy nói lại.",
+  "Drag the PDF into your new email": "Kéo PDF vào email mới của bạn",
+  "Email opened": "Đã mở email",
+  "Email opened. It was too long, so only the start is in it": "Đã mở email. Nội dung quá dài nên chỉ có phần đầu"
 }

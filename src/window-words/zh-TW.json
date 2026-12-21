@@ -533,5 +533,13 @@
   "The printer did not take it.": "印表機未接受。",
   "The printer did not take it. {name}": "印表機未接受。{name}",
   "That did not work. Your document is unchanged.": "操作失敗。你的文件沒有變更。",
-  "{name} cannot be used here": "此處無法使用 {name}"
+  "{name} cannot be used here": "此處無法使用 {name}",
+  "Could not save locally": "無法儲存到本機",
+  "Exported successfully": "匯出成功",
+  "Writing…": "正在書寫…",
+  "Listening…": "正在聆聽…",
+  "That was missed. Say it again.": "沒有聽清楚。請再說一次。",
+  "Drag the PDF into your new email": "將 PDF 拖曳到新郵件中",
+  "Email opened": "已開啟郵件",
+  "Email opened. It was too long, so only the start is in it": "已開啟郵件。內容太長，所以只放入了開頭部分"
 }

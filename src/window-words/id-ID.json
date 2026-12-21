@@ -533,5 +533,13 @@
   "The printer did not take it.": "Printer tidak menerimanya.",
   "The printer did not take it. {name}": "Printer tidak menerimanya. {name}",
   "That did not work. Your document is unchanged.": "Itu tidak berhasil. Dokumen Anda tidak berubah.",
-  "{name} cannot be used here": "{name} tidak dapat digunakan di sini"
+  "{name} cannot be used here": "{name} tidak dapat digunakan di sini",
+  "Could not save locally": "Tidak dapat menyimpan di komputer ini",
+  "Exported successfully": "Berhasil diekspor",
+  "Writing…": "Menulis…",
+  "Listening…": "Mendengarkan…",
+  "That was missed. Say it again.": "Itu terlewat. Ucapkan lagi.",
+  "Drag the PDF into your new email": "Seret PDF ke email baru Anda",
+  "Email opened": "Email dibuka",
+  "Email opened. It was too long, so only the start is in it": "Email dibuka. Isinya terlalu panjang, jadi hanya bagian awalnya yang dimasukkan"
 }

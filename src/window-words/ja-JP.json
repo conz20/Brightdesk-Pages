@@ -533,5 +533,13 @@
   "The printer did not take it.": "プリンターが受け付けませんでした。",
   "The printer did not take it. {name}": "プリンターが受け付けませんでした。{name}",
   "That did not work. Your document is unchanged.": "うまくいきませんでした。文書は変更されていません。",
-  "{name} cannot be used here": "{name} はここでは使用できません"
+  "{name} cannot be used here": "{name} はここでは使用できません",
+  "Could not save locally": "このコンピューターに保存できませんでした",
+  "Exported successfully": "書き出しが完了しました",
+  "Writing…": "書き込んでいます…",
+  "Listening…": "聞き取っています…",
+  "That was missed. Say it again.": "聞き取れませんでした。もう一度話してください。",
+  "Drag the PDF into your new email": "PDF を新しいメールにドラッグしてください",
+  "Email opened": "メールを開きました",
+  "Email opened. It was too long, so only the start is in it": "メールを開きました。長すぎたため、最初の部分だけが入っています"
 }

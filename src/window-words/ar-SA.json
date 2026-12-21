@@ -533,5 +533,13 @@
   "The printer did not take it.": "لم تقبله الطابعة.",
   "The printer did not take it. {name}": "لم تقبله الطابعة. {name}",
   "That did not work. Your document is unchanged.": "لم ينجح ذلك. لم يتغير مستندك.",
-  "{name} cannot be used here": "لا يمكن استخدام {name} هنا"
+  "{name} cannot be used here": "لا يمكن استخدام {name} هنا",
+  "Could not save locally": "تعذّر الحفظ على هذا الكمبيوتر",
+  "Exported successfully": "تم التصدير بنجاح",
+  "Writing…": "جارٍ الكتابة…",
+  "Listening…": "جارٍ الاستماع…",
+  "That was missed. Say it again.": "لم يُفهم ذلك. قله مرة أخرى.",
+  "Drag the PDF into your new email": "اسحب ملف PDF إلى رسالتك الجديدة",
+  "Email opened": "تم فتح البريد",
+  "Email opened. It was too long, so only the start is in it": "تم فتح البريد. كانت الرسالة طويلة جدًا، لذلك يوجد بدايتها فقط"
 }

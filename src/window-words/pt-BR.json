@@ -533,5 +533,13 @@
   "The printer did not take it.": "A impressora não aceitou.",
   "The printer did not take it. {name}": "A impressora não aceitou. {name}",
   "That did not work. Your document is unchanged.": "Isso não funcionou. Seu documento não foi alterado.",
-  "{name} cannot be used here": "{name} não pode ser usado aqui"
+  "{name} cannot be used here": "{name} não pode ser usado aqui",
+  "Could not save locally": "Não foi possível salvar neste computador",
+  "Exported successfully": "Exportado com sucesso",
+  "Writing…": "Escrevendo…",
+  "Listening…": "Ouvindo…",
+  "That was missed. Say it again.": "Isso não foi entendido. Diga de novo.",
+  "Drag the PDF into your new email": "Arraste o PDF para o seu novo e-mail",
+  "Email opened": "E-mail aberto",
+  "Email opened. It was too long, so only the start is in it": "E-mail aberto. Era longo demais, então só o começo está nele"
 }

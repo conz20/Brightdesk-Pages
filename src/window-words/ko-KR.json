@@ -533,5 +533,13 @@
   "The printer did not take it.": "프린터가 받지 않았습니다.",
   "The printer did not take it. {name}": "프린터가 받지 않았습니다. {name}",
   "That did not work. Your document is unchanged.": "작업이 되지 않았습니다. 문서는 변경되지 않았습니다.",
-  "{name} cannot be used here": "여기에서는 {name}을(를) 사용할 수 없습니다"
+  "{name} cannot be used here": "여기에서는 {name}을(를) 사용할 수 없습니다",
+  "Could not save locally": "이 컴퓨터에 저장할 수 없습니다",
+  "Exported successfully": "내보내기에 성공했습니다",
+  "Writing…": "쓰는 중…",
+  "Listening…": "듣는 중…",
+  "That was missed. Say it again.": "놓쳤습니다. 다시 말하세요.",
+  "Drag the PDF into your new email": "PDF를 새 전자 메일로 끌어 놓으세요",
+  "Email opened": "전자 메일을 열었습니다",
+  "Email opened. It was too long, so only the start is in it": "전자 메일을 열었습니다. 너무 길어서 앞부분만 들어 있습니다"
 }
