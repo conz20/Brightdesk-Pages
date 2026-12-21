@@ -66,10 +66,11 @@ Commit `4682783c7c5db51588449b0d4b3fa98555740320`, Node.js 26.14.0, Rust 1.100.1
 
 | System | Result |
 | --- | --- |
-| Windows Server 2025 x64, installer, commit `9260380`, [GitHub job 156131285526](https://github.com/conz20/Brightdesk-Pages/actions/jobs/156131285526) | Passed |
-| Linux x64, deb and AppImage, commit `9260380`, [GitHub job 156131285458](https://github.com/conz20/Brightdesk-Pages/actions/jobs/156131285458) | Passed |
-| macOS arm64, disk image and package, commit `9260380`, [GitHub job 156131285498](https://github.com/conz20/Brightdesk-Pages/actions/jobs/156131285498) | Passed |
+| Windows Server 2025 x64, installer, commit `8874a7d`, [GitHub job 156231053430](https://github.com/conz20/Brightdesk-Pages/actions/jobs/156231053430) | Passed |
+| macOS arm64, disk image and package, commit `8874a7d`, [GitHub job 156231053161](https://github.com/conz20/Brightdesk-Pages/actions/jobs/156231053161) | Passed |
+| Linux x64, deb and AppImage, commit `8874a7d`, [GitHub job 156231053032](https://github.com/conz20/Brightdesk-Pages/actions/jobs/156231053032) | Passed |
 | Later merges of `main`, on Linux x64 from the source | Full test suite, required Rust and offline use passed; the installers are built and tested again in the pull request |
+| macOS on Intel processors | Outstanding: GitHub's free Macs are Apple silicon; the universal build is not yet run on an Intel Mac |
 
 The internet is replaced by a local stand-in that records every request made by the windows and by the program behind them. Nothing was requested until new fonts were asked for, and then only `raw.githubusercontent.com` was contacted. Automatic updates stay switched off until a release exists.
 
