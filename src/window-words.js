@@ -13,6 +13,7 @@
     '#toolbar',
     '#pages-navigation-pane',
     '#pages-status-bar',
+    '#update-message',
   ];
   // Menus, pop-up windows and the File area are made when they are opened.
   const OPENED = '.pages-menu, dialog.pages-dialog, .bd-file-area';
@@ -51,18 +52,23 @@
         const found = match.exec(text);
         if (!found) continue;
         const values = found.slice(1);
+        // A {name} is something the person or the computer named, such as a style, a voice or
+        // an error. It is shown just as it was written.
+        const isName = (index) => /^name\d*$/.test(names[index]);
         if (
           !values.every(
-            (value) =>
-              /^[\d.,\s\u00a0\u202f’']+$/.test(value) || known(value) !== null,
+            (value, index) =>
+              isName(index) ||
+              /^[\d.,\s\u00a0\u202f’']+$/.test(value) ||
+              known(value) !== null,
           )
         )
           continue;
-        return shown.replace(
-          /\{(\w+)\}/g,
-          (mark, name) =>
-            known(values[names.indexOf(name)]) ?? values[names.indexOf(name)],
-        );
+        return shown.replace(/\{(\w+)\}/g, (mark, name) => {
+          const value = values[names.indexOf(name)];
+          if (isName(names.indexOf(name))) return value;
+          return known(value) ?? value;
+        });
       }
       return text;
     };
@@ -191,6 +197,17 @@
           : walker.currentNode.data;
     }
     return name.trim();
+  }
+
+  // Questions and notes in the computer's own small windows cannot be reached on the page, so
+  // their words are changed before they are shown.
+  for (const kind of ['alert', 'confirm', 'prompt']) {
+    const ask = window[kind];
+    if (typeof ask !== 'function') continue;
+    window[kind] = function askInLanguage(message, ...rest) {
+      const words = typeof message === 'string' ? translate(message) : message;
+      return ask.call(window, words, ...rest);
+    };
   }
 
   window.BrightdeskWindowWords = {
