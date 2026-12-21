@@ -364,7 +364,7 @@ test('primary mirror and self-recovery validate the Archive deploy-key fingerpri
     path.join(root, '.github', 'workflows', 'brightdesk-archive-self-recovery.yml'),
     'utf8'
   );
-  const expectedFingerprint = 'SHA256:6y7Ivm/zXyrL5F/PPNuqSmgMmfAcuidpTErrqhTvoMA';
+  const expectedFingerprint = 'SHA256:owWXeS5hlzSZFCK0uvZBShTxCvp5uzj6U/Gt62Jn2ic';
   for (const [name, source] of [['primary mirror', syncWorkflow], ['self-recovery', recoveryWorkflow]]) {
     assert.ok(source.includes("printf '%s\\n' \"$ARCHIVE_DEPLOY_KEY\""), name + ' must write the private key with a real newline');
     assert.ok(source.includes("expected_fingerprint=\"" + expectedFingerprint + "\""), name + ' must pin the approved Archive deploy-key fingerprint');
