@@ -143,7 +143,7 @@ test('mirror secrets are available only to the main-branch mirror job', () => {
   assert.match(workflow, /SOURCE_READ_TOKEN:/);
   assert.match(workflow, /secrets\.BRIGHTDESK_ARCHIVE_DEPLOY_KEY/);
   assert.match(workflow, /ARCHIVE_SSH_KEY_PATH/);
-  assert.match(workflow, /expected_fingerprint=.*SHA256:6y7Ivm\/zXyrL5F\/PPNuqSmgMmfAcuidpTErrqhTvoMA/,
+  assert.match(workflow, /expected_fingerprint=.*SHA256:owWXeS5hlzSZFCK0uvZBShTxCvp5uzj6U\/Gt62Jn2ic/,
     'The live mirror must accept only the approved Archive deploy-key fingerprint');
   assert.match(workflow, /fingerprint.*expected_fingerprint/,
     'The live mirror must compare the supplied key fingerprint before connecting');
