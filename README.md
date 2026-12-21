@@ -305,6 +305,19 @@ This is maintainer-only automation, not a customer-facing feature or runtime dep
 
 The standalone installer preserves the native application identifiers expected by Brightdesk Suite: macOS bundle ID: `org.brightdesk.pages`, Windows Start Menu shortcut `Programs/Brightdesk/Brightdesk Pages.lnk`, and Linux desktop entry `org.brightdesk.pages.desktop`. The installer configuration keeps these names aligned with the Suite's separate-app launcher. Native installation and open/close verification is still required on each operating system; configuration alone is not proof that an installer has been tested.
 
+## Offline acceptance
+
+`tests/offline-acceptance.e2e.test.js` opens the real Pages three times with the network turned off, using a new, empty profile. `tests/offline/network-recorder.js` blocks every connection the main process or any window tries to make, and writes each attempt down. It is the same file used in Brightdesk Notes. The Pages-specific steps are in `tests/offline/product-steps.js`. The test checks that:
+
+- the first-start agreement, typing a new document and installing a bundled language pack all work without a connection;
+- typing still saves while an update check fails, and the check can be tried again without restarting;
+- after closing and reopening, all the words are still there and Find locates them;
+- no request carries the document, and nothing tries to reach anywhere except the official update locations. In the current run, Pages made no network attempts at all.
+
+It needs a display, so `npm test` skips it. To run it, use `BRIGHTDESK_OFFLINE_E2E=1 npm run test:offline` on Windows or macOS, and put `xvfb-run -a` in front on Linux. To keep the evidence files, set `BRIGHTDESK_OFFLINE_REPORT` to a folder. `.github/workflows/offline-acceptance.yml` runs it on Windows, macOS and Linux for every change to Pages and keeps the evidence for 30 days.
+
+It runs Pages from source. The installed builds and update checks against a real release have not been tested offline yet, so the offline-first status remains **Not yet evidenced** until they are.
+
 ## Local dependency folder
 
 The `.gitignore` file keeps the locally installed `node_modules/` folder out of the repository, so dependency installs never show up as untracked changes.
