@@ -2194,6 +2194,190 @@
         p('utext', 'Dear Mei and Tom,') +
         p('utext', 'thank you for the beautiful bowl and for dancing until the very last song.<br>The day would not have been the same without you.') +
         p('uname', 'Eleanor and James')
+    },
+    // The next four carry the words of the documents in WordCraft (MIT, see THIRD_PARTY_NOTICES.md), set for Pages.
+    {
+      id: 'studio-handbook',
+      name: 'Studio handbook',
+      group: 'Reports and proposals',
+      about: 'A friendly guide for a shared place: why it exists, what everyone agrees on and who looks after what.',
+      inside: ['Headings, lists and a quote', 'A table of shared equipment', 'Page numbers at the bottom'],
+      words: 'community club makers rules guide artcraft wordcraft',
+      pictures: 2,
+      page: { margin: 'normal' },
+      running: { header: { left: 'The Open Studio Handbook', right: 'Spring edition' }, footer: { right: 'Page {page} of {pages}' } },
+      styles: {
+        wtitle: ['Title', { font: 'Archivo', size: 30, bold: true, colour: '#0f3f57', spacing: 1, after: 4 }],
+        wsub: ['Subtitle', { font: 'Inter', size: 13, colour: '#5c6b75', after: 16 }],
+        whead: ['Heading', { font: 'Archivo', size: 18, bold: true, colour: '#156082', before: 14, after: 6 }],
+        wsmall: ['Small heading', { font: 'Archivo', size: 13.5, bold: true, colour: '#156082', before: 10, after: 5 }],
+        wtext: ['Text', { font: 'Inter', size: 10.5, colour: '#26323a', spacing: 1.5, after: 8 }],
+        wquote: ['Quote', { font: 'Source Serif 4', size: 15, italic: true, colour: '#405563', align: 'center', before: 10, after: 12 }]
+      },
+      html: () => {
+        const c = text => p('wtext', text);
+        return (
+          p('wtitle', 'The Open Studio Handbook') +
+          p('wsub', 'How a small community of makers shares space, tools and time') +
+          c('Every Thursday evening the old print shop on Alder Street fills with people who make things. <strong>Painters</strong> set up by the north windows, <em>letterpress</em> regulars claim the back room, and somebody always brings bread. This handbook collects what we have learned about running a shared studio: the routines that keep it pleasant, the tools we pool, and the small agreements that let thirty strangers become a crew.') +
+          p('whead', 'Why share a studio?') +
+          c('Rent is the obvious reason, but it is not the best one. A shared room puts your work next to work you would never have seen otherwise. A ceramicist explains glaze chemistry to a comic artist; a photographer borrows a loom for a still life. The cross-talk is the point.') +
+          p('wquote', 'A studio is a place where unfinished things are welcome.') +
+          p('wsmall', 'What we agree on') +
+          list(['<strong>Clean as you go.</strong> Leave a table the way you would like to find it.', '<strong>Label what is yours.</strong> Unlabelled supplies on the commons shelf are fair game.', '<strong>Ask before you borrow.</strong> Even from the shelf, a quick note helps everyone keep track.', '<strong>Quiet hours</strong> run from 9 to 11 on weekday mornings.']) +
+          p('wsmall', 'Shared equipment') +
+          c('The table lists what the members own together and who keeps each thing in working order.') +
+          table(
+            [30, 24, 20, 26],
+            [
+              headRow('Equipment', 'Place', 'Steward', 'Booking'),
+              [c('Etching press'), c('Back room'), c('Mara O.'), c('Sign-up sheet')],
+              [c('Kiln (cone 10)'), c('Yard shed'), c('Theo P.'), c('48 hours before')],
+              [c('Large-format printer'), c('Office'), c('Ines R.'), c('Calendar')],
+              [c('Light table'), c('North windows'), c('Anyone'), c('First come')]
+            ],
+            { look: 'strong', hue: 'blue', parts: 'head' }
+          ) +
+          newPage +
+          p('whead', 'Opening the studio') +
+          list(['Switch on the main breaker by the door.', 'Open both skylights unless it is raining.', 'Start the kettle. This step is not optional.', 'Check the booking sheet for the kiln and press.'], 'ol') +
+          p('whead', 'Membership') +
+          c('Membership is <strong>pay what you can</strong>, reviewed every season. New members shadow a regular for their first two visits, and everyone takes one cleaning shift a month. If you have never made anything before, you are exactly who we hoped would show up.') +
+          c('Questions go to the front desk, or to the notice board by the sink.')
+        );
+      }
+    },
+    {
+      id: 'simple-letter',
+      name: 'Simple letter',
+      group: 'Resumes and letters',
+      about: 'A plain letter with everything on the left: your address, theirs and room for what you want to say.',
+      inside: ['Your name as the letterhead', 'Both addresses and the date', 'A hint for what to write'],
+      words: 'block formal post mail artcraft wordcraft',
+      page: { margin: 'normal' },
+      styles: {
+        vname: ['Your name', { font: 'Archivo', size: 28, bold: true, colour: '#0f3f57', spacing: 1, after: 4 }],
+        vline: ['Address', { font: 'Inter', size: 11, colour: '#3c4850', after: 2 }],
+        vtext: ['Text', { font: 'Inter', size: 11, colour: '#26323a', spacing: 1.5, after: 12 }]
+      },
+      html: () =>
+        p('vname', 'Your Name') +
+        p('vline', '123 Your Street, City 0000 | you@example.com') +
+        p('vtext', '') +
+        p('vtext', '[Date]') +
+        p('vline', 'Recipient Name') +
+        p('vline', 'Title, Company') +
+        p('vline', 'Street Address') +
+        p('vtext', '') +
+        p('vtext', 'Dear Recipient,') +
+        p('vtext', 'Start with a sentence that says why you are writing. Keep paragraphs short and specific, and close with what you would like to happen next.') +
+        p('vtext', 'Thank you for your time.') +
+        p('vtext', 'Sincerely,') +
+        p('vtext', '') +
+        p('vtext', 'Your Name')
+    },
+    {
+      id: 'simple-resume',
+      name: 'Simple resume',
+      group: 'Resumes and letters',
+      about: 'One clear page with experience, education and skills, and the years on the right.',
+      inside: ['Name and contact on top', 'Years lined up on the right', 'Easy to read for people and machines'],
+      words: 'cv plain one page artcraft wordcraft',
+      page: { margin: 'normal' },
+      styles: {
+        xname: ['Name', { font: 'Archivo', size: 30, bold: true, colour: '#0f3f57', spacing: 1, after: 4 }],
+        xcontact: ['Contact', { font: 'Inter', size: 11, colour: '#5c6b75', after: 10 }],
+        xhead: ['Heading', { font: 'Archivo', size: 16, bold: true, colour: '#156082', before: 16, after: 8 }],
+        xtext: ['Text', { font: 'Inter', size: 11, colour: '#26323a', spacing: 1.5, after: 4 }]
+      },
+      html: () => {
+        const rows = (...lines) => table([72, 28], lines.map(([what, when]) => [p('xtext', what), right(`<em>${when}</em>`)]));
+        const line = { border: 't 1 s 9cc3d2' };
+        return (
+          p('xname', 'Alex Rivera') +
+          p('xcontact', 'Illustrator | alex@example.com | portfolio.example.com') +
+          p('xhead', 'Experience', line) +
+          rows(['Lead Illustrator, Harbor Books', '2021 to now'], ['Freelance Illustrator', '2016 to 2021']) +
+          p('xhead', 'Education', line) +
+          rows(['BFA Illustration, Coastal College of Art', '2016']) +
+          p('xhead', 'Skills', line) +
+          p('xtext', 'Ink, gouache, digital painting, book layout, lettering')
+        );
+      }
+    },
+    {
+      id: 'simple-report',
+      name: 'Simple report',
+      group: 'Reports and proposals',
+      about: 'The usual parts of a report in the right order, with a hint in each one.',
+      inside: ['Summary first', 'Background and findings', 'What should happen next'],
+      words: 'plain outline structure artcraft wordcraft',
+      page: { margin: 'normal' },
+      running: { footer: { right: 'Page {page} of {pages}' } },
+      styles: {
+        ytitle: ['Title', { font: 'Archivo', size: 32, bold: true, colour: '#0f3f57', spacing: 1, after: 4 }],
+        ysub: ['Subtitle', { font: 'Inter', size: 13, colour: '#5c6b75', after: 14 }],
+        yhead: ['Heading', { font: 'Archivo', size: 18, bold: true, colour: '#156082', before: 16, after: 6 }],
+        ysmall: ['Small heading', { font: 'Archivo', size: 13.5, bold: true, colour: '#156082', before: 8, after: 5 }],
+        ytext: ['Text', { font: 'Inter', size: 11, colour: '#26323a', spacing: 1.5, after: 8 }]
+      },
+      html: () =>
+        p('ytitle', 'Report title') +
+        p('ysub', 'Subtitle or date') +
+        p('yhead', 'Summary') +
+        p('ytext', 'Summarise the findings in two or three sentences.') +
+        p('yhead', 'Background') +
+        p('ytext', 'Describe the context and the question the report answers.') +
+        p('yhead', 'Findings') +
+        p('ysmall', 'First finding') +
+        p('ytext', 'Explain the evidence.') +
+        p('yhead', 'Recommendations') +
+        p('ytext', 'List what should happen next.')
+    },
+    {
+      id: 'month-calendar',
+      name: 'Month calendar',
+      group: 'Home and events',
+      about: 'One month on a page to print and hang on the wall, with a box for every day.',
+      inside: ['Seven days across, five weeks down', 'Room to write in every box', 'A line for what matters this month'],
+      words: 'planner dates wall print schedule',
+      page: { margin: 'narrow', orientation: 'landscape' },
+      styles: {
+        zmonth: ['Month', { font: 'Playfair Display', size: 34, bold: true, colour: '#5b2f7a', spacing: 1, after: 6 }],
+        zday: ['Day', { font: 'Inter', size: 11, bold: true, colour: '#5b2f7a', after: 40 }],
+        znote: ['Note', { font: 'Inter', size: 11, colour: '#4d4658', before: 8 }]
+      },
+      html: () => {
+        const boxOf = number => cell(p('zday', number > 31 ? '' : String(number)), number % 7 === 6 || number % 7 === 0 ? { shade: 'f4eefa' } : {});
+        return (
+          p('zmonth', '[Month and year]') +
+          table(
+            [14, 14, 14, 14, 14, 15, 15],
+            [headRow('Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'), ...Array.from({ length: 5 }, (_, week) => Array.from({ length: 7 }, (__, day) => boxOf(week * 7 + day + 1)))],
+            { look: 'boxed', hue: 'purple', parts: 'head' }
+          ) +
+          p('znote', '<strong>This month:</strong> [What matters most]')
+        );
+      }
+    },
+    {
+      id: 'address-labels',
+      name: 'Address labels',
+      group: 'Business',
+      about: 'Eighteen labels on one page for letters and parcels. Change the first one and copy it to the others.',
+      inside: ['Three across and six down', 'Name and address on each', 'Lines that show where to cut'],
+      words: 'stickers mail post envelope print sheet',
+      page: { margin: 'narrow' },
+      border: 'none',
+      styles: {
+        aname: ['Name', { font: 'Archivo', size: 12.5, bold: true, colour: '#1f3f7d', before: 16, after: 3 }],
+        aline: ['Address', { font: 'Inter', size: 10, colour: '#2b3340', after: 2 }],
+        alast: ['Last line', { font: 'Inter', size: 10, colour: '#2b3340', after: 18 }]
+      },
+      html: () => {
+        const label = cell(p('aname', 'Amelia Hartley') + p('aline', '1 Example Road') + p('alast', 'Melbourne VIC 3000'));
+        return table([33, 33, 34], Array.from({ length: 6 }, () => [label, label, label]), { look: 'boxed', hue: 'grey' });
+      }
     }
   ];
 

@@ -110,5 +110,29 @@
   "thank-you-card": {
     "made": "404c6cb0bbbfefe3",
     "pictures": 1
+  },
+  "studio-handbook": {
+    "made": "9e9a401fd19cc126",
+    "pictures": 2
+  },
+  "simple-letter": {
+    "made": "44371a3086e900bf",
+    "pictures": 1
+  },
+  "simple-resume": {
+    "made": "122e95720fbf2a1f",
+    "pictures": 1
+  },
+  "simple-report": {
+    "made": "3b522fe03e95a625",
+    "pictures": 1
+  },
+  "month-calendar": {
+    "made": "1f4a10802a46fe26",
+    "pictures": 1
+  },
+  "address-labels": {
+    "made": "acac3473da50bc13",
+    "pictures": 1
   }
 }
