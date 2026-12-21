@@ -152,7 +152,7 @@ html.pages-window #toolbar .bd-font-menu[data-kind="font"] { width: 138px !impor
 html.pages-window .pages-font-size-select { width: 74px; min-width: 74px; }
 html.pages-window .pages-style-gallery { min-width: 0; }
 html.pages-window .pages-style-options { gap: 1px; padding: 2px; background: var(--pl-field); border: 1px solid var(--pl-line); border-radius: 6px; }
-html.pages-window .pages-style-preview { display: flex; flex: 0 0 74px; flex-direction: column; justify-content: space-between; align-items: center; min-width: 74px; width: 74px; height: 58px; min-height: 0; padding: 2px 1px; overflow: hidden; background: transparent; border: 1px solid transparent; border-radius: 4px; font-family: inherit; font-weight: 400; }
+html.pages-window .pages-style-preview { display: flex; flex: 0 0 auto; flex-direction: column; justify-content: space-between; align-items: center; min-width: 74px; max-width: 118px; height: 58px; min-height: 0; padding: 2px 1px; overflow: hidden; background: transparent; border: 1px solid transparent; border-radius: 4px; font-family: inherit; font-weight: 400; }
 html.pages-window .pages-style-preview:hover { background: var(--pl-hover); border-color: var(--pl-accent); }
 html.pages-window .pages-style-preview[aria-pressed="true"] { background: var(--pl-tint); border-color: var(--pl-accent); }
 html.pages-window :is(.pages-style-label, .pages-design-card-label) { color: var(--pl-ink); font-size: 11.5px; font-weight: 400; line-height: 14px; }
@@ -172,7 +172,7 @@ html.pages-window .pages-navigation-pane.is-closed { display: none; }
 html.pages-window .pages-navigation-heading { display: flex; align-items: center; justify-content: space-between; color: var(--pl-ink); font-size: 16px; font-weight: 600; }
 html.pages-window #pages-navigation-close { display: grid; place-items: center; width: 24px; height: 24px; padding: 0; color: var(--pl-ink); background: transparent; border: 0; border-radius: 4px; cursor: pointer; }
 html.pages-window #pages-navigation-close:hover { background: var(--pl-hover); }
-html.pages-window #pages-navigation-tabs { display: flex; gap: 4px; padding-bottom: 8px; border-bottom: 1px solid var(--pl-line); }
+html.pages-window #pages-navigation-tabs { display: flex; flex-wrap: wrap; gap: 4px; padding-bottom: 8px; border-bottom: 1px solid var(--pl-line); }
 html.pages-window #pages-navigation-tabs button { padding: 4px 11px; color: var(--pl-ink); background: transparent; border: 0; border-radius: 5px; font: inherit; font-size: 13px; cursor: pointer; }
 html.pages-window #pages-navigation-tabs button:hover { background: var(--pl-hover); }
 html.pages-window #pages-navigation-tabs [aria-selected="true"] { color: var(--pl-accent); background: var(--pl-tint); }
@@ -182,7 +182,7 @@ html.pages-window .pages-outline-search { box-sizing: border-box; height: 29px; 
 html.pages-window .pages-outline-search::placeholder { color: var(--pl-muted); opacity: 1; }
 html.pages-window .pages-outline-item { min-height: 28px; color: var(--pl-ink); border-radius: 4px; font-size: 13px; font-weight: 400; }
 html.pages-window .pages-outline-item:hover { color: var(--pl-ink); background: var(--pl-hover); }
-html.pages-window .pages-page-link { display: block; width: 100%; margin-bottom: 4px; padding: 7px 8px; color: var(--pl-ink); background: transparent; border: 0; border-radius: 4px; font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
+html.pages-window .pages-page-link { display: block; width: 100%; margin-bottom: 4px; padding: 7px 8px; color: var(--pl-ink); background: transparent; border: 0; border-radius: 4px; font: inherit; font-size: 13px; text-align: start; cursor: pointer; }
 html.pages-window .pages-page-link:hover { background: var(--pl-hover); }
 html.pages-window .pages-page-link b { display: block; font-weight: 600; }
 html.pages-window .pages-page-link span { color: var(--pl-muted); font-size: 12px; }
@@ -336,3 +336,7 @@ html.pages-window .pages-dictation .icon-accent { stroke: #fff; }
 html.pages-window .pages-dictation :is(b, small) { display: block; min-width: 190px; font-size: 13.5px; }
 html.pages-window .pages-dictation small { color: var(--pl-muted); font-size: 12px; }
 html.pages-window .workspace { position: relative; }
+/* Arabic: Left and Right mean the real sides of the page, and Back points back. */
+html.pages-window[dir="rtl"] .pages-dialog .pages-running-row { direction: ltr; }
+html.pages-window[dir="rtl"] .pages-dialog .pages-running-row :is(legend, label) { direction: rtl; }
+html.pages-window[dir="rtl"] .bd-file-rail > button[aria-label]:first-child svg { transform: scaleX(-1); }

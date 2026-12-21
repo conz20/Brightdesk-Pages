@@ -1,0 +1,96 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const { BUILTIN_LANGUAGES, PAGES_TRANSLATION_KEYS, validateWindowWords } = require('../src/language-service');
+
+const src = path.join(__dirname, '..', 'src');
+const read = (...parts) => fs.readFileSync(path.join(src, ...parts), 'utf8');
+const wordsOf = code => validateWindowWords(JSON.parse(read('window-words', `${code}.json`)));
+const translated = BUILTIN_LANGUAGES.filter(language => language.code !== 'en-AU');
+const blanks = text => [...text.matchAll(/\{\w+\}/g)].map(match => match[0]).sort();
+
+function loadWindowWords() {
+  const window = {};
+  vm.runInNewContext(read('window-words.js'), { window, document: {}, WeakMap });
+  return window.BrightdeskWindowWords;
+}
+
+test('every language has every word of the window, with the same blanks', () => {
+  const expected = Object.keys(wordsOf('fr-FR')).sort();
+  assert.ok(expected.length > 200);
+  for (const { code } of translated) {
+    const words = wordsOf(code);
+    assert.deepEqual(Object.keys(words).sort(), expected, code);
+    for (const [english, shown] of Object.entries(words)) assert.deepEqual(blanks(shown), blanks(english), `${code}: ${english}`);
+  }
+  assert.deepEqual(fs.readdirSync(path.join(src, 'window-words')).sort(), translated.map(language => language.file).sort());
+});
+
+test('the newer languages have every word of the language page', () => {
+  for (const { code, file } of translated) {
+    const { translations, direction } = JSON.parse(read('languages', file));
+    assert.deepEqual(PAGES_TRANSLATION_KEYS.filter(key => !translations[key]?.trim()), [], code);
+    assert.equal(direction, code === 'ar-SA' ? 'rtl' : 'ltr');
+  }
+});
+
+test('shortcuts, pairs and numbers are kept when a word is translated', () => {
+  const say = loadWindowWords().makeTranslator(wordsOf('de-DE'));
+  assert.equal(say('Bold'), 'Fett');
+  assert.equal(say('Bold (Ctrl+B)'), 'Fett (Ctrl+B)');
+  assert.equal(say('Keyboard shortcuts (F1)'), 'Tastenkürzel (F1)');
+  assert.equal(say('Margins: Normal'), 'Seitenränder: Standard');
+  assert.equal(say('Page 2 of 14'), 'Seite 2 von 14');
+  assert.equal(say('1,204 words'), '1,204 Wörter');
+  assert.equal(say('Apply Heading 1 paragraph style'), 'Absatzformat Überschrift 1 anwenden');
+});
+
+test('words that are not from the window stay as they are', () => {
+  const say = loadWindowWords().makeTranslator(wordsOf('de-DE'));
+  for (const own of ['My holiday', 'Apply Grandma paragraph style', 'Page one of two', 'Bold (my note)', 'constructor', 'toString']) assert.equal(say(own), own);
+});
+
+test('menus mark the words that somebody typed, so they are never translated', () => {
+  assert.match(read('window-words.js'), /\[data-own-words\]/);
+  assert.match(read('pages-window.js'), /if \(own\) choice\.dataset\.ownWords = '';/);
+  for (const [file, caption] of [['pages-parts-window.js', 'caption: part\\.name,'], ['pages-ribbon-tabs.js', 'caption: name,'], ['pages-extras-window.js', 'source\\.title\\.slice\\(0, 50\\)\\}`,']])
+    assert.match(read(file), new RegExp(`${caption}\\s+own: true,`), file);
+});
+
+test('broken window words are refused', () => {
+  assert.throws(() => validateWindowWords([]), /JSON object/);
+  assert.throws(() => validateWindowWords({}), /missing/);
+  assert.throws(() => validateWindowWords({ Bold: ' ' }), /invalid entry/);
+});
+
+test('protection and command search use the English name in every language', () => {
+  assert.match(read('pages-safety-window.js'), /const captionOf = tool => window\.BrightdeskWindowWords\.nameOf\(tool\);/);
+  assert.match(read('pages-window.js'), /const nameOf = window\.BrightdeskWindowWords\.nameOf;/);
+});
+
+test('the language files people already have are not changed by an update', () => {
+  // Pages refuses an installed language file that differs from its own, so new words go in src/window-words.
+  assert.match(read('main.js'), /path\.join\(__dirname, 'window-words'/);
+  for (const code of ['en-AU', 'fr-FR', 'de-DE', 'es-ES']) assert.equal('windowWords' in JSON.parse(read('languages', `${code}.json`)), false);
+});
+
+test('left and right stay the real sides of the page in Arabic', () => {
+  assert.match(read('pages-look.css'), /\[dir="rtl"\] \.pages-dialog \.pages-running-row \{ direction: ltr; \}/);
+});
+
+test('shortcuts find their buttons and tabs by the English name', () => {
+  const shortcuts = read('frame/shortcuts.js');
+  assert.match(shortcuts, /const englishOf = part => \(window\.BrightdeskWindowWords \? window\.BrightdeskWindowWords\.nameOf\(part\)/);
+  assert.match(shortcuts, /const captionOf = button => englishOf\(/);
+  assert.match(read('app.js'), /\^\(\?:common\|ribbon\)/);
+});
+
+test('a shortcut works on the words that are selected now', () => {
+  const shortcuts = read('frame/shortcuts.js');
+  assert.ok(shortcuts.indexOf('own.beforeShortcut?.();') < shortcuts.indexOf('press(entry.press)'));
+  assert.match(read('pages-shortcuts.js'), /beforeShortcut: \(\) => rememberPagesEditorSelection\(\)/);
+});

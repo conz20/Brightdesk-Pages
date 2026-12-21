@@ -12,6 +12,7 @@
     "node": "26.14.0"
   },
   "scripts": {
+    "templates:pictures": "electron scripts/take-template-pictures.js",
     "check:node": "node scripts/check-node26.js",
     "start": "electron .",
     "test": "node --test",
@@ -107,7 +108,8 @@
       "target": [
         "nsis"
       ],
-      "artifactName": "Brightdesk-Setup-${version}-${arch}.${ext}"
+      "artifactName": "Brightdesk-Setup-${version}-${arch}.${ext}",
+      "icon": "installer/icons/icon.ico"
     },
     "nsis": {
       "oneClick": false,
@@ -126,7 +128,8 @@
       "artifactName": "Brightdesk-${version}-${arch}.${ext}",
       "extendInfo": {
         "NSMicrophoneUsageDescription": "Brightdesk Pages accesses the microphone only when you explicitly start dictation."
-      }
+      },
+      "icon": "installer/icons/icon.icns"
     },
     "dmg": {
       "sign": false
@@ -137,7 +140,8 @@
         "deb"
       ],
       "category": "Office",
-      "artifactName": "brightdesk-${version}-${arch}.${ext}"
+      "artifactName": "brightdesk-${version}-${arch}.${ext}",
+      "icon": "installer/icons/linux"
     },
     "appImage": {
       "artifactName": "Brightdesk-${version}-${arch}.${ext}"

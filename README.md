@@ -9,7 +9,7 @@
 
 <p align="center"><sub>Select the picture to open it full size.</sub></p>
 
-> **Drawn from the real product.** This is a vector drawing of the Brightdesk Pages window as it was on 20 December 2026, running from source on Linux with made-up sample content. It is not a verified screenshot of an installed copy.
+> **Drawn from the real product.** This is a vector drawing of the Brightdesk Pages window as it was on 21 December 2026, running from source on Linux with made-up sample content. It is not a verified screenshot of an installed copy.
 
 Brightdesk Pages is a dedicated desktop application within the independent Brightdesk Office Suite. It uses the shared Brightdesk design language and opens directly into Pages.
 
@@ -32,6 +32,19 @@ The stylesheet is packaged with the desktop product and does not load from GitHu
 ## Product navigation
 
 Brightdesk Pages is its own separate program. It opens, works and closes without Brightdesk Suite, which is only an optional launcher. Pages uses the whole window for your document: a title bar with the AutoSave switch, Save, Undo, Redo, the document name and command search, then the ribbon tabs. Language settings and update checks are in the Help tab. Windows, macOS and Linux each supply their own window buttons.
+
+## Languages
+
+The window of Pages, its menus and its File area can be shown in 16 languages: English (Australia), Arabic, Chinese (Simplified and Traditional), French, German, Hindi, Indonesian, Italian, Japanese, Korean, Portuguese (Brazil), Russian, Spanish, Turkish and Vietnamese.
+
+- The first time it opens, Pages uses the language of the computer when it is one of these, and English otherwise. Another language can be chosen under Help, Languages. It works at once and needs no internet.
+- Command search finds a command by its name in the chosen language and by its English name.
+- Only the window is translated. Documents, file names and your own style names stay as you wrote them.
+- **Not yet read by native speakers.** The translations were written by an AI assistant. Corrections are welcome.
+- **Still in English:** longer button tips and explanations, names of shapes and icons, the Fonts window and most messages.
+- In Arabic the window runs from right to left. The document area keeps its left-to-right layout.
+
+The words are in `src/window-words/`, one file for each language, and `src/window-words.js` shows them. The tests fail when a word, or a blank such as `{count}`, is missing. Do not change the four oldest files in `src/languages/`: Pages refuses an installed language file that differs from its own.
 
 ## Fonts and text sizes
 
@@ -118,6 +131,7 @@ These are configured build targets, not confirmation that a package has passed i
 - **Text boxes** with the text around them, on the left, in the middle or on the right, from the Insert tab. Word files hold them as a box in its own place.
 - **Shapes**: more than 150 to choose from, such as boxes, arrows, flowchart shapes, stars, banners and speech bubbles, with your own colours, size and words, from the Insert tab.
 - **Charts**: type or paste numbers and draw them as columns, bars, lines, an area, a pie, a ring or dots.
+- **Templates with real pictures**: 16 ready-made documents (resumes, letters, a report, a proposal, minutes, an invoice, a newsletter, a lesson plan, a flyer, an invitation and more) on the Home and New pages. Search or choose a group, look at every page in a large picture, then press Create. The pictures are taken from Brightdesk Pages itself, so they show what opens. They come with the product and work offline.
 - **Equations**: write maths the way you say it, such as x = (-b ± sqrt(b^2 - 4ac))/(2a), and see it at once. Alt+= opens it. In a Word file it is a real equation that can be changed there.
 - Pictures in a Word file are no longer cut off to the height of one line in LibreOffice.
 - **Draw by hand** with a pen, a marker and an eraser, using a mouse, a pen or a finger.
@@ -204,6 +218,7 @@ The mirror remains owner-gated. Before activation, the owner must add the deploy
 
 - `src/` — the Brightdesk Pages editor and supporting desktop code.
 - `assets/icons/pages.svg` — original Brightdesk Pages application icon.
+- `installer/icons/` — The Windows, macOS and Linux installers use the icon files in `installer/icons/`, made from `assets/icons/pages.svg`. Sizes up to 48 pixels use a simpler drawing, so the icon stays clear on a taskbar. The finished installers still need to be looked at on a real Windows, macOS and Linux computer.
 - `assets/previews/pages-workspace.svg` — vector drawing of the real window.
 - `scripts/` — build and release verification tools.
 - `tests/` — automated checks.
@@ -314,6 +329,10 @@ On Windows and Linux, Electron's built-in spell checker used to download diction
 
 Linux builds are named `…-x86_64.AppImage` and `…-amd64.deb`. The installer check and the in-product download expected `x64`, which is never produced, so the check failed and the download address was wrong. Both now use the real names.
 
+
+### Mac microphone permission
+
+A signed Mac build blocks the microphone unless the installer declares it. `installer/entitlements.mac.plist` now does, so dictation and local voice conversion can ask for permission once the installers are signed. This has not been tested in a signed build, because signing credentials are not set up yet.
 
 ## Local voice conversion
 
