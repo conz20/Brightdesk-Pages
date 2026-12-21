@@ -71,9 +71,9 @@ function headingTag(paragraph, styles) {
   return 'p';
 }
 
-function renderParagraph(paragraph, model) {
+function renderParagraph(paragraph, model, tableStyle) {
   const properties = paragraph.paragraphProperties || {};
-  const contents = renderInlines(paragraph.inlines, properties => model.fontStyle(paragraph, properties));
+  const contents = renderInlines(paragraph.inlines, properties => model.fontStyle(paragraph, properties, tableStyle));
   const tag = headingTag(paragraph, model.styles);
   const pageBreak = properties.pageBreakBefore ? '<hr data-pages-page-break="true">' : '';
   return `${pageBreak}<${tag}>${contents || '&#160;'}</${tag}>`;
@@ -84,7 +84,7 @@ function renderTable(table, model) {
     const cells = (row.cells || []).map(cell => {
       const span = Number(cell.properties?.gridSpan);
       const colspan = Number.isInteger(span) && span > 1 && span <= 100 ? ` colspan="${span}"` : '';
-      const blocks = (cell.blocks || []).map(block => renderBlock(block, model)).join('');
+      const blocks = (cell.blocks || []).map(block => renderBlock(block, model, table.properties?.styleId)).join('');
       return `<td${colspan}>${blocks || '<p>&#160;</p>'}</td>`;
     }).join('');
     return `<tr>${cells}</tr>`;
@@ -92,8 +92,8 @@ function renderTable(table, model) {
   return `<table><tbody>${rows}</tbody></table>`;
 }
 
-function renderBlock(block, model) {
-  if (block.kind === 'paragraph') return renderParagraph(block, model);
+function renderBlock(block, model, tableStyle) {
+  if (block.kind === 'paragraph') return renderParagraph(block, model, tableStyle);
   if (block.kind === 'table') return renderTable(block, model);
   if (block.kind === 'unsupported-block') return '<p>[Unsupported Word content]</p>';
   return '';
