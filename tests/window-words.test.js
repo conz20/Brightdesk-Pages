@@ -145,3 +145,20 @@ test('every tip written in the Pages window has a word in every language', () =>
     assert.deepEqual([...tips].filter(tip => !Object.hasOwn(words, tip)), [], code);
   }
 });
+
+test('the start page, every template and the status bar are shown in every language', () => {
+  const { items } = require('../src/pages-templates');
+  const shown = ['Start new', 'Start from nothing', 'Templates', 'More templates', 'Search for templates', 'What is inside'];
+  for (const item of items) shown.push(item.name, item.group, item.about, ...(item.inside || []));
+  assert.ok(items.length > 5, `only ${items.length} templates`);
+  for (const language of translated) {
+    const words = wordsOf(language.code);
+    for (const english of shown) if (english) assert.ok(words[english], `${language.code}: no word for ${english}`);
+  }
+  const say = loadWindowWords().makeTranslator(wordsOf('de-DE'));
+  assert.equal(say('Modern resume'), 'Moderner Lebenslauf');
+  assert.equal(say('3 things to fix'), '3 Punkte zu beheben');
+  assert.equal(say('Spelling check is off'), 'Rechtschreibprüfung ist aus');
+  // The paper size is a name; the orientation is a word of the window.
+  assert.equal(say('Horizontal ruler in centimetres for A4 Landscape'), 'Horizontales Lineal in Zentimetern für A4 Querformat');
+});
