@@ -285,7 +285,7 @@ test('unchanged five-minute check exits before cloning any repository', () => {
 });
 
 
-test('Brightdesk-Archives is backed up as a private Git bundle in Brightdesk-Release-Tools', () => {
+test('Brightdesk-Archives is backed up as a private Git bundle in Brightdesk-Archives-Copy', () => {
   const backupPath = path.join(root, 'scripts', 'brightdesk-archive', 'backup-archive-repository.sh');
   assert.ok(fs.existsSync(backupPath), 'A separate archive self-recovery script must exist');
   const backup = fs.readFileSync(backupPath, 'utf8');
@@ -300,7 +300,7 @@ test('Brightdesk-Archives is backed up as a private Git bundle in Brightdesk-Rel
   assert.match(backup, /git bundle verify/);
   assert.match(backup, /fsck --full/);
   assert.match(backup, /sha256sum/);
-  assert.match(backup, /Brightdesk-Release-Tools/);
+  assert.match(backup, /Brightdesk-Archives-Copy/);
   assert.match(backup, /upload_url/);
   assert.match(backup, /read-back/i);
   assert.match(backup, /cmp -s/);
@@ -405,7 +405,7 @@ test('private archive self-recovery runs daily and manually on GitHub-hosted run
   assert.doesNotMatch(source, /ARCHIVE_MANIFEST_WRITE_TOKEN/);
   assert.doesNotMatch(source, /id: archive-manifest-token/);
   assert.match(source, /RECOVERY_WRITE_TOKEN:/);
-  assert.match(source, /repositories: Brightdesk-Release-Tools[\s\S]*permission-contents: write/);
+  assert.match(source, /repositories: Brightdesk-Archives-Copy[\s\S]*permission-contents: write/);
   assert.doesNotMatch(source, /pull_request:/);
   assert.doesNotMatch(source, /self-hosted/);
 });
