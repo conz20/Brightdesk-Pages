@@ -227,6 +227,21 @@ test('OPC inventory rejects package parts without a declared content type', asyn
   await assert.rejects(inspectDocxOpcPackage(zip), /no declared content type/i);
 });
 
+test('OPC inventory leaves out the leftovers of in-place changes, and nothing else', async () => {
+  const documentLink = { id: 'rId1', type: 'http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument', target: 'word/document.xml' };
+  const withItem = (name, links = [documentLink]) => makePackage({
+    parts: { '_rels/.rels': makeRelationships(links), 'word/document.xml': '<w:document/>', [name]: Buffer.from([1, 2, 3]) }
+  });
+
+  const { parts } = await inspectDocxOpcPackage(await withItem('[trash]/00aF.dat'));
+  assert.deepEqual(parts.map(part => part.name).filter(name => name.includes('trash')), []);
+  for (const name of ['[trash]/0000.exe', '[trash]/00000.dat', '[trash]/more/0000.dat', 'word/[trash]/0000.dat', 'trash/0000.dat'])
+    await assert.rejects(inspectDocxOpcPackage(await withItem(name)), /no declared content type/i, name);
+  // The document must not use a leftover.
+  const used = { id: 'rId2', type: 'http://schemas.openxmlformats.org/officeDocument/2006/relationships/image', target: '[trash]/0000.dat' };
+  await assert.rejects(inspectDocxOpcPackage(await withItem('[trash]/0000.dat', [documentLink, used])));
+});
+
 test('OPC inventory rejects orphaned per-part relationship files', async () => {
   const zip = await makePackage({
     parts: {

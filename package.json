@@ -53,6 +53,7 @@
     "hyphen": "1.14.1",
     "jszip": "3.10.2",
     "mammoth": "1.13.0",
+    "marked": "18.4.2",
     "nspell": "2.1.5",
     "pptxgenjs": "4.0.1",
     "sherpa-onnx": "2.0.4"
