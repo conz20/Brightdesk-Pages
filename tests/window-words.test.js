@@ -94,3 +94,26 @@ test('a shortcut works on the words that are selected now', () => {
   assert.ok(shortcuts.indexOf('own.beforeShortcut?.();') < shortcuts.indexOf('press(entry.press)'));
   assert.match(read('pages-shortcuts.js'), /beforeShortcut: \(\) => rememberPagesEditorSelection\(\)/);
 });
+
+test('hover tips are translated, and their keys and version stay the same', () => {
+  const say = loadWindowWords().makeTranslator(wordsOf('de-DE'));
+  assert.equal(say('Comment on the chosen words (Ctrl+Alt+M)'), 'Die ausgewählten Wörter kommentieren (Ctrl+Alt+M)');
+  assert.equal(say('Stop reading the document'), 'Das Vorlesen des Dokuments beenden');
+  assert.equal(say('Sort the table'), 'Tabelle sortieren');
+  assert.equal(say('Version 0.1.0. Free and independent. Your documents stay on this device.'), 'Version 0.1.0. Kostenlos und unabhängig. Ihre Dokumente bleiben auf diesem Gerät.');
+});
+
+test('every tip written in the Pages window has a word in every language', () => {
+  const tips = new Set();
+  for (const file of fs.readdirSync(src).filter(name => name.startsWith('pages-') && name.endsWith('.js'))) {
+    for (const match of read(file).matchAll(/\b(?:hint|title|tip):\s*'((?:[^'\\]|\\.)+)'/g)) {
+      const text = match[1].replace(/\\'/g, "'").replace(/ \((?:Ctrl|Alt|Shift|F\d)[^)]*\)$/, '');
+      if (/[a-z]/.test(text)) tips.add(text);
+    }
+  }
+  assert.ok(tips.size > 60, `only ${tips.size} tips found`);
+  for (const { code } of translated) {
+    const words = wordsOf(code);
+    assert.deepEqual([...tips].filter(tip => !Object.hasOwn(words, tip)), [], code);
+  }
+});
