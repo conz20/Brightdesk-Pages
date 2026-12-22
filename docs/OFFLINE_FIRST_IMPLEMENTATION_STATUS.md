@@ -78,4 +78,4 @@ The local Linux builds did not contain the Rust part, which can only be built on
 
 This check found that nothing could be typed in a new document, because an empty page gave the caret nowhere to stand. Fixed and tested.
 
-**Still outstanding:** upgrading from an older version (no earlier release exists, so the same version was installed again), Intel Macs, and importing and exporting files through the installed window while offline. With every network connection removed from the test computer, the full test suite passes, including a font download that drops halfway.
+**Still outstanding:** upgrading from an older version (no earlier release exists, so the same version was installed again), Intel Macs, and importing and exporting files through the installed window while offline. Since 22 December 2026 `npm run test:offline` opens and saves files through the real window offline, but it runs Pages from the source, not an installed copy. With every network connection removed from the test computer, the full test suite passes, including a font download that drops halfway.

@@ -663,5 +663,10 @@
   "Fit sheet on one page": "將工作表放入單一頁面",
   "Shrink it to one page": "縮小為一頁",
   "Fit all columns on one page": "將所有欄放入單一頁面",
-  "Shrink it to one page wide": "縮小為一頁寬"
+  "Shrink it to one page wide": "縮小為一頁寬",
+  "This file is damaged or is not a document Pages can read. It was not opened, and your current document has not changed.": "此檔案已損毀，或不是 Pages 可以讀取的文件。檔案未開啟，您目前的文件沒有變更。",
+  "This file is too large for Pages to open. Your current document has not changed.": "此檔案太大，Pages 無法開啟。您目前的文件沒有變更。",
+  "This file could not be found. It may have been moved, renamed or deleted.": "找不到此檔案。它可能已被移動、重新命名或刪除。",
+  "This file is being used by another program, or you do not have permission to use it. Close the other program, or choose another place, and try again.": "其他程式正在使用此檔案，或您沒有使用它的權限。請關閉其他程式或選擇其他位置，然後再試一次。",
+  "There is not enough space left on this disk to save the file. Make some room, or choose another place, and try again.": "此磁碟的空間不足，無法儲存檔案。請騰出一些空間或選擇其他位置，然後再試一次。"
 }
