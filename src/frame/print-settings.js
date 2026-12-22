@@ -42,22 +42,10 @@
     landscape: false,
     paper: 'A4',
     margins: 'normal',
-    // Inches, used when margins is 'custom'.
-    ownMargins: null,
     perSheet: 1,
     colour: true,
     ownPages: false
   });
-
-  // The widest margins still leave an inch of paper to print on.
-  function areMargins(own, paper, landscape) {
-    if (own === null || typeof own !== 'object') return false;
-    const sides = ['top', 'bottom', 'left', 'right'].map(side => own[side]);
-    if (!sides.every(size => typeof size === 'number' && Number.isFinite(size) && size >= 0)) return false;
-    const [, narrow, long] = PAPERS[paper].map(size => size / 25.4);
-    const [width, height] = landscape ? [long, narrow] : [narrow, long];
-    return sides[0] + sides[1] <= height - 1 && sides[2] + sides[3] <= width - 1;
-  }
 
   function readChoices(choices) {
     const sound =
@@ -70,15 +58,11 @@
       choices.copies <= 999 &&
       Object.hasOwn(SIDES, choices.sides) &&
       Object.hasOwn(PAPERS, choices.paper) &&
-      (Object.hasOwn(MARGINS, choices.margins) || (choices.margins === 'custom' && areMargins(choices.ownMargins, choices.paper, choices.landscape))) &&
+      Object.hasOwn(MARGINS, choices.margins) &&
       PER_SHEET.includes(choices.perSheet) &&
       ['collate', 'landscape', 'colour', 'ownPages'].every(name => typeof choices[name] === 'boolean');
     if (!sound) throw new Error('These print settings cannot be used.');
-    const { top, bottom, left, right } = choices.ownMargins ?? {};
-    return {
-      ...Object.fromEntries(Object.keys(DEFAULTS).map(name => [name, choices[name]])),
-      ownMargins: choices.margins === 'custom' ? { top, bottom, left, right } : null
-    };
+    return Object.fromEntries(Object.keys(DEFAULTS).map(name => [name, choices[name]]));
   }
 
   // "1, 3-5" becomes [1, 3, 4, 5]. Nothing written means every page. Answers null when it cannot be read.
@@ -129,14 +113,13 @@
     pages.length >= 1 &&
     pages.every((page, index) => Number.isInteger(page) && page >= 1 && page <= count && (index === 0 || page > pages[index - 1]));
 
-  const edges = ({ ownPages, margins, ownMargins }) => {
-    if (!ownPages && margins === 'custom') return { ...ownMargins };
-    const [, upright, sideways] = MARGINS[ownPages ? 'none' : margins];
+  const edges = (margins, unit) => {
+    const [, upright, sideways] = MARGINS[margins];
     return {
-      top: upright,
-      bottom: upright,
-      left: sideways,
-      right: sideways
+      top: upright * unit,
+      bottom: upright * unit,
+      left: sideways * unit,
+      right: sideways * unit
     };
   };
 
@@ -146,7 +129,7 @@
       printBackground: true,
       pageSize: pageSizeOf(choices.paper, 1 / 25.4),
       landscape: choices.landscape,
-      margins: edges(choices),
+      margins: edges(choices.ownPages ? 'none' : choices.margins, 1),
       // Such a product also knows which of its pages lie on their side.
       ...(choices.ownPages ? { preferCSSPageSize: true } : {}),
       ...(pages
@@ -159,13 +142,16 @@
     };
   }
 
-  // How the finished paper is printed. Its margins and pages are already in the PDF, so they are not repeated here.
-  function printJob(choices) {
-    return {
+  function printJobs(choices, pages, count, platform) {
+    const job = {
+      silent: true,
       printBackground: true,
-      ...(choices.printer ? { deviceName: choices.printer } : {}),
+      deviceName: choices.printer,
       color: choices.colour,
-      margins: { marginType: 'none' },
+      margins: {
+        marginType: 'custom',
+        ...edges(choices.ownPages ? 'none' : choices.margins, 96)
+      },
       landscape: choices.landscape,
       pagesPerSheet: choices.perSheet,
       collate: choices.collate,
@@ -173,22 +159,27 @@
       duplexMode: SIDES[choices.sides],
       pageSize: pageSizeOf(choices.paper, 1000)
     };
+    if (pages.length === count) return [job];
+    const ranges = runs(pages).map(([from, to]) => ({
+      from: from - 1,
+      to: to - 1
+    }));
+    // macOS keeps only the first range of a job.
+    return platform === 'darwin' ? ranges.map(range => ({ ...job, pageRanges: [range] })) : [{ ...job, pageRanges: ranges }];
   }
 
   return Object.freeze({
     PAPERS,
-    ENVELOPES,
     pageSizeOf,
     MARGINS,
     PER_SHEET,
     DEFAULTS,
-    areMargins,
     readChoices,
     readPages,
     choosePages,
     makeSheets,
     isPageList,
     pdfOptions,
-    printJob
+    printJobs
   });
 });

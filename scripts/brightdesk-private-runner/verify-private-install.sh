@@ -144,8 +144,7 @@ case "$PLATFORM" in
     trap cleanup_macos EXIT
     mkdir "$MOUNT_DIR"
 
-    # The disk image shows the Terms and waits for an answer, so agree on the test's behalf.
-    PAGER=cat hdiutil attach -quiet -nobrowse -mountpoint "$MOUNT_DIR" "$DMG_FILE" <<< "Y"
+    hdiutil attach -quiet -nobrowse -mountpoint "$MOUNT_DIR" "$DMG_FILE"
     DMG_APP_SOURCE="$(find "$MOUNT_DIR" -maxdepth 3 -name "$APP_BUNDLE_NAME" -type d -print -quit)"
     if [[ -z "$DMG_APP_SOURCE" ]]; then
       echo "The macOS DMG did not contain the expected product bundle." >&2

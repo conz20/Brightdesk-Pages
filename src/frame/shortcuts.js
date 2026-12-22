@@ -373,10 +373,7 @@ html.bd-keys-dark .bd-keys-none { color: #b9b9c3; }
         const keys = named.get(captionOf(button));
         if (!keys || button.hasAttribute('aria-keyshortcuts')) return;
         button.setAttribute('aria-keyshortcuts', label(keys, false).replace('Ctrl', isMac() ? 'Meta' : 'Control'));
-        const shown = `(${label(keys)})`;
-        // Some tips already name their keys; they are not written twice.
-        const tip = button.title || captionOf(button);
-        button.title = tip.includes(shown) ? tip : `${tip} ${shown}`;
+        button.title = `${button.title || captionOf(button)} (${label(keys)})`;
       });
     new MutationObserver(hint).observe($('toolbar'), {
       childList: true,

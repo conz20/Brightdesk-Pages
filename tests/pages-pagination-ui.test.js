@@ -15,14 +15,6 @@ test('laying out the pages keeps the caret and leaves settled pages alone', () =
   assert.ok(layout.indexOf('if (settled) return') < layout.indexOf('existingPages.forEach(page => page.remove())'));
 });
 
-test('a new document has a line to type in', () => {
-  const app = read('app.js');
-  const layout = app.slice(app.indexOf('function paginatePagesDocument()'), app.indexOf('function schedulePagesPagination()'));
-  assert.ok(layout.indexOf('if (!allNodes.length)') > 0);
-  assert.ok(layout.indexOf('allNodes.push(line)') < layout.indexOf('const flowItems = []'));
-  assert.ok(!read('styles.css').includes('.pages-document-page:empty'), 'the hint may not stand in for the line');
-});
-
 test('Pages loads the pagination helper before the editor application', () => {
   const html = read('index.html');
   assert.ok(html.indexOf('src="page-pagination.js"') >= 0);

@@ -83,16 +83,11 @@ module.exports = {
     extendInfo: { NSMicrophoneUsageDescription: 'Brightdesk Pages accesses the microphone only after you explicitly start dictation or local voice conversion.' },
     artifactName: 'Brightdesk-' + appSlug + '-${version}-${arch}.${ext}'
   },
-  dmg: {
-    license: 'TERMS_AND_CONDITIONS.txt'
-  },
   pkg: {
     license: 'TERMS_AND_CONDITIONS.txt',
     welcome: 'installer/mac-welcome.txt',
     conclusion: 'installer/mac-conclusion.txt',
-    installLocation: '/Applications',
-    // Otherwise macOS may put it over a copy it finds elsewhere, such as in Downloads, and leave Applications empty.
-    isRelocatable: false
+    installLocation: '/Applications'
   },
   linux: {
     icon: 'installer/icons/linux',

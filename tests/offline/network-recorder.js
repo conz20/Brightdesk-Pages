@@ -231,8 +231,6 @@ const PHASES = {
   "first-launch": firstLaunch,
   "connection-loss": connectionLoss,
   reopen,
-  // A product can add phases of its own.
-  ...steps.phases,
 };
 
 app.whenReady().then(async () => {
@@ -244,7 +242,7 @@ app.whenReady().then(async () => {
   };
   try {
     if (!PHASES[PHASE]) throw new Error(`Unknown phase ${PHASE}.`);
-    await PHASES[PHASE](result, { until, windowShowing, run, ready, text });
+    await PHASES[PHASE](result);
     // Stay open a while so requests that start later (an update check soon after start, say) are seen too.
     await sleep(Number(process.env.BRIGHTDESK_OFFLINE_DWELL || 15000));
   } catch (error) {

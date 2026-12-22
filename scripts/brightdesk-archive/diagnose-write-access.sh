@@ -8,7 +8,7 @@ set -Eeuo pipefail
 
 readonly API_BASE="https://api.github.com"
 readonly ARCHIVE_REPOSITORY="conz20/Brightdesk-Archives"
-readonly RECOVERY_REPOSITORY="conz20/Brightdesk-Archives-Copy"
+readonly RECOVERY_REPOSITORY="conz20/Brightdesk-Release-Tools"
 readonly ARCHIVE_URL="https://github.com/conz20/Brightdesk-Archives.git"
 
 private_repos=(
@@ -59,7 +59,7 @@ cleanup() {
   if [[ -n "$recovery_probe_ref" ]]; then
     status="$(api_request "$RECOVERY_WRITE_TOKEN" DELETE "/repos/$RECOVERY_REPOSITORY/git/refs/heads/$recovery_probe_ref" "$work/recovery-delete.json" || true)"
     if [[ "$status" != "204" ]]; then
-      echo "::error::Could not remove diagnostic Brightdesk-Archives-Copy branch $recovery_probe_ref (HTTP ${status:-unknown})."
+      echo "::error::Could not remove diagnostic Release-Tools branch $recovery_probe_ref (HTTP ${status:-unknown})."
       failed=1
     fi
   fi
@@ -205,24 +205,24 @@ fi
 echo "::endgroup::"
 
 recovery_failed=0
-echo "::group::Probe Brightdesk-Archives-Copy Contents write"
+echo "::group::Probe Release-Tools Contents write"
 if [[ -z "${RECOVERY_WRITE_TOKEN:-}" ]]; then
-  echo "::error::GitHub App could not issue the Contents: Write token for Brightdesk-Archives-Copy. Check App installation access and Contents: Write permission."
+  echo "::error::GitHub App could not issue the Contents: Write token for Brightdesk-Release-Tools. Check App installation access and Contents: Write permission."
   recovery_failed=1
 else
   recovery_status="$(api_request "$RECOVERY_WRITE_TOKEN" GET "/repos/$RECOVERY_REPOSITORY" "$work/recovery.json")"
   if [[ "$recovery_status" != "200" ]] || [[ "$(jq -r '.private // false' "$work/recovery.json")" != "true" ]]; then
-    echo "::error::The scoped recovery App token cannot read the private Brightdesk-Archives-Copy repository (HTTP $recovery_status)."
+    echo "::error::The scoped recovery App token cannot read the private Brightdesk-Release-Tools repository (HTTP $recovery_status)."
     recovery_failed=1
   else
     recovery_main_status="$(api_request "$RECOVERY_WRITE_TOKEN" GET "/repos/$RECOVERY_REPOSITORY/branches/main" "$work/recovery-main.json")"
     if [[ "$recovery_main_status" != "200" ]]; then
-      echo "::error::The recovery App token cannot read Brightdesk-Archives-Copy/main (HTTP $recovery_main_status)."
+      echo "::error::The recovery App token cannot read Brightdesk-Release-Tools/main (HTTP $recovery_main_status)."
       recovery_failed=1
     else
       recovery_main_sha="$(jq -r '.commit.sha // empty' "$work/recovery-main.json")"
       if [[ ! "$recovery_main_sha" =~ ^[0-9a-f]{40}$ ]]; then
-        echo "::error::GitHub did not return a valid Brightdesk-Archives-Copy main SHA."
+        echo "::error::GitHub did not return a valid Brightdesk-Release-Tools main SHA."
         recovery_failed=1
       fi
     fi
@@ -233,7 +233,7 @@ else
     recovery_payload="$(jq -cn --arg ref "refs/heads/$recovery_probe_name" --arg sha "$recovery_main_sha" '{ref:$ref,sha:$sha}')"
     recovery_create_status="$(api_request "$RECOVERY_WRITE_TOKEN" POST "/repos/$RECOVERY_REPOSITORY/git/refs" "$work/recovery-create.json" "$recovery_payload")"
     if [[ "$recovery_create_status" != "201" ]]; then
-      echo "::error::Recovery App token cannot create a temporary Brightdesk-Archives-Copy branch (HTTP $recovery_create_status)."
+      echo "::error::Recovery App token cannot create a temporary Release-Tools branch (HTTP $recovery_create_status)."
       recovery_failed=1
     else
       recovery_probe_ref="$recovery_probe_name"
@@ -248,7 +248,7 @@ else
   fi
 fi
 if (( recovery_failed == 0 )); then
-  echo "Brightdesk-Archives-Copy Contents write probe passed and its temporary branch was removed."
+  echo "Release-Tools Contents write probe passed and its temporary branch was removed."
 fi
 echo "::endgroup::"
 
@@ -263,9 +263,9 @@ total_failures=$((source_failures + archive_failed + recovery_failed))
     echo "- Brightdesk-Archives: App write access unavailable or failed"
   fi
   if (( recovery_failed == 0 )); then
-    echo "- Brightdesk-Archives-Copy: Contents write probe passed"
+    echo "- Brightdesk-Release-Tools: Contents write probe passed"
   else
-    echo "- Brightdesk-Archives-Copy: App write access unavailable or failed"
+    echo "- Brightdesk-Release-Tools: App write access unavailable or failed"
   fi
   echo "- Authentication: short-lived, repository-scoped GitHub App installation tokens"
   echo "- Temporary diagnostic refs: removed when created"
@@ -278,4 +278,4 @@ if (( total_failures > 0 )); then
   exit 1
 fi
 
-echo "GitHub App source-read, Archive-write and Brightdesk-Archives-Copy-write access checks passed. No backup was created."
+echo "GitHub App source-read, Archive-write and Release-Tools-write access checks passed. No backup was created."

@@ -8,7 +8,7 @@ module.exports = {
   // The ruler and the small page number of the window do not belong to the document.
   prepare: `(() => {
     const style = new CSSStyleSheet();
-    style.replaceSync('.pages-ruler-wrap, #pages-side-ruler { visibility: hidden !important; } .pages-document-page::after { display: none !important; } [data-placeholder]::before { color: transparent !important; }');
+    style.replaceSync('.pages-ruler-wrap, #pages-side-ruler { visibility: hidden !important; } .pages-document-page::after { display: none !important; }');
     document.adoptedStyleSheets = [...document.adoptedStyleSheets, style];
     document.activeElement?.blur();
   })(); 1`,

@@ -2199,14 +2199,6 @@ function measurePagesDocumentBlocks(items, settings) {
   }
 }
 
-// "Start typing here…" belongs to a document with nothing in it, and goes away with the first letter.
-function showPagesHint() {
-  const pages = editor.querySelectorAll('.pages-document-page');
-  const line = pages.length === 1 && pages[0].childNodes.length === 1 ? pages[0].firstChild : null;
-  const blank = line?.nodeName === 'P' && line.childNodes.length === 1 && line.firstChild.nodeName === 'BR';
-  pages.forEach(page => page.classList.toggle('is-blank', blank));
-}
-
 function paginatePagesDocument() {
   if (state.app !== 'pages' || !pageLayout || !pagePagination) return 0;
   const selection = window.getSelection();
@@ -2218,13 +2210,6 @@ function paginatePagesDocument() {
   numberPagesNotes();
   if (launchAppId === 'pages') { refreshPagesLooks(); refreshPagesExtras(); refreshPagesParts(); refreshPagesSums(); dressPagesTables(); hyphenatePages(); layoutPagesTabs(); }
   const allNodes = getPagesSourceNodes();
-  if (!allNodes.length) {
-    // The caret needs a line to stand in. Without one nothing can be typed in a new document.
-    const line = document.createElement('p');
-    line.append(document.createElement('br'));
-    (existingPages[0] || editor).append(line);
-    allNodes.push(line);
-  }
   // The rest of a table on a later page belongs to the table where it starts.
   const sourceNodes = launchAppId === 'pages' ? firstPagesTables(allNodes, pagesNeedFlow()) : allNodes;
   const flowItems = [];
@@ -2307,7 +2292,6 @@ function paginatePagesDocument() {
     else delete page.dataset.watermark;
     
     page.setAttribute('data-placeholder', editor.getAttribute('data-placeholder') || 'Start writing…');
-    page.style.setProperty('--pages-hint', JSON.stringify(page.getAttribute('data-placeholder')));
     const pageStyle = pageLayout.getPageStyle(settings);
     Object.assign(page.style, pageStyle, {
       background: pagesStyleSets.getPageColor(activeDoc().pageColor),
@@ -2336,10 +2320,8 @@ function paginatePagesDocument() {
   });
 
   if (launchAppId === 'pages') { dressPagesTables(); if (settled) placePagesLineNumbers(); }
-  showPagesHint();
   if (settled) return pageGroups.length;
   existingPages.forEach(page => page.remove());
-  showPagesHint();
   if (launchAppId === 'pages') placePagesLineNumbers();
   if (held && editor.contains(held[0]) && editor.contains(held[2])) selection.setBaseAndExtent(...held);
   return pageGroups.length;
@@ -3121,20 +3103,6 @@ function collectDocxBlocks() {
   };
   editor.childNodes.forEach(n=>walk(n));return blocks;
 }
-// The text-only Word path has no place for comments, tracked changes, sections or boxes, so it must not be used for them.
-function pagesHasMoreThanDocxWords() {
-  return Boolean(editor.querySelector('ins, del, [data-pages-comment], .pages-footnote, hr[data-pages-section], hr[data-pages-column-break], [data-pages-wrap], [class^="pages-own-"], .pages-index-mark, .pages-bookmark, .pages-field, .pages-tab, [data-pages-levels], .pages-ref'));
-}
-// Word files with tables, lists or mixed looks. With the changed words put back, the document must be exactly
-// the one that was opened. Then only words were changed, and they can be written into the original file.
-async function collectChangedDocxWords(doc, html) {
-  if (pagesHasMoreThanDocxWords()) return null;
-  const words = window.BrightdeskPagesDocxText.pieces(html);
-  const before = await window.brightdesk.originalDocxWords(doc.docxSourceId, words);
-  const opened = before && window.BrightdeskPagesDocxText.withPieces(html, before);
-  if (!opened) return null;
-  return await fingerprintPagesDocxState({ ...doc, html: opened }) === doc.docxSourceFingerprint ? words : null;
-}
 async function exportPayload(){
   const doc=activeDoc(),title=$('doc-title').value||'Brightdesk file';doc.title=title;
   if(state.app==='pages'){
@@ -3143,7 +3111,6 @@ async function exportPayload(){
     let docxSourceUnchanged=false;
     let docxSourceLayoutUnchanged=false;
     let docxProjection;
-    let docxWords;
     if(doc.docxSourceId && doc.docxSourceFingerprint){
       try { docxSourceUnchanged=await fingerprintPagesDocxState({ ...doc, html })===doc.docxSourceFingerprint; }
       catch { docxSourceUnchanged=false; }
@@ -3151,14 +3118,10 @@ async function exportPayload(){
     if(doc.docxSourceId && doc.docxSourceLayoutFingerprint){
       try {
         docxSourceLayoutUnchanged=await fingerprintPagesDocxLayoutState(doc)===doc.docxSourceLayoutFingerprint;
-        if(pagesHasMoreThanDocxWords()) docxSourceLayoutUnchanged=docxSourceUnchanged;
+        // The text-only Word path has no place for comments, tracked changes, sections or boxes, so it must not be used for them.
+        if(editor.querySelector('ins, del, [data-pages-comment], .pages-footnote, hr[data-pages-section], hr[data-pages-column-break], [data-pages-wrap], [class^="pages-own-"], .pages-index-mark, .pages-bookmark, .pages-field, .pages-tab, [data-pages-levels], .pages-ref')) docxSourceLayoutUnchanged=docxSourceUnchanged;
         if(docxSourceLayoutUnchanged && !docxSourceUnchanged) docxProjection=sourceProjection;
       } catch { docxSourceLayoutUnchanged=false; }
-    }
-    if(doc.docxSourceId && doc.docxSourceFingerprint && !docxSourceUnchanged && !docxProjection){
-      try { docxWords=await collectChangedDocxWords(doc, html); }
-      catch { docxWords=null; }
-      if(docxWords) docxSourceLayoutUnchanged=true;
     }
     return {
       kind:'pages',title,html,blocks:collectDocxBlocks(),
@@ -3167,15 +3130,15 @@ async function exportPayload(){
       running:pagesRunning.runningOf(doc) || undefined,
       extras:pagesExtrasOf(doc) || undefined,
       importWarnings:normalisePagesImportWarnings(doc.importWarnings),
-      ...(doc.docxSourceId ? { docxSourceId:doc.docxSourceId, docxSourceUnchanged, docxSourceLayoutUnchanged, ...(docxProjection ? { docxProjection } : {}), ...(docxWords ? { docxWords } : {}) } : {})
+      ...(doc.docxSourceId ? { docxSourceId:doc.docxSourceId, docxSourceUnchanged, docxSourceLayoutUnchanged, ...(docxProjection ? { docxProjection } : {}) } : {})
     };
   }
   if(state.app==='sheets')return {kind:'sheets',title,rows:doc.cells||[]};
   if(state.app==='slides')return {kind:'slides',title,slides:doc.slides||[]};
   return {kind:'notes',title,text:$('notes-editor').value||''};
 }
-async function exportCurrent(){try{const payload=await exportPayload();const result=await window.brightdesk.exportFile(payload);if(result?.canceled)return false;if(state.app==='pages')await clearPageRecoverySnapshot();setStatus(result?.preservedSourcePackage?'Original Word document preserved':result?.appliedDocxTextTransaction?'Word text edits saved; other Word content preserved':'Exported successfully');return true;}catch(error){alert(window.BrightdeskFileProblems.saving('Export failed', error));return false;}}
-async function exportPdf(){try{const settings=pageLayout.normalizePageLayout(activeDoc().pageSettings||{});const result=await window.brightdesk.exportPdf({title:$('doc-title').value,pageSize:settings.size,landscape:settings.orientation==='landscape',mixedPages:launchAppId==='pages'&&pagesPagesAreMixed()});if(result?.canceled)return false;if(state.app==='pages')await clearPageRecoverySnapshot();setStatus('PDF exported');return true;}catch(error){alert(window.BrightdeskFileProblems.saving('PDF export failed', error));return false;}}
+async function exportCurrent(){try{const payload=await exportPayload();const result=await window.brightdesk.exportFile(payload);if(result?.canceled)return false;if(state.app==='pages')await clearPageRecoverySnapshot();setStatus(result?.preservedSourcePackage?'Original Word document preserved':result?.appliedDocxTextTransaction?'Word text edits saved; other Word content preserved':'Exported successfully');return true;}catch(error){alert(`Export failed: ${error.message}`);return false;}}
+async function exportPdf(){try{const settings=pageLayout.normalizePageLayout(activeDoc().pageSettings||{});const result=await window.brightdesk.exportPdf({title:$('doc-title').value,pageSize:settings.size,landscape:settings.orientation==='landscape',mixedPages:launchAppId==='pages'&&pagesPagesAreMixed()});if(result?.canceled)return false;if(state.app==='pages')await clearPageRecoverySnapshot();setStatus('PDF exported');return true;}catch(error){alert(`PDF export failed: ${error.message}`);return false;}}
 function importProject(data){
   if (launchAppId && data?.kind && data.kind !== launchAppId) throw new Error(`This Brightdesk ${appLabel(launchAppId)} installation opens ${appLabel(launchAppId)} files only.`);
   if(data?.docs && typeof data.docs === 'object'){
@@ -3235,7 +3198,7 @@ async function openFile(){
     savePagesNow();
     setStatus('File opened');
     return true;
-  }catch(error){alert(window.BrightdeskFileProblems.opening('Could not open file', error));return false;}
+  }catch(error){alert(`Could not open file: ${error.message}`);return false;}
 }
 async function saveProject(){
   try {
@@ -3245,7 +3208,7 @@ async function saveProject(){
     setStatus('Project saved');
     return true;
   } catch (error) {
-    alert(window.BrightdeskFileProblems.saving('Could not save project', error));
+    alert(`Could not save project: ${error.message}`);
     return false;
   }
 }
@@ -3370,7 +3333,7 @@ function startPagesFirstLine() {
 ['focus', 'mousedown', 'keydown'].forEach(name => editor.addEventListener(name, startPagesFirstLine));
 editor.addEventListener('blur', () => rememberPagesEditorSelection());
 window.BrightdeskPagesTypingWindow?.start();
-editor.addEventListener('input',()=>{if(state.app==='pages'){showPagesHint();activeDoc().html=serializePagesDocument();schedulePagesPagination();}else{activeDoc().html=editor.innerHTML;}persist();refreshPagesOutline();if(!$('pages-find-panel').hidden)refreshPagesFindStatus();});
+editor.addEventListener('input',()=>{if(state.app==='pages'){activeDoc().html=serializePagesDocument();schedulePagesPagination();}else{activeDoc().html=editor.innerHTML;}persist();refreshPagesOutline();if(!$('pages-find-panel').hidden)refreshPagesFindStatus();});
 $('pages-outline-search').addEventListener('input', refreshPagesOutline);
 document.addEventListener('keydown', event => {
   if (state.app !== 'pages') return;

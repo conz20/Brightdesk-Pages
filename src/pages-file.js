@@ -64,7 +64,7 @@ async function exportPagesAs(format) {
     });
     if (!result?.canceled) setStatus(changes ? 'Saved with all changes accepted and without comments' : 'Saved');
   } catch (error) {
-    alert(window.BrightdeskFileProblems.saving('The file could not be saved', error));
+    alert(`The file could not be saved: ${error.message}`);
   }
 }
 

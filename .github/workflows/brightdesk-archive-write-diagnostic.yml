@@ -186,7 +186,7 @@ jobs:
           client-id: ${{ vars.BRIGHTDESK_APP_ID }}
           private-key: ${{ secrets.BRIGHTDESK_APP_PRIVATE_KEY }}
           owner: ${{ github.repository_owner }}
-          repositories: Brightdesk-Archives-Copy
+          repositories: Brightdesk-Release-Tools
           permission-contents: write
       - name: Diagnose source, archive and recovery access without creating a backup
         shell: bash

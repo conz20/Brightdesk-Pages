@@ -63,9 +63,7 @@ test('desktop installer workflow verifies native products and keeps release publ
   assert.ok(workflow.includes('run: npm test'));
   assert.ok(workflow.includes('npm run dist:desktop:'));
   assert.ok(workflow.includes('npm run verify:desktop:'));
-  assert.ok(workflow.includes("github.event_name == 'workflow_dispatch'"));
-  assert.ok(workflow.includes("github.event_name == 'pull_request'"));
-  assert.ok(workflow.includes("inputs.build_installers == true"));
+  assert.ok(workflow.includes("if: github.event_name == 'workflow_dispatch' && inputs.build_installers == true"));
   assert.ok(workflow.includes("if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.actor == github.repository_owner && inputs.build_installers == true && inputs.publish_release == true"));
   assert.ok(workflow.includes('concurrency:'));
   assert.ok(workflow.includes('timeout-minutes: 30'));

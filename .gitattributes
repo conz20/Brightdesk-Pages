@@ -1,4 +1,0 @@
-# Keep the font files and their licences byte-for-byte as published by Brightdesk-Fonts on every
-# system. Without this, a Windows checkout changes the line endings of the licence texts, so they
-# no longer match their checksums and the installers would ship altered copies.
-vendor/brightdesk-fonts/** -text

@@ -137,7 +137,7 @@ test('other formats keep every word of sections and text boxes', async () => {
 });
 
 test('the Print page lets a document with its own pages turn single pages', () => {
-  const { DEFAULTS, pdfOptions } = require('../src/vendor/brightdesk-printing/desktop/print-settings');
+  const { DEFAULTS, pdfOptions } = require('../src/frame/print-settings');
   assert.equal(pdfOptions({ ...DEFAULTS, ownPages: true }).preferCSSPageSize, true);
   assert.equal(pdfOptions(DEFAULTS).preferCSSPageSize, undefined);
 });

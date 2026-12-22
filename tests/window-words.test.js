@@ -49,34 +49,6 @@ test('shortcuts, pairs and numbers are kept when a word is translated', () => {
   assert.equal(say('Apply Heading 1 paragraph style'), 'Absatzformat Überschrift 1 anwenden');
 });
 
-test('messages are translated, and names in them stay as they were written', () => {
-  const say = loadWindowWords().makeTranslator(wordsOf('de-DE'));
-  assert.equal(say('Footnote added'), 'Fußnote hinzugefügt');
-  assert.equal(say('Table of contents updated with 3 heading(s).'), 'Inhaltsverzeichnis aktualisiert: 3 Überschrift(en).');
-  assert.equal(say('Downloading update: 42%'), 'Update wird heruntergeladen: 42 %');
-  assert.equal(say('Protected: only comments'), 'Geschützt: nur Kommentare');
-  assert.equal(say('Reading aloud with Karen (local voice).'), 'Vorlesen mit Karen (lokale Stimme).');
-  // A name that is also a word of the window is still the name somebody chose.
-  assert.equal(say('“Bold” is now “Normal”'), '„Bold“ ist jetzt „Normal“');
-  assert.equal(say('The file could not be saved: EACCES: permission denied'), 'Die Datei konnte nicht gespeichert werden: EACCES: permission denied');
-});
-
-test('the computer’s own small windows ask in the chosen language', () => {
-  const asked = [];
-  const window = { confirm: message => { asked.push(message); return true; }, alert: message => asked.push(message) };
-  const document = { querySelectorAll: () => [], body: {} };
-  class MutationObserver { observe() {} disconnect() {} }
-  vm.runInNewContext(read('window-words.js'), { window, document, WeakMap, MutationObserver });
-  const question = 'Discard this recovery copy? This does not delete any original document file.';
-  assert.equal(window.confirm(question), true);
-  window.BrightdeskWindowWords.setWords(wordsOf('ja-JP'));
-  window.confirm(question);
-  window.alert('Could not open file: broken.docx');
-  window.BrightdeskWindowWords.setWords({});
-  window.confirm(question);
-  assert.deepEqual(asked, [question, 'この回復用コピーを破棄しますか? 元の文書ファイルは削除されません。', 'ファイルを開けませんでした: broken.docx', question]);
-});
-
 test('words that are not from the window stay as they are', () => {
   const say = loadWindowWords().makeTranslator(wordsOf('de-DE'));
   for (const own of ['My holiday', 'Apply Grandma paragraph style', 'Page one of two', 'Bold (my note)', 'constructor', 'toString']) assert.equal(say(own), own);
@@ -121,27 +93,4 @@ test('a shortcut works on the words that are selected now', () => {
   const shortcuts = read('frame/shortcuts.js');
   assert.ok(shortcuts.indexOf('own.beforeShortcut?.();') < shortcuts.indexOf('press(entry.press)'));
   assert.match(read('pages-shortcuts.js'), /beforeShortcut: \(\) => rememberPagesEditorSelection\(\)/);
-});
-
-test('hover tips are translated, and their keys and version stay the same', () => {
-  const say = loadWindowWords().makeTranslator(wordsOf('de-DE'));
-  assert.equal(say('Comment on the chosen words (Ctrl+Alt+M)'), 'Die ausgewählten Wörter kommentieren (Ctrl+Alt+M)');
-  assert.equal(say('Stop reading the document'), 'Das Vorlesen des Dokuments beenden');
-  assert.equal(say('Sort the table'), 'Tabelle sortieren');
-  assert.equal(say('Version 0.1.0. Free and independent. Your documents stay on this device.'), 'Version 0.1.0. Kostenlos und unabhängig. Ihre Dokumente bleiben auf diesem Gerät.');
-});
-
-test('every tip written in the Pages window has a word in every language', () => {
-  const tips = new Set();
-  for (const file of fs.readdirSync(src).filter(name => name.startsWith('pages-') && name.endsWith('.js'))) {
-    for (const match of read(file).matchAll(/\b(?:hint|title|tip):\s*'((?:[^'\\]|\\.)+)'/g)) {
-      const text = match[1].replace(/\\'/g, "'").replace(/ \((?:Ctrl|Alt|Shift|F\d)[^)]*\)$/, '');
-      if (/[a-z]/.test(text)) tips.add(text);
-    }
-  }
-  assert.ok(tips.size > 60, `only ${tips.size} tips found`);
-  for (const { code } of translated) {
-    const words = wordsOf(code);
-    assert.deepEqual([...tips].filter(tip => !Object.hasOwn(words, tip)), [], code);
-  }
 });

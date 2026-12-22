@@ -13,7 +13,7 @@ set -Eeuo pipefail
 readonly ARCHIVE_URL="https://github.com/conz20/Brightdesk-Archives.git"
 readonly ARCHIVE_SSH_URL="git@github.com:conz20/Brightdesk-Archives.git"
 readonly ARCHIVE_STATE_BRANCH="brightdesk-archive-state"
-readonly RECOVERY_REPOSITORY="conz20/Brightdesk-Archives-Copy"
+readonly RECOVERY_REPOSITORY="conz20/Brightdesk-Release-Tools"
 readonly API_BASE="https://api.github.com"
 readonly MAX_RELEASE_ASSET_BYTES=2147483647
 readonly LFS_CHUNK_BYTES=1900000000
@@ -54,7 +54,7 @@ cleanup() {
 trap cleanup EXIT
 
 # The archive token is only used to read Brightdesk-Archives. The second
-# credential only creates a private recovery release in Brightdesk-Archives-Copy.
+# credential only creates a private recovery release in Brightdesk-Release-Tools.
 cat > "$work/archive-askpass.sh" <<'ASKPASS'
 #!/bin/sh
 case "$1" in
@@ -600,4 +600,4 @@ fi
   echo "This public workflow summary intentionally omits private refs, commit SHAs, checksums, release tags and asset identifiers."
 } >> "$GITHUB_STEP_SUMMARY"
 
-echo "Brightdesk-Archives has a verified private GitHub recovery copy in Brightdesk-Archives-Copy."
+echo "Brightdesk-Archives has a verified private GitHub recovery copy in Brightdesk-Release-Tools."
