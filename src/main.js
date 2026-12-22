@@ -4,7 +4,7 @@ installFonts(require('electron'));
 const { createSpeechService } = require('./speech-service');
 const { createVoiceManagerHost } = require('@brightdesk/voice/electron/voice-manager');
 const { buildEmailLink } = require('./pages-document-rules');
-const { createPrintService } = require('./frame/print-service');
+const { createPrintService } = require('./vendor/brightdesk-printing/desktop/print-service');
 const { blockSpellCheckDownloads } = require('./spellcheck-network');
 const { keepSavedWorkOnDisk } = require('./storage-durability');
 const { guardUnsavedClose } = require('./unsaved-close-guard');
@@ -17,7 +17,7 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const fs = require('node:fs/promises');
 const { checkGrammar, findSynonyms } = require('./words-service');
-const { pageSizeOf } = require('./frame/print-settings');
+const { pageSizeOf } = require('./vendor/brightdesk-printing/desktop/print-settings');
 const { openOfficeFile, exportOfficeFile, cleanFileName, ensureExtension, writeWordCraftDocxFromChunks } = require('./file-service');
 const { BUILTIN_LANGUAGES, validateLanguagePack, validateWindowWords, getBuiltinLanguage } = require('./language-service');
 const { DictionaryService } = require('./dictionary-service');
@@ -228,6 +228,7 @@ ipcMain.handle('window:clipboard', (event, command) => {
 });
 let lastPdfPath = null;
 createPrintService({
+  shell,
   handle: (channel, action) =>
     ipcMain.handle(channel, (event, ...values) => {
       if (!senderIsMainFrame(event)) throw new Error('Invalid sender.');
