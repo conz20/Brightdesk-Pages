@@ -107,6 +107,26 @@ module.exports = async function wordFiles(
     );
   await save("saved.bdesk", () => click("save-project"));
 
+  // Changing which letters are bold is more than changing words, so saving to Word has to ask.
+  const asked = result.questions.length;
+  const moved = await run(
+    product,
+    `
+    const editor = document.getElementById('editor');
+    const bold = [...editor.querySelectorAll('strong, b')].find(e => e.textContent.includes('Important'));
+    const next = bold?.nextSibling;
+    if (next?.nodeType !== Node.TEXT_NODE) return false;
+    const words = bold.textContent;
+    bold.textContent = words.slice(0, -1);
+    next.data = words.slice(-1) + next.data;
+    editor.dispatchEvent(new Event('input', { bubbles: true }));
+    await wait(1500);
+    return true;`,
+  );
+  if (!moved) throw new Error("The bold words could not be changed.");
+  await save("look-changed.docx", () => click("export-button"));
+  result.questionsForNewLook = result.questions.splice(asked).length;
+
   // A damaged file is refused, and the open work stays as it was.
   answer = at("damaged.docx");
   await click("open-button");
