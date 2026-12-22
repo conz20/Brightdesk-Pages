@@ -76,7 +76,7 @@ test('Pages native document-engine IPC remains opt-in and uses fixed preload ope
   const main = fs.readFileSync(path.join(root, 'src', 'main.js'), 'utf8');
   const preload = fs.readFileSync(path.join(root, 'src', 'preload.js'), 'utf8');
   assert.match(main, /process\.env\.BRIGHTDESK_DOCUMENT_ENGINE_ENABLED !== '1'/);
-  assert.match(main, /if \(app\.isPackaged \|\| selectedProductId !== 'pages' \|\| process\.env\.BRIGHTDESK_DOCUMENT_ENGINE_ENABLED !== '1'\) return null;/);
+  assert.match(main, /if \(selectedProductId !== 'pages' \|\| \(!app\.isPackaged && process\.env\.BRIGHTDESK_DOCUMENT_ENGINE_ENABLED !== '1'\)\) return null;/);
   assert.match(main, /ipcMain\.handle\('document-engine:request', async \(event, operation, payload\) =>/);
   assert.match(main, /if \(!senderIsMainFrame\(event\)\) throw new Error\('Invalid document engine request\.'\)/);
   assert.match(main, /app\.on\('before-quit', \(\) => \{ documentEngineProcess\?\.close\(\); \}\)/);
