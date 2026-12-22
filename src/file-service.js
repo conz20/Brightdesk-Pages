@@ -502,7 +502,7 @@ async function openOfficeFile(filePath, options = {}) {
       const plainText = require('./plain-text-file');
       const words = plainText.readText(buffer);
       if (words === null) throw new Error(problem);
-      const html = plainText.toHtml(words);
+      const html = await (ext === '.md' ? require('./markdown-file') : plainText).toHtml(words);
       assertDocumentTextLimit(Buffer.byteLength(html, 'utf8'));
       return { kind: 'pages', title, html };
     }
