@@ -470,6 +470,13 @@ function parseTableProperties(tblPr) {
   if (layout) output.layout = attribute(layout, 'type') || null;
   const indent = firstChild(tblPr, 'tblInd');
   if (indent) output.indentTwips = numericAttribute(indent, 'w');
+  // Which special rows of the table style are used. Word writes each as its own setting, older files as one number.
+  const look = firstChild(tblPr, 'tblLook');
+  if (look) {
+    const bits = Number.parseInt(attribute(look, 'val') || '0', 16) || 0;
+    const on = (name, bit) => ['1', 'true', 'on'].includes(attribute(look, name)) || (attribute(look, name) == null && (bits & bit) !== 0);
+    output.look = { firstRow: on('firstRow', 0x20), lastRow: on('lastRow', 0x40) };
+  }
   return output;
 }
 
@@ -626,9 +633,21 @@ function parseStyleDefinitions(xml) {
       next: attribute(next, 'val') || null,
       linkedStyle: attribute(link, 'val') || null,
       paragraphProperties: parseParagraphProperties(firstChild(style, 'pPr')),
-      runProperties: parseRunProperties(firstChild(style, 'rPr'))
+      runProperties: parseRunProperties(firstChild(style, 'rPr')),
+      // What a table style sets for its header row, total row and other special parts.
+      ...(attribute(style, 'type') === 'table' ? { parts: tableStyleParts(style) } : {})
     };
   });
+}
+
+function tableStyleParts(style) {
+  const parts = {};
+  for (const part of children(style, 'tblStylePr')) {
+    const kind = attribute(part, 'type');
+    const runProperties = parseRunProperties(firstChild(part, 'rPr'));
+    if (kind && Object.keys(runProperties).length) parts[kind] = { runProperties };
+  }
+  return parts;
 }
 
 // What Word uses before any style: the document's default text, and the two theme fonts.
