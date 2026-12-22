@@ -1,0 +1,129 @@
+name: Brightdesk go back to a save point
+run-name: Go back to a save point (${{ inputs.repository }}, ${{ inputs.save_point }})
+
+# Owner-only. Started by hand from the Actions tab. With the default save point
+# "list" it only shows the available save points and changes nothing. With a
+# save-point ID it opens a pull request in the chosen repository; nothing
+# changes until the owner merges that pull request.
+on:
+  workflow_dispatch:
+    inputs:
+      repository:
+        description: Repository to go back
+        required: true
+        type: choice
+        options:
+          - Brightdesk-suite
+          - Brightdesk-Pages
+          - Brightdesk-Sheets
+          - Brightdesk-Decks
+          - Brightdesk-Notes
+          - Brightdesk-Database
+          - Brightdesk-Forms
+          - Brightdesk-AI
+          - Brightdesk-Lists
+          - Brightdesk-Planner
+          - Brightdesk-To-Do
+          - Brightdesk-Workspace
+          - Brightdesk-Fonts
+          - Brightdesk-Localization
+          - Brightdesk-Engine
+          - Brightdesk-Design-System
+          - Brightdesk-Common-Libs
+          - Brightdesk-Common-Actions
+          - Brightdesk-Developer-Tools
+          - Brightdesk-Extensions
+          - Brightdesk-Wiki
+          - Brightdesk-Release-Tools
+          - Brightdesk-Services
+          - Brightdesk-Type-Preview
+          - Brightdesk-Assets
+          - Brightdesk-Printing
+          - Brightdesk-Voice
+          - Brightdesk-Resource-Delivery
+      save_point:
+        description: Save point to go back to. Leave as "list" first to see them.
+        required: true
+        default: list
+        type: string
+      branch:
+        description: Branch to go back
+        required: true
+        default: main
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: brightdesk-archive-restore-${{ inputs.repository }}
+  cancel-in-progress: false
+
+jobs:
+  restore:
+    name: Go back to a save point
+    if: github.ref == 'refs/heads/main' && github.actor == 'conz20'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out Brightdesk Pages
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Create a short-lived read-only token for Brightdesk-Archives
+        id: archive-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.BRIGHTDESK_APP_ID }}
+          private-key: ${{ secrets.BRIGHTDESK_APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: Brightdesk-Archives
+          permission-contents: read
+
+      - name: Create a short-lived token that can open a pull request in the chosen repository
+        id: source-token
+        if: inputs.save_point != 'list'
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.BRIGHTDESK_APP_ID }}
+          private-key: ${{ secrets.BRIGHTDESK_APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: ${{ inputs.repository }}
+          permission-contents: write
+          permission-pull-requests: write
+
+      - name: Prepare the restore branch, or list save points
+        shell: bash
+        env:
+          RESTORE_REPOSITORY: ${{ inputs.repository }}
+          RESTORE_SAVE_POINT: ${{ inputs.save_point }}
+          RESTORE_BRANCH: ${{ inputs.branch }}
+          ARCHIVE_READ_TOKEN: ${{ steps.archive-token.outputs.token }}
+          SOURCE_WRITE_TOKEN: ${{ steps.source-token.outputs.token }}
+          RESTORE_OUTPUT_DIR: ${{ runner.temp }}/restore-output
+        run: |
+          set -Eeuo pipefail
+          bash scripts/brightdesk-archive/restore-save-point.sh | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Open the pull request
+        if: inputs.save_point != 'list'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ steps.source-token.outputs.token }}
+          RESTORE_REPOSITORY: ${{ inputs.repository }}
+          RESTORE_BRANCH: ${{ inputs.branch }}
+          OUT: ${{ runner.temp }}/restore-output
+        run: |
+          set -Eeuo pipefail
+          if [[ -f "$OUT/nothing-to-restore" ]]; then
+            echo "Nothing to restore; no pull request opened." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          url="$(gh api "repos/$GITHUB_REPOSITORY_OWNER/$RESTORE_REPOSITORY/pulls" \
+            -f title="$(cat "$OUT/pr-title.txt")" \
+            -f head="$(cat "$OUT/branch.txt")" \
+            -f base="$RESTORE_BRANCH" \
+            -F body=@"$OUT/pr-body.md" \
+            --jq .html_url)"
+          echo "Review and merge to go back, or close to cancel: $url" | tee -a "$GITHUB_STEP_SUMMARY"
