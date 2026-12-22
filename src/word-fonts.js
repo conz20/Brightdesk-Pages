@@ -2,7 +2,7 @@
 
 // Carries the font and size of each piece of text from a Word file into Pages.
 // Word works them out in steps, each able to replace the one before: the document's
-// defaults, the paragraph style and the styles it builds on, the character style,
+// defaults, the style of the table the words are in, the paragraph style and the styles it builds on, the character style,
 // and last what was chosen for the words themselves. A style may name a theme font.
 //
 // The Word converter leaves fonts out of its result. Each different look gets a
@@ -50,8 +50,9 @@ function createFontResolver({ styles = [], defaults = {} }) {
 
   return {
     lookOf,
-    resolve: (paragraphStyle, characterStyle, chosen) => ({
+    resolve: (paragraphStyle, characterStyle, chosen, tableStyle) => ({
       ...lookOf(defaults.runProperties),
+      ...styleLook('table', tableStyle),
       ...styleLook('paragraph', byId.has(`paragraph ${paragraphStyle}`) ? paragraphStyle : normal?.styleId),
       ...styleLook('character', characterStyle),
       ...chosen
@@ -68,16 +69,18 @@ function createWordFontCarrier(model) {
   const { resolve } = createFontResolver(model);
   const looks = new Map();
 
-  const carry = (element, paragraphStyle) => {
+  // A table inside another uses only its own style, as in Word.
+  const carry = (element, paragraphStyle, tableStyle) => {
     if (!element || typeof element !== 'object' || !Array.isArray(element.children)) return element;
     if (element.type !== 'run') {
       const style = element.type === 'paragraph' ? element.styleId : paragraphStyle;
-      return { ...element, children: element.children.map(child => carry(child, style)) };
+      const table = element.type === 'table' ? element.styleId : tableStyle;
+      return { ...element, children: element.children.map(child => carry(child, style, table)) };
     }
     // Pictures and note numbers keep their own handling.
     if (!element.children.length || !element.children.every(child => TEXT_PARTS.has(child.type))) return element;
     const { font, fontSize } = element;
-    const style = wordFontStyle(resolve(paragraphStyle, element.styleId, { ...(font ? { font } : {}), ...(fontSize ? { points: fontSize } : {}) }));
+    const style = wordFontStyle(resolve(paragraphStyle, element.styleId, { ...(font ? { font } : {}), ...(fontSize ? { points: fontSize } : {}) }, tableStyle));
     if (!style || (!looks.has(style) && looks.size >= MAX_LOOKS)) return element;
     if (!looks.has(style)) looks.set(style, looks.size);
     const name = `${CLASS_NAME}-${looks.get(style)}`;
@@ -102,7 +105,7 @@ function createWordFontCarrier(model) {
 /** For the simplified preview, which builds the page without the converter. */
 function createRunFontStyle(model) {
   const { lookOf, resolve } = createFontResolver(model);
-  return (paragraph, properties) => inAttribute(wordFontStyle(resolve(paragraph.paragraphProperties?.styleId, undefined, lookOf(properties))));
+  return (paragraph, properties, tableStyle) => inAttribute(wordFontStyle(resolve(paragraph.paragraphProperties?.styleId, undefined, lookOf(properties), tableStyle)));
 }
 
 module.exports = { createWordFontCarrier, createRunFontStyle, paragraphFontStyle };

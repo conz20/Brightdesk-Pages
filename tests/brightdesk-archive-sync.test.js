@@ -101,6 +101,50 @@ test('Archive metadata is seeded and persisted only on the dedicated state branc
   assert.doesNotMatch(script, /fetch --quiet origin main/);
 });
 
+test('the deploy-key write probe works from a shallow checkout and leaves no ref behind', () => {
+  const os = require('node:os');
+  const marker = '- name: Verify Archive-only deploy-key write access and remove the probe';
+  const stepStart = workflow.indexOf(marker);
+  assert.notEqual(stepStart, -1, 'Missing the deploy-key write-probe step');
+  const runStart = workflow.indexOf('run: |\n', stepStart) + 'run: |\n'.length;
+  const stepEnd = workflow.indexOf('\n      - name:', runStart);
+  const body = workflow.slice(runStart, stepEnd).split('\n').map((line) => line.replace(/^ {10}/, '')).join('\n');
+  assert.doesNotMatch(body, /"HEAD:\$probe_ref"/, 'The probe must not push the shallow checkout HEAD');
+
+  const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith('GIT_')));
+  const work = fs.mkdtempSync(path.join(os.tmpdir(), 'archive-probe-'));
+  try {
+    const git = (args, cwd) => {
+      const result = spawnSync('git', args, { cwd, env, encoding: 'utf8' });
+      assert.equal(result.status, 0, 'git ' + args.join(' ') + ' failed: ' + result.stderr);
+      return result.stdout.trim();
+    };
+    const source = path.join(work, 'source');
+    const archive = path.join(work, 'archive.git');
+    const shallow = path.join(work, 'shallow');
+    git(['init', '-q', source], work);
+    for (const n of ['1', '2', '3']) {
+      fs.writeFileSync(path.join(source, 'f'), n);
+      git(['add', 'f'], source);
+      git(['-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', '-m', 'c' + n], source);
+    }
+    git(['init', '-q', '--bare', archive], work);
+    git(['clone', '-q', '--depth', '1', 'file://' + source, shallow], work);
+    assert.ok(archive.startsWith(work) && shallow.startsWith(work), 'Test repositories must stay in the temporary folder');
+
+    const probe = body.replace(/^archive_url=.*$/m, 'archive_url=' + JSON.stringify(archive));
+    assert.notEqual(probe, body, 'The probe must set archive_url on its own line');
+    const result = spawnSync('bash', ['-c', probe], {
+      cwd: shallow, encoding: 'utf8', env: { ...env, GITHUB_RUN_ID: '1', GITHUB_RUN_ATTEMPT: '1' },
+    });
+    assert.equal(result.status, 0, 'The write probe failed from a shallow checkout: ' + result.stderr);
+    assert.match(result.stdout, /PASS: Archive-only deploy key can write and remove a temporary Archive ref\./);
+    assert.equal(git(['for-each-ref'], archive), '', 'The probe must remove its temporary ref');
+  } finally {
+    fs.rmSync(work, { recursive: true, force: true });
+  }
+});
+
 test('archive sync shell script passes Bash syntax validation', () => {
   const scriptPath = path.join(root, 'scripts', 'brightdesk-archive', 'sync.sh');
   const result = spawnSync('bash', ['-n', scriptPath], { encoding: 'utf8' });
@@ -143,7 +187,7 @@ test('mirror secrets are available only to the main-branch mirror job', () => {
   assert.match(workflow, /SOURCE_READ_TOKEN:/);
   assert.match(workflow, /secrets\.BRIGHTDESK_ARCHIVE_DEPLOY_KEY/);
   assert.match(workflow, /ARCHIVE_SSH_KEY_PATH/);
-  assert.match(workflow, /expected_fingerprint=.*SHA256:6y7Ivm\/zXyrL5F\/PPNuqSmgMmfAcuidpTErrqhTvoMA/,
+  assert.match(workflow, /expected_fingerprint=.*SHA256:owWXeS5hlzSZFCK0uvZBShTxCvp5uzj6U\/Gt62Jn2ic/,
     'The live mirror must accept only the approved Archive deploy-key fingerprint');
   assert.match(workflow, /fingerprint.*expected_fingerprint/,
     'The live mirror must compare the supplied key fingerprint before connecting');
@@ -364,7 +408,7 @@ test('primary mirror and self-recovery validate the Archive deploy-key fingerpri
     path.join(root, '.github', 'workflows', 'brightdesk-archive-self-recovery.yml'),
     'utf8'
   );
-  const expectedFingerprint = 'SHA256:6y7Ivm/zXyrL5F/PPNuqSmgMmfAcuidpTErrqhTvoMA';
+  const expectedFingerprint = 'SHA256:owWXeS5hlzSZFCK0uvZBShTxCvp5uzj6U/Gt62Jn2ic';
   for (const [name, source] of [['primary mirror', syncWorkflow], ['self-recovery', recoveryWorkflow]]) {
     assert.ok(source.includes("printf '%s\\n' \"$ARCHIVE_DEPLOY_KEY\""), name + ' must write the private key with a real newline');
     assert.ok(source.includes("expected_fingerprint=\"" + expectedFingerprint + "\""), name + ' must pin the approved Archive deploy-key fingerprint');

@@ -89,7 +89,7 @@ jobs:
           printf '%s\n' "$ARCHIVE_DEPLOY_KEY" > "$key_path"
           chmod 600 "$key_path"
           fingerprint="$(ssh-keygen -y -P '' -f "$key_path" | ssh-keygen -lf - -E sha256 | awk '{print $2}')"
-          expected_fingerprint="SHA256:6y7Ivm/zXyrL5F/PPNuqSmgMmfAcuidpTErrqhTvoMA"
+          expected_fingerprint="SHA256:owWXeS5hlzSZFCK0uvZBShTxCvp5uzj6U/Gt62Jn2ic"
           if [[ "$fingerprint" != "$expected_fingerprint" ]]; then
             rm -f "$key_path"
             echo "::error::Archive deploy-key fingerprint does not match the approved Archive-only key. No SSH connection or Archive write was attempted."
@@ -114,7 +114,14 @@ jobs:
             git push --quiet "$archive_url" ":$probe_ref" >/dev/null 2>&1 || true
           }
           trap cleanup EXIT
-          git push --quiet "$archive_url" "HEAD:$probe_ref"
+          # Push a self-contained commit with an empty tree. The checkout is shallow,
+          # so pushing HEAD fails on its missing parents, and it would also copy
+          # Pages content into Archives.
+          empty_tree="$(git hash-object -w -t tree /dev/null)"
+          probe_commit="$(GIT_AUTHOR_NAME='Brightdesk Archive probe' GIT_AUTHOR_EMAIL='probe@invalid' \
+            GIT_COMMITTER_NAME='Brightdesk Archive probe' GIT_COMMITTER_EMAIL='probe@invalid' \
+            git commit-tree "$empty_tree" -m 'Brightdesk Archive write probe')"
+          git push --quiet "$archive_url" "$probe_commit:$probe_ref"
           git push --quiet "$archive_url" ":$probe_ref"
           trap - EXIT
           echo "PASS: Archive-only deploy key can write and remove a temporary Archive ref."
