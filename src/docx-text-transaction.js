@@ -276,26 +276,25 @@ function paragraphIsEditable(paragraph, wordNamespace) {
     return false;
   }
   return paragraph.children.every(child =>
-    child.namespaceUri === wordNamespace && ['pPr', 'r'].includes(child.localName)
+    child.namespaceUri === wordNamespace && ['pPr', 'r', 'proofErr', 'bookmarkStart', 'bookmarkEnd'].includes(child.localName)
   );
 }
 
-function getEditableRuns(paragraph, wordNamespace) {
-  const runs = paragraph.children.filter(child =>
+function getEditableRun(paragraph, wordNamespace, runIndex) {
+  const run = paragraph.children.filter(child =>
     child.namespaceUri === wordNamespace && child.localName === 'r'
-  );
-  for (const run of runs) {
-    const children = run.children;
-    if (!children.every(child =>
-      child.namespaceUri === wordNamespace && ['rPr', 't'].includes(child.localName)
-    )) {
-      throw new Error('The target Word run contains unsupported inline elements and cannot be edited safely.');
-    }
-    if (!children.some(child => child.namespaceUri === wordNamespace && child.localName === 't')) {
-      throw new Error('The target Word run does not contain a text node that Pages can safely edit.');
-    }
+  )[runIndex];
+  if (!run) throw new Error('The DOCX text edit run index is out of range.');
+  // Word leaves a note of where its last page ended. It holds no words.
+  if (!run.children.every(child =>
+    child.namespaceUri === wordNamespace && ['rPr', 't', 'lastRenderedPageBreak'].includes(child.localName)
+  )) {
+    throw new Error('The target Word run contains unsupported inline elements and cannot be edited safely.');
   }
-  return runs;
+  if (!run.children.some(child => child.namespaceUri === wordNamespace && child.localName === 't')) {
+    throw new Error('The target Word run does not contain a text node that Pages can safely edit.');
+  }
+  return run;
 }
 
 function patchTextNode(xml, node, text, keepText) {
@@ -354,20 +353,36 @@ async function validatePackageBuffer(input) {
   return { bytes, zip, inventory, model, documentXml };
 }
 
-async function applyDocxTextTransaction(input, payload) {
-  const edits = validateEdits(payload?.edits);
-  const validated = await validatePackageBuffer(input);
-  const { zip, inventory, model } = validated;
-  const documentXml = validated.documentXml;
+function findParagraphs(documentXml) {
   const nodes = scanXmlElements(documentXml);
   const documentRoot = nodes[0];
   if (!documentRoot || documentRoot.localName !== 'document' || !documentRoot.namespaceUri) {
     throw new Error('The Word document main part is missing its document root namespace.');
   }
   const wordNamespace = documentRoot.namespaceUri;
-  const paragraphs = nodes.filter(node =>
-    node.localName === 'p' && node.namespaceUri === wordNamespace
-  );
+  return {
+    wordNamespace,
+    paragraphs: nodes.filter(node => node.localName === 'p' && node.namespaceUri === wordNamespace)
+  };
+}
+
+/** The paragraphs of the document part, numbered as the edits of a transaction number them. */
+async function openDocxParagraphs(input) {
+  const { documentXml } = await validatePackageBuffer(input);
+  return {
+    ...findParagraphs(documentXml),
+    textOf: textNodes => nodeInnerText(documentXml, textNodes),
+    tagOf: node => documentXml.slice(node.start, node.startTagEnd),
+    sourceOf: node => documentXml.slice(node.start, node.end)
+  };
+}
+
+async function applyDocxTextTransaction(input, payload) {
+  const edits = validateEdits(payload?.edits);
+  const validated = await validatePackageBuffer(input);
+  const { zip, inventory, model } = validated;
+  const documentXml = validated.documentXml;
+  const { wordNamespace, paragraphs } = findParagraphs(documentXml);
 
   const patches = [];
   const changedParagraphs = new Set();
@@ -380,9 +395,7 @@ async function applyDocxTextTransaction(input, payload) {
       throw new Error('The target paragraph contains unsupported Word structures and is outside the supported direct paragraph run edit boundary.');
     }
 
-    const runs = getEditableRuns(paragraph, wordNamespace);
-    const run = runs[edit.runIndex];
-    if (!run) throw new Error('The DOCX text edit run index is out of range.');
+    const run = getEditableRun(paragraph, wordNamespace, edit.runIndex);
 
     const targetKey = `${edit.paragraphIndex}:${edit.runIndex}`;
     if (usedTargets.has(targetKey)) throw new Error('A DOCX text transaction contains a duplicate run edit target.');
@@ -461,5 +474,6 @@ function entriesExceptMain(zip, mainDocumentPart) {
 module.exports = {
   MAX_DOCX_TEXT_EDITS,
   MAX_DOCX_TEXT_EDIT_BYTES,
-  applyDocxTextTransaction
+  applyDocxTextTransaction,
+  openDocxParagraphs
 };

@@ -75,7 +75,7 @@ jobs:
           client-id: ${{ vars.BRIGHTDESK_APP_ID }}
           private-key: ${{ secrets.BRIGHTDESK_APP_PRIVATE_KEY }}
           owner: ${{ github.repository_owner }}
-          repositories: Brightdesk-Release-Tools
+          repositories: Brightdesk-Archives-Copy
           permission-contents: write
       - name: Create private recovery release and verify a round-trip restore
         shell: bash

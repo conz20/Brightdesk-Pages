@@ -4,7 +4,7 @@ installFonts(require('electron'));
 const { createSpeechService } = require('./speech-service');
 const { createVoiceManagerHost } = require('@brightdesk/voice/electron/voice-manager');
 const { buildEmailLink } = require('./pages-document-rules');
-const { createPrintService } = require('./frame/print-service');
+const { createPrintService } = require('./vendor/brightdesk-printing/desktop/print-service');
 const { blockSpellCheckDownloads } = require('./spellcheck-network');
 const { keepSavedWorkOnDisk } = require('./storage-durability');
 const { guardUnsavedClose } = require('./unsaved-close-guard');
@@ -17,7 +17,7 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const fs = require('node:fs/promises');
 const { checkGrammar, findSynonyms } = require('./words-service');
-const { pageSizeOf } = require('./frame/print-settings');
+const { pageSizeOf } = require('./vendor/brightdesk-printing/desktop/print-settings');
 const { openOfficeFile, exportOfficeFile, cleanFileName, ensureExtension, writeWordCraftDocxFromChunks } = require('./file-service');
 const { BUILTIN_LANGUAGES, validateLanguagePack, validateWindowWords, getBuiltinLanguage } = require('./language-service');
 const { DictionaryService } = require('./dictionary-service');
@@ -29,6 +29,7 @@ const { DocxPackageStore, MAX_DOCX_SOURCE_FILE_BYTES } = require('./docx-package
 const { PagesWordcraftModelStore } = require('./pages-wordcraft-model-store');
 const { getDocxExportWarning } = require('./docx-export-policy');
 const { createDocxSourceParagraphBindings, buildDocxTextEditsFromProjection } = require('./docx-edit-map');
+const { buildDocxTextEdits } = require('./docx-text-map');
 const { DOCUMENT_ENGINE_PROTOCOL_VERSION } = require('./document-engine-contract');
 const { DocumentEngineProcess, resolveDocumentEnginePath } = require('./document-engine-process');
 const { createSingleFlight } = require('./single-flight');
@@ -228,6 +229,7 @@ ipcMain.handle('window:clipboard', (event, command) => {
 });
 let lastPdfPath = null;
 createPrintService({
+  shell,
   handle: (channel, action) =>
     ipcMain.handle(channel, (event, ...values) => {
       if (!senderIsMainFrame(event)) throw new Error('Invalid sender.');
@@ -712,6 +714,15 @@ ipcMain.handle('docx:bind-source-paragraphs', async (event, payload) => {
   const model = await docxPackageStore.readModel(payload.sourceId);
   return createDocxSourceParagraphBindings(model, payload.projection);
 });
+// The words a changed Word document had before, so the window can check that only words were changed.
+ipcMain.handle('docx:original-words', async (event, payload) => {
+  if (!senderIsMain(event)) throw new Error('Invalid sender.');
+  if (selectedProductId && selectedProductId !== 'pages') throw new Error('DOCX source mapping is available only in Brightdesk Pages.');
+  if (!docxPackageStore) throw new Error('Local DOCX package storage is not ready.');
+  if (!payload || typeof payload.sourceId !== 'string') throw new Error('The DOCX source mapping request is invalid.');
+  const { supported, edits, originals } = await buildDocxTextEdits(await docxPackageStore.read(payload.sourceId), payload.words);
+  return supported && edits.length > 0 ? originals : null;
+});
 const PAGES_FORMATS = [
   { name: 'OpenDocument text', extensions: ['odt'] },
   { name: 'Rich Text', extensions: ['rtf'] },
@@ -757,13 +768,18 @@ ipcMain.handle('file:export', async (event, payload, password) => {
   }
   if (!preservingOriginalDocx && payload.kind === 'pages' && path.extname(filePath).toLowerCase() === '.docx' &&
       payload.docxSourceId && payload.docxSourceUnchanged === false && payload.docxSourceLayoutUnchanged === true &&
-      Array.isArray(payload.docxProjection)) {
+      (Array.isArray(payload.docxProjection) || Array.isArray(payload.docxWords))) {
     try {
       if (!docxPackageStore || typeof docxPackageStore.readModel !== 'function') throw new Error('The retained Word source model is unavailable.');
-      const sourceModel = await docxPackageStore.readModel(payload.docxSourceId);
-      const mapped = buildDocxTextEditsFromProjection(sourceModel, payload.docxProjection);
+      let mapped;
+      if (Array.isArray(payload.docxProjection)) {
+        const sourceModel = await docxPackageStore.readModel(payload.docxSourceId);
+        mapped = buildDocxTextEditsFromProjection(sourceModel, payload.docxProjection);
+      } else {
+        mapped = await buildDocxTextEdits(await docxPackageStore.read(payload.docxSourceId), payload.docxWords);
+      }
       if (mapped.supported && mapped.edits.length > 0) {
-        const { docxProjection, ...withoutProjection } = payload;
+        const { docxProjection, docxWords, ...withoutProjection } = payload;
         exportPayload = { ...withoutProjection, docxTextEdits: mapped.edits };
         applyingDocxTextTransaction = true;
       } else {
