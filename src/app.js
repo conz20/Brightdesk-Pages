@@ -3040,6 +3040,8 @@ function render() {
     editor.innerHTML = state.app === 'pages' ? safeHtml(doc.html) : '';
     if (state.app === 'pages') applyPageLayout(); else editor.removeAttribute('style');
     refreshPagesOutline();
+    // A search typed before the document finished loading must count the document now shown.
+    if (state.app === 'pages' && $('pages-find-query').value) refreshPagesFindStatus();
     $('notes-editor').value = state.app === 'notes' ? (doc.text || '') : '';
     updateDocumentLanguage();
     if (state.app === 'sheets') renderSheet(); if (state.app === 'slides') renderSlides();
