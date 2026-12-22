@@ -470,12 +470,15 @@ function parseTableProperties(tblPr) {
   if (layout) output.layout = attribute(layout, 'type') || null;
   const indent = firstChild(tblPr, 'tblInd');
   if (indent) output.indentTwips = numericAttribute(indent, 'w');
-  // Which special rows of the table style are used. Word writes each as its own setting, older files as one number.
+  // Which special rows, columns and bands of the table style are used. Word writes each as its own setting, older files as one number.
   const look = firstChild(tblPr, 'tblLook');
   if (look) {
     const bits = Number.parseInt(attribute(look, 'val') || '0', 16) || 0;
     const on = (name, bit) => ['1', 'true', 'on'].includes(attribute(look, name)) || (attribute(look, name) == null && (bits & bit) !== 0);
-    output.look = { firstRow: on('firstRow', 0x20), lastRow: on('lastRow', 0x40) };
+    output.look = {
+      firstRow: on('firstRow', 0x20), lastRow: on('lastRow', 0x40), firstColumn: on('firstColumn', 0x80), lastColumn: on('lastColumn', 0x100),
+      noHBand: on('noHBand', 0x200), noVBand: on('noVBand', 0x400)
+    };
   }
   return output;
 }
@@ -635,9 +638,20 @@ function parseStyleDefinitions(xml) {
       paragraphProperties: parseParagraphProperties(firstChild(style, 'pPr')),
       runProperties: parseRunProperties(firstChild(style, 'rPr')),
       // What a table style sets for its header row, total row and other special parts.
-      ...(attribute(style, 'type') === 'table' ? { parts: tableStyleParts(style) } : {})
+      ...(attribute(style, 'type') === 'table' ? { parts: tableStyleParts(style), ...tableStyleBands(style) } : {})
     };
   });
+}
+
+// How many rows and columns make one band of a banded table style, when the style says.
+function tableStyleBands(style) {
+  const tblPr = firstChild(style, 'tblPr');
+  const size = name => {
+    const value = Number(attribute(firstChild(tblPr, name), 'val'));
+    return Number.isInteger(value) && value > 0 ? value : null;
+  };
+  const bands = { rows: size('tblStyleRowBandSize'), columns: size('tblStyleColBandSize') };
+  return bands.rows || bands.columns ? { bands } : {};
 }
 
 function tableStyleParts(style) {
