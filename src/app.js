@@ -2207,6 +2207,11 @@ function showPagesHint() {
   pages.forEach(page => page.classList.toggle('is-blank', blank));
 }
 
+// A heading is not left alone at the bottom of a page. An empty one is only a line.
+function isPagesHeading(node) {
+  return /^H[1-6]$/.test(node.nodeName) && node.textContent.trim() !== '';
+}
+
 function paginatePagesDocument() {
   if (state.app !== 'pages' || !pageLayout || !pagePagination) return 0;
   const selection = window.getSelection();
@@ -2239,6 +2244,7 @@ function paginatePagesDocument() {
     flowItems.push({
       node,
       height: 0,
+      keepWithNext: isPagesHeading(node),
       pageBreakBefore: pendingBreaks.length > 0,
       leadingBreaks: pendingBreaks,
       trailingBreaks: []

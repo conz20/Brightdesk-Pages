@@ -37,6 +37,7 @@ function pagesFlowItems(nodes) {
     items.push({
       node,
       section,
+      keepWithNext: isPagesHeading(node),
       pageBreakBefore: newPage,
       leadingBreaks: marks,
       trailingBreaks: []

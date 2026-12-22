@@ -89,6 +89,7 @@ These are configured build targets, not confirmation that a package has passed i
 - Save, Undo and Redo from the title bar without changing ribbon tabs.
 - Use Cut, Copy, Paste, text colour, highlight, strikethrough, subscript, superscript, indents and line spacing from the Home tab. Alignment, spacing, indents and colours are kept when a document is reopened.
 - When a file cannot be opened or saved, Pages says why in plain words and in the chosen language: it is damaged, too large, missing or in use, or the disk is full.
+- A heading is never left alone at the bottom of a page: it goes to the next page with the text under it, on the screen, on paper and in a PDF. Only when the two do not fit on one page together does it stay. Headings at the bottom of a column can still be alone.
 - When you only change words in a Word file you opened, saving it as Word writes just those words into the original file, without a warning. Bold words, lists, tables and everything Pages does not show stay as they were. Other changes, such as a new paragraph or a different look, still ask first.
 - Search commands from the title bar and run the one you choose.
 - Move around with the Navigation pane's Headings, Pages and Results views.
