@@ -149,6 +149,16 @@ test(
       const same = await untilShown("Words of the second letter");
       assert.equal(same.windows, 1);
 
+      // A text file keeps its lines.
+      const notes = path.join(folder, "Notes.txt");
+      fs.writeFileSync(notes, "\ufeffMilk\r\n  Bread & <butter>\r\n", "utf16le");
+      await start(notes).ended;
+      await untilShown("Bread & <butter>");
+      const lines = await ask(
+        "return [...document.querySelectorAll('#editor p')].map((line) => line.textContent);",
+      );
+      assert.deepEqual(lines.value, ["Milk", "\u00a0 Bread & <butter>"]);
+
       // A file that is not there gives a message, and the document stays.
       await ask(
         "window.shownMessage = null; window.alert = (text) => { window.shownMessage = text; };",
@@ -161,7 +171,7 @@ test(
       }
       assert.ok(message, "A file that cannot be opened should give a message.");
       assert.ok(!message.includes("ENOENT"), message);
-      await untilShown("Words of the second letter");
+      await untilShown("Bread & <butter>");
     } finally {
       for (const child of started) {
         if (child.exitCode === null) child.kill();

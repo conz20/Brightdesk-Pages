@@ -39,6 +39,7 @@ const appSlug = appSlugs[appId];
 const pagesFileTypes = [
   { ext: 'docx', name: 'Word document', mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' },
   { ext: 'doc', name: 'Word 97-2003 document', mimeType: 'application/msword' },
+  { ext: 'txt', name: 'Text document', mimeType: 'text/plain' },
   { ext: 'md', name: 'Markdown document', mimeType: 'text/markdown' },
   { ext: 'tex', name: 'LaTeX document', mimeType: 'text/x-tex' },
   { ext: 'html', name: 'HTML document', mimeType: 'text/html' },

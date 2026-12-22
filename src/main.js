@@ -719,6 +719,7 @@ ipcMain.handle('file:unlock', (event, password) => {
 const readPassword = value => (typeof value === 'string' && value ? { password: value } : {});
 async function openFromDisk(filePath, password) {
   const opened = await openOfficeFile(filePath, {
+    product: selectedProductId,
     password,
     retainDocxPackage: bytes => {
       if (!docxPackageStore) throw new Error('Local DOCX package storage is not ready.');
