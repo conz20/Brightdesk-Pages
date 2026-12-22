@@ -52,3 +52,12 @@ test('Pages maps Ctrl+F and Ctrl+H to Find and Replace without overriding macOS 
   assert.match(app, /openPagesFindPanel\(event\.key\.toLowerCase\(\) === 'h'\)/);
   assert.match(app, /!event\.ctrlKey \|\| event\.metaKey/);
 });
+
+test('Pages recounts Find after a document is loaded into the editor', () => {
+  const app = read('app.js');
+  const render = app.slice(app.indexOf('function render() {'));
+  const load = render.indexOf("editor.innerHTML = state.app === 'pages' ? safeHtml(doc.html) : '';");
+  const recount = render.indexOf("if (state.app === 'pages' && $('pages-find-query').value) refreshPagesFindStatus();");
+  assert.ok(load > 0, 'render puts the document into the editor');
+  assert.ok(recount > load, 'render recounts Find after the document is in the editor');
+});

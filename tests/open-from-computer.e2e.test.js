@@ -143,6 +143,38 @@ test(
         "The words of the document that was open should be with the recent documents.",
       );
 
+      // Markdown marks become real ones, and a file that takes too long to follow does not hold Pages up.
+      const slow = path.join(folder, "Slow.md");
+      fs.writeFileSync(slow, `Slow words ${"[".repeat(200000)}`);
+      await start(slow).ended;
+      await untilShown("Slow words [[[");
+      const markdown = path.join(folder, "Notes.md");
+      fs.writeFileSync(
+        markdown,
+        "# Shopping\n\n- **Milk**\n  - two\n\n| a | b |\n| - | -: |\n| 1 | `x` |\n\nEnd[^1]\n\n[^1]: A note\n",
+      );
+      await start(markdown).ended;
+      await untilShown("Shopping");
+      const marks = await ask(
+        `const editor = document.getElementById('editor');
+         const words = (what) => editor.querySelector(what)?.textContent;
+         return [words('h1'), words('ul > li > strong'), words('ul ul > li'), words('thead th'),
+           editor.querySelector('tbody td:last-child')?.style.textAlign,
+           editor.querySelector('tbody td:last-child span')?.style.fontFamily,
+           editor.querySelector('sup.pages-footnote')?.dataset.note];`,
+      );
+      assert.deepEqual(marks.value, [
+        "Shopping",
+        "Milk",
+        "two",
+        "a",
+        "right",
+        '"JetBrains Mono"',
+        "A note",
+      ]);
+      await start(second).ended;
+      await untilShown("Words of the second letter");
+
       // Starting Pages without a file only shows the window, with the same document.
       const [again] = await start().ended;
       assert.equal(again, 0);
