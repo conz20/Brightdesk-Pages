@@ -7,6 +7,7 @@ const path = require('node:path');
 const http = require('node:http');
 const net = require('node:net');
 const { spawn } = require('node:child_process');
+const { shouldRequireFirstLaunchTerms } = require('../src/installer-terms-policy');
 
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 const PAGE_WAIT_MS = 30000;
@@ -196,37 +197,41 @@ async function run() {
   try {
     let debugPort = await port();
     let child = launch(binary, profile, debugPort);
+    // Windows and macOS installers already show the terms, so only Linux opens the terms window.
+    const asksForTerms = shouldRequireFirstLaunchTerms({ platform: { win: 'win32', mac: 'darwin', linux: 'linux' }[platform], isPackaged: true });
     try {
-      const terms = await targetAt(
-        debugPort,
-        item => item.url.toLowerCase().includes('terms.html'),
-        child,
-        'the first-run Terms window'
-      );
-      const firstRun = await waitForPage(
-        terms,
-        TERMS_STATE,
-        value => value?.state === 'complete'
-          && value?.heading === 'Welcome to Brightdesk'
-          && value?.hasCheckbox
-          && value?.hasAccept,
-        child,
-        'The first-run Terms window'
-      );
-      if (firstRun.heading !== 'Welcome to Brightdesk' || !firstRun.hasCheckbox || !firstRun.hasAccept) {
-        throw new Error('First-run Terms window did not render correctly: ' + JSON.stringify(firstRun) + '. ' + processDiagnostics(child));
+      if (asksForTerms) {
+        const terms = await targetAt(
+          debugPort,
+          item => item.url.toLowerCase().includes('terms.html'),
+          child,
+          'the first-run Terms window'
+        );
+        const firstRun = await waitForPage(
+          terms,
+          TERMS_STATE,
+          value => value?.state === 'complete'
+            && value?.heading === 'Welcome to Brightdesk'
+            && value?.hasCheckbox
+            && value?.hasAccept,
+          child,
+          'The first-run Terms window'
+        );
+        if (firstRun.heading !== 'Welcome to Brightdesk' || !firstRun.hasCheckbox || !firstRun.hasAccept) {
+          throw new Error('First-run Terms window did not render correctly: ' + JSON.stringify(firstRun) + '. ' + processDiagnostics(child));
+        }
+        await inspect(
+          terms,
+          "(() => { const box=document.querySelector('#agree'); box.checked=true; box.dispatchEvent(new Event('change',{bubbles:true})); document.querySelector('#accept').click(); return true; })()"
+        );
       }
-      await inspect(
-        terms,
-        "(() => { const box=document.querySelector('#agree'); box.checked=true; box.dispatchEvent(new Event('change',{bubbles:true})); document.querySelector('#accept').click(); return true; })()"
-      );
       const main = await targetAt(
         debugPort,
         item => /index\.html/i.test(item.url),
         child,
-        'the main Pages window after Terms acceptance'
+        'the main Pages window on first launch'
       );
-      await waitForPage(main, MAIN_STATE, MAIN_IS_READY, child, 'The main Pages renderer after Terms acceptance');
+      await waitForPage(main, MAIN_STATE, MAIN_IS_READY, child, 'The main Pages renderer on first launch');
     } finally {
       await stop(child);
     }
@@ -248,7 +253,7 @@ async function run() {
     } finally {
       await stop(child);
     }
-    console.log('Packaged Brightdesk Pages first launch, Terms acceptance, main-window startup and accepted restart passed (' + platform + ').');
+    console.log('Packaged Brightdesk Pages first launch, main-window startup and restart passed (' + platform + ').');
   } finally {
     fs.rmSync(profile, { recursive: true, force: true });
   }

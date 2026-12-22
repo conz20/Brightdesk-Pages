@@ -185,6 +185,8 @@ Choose the installer for your computer:
 
 Installers are published here after the release checks have passed and a release has been approved.
 
+**Terms and first launch:** You agree to the Brightdesk Terms and Conditions once. On Windows and macOS the installer shows them, so the product opens straight away afterwards. On Linux the product shows them the first time it opens. Accept continues; declining or closing the window exits the product.
+
 ## Updates
 
 Brightdesk Pages can check for official Brightdesk updates when the update service is configured. It does not download or install an update automatically. Choose **Download update** and then **Install update** when you are ready. Linux Debian-package installations are updated through the operating system's package manager or by installing the latest official package.
