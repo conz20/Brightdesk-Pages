@@ -41,6 +41,16 @@ function useOffline(program, profile, ...more) {
   if (result.status !== 0) throw new Error(`The installed program failed its offline check: ${program}`);
 }
 
+// Pages is offered for Word files, and does not make itself the program that opens them.
+const opensFiles = process.env.BRIGHTDESK_APP_ID === 'pages';
+function check(isRight, message) {
+  if (!isRight) throw new Error(message);
+}
+function registry(key, ...value) {
+  const { status, stdout } = spawnSync('reg', ['query', `HKCU\\Software\\Classes\\${key}`, ...value], { encoding: 'utf8' });
+  return status === 0 ? stdout : '';
+}
+
 function windows() {
   const file = installer('.exe');
   const home = path.join(process.env.RUNNER_TEMP || os.tmpdir(), 'BrightdeskInstalled');
@@ -58,6 +68,15 @@ function windows() {
         const remover = fs.readdirSync(home).find(name => /^Uninstall .*\.exe$/i.test(name));
         if (!remover) throw new Error('The installer did not add an uninstaller.');
         run(path.join(home, remover), ['/S', '/currentuser']);
+      },
+      offered: () => {
+        check(registry('.docx\\OpenWithProgids').includes('Brightdesk.Pages.Docx'), 'Windows does not offer Pages for Word files.');
+        check(registry('Brightdesk.Pages.Docx\\shell\\open\\command').includes(`"${path.join(home, `${productName}.exe`)}" "%1"`), 'Windows would not give the file to Pages.');
+        check(!registry('.docx', '/ve').includes('Brightdesk'), 'Pages took over Word files.');
+      },
+      forgotten: () => {
+        check(!registry('.docx\\OpenWithProgids').includes('Brightdesk'), 'Windows still offers Pages after uninstalling.');
+        check(!registry('Brightdesk.Pages.Docx') && !registry('.bdesk', '/ve').includes('Brightdesk'), 'Uninstalling left file types behind.');
       }
     }
   ];
@@ -67,6 +86,12 @@ function mac() {
   const bundle = `/Applications/${productName}.app`;
   const program = path.join(bundle, 'Contents', 'MacOS', productName);
   const uninstall = () => run('sudo', ['rm', '-rf', bundle]);
+  const offered = () => {
+    const types = JSON.parse(read('plutil', ['-extract', 'CFBundleDocumentTypes', 'json', '-o', '-', path.join(bundle, 'Contents', 'Info.plist')]));
+    const word = types.find(type => type.CFBundleTypeExtensions?.includes('docx'));
+    check(word, 'macOS does not offer Pages for Word files.');
+    check(word.LSHandlerRank === 'Alternate', 'Pages took over Word files.');
+  };
   return [
     {
       label: 'macOS disk image',
@@ -81,7 +106,8 @@ function mac() {
         }
         return program;
       },
-      uninstall
+      uninstall,
+      offered
     },
     {
       label: 'macOS package',
@@ -89,7 +115,8 @@ function mac() {
         run('sudo', ['installer', '-pkg', installer('.pkg'), '-target', '/']);
         return program;
       },
-      uninstall
+      uninstall,
+      offered
     }
   ];
 }
@@ -114,7 +141,13 @@ function linux() {
         const start = fs.readFileSync(entry, 'utf8').match(/^Exec=(?:"([^"]+)"|(\S+))/m);
         return start[1] || start[2];
       },
-      uninstall: () => apt('remove', name)
+      uninstall: () => apt('remove', name),
+      offered: () => {
+        const entry = read('dpkg', ['-L', name]).split('\n').find(item => item.endsWith('.desktop'));
+        const text = fs.readFileSync(entry, 'utf8');
+        check(/^MimeType=.*wordprocessingml\.document;/m.test(text), 'Linux does not offer Pages for Word files.');
+        check(/^Exec=.* %[UuFf]/m.test(text), 'Linux would not give the file to Pages.');
+      }
     },
     {
       label: 'Linux AppImage',
@@ -135,6 +168,7 @@ for (const way of { win: windows, mac, linux }[platform]()) {
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'brightdesk-customer-'));
   say(`${way.label}: installing`);
   const program = way.install();
+  if (opensFiles) way.offered?.();
   useOffline(program, profile);
   say(`${way.label}: installing again over the top`);
   way.install();
@@ -142,6 +176,7 @@ for (const way of { win: windows, mac, linux }[platform]()) {
   say(`${way.label}: uninstalling`);
   way.uninstall(program);
   untilGone(program);
+  if (opensFiles) way.forgotten?.();
   if (!fs.existsSync(path.join(profile, 'Local Storage'))) throw new Error("Uninstalling took the customer's work with it.");
   fs.rmSync(profile, {
     recursive: true,

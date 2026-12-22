@@ -496,8 +496,18 @@ async function openOfficeFile(filePath, options = {}) {
   }
   if (ext === '.txt' || ext === '.md' || ext === '.html') {
     assertDocumentTextLimit(buffer.byteLength);
-    const text = decodeUtf8(buffer, 'This imported file is not valid UTF-8 text.');
-    return { kind: ext === '.txt' ? 'notes' : 'pages', title: path.basename(filePath, ext), text, html: ext === '.html' ? text : undefined };
+    const title = path.basename(filePath, path.extname(filePath));
+    const problem = 'This imported file is not valid UTF-8 text.';
+    if (options.product === 'pages' && ext !== '.html') {
+      const plainText = require('./plain-text-file');
+      const words = plainText.readText(buffer);
+      if (words === null) throw new Error(problem);
+      const html = plainText.toHtml(words);
+      assertDocumentTextLimit(Buffer.byteLength(html, 'utf8'));
+      return { kind: 'pages', title, html };
+    }
+    const text = decodeUtf8(buffer, problem);
+    return { kind: ext === '.txt' ? 'notes' : 'pages', title, text, html: ext === '.html' ? text : undefined };
   }
   if (ext === '.bdesk') {
     const jsonText = decodeUtf8(buffer, 'This Brightdesk project file is not valid UTF-8 JSON.');
