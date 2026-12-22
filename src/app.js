@@ -2207,6 +2207,11 @@ function showPagesHint() {
   pages.forEach(page => page.classList.toggle('is-blank', blank));
 }
 
+// A heading is not left alone at the bottom of a page. An empty one is only a line.
+function isPagesHeading(node) {
+  return /^H[1-6]$/.test(node.nodeName) && node.textContent.trim() !== '';
+}
+
 function paginatePagesDocument() {
   if (state.app !== 'pages' || !pageLayout || !pagePagination) return 0;
   const selection = window.getSelection();
@@ -2239,6 +2244,7 @@ function paginatePagesDocument() {
     flowItems.push({
       node,
       height: 0,
+      keepWithNext: isPagesHeading(node),
       pageBreakBefore: pendingBreaks.length > 0,
       leadingBreaks: pendingBreaks,
       trailingBreaks: []
@@ -3040,6 +3046,8 @@ function render() {
     editor.innerHTML = state.app === 'pages' ? safeHtml(doc.html) : '';
     if (state.app === 'pages') applyPageLayout(); else editor.removeAttribute('style');
     refreshPagesOutline();
+    // A search typed before the document finished loading must count the document now shown.
+    if (state.app === 'pages' && $('pages-find-query').value) refreshPagesFindStatus();
     $('notes-editor').value = state.app === 'notes' ? (doc.text || '') : '';
     updateDocumentLanguage();
     if (state.app === 'sheets') renderSheet(); if (state.app === 'slides') renderSlides();
@@ -3208,10 +3216,10 @@ function importProject(data){
   state.app=kind; state.ribbonTab='home';
 }
 function escapeHtml(value){return String(value).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));}
-async function openFile(){
+async function openFile(choose = () => window.brightdesk.openFile()){
   if(pagesAutosave.hasUnsavedChanges()&&!confirm('You have changes that are not saved. Open another file and lose them?'))return false;
   try{
-    const data=await drawPagesFileEquations(await unlockPagesFile(await window.brightdesk.openFile()));
+    const data=await drawPagesFileEquations(await unlockPagesFile(await choose()));
     if(!data)return false;
     const freshDocxImport = data?.kind === 'pages' && typeof data.docxSourceId === 'string';
     stopPagesReadAloud(false);
@@ -3506,7 +3514,7 @@ editor.closest('.pages-editor-column').addEventListener('scroll', () => {
   pagesStatusFrame = requestAnimationFrame(() => { pagesStatusFrame = null; updatePagesStatusBar(); });
 }, { passive: true });
 systemDarkMode.addEventListener('change', applyPagesTheme);
-$('export-button').addEventListener('click',exportCurrent);$('open-button').addEventListener('click',openFile);$('save-project').addEventListener('click',saveProject);
+$('export-button').addEventListener('click',exportCurrent);$('open-button').addEventListener('click',()=>openFile());$('save-project').addEventListener('click',saveProject);
 function setUpdateMessage(message, loading = false) {
   const msg = $('update-message');
   msg.hidden = false;
@@ -3598,4 +3606,8 @@ loadLocal();startAutosave();arrangePagesWindow();showPagesSaveState({ enabled: p
   try { await refreshDictionaries(); } catch(error) { console.error('Spelling dictionaries could not be loaded.',error); }
   try { await refreshRecoveryCandidate(); } catch(error) { console.error('Recovery copies could not be checked.',error); }
   render();
+  if (launchAppId === 'pages') {
+    window.brightdesk.onFileWaiting(openWaitingPagesFile);
+    await openWaitingPagesFile();
+  }
 })();

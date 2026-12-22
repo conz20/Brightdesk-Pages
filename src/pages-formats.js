@@ -108,12 +108,22 @@ function toMarkdown(all) {
   const count = counter();
   const parts = [];
   const notes = [];
+  const marks = [];
   let before = null;
   for (const block of blocks) {
     const number = count(block);
+    if (!isItem(block)) marks.length = 0;
     let text = markRuns(block.runs, notes).trim();
     if (HEADINGS[block.type]) text = `${'#'.repeat(Number(block.type[1]))} ${text.replace(/\s*\n/g, ' ')}`;
-    else if (isItem(block)) text = `${'  '.repeat(block.level || 0)}${block.list === 'numbers' ? block.label || `${number}.` : '-'} ${text}`;
+    else if (isItem(block)) {
+      // A line further in has to start below the words of the line above it, or it is read as the same level.
+      const level = block.level || 0;
+      const mark = `${block.list === 'numbers' ? block.label || `${number}.` : '-'} `;
+      while (marks.length < level) marks.push(2);
+      marks.length = level;
+      text = `${' '.repeat(marks.reduce((sum, width) => sum + width, 0))}${mark}${text}`;
+      marks.push(mark.length);
+    }
     else if (block.type === 'quote') text = `> ${text.replaceAll('\n', '\n> ')}`;
     else if (block.type === 'line') text = '---';
     else if (block.type === 'table') {
