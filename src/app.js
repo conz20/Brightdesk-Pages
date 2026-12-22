@@ -2199,6 +2199,14 @@ function measurePagesDocumentBlocks(items, settings) {
   }
 }
 
+// "Start typing here…" belongs to a document with nothing in it, and goes away with the first letter.
+function showPagesHint() {
+  const pages = editor.querySelectorAll('.pages-document-page');
+  const line = pages.length === 1 && pages[0].childNodes.length === 1 ? pages[0].firstChild : null;
+  const blank = line?.nodeName === 'P' && line.childNodes.length === 1 && line.firstChild.nodeName === 'BR';
+  pages.forEach(page => page.classList.toggle('is-blank', blank));
+}
+
 function paginatePagesDocument() {
   if (state.app !== 'pages' || !pageLayout || !pagePagination) return 0;
   const selection = window.getSelection();
@@ -2210,6 +2218,13 @@ function paginatePagesDocument() {
   numberPagesNotes();
   if (launchAppId === 'pages') { refreshPagesLooks(); refreshPagesExtras(); refreshPagesParts(); refreshPagesSums(); dressPagesTables(); hyphenatePages(); layoutPagesTabs(); }
   const allNodes = getPagesSourceNodes();
+  if (!allNodes.length) {
+    // The caret needs a line to stand in. Without one nothing can be typed in a new document.
+    const line = document.createElement('p');
+    line.append(document.createElement('br'));
+    (existingPages[0] || editor).append(line);
+    allNodes.push(line);
+  }
   // The rest of a table on a later page belongs to the table where it starts.
   const sourceNodes = launchAppId === 'pages' ? firstPagesTables(allNodes, pagesNeedFlow()) : allNodes;
   const flowItems = [];
@@ -2292,6 +2307,7 @@ function paginatePagesDocument() {
     else delete page.dataset.watermark;
     
     page.setAttribute('data-placeholder', editor.getAttribute('data-placeholder') || 'Start writing…');
+    page.style.setProperty('--pages-hint', JSON.stringify(page.getAttribute('data-placeholder')));
     const pageStyle = pageLayout.getPageStyle(settings);
     Object.assign(page.style, pageStyle, {
       background: pagesStyleSets.getPageColor(activeDoc().pageColor),
@@ -2320,8 +2336,10 @@ function paginatePagesDocument() {
   });
 
   if (launchAppId === 'pages') { dressPagesTables(); if (settled) placePagesLineNumbers(); }
+  showPagesHint();
   if (settled) return pageGroups.length;
   existingPages.forEach(page => page.remove());
+  showPagesHint();
   if (launchAppId === 'pages') placePagesLineNumbers();
   if (held && editor.contains(held[0]) && editor.contains(held[2])) selection.setBaseAndExtent(...held);
   return pageGroups.length;
@@ -3333,7 +3351,7 @@ function startPagesFirstLine() {
 ['focus', 'mousedown', 'keydown'].forEach(name => editor.addEventListener(name, startPagesFirstLine));
 editor.addEventListener('blur', () => rememberPagesEditorSelection());
 window.BrightdeskPagesTypingWindow?.start();
-editor.addEventListener('input',()=>{if(state.app==='pages'){activeDoc().html=serializePagesDocument();schedulePagesPagination();}else{activeDoc().html=editor.innerHTML;}persist();refreshPagesOutline();if(!$('pages-find-panel').hidden)refreshPagesFindStatus();});
+editor.addEventListener('input',()=>{if(state.app==='pages'){showPagesHint();activeDoc().html=serializePagesDocument();schedulePagesPagination();}else{activeDoc().html=editor.innerHTML;}persist();refreshPagesOutline();if(!$('pages-find-panel').hidden)refreshPagesFindStatus();});
 $('pages-outline-search').addEventListener('input', refreshPagesOutline);
 document.addEventListener('keydown', event => {
   if (state.app !== 'pages') return;
