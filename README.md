@@ -42,15 +42,16 @@ The window of Pages, its menus and its File area can be shown in 16 languages: E
 - Command search finds a command by its name in the chosen language and by its English name.
 - Only the window is translated. Documents, file names and your own style names stay as you wrote them.
 - **Not yet read by native speakers.** The translations were written by an AI assistant. Corrections are welcome.
+- Messages are translated too: the notes at the bottom of the window, update messages and the questions Pages asks in a small window, such as "Discard this recovery copy?". A name inside a message, such as a style, a voice or an error from the computer, stays as it was written.
 - Hover tips are translated too, including the longer button tips and explanations, the tips of the picture and table tools and the version line under Help. A keyboard shortcut in a tip stays as it is, such as (Ctrl+Alt+M).
-- **Still in English:** names of shapes and icons, the Fonts window and most messages.
+- **Still in English:** names of shapes and icons, the Fonts window, and a few messages of the older shared screens.
 - In Arabic the window runs from right to left. The document area keeps its left-to-right layout.
 
 The words are in `src/window-words/`, one file for each language, and `src/window-words.js` shows them. The tests fail when a word, or a blank such as `{count}`, is missing. Do not change the four oldest files in `src/languages/`: Pages refuses an installed language file that differs from its own.
 
 ## Fonts and text sizes
 
-The Font and Font size boxes are drop-down lists you can scroll through or type in. Select some text, then choose its font and size from the Home ribbon. Printing, PDF and Word files keep both. A Word file you open shows the fonts and sizes Word would use, whether they were chosen for the words or come from a style, a table style, the theme or the document's defaults. If the computer does not have Calibri, Cambria, Arial, Times New Roman, Courier New, Georgia or Aptos, a built-in free font is drawn instead and the document keeps the name.
+The Font and Font size boxes are drop-down lists you can scroll through or type in. Select some text, then choose its font and size from the Home ribbon. Printing, PDF and Word files keep both. A Word file you open shows the fonts and sizes Word would use, whether they were chosen for the words or come from a style, a table style (including what it sets for a header or total row), the theme or the document's defaults. If the computer does not have Calibri, Cambria, Arial, Times New Roman, Courier New, Georgia or Aptos, a built-in free font is drawn instead and the document keeps the name.
 
 - The list holds about 2,070 free fonts: Google Fonts, Microsoft's open fonts, and fonts from SIL Global, Noto and other publishers. Fonts already on the computer appear too, including Aptos and other Microsoft fonts. Brightdesk never copies or supplies Microsoft's proprietary fonts.
 - Type the name of a language, in English or as its speakers write it, to see the fonts that suit it. More than 120 languages are listed.
@@ -113,6 +114,7 @@ These are configured build targets, not confirmation that a package has passed i
 - Print from File or with Ctrl+P. Choose the printer, copies, pages, one or both sides, collating, direction, paper size, margins, pages per sheet and colour, with a preview of the real paper. Choose Save as PDF instead of a printer to keep a file.
 - The Print page starts with the default printer of the computer and says when a printer is paused or offline. It leaves out colour or two-sided printing when the printer has said it cannot do them, takes margins of your own in centimetres, and opens the printer settings of the computer to add a printer. What comes out of the printer is the same paper as the preview.
 - **Keyboard shortcuts** for text, paragraphs, notes, signs, finding, reviewing and views, with the whole list under F1 and the keys shown on each button. **Endnotes** that number themselves.
+- Each button's tip shows its keyboard shortcut once. Tips that already named their keys used to show them twice (`tests/shortcut-tips-once.test.js`).
 - **More keyboard shortcuts**: Alt and a letter opens a tab, strikethrough, page numbers, read aloud and letters to many people, F12 for Save as or export, Ctrl+W to close, and Alt+` to start dictation.
 - **Corrections while you type**: curly quotes, common English slips such as "teh", capitals at the start of a sentence, dashes and signs such as ©. Type - , 1. or # and a space to start a list or a heading. Undo takes back only the correction. Each kind can be turned off in File, Options. Nothing is corrected while changes are being tracked.
 - **More formats**: save a copy as OpenDocument text (.odt), Rich Text (.rtf), Markdown (.md) or plain text (.txt) from File, Export. These copies hold the finished text, with tracked changes accepted and without comments. Rich Text holds PNG and JPEG pictures only.
@@ -134,7 +136,7 @@ These are configured build targets, not confirmation that a package has passed i
 - **Text boxes** with the text around them, on the left, in the middle or on the right, from the Insert tab. Word files hold them as a box in its own place.
 - **Shapes**: more than 150 to choose from, such as boxes, arrows, flowchart shapes, stars, banners and speech bubbles, with your own colours, size and words, from the Insert tab.
 - **Charts**: type or paste numbers and draw them as columns, bars, lines, an area, a pie, a ring or dots.
-- **Templates with real pictures**: 16 ready-made documents (resumes, letters, a report, a proposal, minutes, an invoice, a newsletter, a lesson plan, a flyer, an invitation and more) on the Home and New pages. Search or choose a group, look at every page in a large picture, then press Create. The pictures are taken from Brightdesk Pages itself, so they show what opens. They come with the product and work offline.
+- **Templates with real pictures**: 34 ready-made documents (among them resumes, letters, a report, a proposal, minutes, an invoice, a newsletter, a lesson plan, a flyer, an invitation and more) on the Home and New pages. Search or choose a group, look at every page in a large picture, then press Create. The pictures are taken from Brightdesk Pages itself, so they show what opens. They come with the product and work offline. Some carry words or figures from ArtCraft's open-source WordCraft, under the MIT licence; `THIRD_PARTY_NOTICES.md` has the credit.
 - **Opens on Home, like Word**: the window starts on the Home page, with a blank file, the template pictures and recent work. Back or Esc goes straight to your work, and File > Options > Start up turns this off. `tests/start-on-home.test.js` covers it.
 - **A real picture of the empty file**: like Word, the empty file is the first card among the templates on Home and New, with a picture of what opens, taken from the product itself in light and dark. `npm run templates:pictures blank` takes it again.
 - **Equations**: write maths the way you say it, such as x = (-b ± sqrt(b^2 - 4ac))/(2a), and see it at once. Alt+= opens it. In a Word file it is a real equation that can be changed there.
@@ -186,6 +188,8 @@ Choose the installer for your computer:
 | Linux | x64 AppImage (.AppImage) or Debian package (.deb) |
 
 Installers are published here after the release checks have passed and a release has been approved.
+
+**Terms and first launch:** You agree to the Brightdesk Terms and Conditions once. On Windows and macOS the installer shows them, so the product opens straight away afterwards. On Linux the product shows them the first time it opens. Accept continues; declining or closing the window exits the product.
 
 ## Updates
 
