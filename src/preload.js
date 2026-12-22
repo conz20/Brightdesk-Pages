@@ -56,6 +56,7 @@ contextBridge.exposeInMainWorld('brightdesk', {
   openFile: () => ipcRenderer.invoke('file:open'),
   unlockFile: password => ipcRenderer.invoke('file:unlock', password),
   readDocxSourceModel: (sourceId) => ipcRenderer.invoke('docx:read-source-model', sourceId),
+  originalDocxWords: (sourceId, words) => ipcRenderer.invoke('docx:original-words', { sourceId, words }),
   bindDocxSourceParagraphs: (sourceId, projection) => ipcRenderer.invoke('docx:bind-source-paragraphs', { sourceId, projection }),
   exportFile: (payload, password) => ipcRenderer.invoke('file:export', payload, password),
   saveProject: (project, password) => ipcRenderer.invoke('project:save', project, password),

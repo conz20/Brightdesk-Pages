@@ -3121,6 +3121,20 @@ function collectDocxBlocks() {
   };
   editor.childNodes.forEach(n=>walk(n));return blocks;
 }
+// The text-only Word path has no place for comments, tracked changes, sections or boxes, so it must not be used for them.
+function pagesHasMoreThanDocxWords() {
+  return Boolean(editor.querySelector('ins, del, [data-pages-comment], .pages-footnote, hr[data-pages-section], hr[data-pages-column-break], [data-pages-wrap], [class^="pages-own-"], .pages-index-mark, .pages-bookmark, .pages-field, .pages-tab, [data-pages-levels], .pages-ref'));
+}
+// Word files with tables, lists or mixed looks. With the changed words put back, the document must be exactly
+// the one that was opened. Then only words were changed, and they can be written into the original file.
+async function collectChangedDocxWords(doc, html) {
+  if (pagesHasMoreThanDocxWords()) return null;
+  const words = window.BrightdeskPagesDocxText.pieces(html);
+  const before = await window.brightdesk.originalDocxWords(doc.docxSourceId, words);
+  const opened = before && window.BrightdeskPagesDocxText.withPieces(html, before);
+  if (!opened) return null;
+  return await fingerprintPagesDocxState({ ...doc, html: opened }) === doc.docxSourceFingerprint ? words : null;
+}
 async function exportPayload(){
   const doc=activeDoc(),title=$('doc-title').value||'Brightdesk file';doc.title=title;
   if(state.app==='pages'){
@@ -3129,6 +3143,7 @@ async function exportPayload(){
     let docxSourceUnchanged=false;
     let docxSourceLayoutUnchanged=false;
     let docxProjection;
+    let docxWords;
     if(doc.docxSourceId && doc.docxSourceFingerprint){
       try { docxSourceUnchanged=await fingerprintPagesDocxState({ ...doc, html })===doc.docxSourceFingerprint; }
       catch { docxSourceUnchanged=false; }
@@ -3136,10 +3151,14 @@ async function exportPayload(){
     if(doc.docxSourceId && doc.docxSourceLayoutFingerprint){
       try {
         docxSourceLayoutUnchanged=await fingerprintPagesDocxLayoutState(doc)===doc.docxSourceLayoutFingerprint;
-        // The text-only Word path has no place for comments, tracked changes, sections or boxes, so it must not be used for them.
-        if(editor.querySelector('ins, del, [data-pages-comment], .pages-footnote, hr[data-pages-section], hr[data-pages-column-break], [data-pages-wrap], [class^="pages-own-"], .pages-index-mark, .pages-bookmark, .pages-field, .pages-tab, [data-pages-levels], .pages-ref')) docxSourceLayoutUnchanged=docxSourceUnchanged;
+        if(pagesHasMoreThanDocxWords()) docxSourceLayoutUnchanged=docxSourceUnchanged;
         if(docxSourceLayoutUnchanged && !docxSourceUnchanged) docxProjection=sourceProjection;
       } catch { docxSourceLayoutUnchanged=false; }
+    }
+    if(doc.docxSourceId && doc.docxSourceFingerprint && !docxSourceUnchanged && !docxProjection){
+      try { docxWords=await collectChangedDocxWords(doc, html); }
+      catch { docxWords=null; }
+      if(docxWords) docxSourceLayoutUnchanged=true;
     }
     return {
       kind:'pages',title,html,blocks:collectDocxBlocks(),
@@ -3148,7 +3167,7 @@ async function exportPayload(){
       running:pagesRunning.runningOf(doc) || undefined,
       extras:pagesExtrasOf(doc) || undefined,
       importWarnings:normalisePagesImportWarnings(doc.importWarnings),
-      ...(doc.docxSourceId ? { docxSourceId:doc.docxSourceId, docxSourceUnchanged, docxSourceLayoutUnchanged, ...(docxProjection ? { docxProjection } : {}) } : {})
+      ...(doc.docxSourceId ? { docxSourceId:doc.docxSourceId, docxSourceUnchanged, docxSourceLayoutUnchanged, ...(docxProjection ? { docxProjection } : {}), ...(docxWords ? { docxWords } : {}) } : {})
     };
   }
   if(state.app==='sheets')return {kind:'sheets',title,rows:doc.cells||[]};

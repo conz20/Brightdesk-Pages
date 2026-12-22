@@ -92,8 +92,13 @@ async function writeWordFile(target, marker) {
             heading: docx.HeadingLevel.HEADING_1,
           }),
           new docx.Paragraph({
-            children: [new docx.TextRun({ text: "Important", bold: true })],
+            children: [
+              new docx.TextRun({ text: "Important", bold: true }),
+              new docx.TextRun(" dates are in this letter."),
+            ],
           }),
+          new docx.Paragraph({ text: "First point", bullet: { level: 0 } }),
+          new docx.Paragraph({ text: "Second point", bullet: { level: 0 } }),
           new docx.Paragraph(`${marker}-word`),
           new docx.Table({
             rows: [
@@ -202,6 +207,16 @@ test(
       { "saved.docx": look, "saved.bdesk": look },
       "Saved files should open again with the same look.",
     );
+    assert.deepEqual(
+      word.questions,
+      [],
+      "Changing words in an ordinary Word document should save without a warning.",
+    );
+    assert.equal(
+      word.questionsForNewLook,
+      1,
+      "Changing more than words should ask before a Word document is rebuilt.",
+    );
     assert.match(word.damagedAnswer, /^This file is damaged/);
     assert.equal(
       word.workKeptAfterDamaged,
@@ -215,6 +230,29 @@ test(
         .async("string");
     const plain = (xml) => xml.replace(/<[^>]+>/g, "");
     const savedWord = await inside("saved.docx", "word/document.xml");
+    // Only the changed words are different. Every other part of the Word file is the same as before.
+    const partsOf = async (name) => {
+      const { files: parts } = await JSZip.loadAsync(
+        fs.readFileSync(path.join(files, name)),
+      );
+      const found = {};
+      for (const part of Object.values(parts))
+        if (!part.dir) found[part.name] = await part.async("base64");
+      return found;
+    };
+    const before = await partsOf("from-word.docx");
+    const after = await partsOf("saved.docx");
+    assert.deepEqual(Object.keys(after).sort(), Object.keys(before).sort());
+    assert.deepEqual(
+      Object.keys(before).filter((part) => before[part] !== after[part]),
+      ["word/document.xml"],
+    );
+    const openedWord = await inside("from-word.docx", "word/document.xml");
+    assert.equal(
+      savedWord.replace(" and changed offline", ""),
+      openedWord,
+      "Nothing but the new words should be different.",
+    );
     assert.ok(plain(savedWord).includes(changed), "Word should get the change.");
     assert.match(savedWord, /<w:tbl>/, "Word should get the table.");
     assert.ok(
