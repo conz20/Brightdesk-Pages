@@ -700,7 +700,7 @@ test('archive App-token diagnostic verifies scoped repository access and both wr
   assert.equal(syntax.status, 0, syntax.stderr || 'archive App-token diagnostic Bash syntax failed');
   assert.match(diagnostic, /ARCHIVE_REPOSITORY="conz20\/Brightdesk-Archives"/);
   assert.match(diagnostic, /api_request/);
-  assert.match(diagnostic, /RECOVERY_REPOSITORY="conz20\/Brightdesk-Release-Tools"/);
+  assert.match(diagnostic, /RECOVERY_REPOSITORY="conz20\/Brightdesk-Archives-Copy"/);
   assert.match(diagnostic, /api_probe_ref=/);
   assert.match(diagnostic, /git_probe_ref=/);
   assert.match(diagnostic, /git_probe_name="refs\/archive\/__diagnostics__\//);
@@ -801,7 +801,7 @@ test('archive App-token diagnostic isolates each private source and continues af
   assert.ok(script.includes('token_variable="SOURCE_READ_TOKEN_${repository^^}"'));
   assert.ok(script.includes('Source repository App access: $source_passed/14 readable.'));
   assert.ok(script.includes('echo "- Brightdesk-Archives: Contents write and custom refs/archive write/read/delete passed"'));
-  assert.ok(script.includes('echo "- Brightdesk-Release-Tools: Contents write probe passed"'));
+  assert.ok(script.includes('echo "- Brightdesk-Archives-Copy: Contents write probe passed"'));
 });
 
 
