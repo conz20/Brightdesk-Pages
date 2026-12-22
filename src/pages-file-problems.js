@@ -23,7 +23,7 @@
       TOO_LARGE,
     ],
     [
-      /^(?:The DOCX (?:ZIP )?package |Multi-disk DOCX |This DOCX file is |This Brightdesk project (?:file )?(?:is not|has an) )/,
+      /^(?:The DOCX (?:ZIP )?package |Multi-disk DOCX |This DOCX file is |This imported file is not |This Brightdesk project (?:file )?(?:is not|has an) )/,
       DAMAGED,
     ],
   ];

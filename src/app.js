@@ -3208,10 +3208,10 @@ function importProject(data){
   state.app=kind; state.ribbonTab='home';
 }
 function escapeHtml(value){return String(value).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));}
-async function openFile(){
+async function openFile(choose = () => window.brightdesk.openFile()){
   if(pagesAutosave.hasUnsavedChanges()&&!confirm('You have changes that are not saved. Open another file and lose them?'))return false;
   try{
-    const data=await drawPagesFileEquations(await unlockPagesFile(await window.brightdesk.openFile()));
+    const data=await drawPagesFileEquations(await unlockPagesFile(await choose()));
     if(!data)return false;
     const freshDocxImport = data?.kind === 'pages' && typeof data.docxSourceId === 'string';
     stopPagesReadAloud(false);
@@ -3506,7 +3506,7 @@ editor.closest('.pages-editor-column').addEventListener('scroll', () => {
   pagesStatusFrame = requestAnimationFrame(() => { pagesStatusFrame = null; updatePagesStatusBar(); });
 }, { passive: true });
 systemDarkMode.addEventListener('change', applyPagesTheme);
-$('export-button').addEventListener('click',exportCurrent);$('open-button').addEventListener('click',openFile);$('save-project').addEventListener('click',saveProject);
+$('export-button').addEventListener('click',exportCurrent);$('open-button').addEventListener('click',()=>openFile());$('save-project').addEventListener('click',saveProject);
 function setUpdateMessage(message, loading = false) {
   const msg = $('update-message');
   msg.hidden = false;
@@ -3598,4 +3598,8 @@ loadLocal();startAutosave();arrangePagesWindow();showPagesSaveState({ enabled: p
   try { await refreshDictionaries(); } catch(error) { console.error('Spelling dictionaries could not be loaded.',error); }
   try { await refreshRecoveryCandidate(); } catch(error) { console.error('Recovery copies could not be checked.',error); }
   render();
+  if (launchAppId === 'pages') {
+    window.brightdesk.onFileWaiting(openWaitingPagesFile);
+    await openWaitingPagesFile();
+  }
 })();
