@@ -71,9 +71,38 @@ function paragraphFontStyle(model, paragraph) {
   return wordFontStyle(createFontResolver(model).resolve(paragraph.paragraphProperties?.styleId));
 }
 
-/** The special rows of a table style that apply to row `at` of `count`, as Word applies them, later ones winning. */
-function rowParts(look, at, count) {
-  return [look.firstRow && at === 0 && 'firstRow', look.lastRow && at === count - 1 && 'lastRow'].filter(Boolean);
+/** How many rows and columns make one band of table style `id`, from it or what it builds on. */
+function tableBandSizes(styles = [], id) {
+  const sizes = {};
+  let style = styles.find(each => each.type === 'table' && each.styleId === id);
+  for (let steps = 0; style && steps < MAX_STYLE_DEPTH; steps += 1) {
+    sizes.rows ??= style.bands?.rows;
+    sizes.columns ??= style.bands?.columns;
+    const basedOn = style.basedOn;
+    style = styles.find(each => each.type === 'table' && each.styleId === basedOn);
+  }
+  return { rows: sizes.rows || 1, columns: sizes.columns || 1 };
+}
+
+/**
+ * The special parts of a table style that apply to the cell at `row` of `rows` and `column` of `columns`,
+ * in Word's order, later ones winning: bands, first and last column, header and total row, then the corners.
+ */
+function cellParts(look, bands, row, rows, column, columns) {
+  const top = look.firstRow && row === 0;
+  const bottom = look.lastRow && row === rows - 1;
+  const left = look.firstColumn && column === 0;
+  const right = look.lastColumn && column === columns - 1;
+  // Bands are counted after the header row and first column, which are not banded. A table without a
+  // look setting uses no bands, as it uses no special rows.
+  const band = (on, at, skipFirst, size) => on && !(skipFirst && at === 0) ? 1 + (Math.floor((at - (skipFirst ? 1 : 0)) / size) % 2) : 0;
+  const across = band(look.noVBand === false, column, look.firstColumn, bands.columns);
+  const down = band(look.noHBand === false, row, look.firstRow, bands.rows);
+  return [
+    across && `band${across}Vert`, down && `band${down}Horz`,
+    left && 'firstCol', right && 'lastCol', top && 'firstRow', bottom && 'lastRow',
+    top && left && 'nwCell', top && right && 'neCell', bottom && left && 'swCell', bottom && right && 'seCell'
+  ].filter(Boolean);
 }
 
 function tablesOf(blocks, found = []) {
@@ -94,8 +123,8 @@ function createWordFontCarrier(model) {
   const { resolve } = createFontResolver(model);
   const looks = new Map();
 
-  // The converter does not keep which special rows a table uses, so they are read from the file's own model,
-  // whose tables come in the same order. If the counts differ, no special row is used.
+  // The converter does not keep which special rows and columns a table uses, so they are read from the file's own
+  // model, whose tables come in the same order. If the counts differ, no special row or column is used.
   const tableLooks = tablesOf(model.body?.blocks || []).map(table => table.properties?.look || {});
   let tableAt = 0;
   // A table inside another uses only its own style, as in Word.
@@ -103,8 +132,15 @@ function createWordFontCarrier(model) {
     if (!element || typeof element !== 'object' || !Array.isArray(element.children)) return element;
     if (element.type === 'table') {
       const look = tableLooks[tableAt++] || {};
+      const bands = tableBandSizes(model.styles, element.styleId);
       const rows = element.children;
-      return { ...element, children: rows.map((row, at) => carry(row, paragraphStyle, { style: element.styleId, parts: rowParts(look, at, rows.length) })) };
+      return {
+        ...element,
+        children: rows.map((row, at) => !Array.isArray(row?.children) ? row : {
+          ...row,
+          children: row.children.map((cell, column) => carry(cell, paragraphStyle, { style: element.styleId, parts: cellParts(look, bands, at, rows.length, column, row.children.length) }))
+        })
+      };
     }
     if (element.type !== 'run') {
       const style = element.type === 'paragraph' ? element.styleId : paragraphStyle;
@@ -145,4 +181,4 @@ function createRunFontStyle(model) {
   return (paragraph, properties, table = {}) => inAttribute(wordFontStyle(resolve(paragraph.paragraphProperties?.styleId, undefined, lookOf(properties), table.style, table.parts)));
 }
 
-module.exports = { createWordFontCarrier, createRunFontStyle, paragraphFontStyle, rowParts };
+module.exports = { createWordFontCarrier, createRunFontStyle, paragraphFontStyle, cellParts, tableBandSizes };

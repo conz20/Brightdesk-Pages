@@ -1,7 +1,7 @@
 'use strict';
 
 const { validateWordprocessingModel } = require('./docx-wordprocessing-model');
-const { createRunFontStyle, rowParts } = require('./word-fonts');
+const { createRunFontStyle, cellParts, tableBandSizes } = require('./word-fonts');
 
 function escapeHtml(value) {
   return String(value ?? '').replace(/[&<>"']/g, character => ({
@@ -81,9 +81,11 @@ function renderParagraph(paragraph, model, tableStyle) {
 
 function renderTable(table, model) {
   const look = table.properties?.look || {};
+  const style = table.properties?.styleId;
+  const bands = tableBandSizes(model.styles, style);
   const rows = (table.rows || []).map((row, at, all) => {
-    const place = { style: table.properties?.styleId, parts: rowParts(look, at, all.length) };
-    const cells = (row.cells || []).map(cell => {
+    const cells = (row.cells || []).map((cell, column, across) => {
+      const place = { style, parts: cellParts(look, bands, at, all.length, column, across.length) };
       const span = Number(cell.properties?.gridSpan);
       const colspan = Number.isInteger(span) && span > 1 && span <= 100 ? ` colspan="${span}"` : '';
       const blocks = (cell.blocks || []).map(block => renderBlock(block, model, place)).join('');
