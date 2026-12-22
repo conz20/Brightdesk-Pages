@@ -49,6 +49,8 @@ The window of Pages, its menus and its File area can be shown in 16 languages: E
 
 The words are in `src/window-words/`, one file for each language, and `src/window-words.js` shows them. The tests fail when a word, or a blank such as `{count}`, is missing. Do not change the four oldest files in `src/languages/`: Pages refuses an installed language file that differs from its own.
 
+Pages is connected to [Brightdesk-Localization](https://github.com/conz20/Brightdesk-Localization), which holds the wording of every Brightdesk product. New words added here reach it each day by themselves. Corrections from translators come back with `npm run words:update`, which changes only `src/window-words/`; run `npm test` afterwards and open a pull request. This is a developer step: the installed product already contains its words and needs no internet for them.
+
 ## Fonts and text sizes
 
 The Font and Font size boxes are drop-down lists you can scroll through or type in. Select some text, then choose its font and size from the Home ribbon. Printing, PDF and Word files keep both. A Word file you open shows the fonts and sizes Word would use, whether they were chosen for the words or come from a style, a table style (including what it sets for a header or total row, the first or last column, and alternating bands of rows or columns), the theme or the document's defaults. Chinese, Japanese and Korean text, and right-to-left and other complex scripts such as Arabic, Hebrew, Thai and Hindi, keep the separate fonts Word gives them, and keep them when saved to Word again. If the computer does not have Calibri, Cambria, Arial, Times New Roman, Courier New, Georgia or Aptos, a built-in free font is drawn instead and the document keeps the name.
