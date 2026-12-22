@@ -285,7 +285,7 @@ test('unchanged five-minute check exits before cloning any repository', () => {
 });
 
 
-test('Brightdesk-Archives is backed up as a private Git bundle in Brightdesk-Release-Tools', () => {
+test('Brightdesk-Archives is backed up as a private Git bundle in Brightdesk-Archives-Copy', () => {
   const backupPath = path.join(root, 'scripts', 'brightdesk-archive', 'backup-archive-repository.sh');
   assert.ok(fs.existsSync(backupPath), 'A separate archive self-recovery script must exist');
   const backup = fs.readFileSync(backupPath, 'utf8');
@@ -300,7 +300,7 @@ test('Brightdesk-Archives is backed up as a private Git bundle in Brightdesk-Rel
   assert.match(backup, /git bundle verify/);
   assert.match(backup, /fsck --full/);
   assert.match(backup, /sha256sum/);
-  assert.match(backup, /Brightdesk-Release-Tools/);
+  assert.match(backup, /Brightdesk-Archives-Copy/);
   assert.match(backup, /upload_url/);
   assert.match(backup, /read-back/i);
   assert.match(backup, /cmp -s/);
@@ -405,7 +405,7 @@ test('private archive self-recovery runs daily and manually on GitHub-hosted run
   assert.doesNotMatch(source, /ARCHIVE_MANIFEST_WRITE_TOKEN/);
   assert.doesNotMatch(source, /id: archive-manifest-token/);
   assert.match(source, /RECOVERY_WRITE_TOKEN:/);
-  assert.match(source, /repositories: Brightdesk-Release-Tools[\s\S]*permission-contents: write/);
+  assert.match(source, /repositories: Brightdesk-Archives-Copy[\s\S]*permission-contents: write/);
   assert.doesNotMatch(source, /pull_request:/);
   assert.doesNotMatch(source, /self-hosted/);
 });
@@ -700,7 +700,7 @@ test('archive App-token diagnostic verifies scoped repository access and both wr
   assert.equal(syntax.status, 0, syntax.stderr || 'archive App-token diagnostic Bash syntax failed');
   assert.match(diagnostic, /ARCHIVE_REPOSITORY="conz20\/Brightdesk-Archives"/);
   assert.match(diagnostic, /api_request/);
-  assert.match(diagnostic, /RECOVERY_REPOSITORY="conz20\/Brightdesk-Release-Tools"/);
+  assert.match(diagnostic, /RECOVERY_REPOSITORY="conz20\/Brightdesk-Archives-Copy"/);
   assert.match(diagnostic, /api_probe_ref=/);
   assert.match(diagnostic, /git_probe_ref=/);
   assert.match(diagnostic, /git_probe_name="refs\/archive\/__diagnostics__\//);
@@ -801,7 +801,7 @@ test('archive App-token diagnostic isolates each private source and continues af
   assert.ok(script.includes('token_variable="SOURCE_READ_TOKEN_${repository^^}"'));
   assert.ok(script.includes('Source repository App access: $source_passed/14 readable.'));
   assert.ok(script.includes('echo "- Brightdesk-Archives: Contents write and custom refs/archive write/read/delete passed"'));
-  assert.ok(script.includes('echo "- Brightdesk-Release-Tools: Contents write probe passed"'));
+  assert.ok(script.includes('echo "- Brightdesk-Archives-Copy: Contents write probe passed"'));
 });
 
 

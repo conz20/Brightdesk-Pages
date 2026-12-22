@@ -211,9 +211,19 @@ function parseRunProperties(rPr) {
   const fonts = firstChild(rPr, 'rFonts');
   if (fonts) {
     output.fonts = {};
-    for (const name of ['ascii', 'hAnsi', 'eastAsia', 'cs', 'asciiTheme', 'hAnsiTheme']) {
+    for (const name of ['ascii', 'hAnsi', 'eastAsia', 'cs', 'asciiTheme', 'hAnsiTheme', 'eastAsiaTheme', 'cstheme', 'hint']) {
       const value = attribute(fonts, name);
       if (value !== undefined) output.fonts[name] = value;
+    }
+  }
+
+  // The languages pick which of the theme's fonts for Japanese, Arabic and other scripts are used.
+  const language = firstChild(rPr, 'lang');
+  if (language) {
+    output.language = {};
+    for (const name of ['eastAsia', 'bidi']) {
+      const value = attribute(language, name);
+      if (value) output.language[name] = value;
     }
   }
 
@@ -470,12 +480,15 @@ function parseTableProperties(tblPr) {
   if (layout) output.layout = attribute(layout, 'type') || null;
   const indent = firstChild(tblPr, 'tblInd');
   if (indent) output.indentTwips = numericAttribute(indent, 'w');
-  // Which special rows of the table style are used. Word writes each as its own setting, older files as one number.
+  // Which special rows, columns and bands of the table style are used. Word writes each as its own setting, older files as one number.
   const look = firstChild(tblPr, 'tblLook');
   if (look) {
     const bits = Number.parseInt(attribute(look, 'val') || '0', 16) || 0;
     const on = (name, bit) => ['1', 'true', 'on'].includes(attribute(look, name)) || (attribute(look, name) == null && (bits & bit) !== 0);
-    output.look = { firstRow: on('firstRow', 0x20), lastRow: on('lastRow', 0x40) };
+    output.look = {
+      firstRow: on('firstRow', 0x20), lastRow: on('lastRow', 0x40), firstColumn: on('firstColumn', 0x80), lastColumn: on('lastColumn', 0x100),
+      noHBand: on('noHBand', 0x200), noVBand: on('noVBand', 0x400)
+    };
   }
   return output;
 }
@@ -635,9 +648,20 @@ function parseStyleDefinitions(xml) {
       paragraphProperties: parseParagraphProperties(firstChild(style, 'pPr')),
       runProperties: parseRunProperties(firstChild(style, 'rPr')),
       // What a table style sets for its header row, total row and other special parts.
-      ...(attribute(style, 'type') === 'table' ? { parts: tableStyleParts(style) } : {})
+      ...(attribute(style, 'type') === 'table' ? { parts: tableStyleParts(style), ...tableStyleBands(style) } : {})
     };
   });
+}
+
+// How many rows and columns make one band of a banded table style, when the style says.
+function tableStyleBands(style) {
+  const tblPr = firstChild(style, 'tblPr');
+  const size = name => {
+    const value = Number(attribute(firstChild(tblPr, name), 'val'));
+    return Number.isInteger(value) && value > 0 ? value : null;
+  };
+  const bands = { rows: size('tblStyleRowBandSize'), columns: size('tblStyleColBandSize') };
+  return bands.rows || bands.columns ? { bands } : {};
 }
 
 function tableStyleParts(style) {
@@ -650,9 +674,11 @@ function tableStyleParts(style) {
   return parts;
 }
 
-// What Word uses before any style: the document's default text, and the two theme fonts.
+// What Word uses before any style: the document's default text, and the theme fonts. Each theme font has a
+// typeface for Latin text, one for Chinese, Japanese and Korean (ea), one for complex scripts such as Arabic (cs),
+// and may name one for a particular script, such as Jpan for Japanese.
 function parseTextDefaults(stylesXml, themeXml) {
-  const defaults = { runProperties: {}, themeFonts: {} };
+  const defaults = { runProperties: {}, themeFonts: { scripts: { major: {}, minor: {} } } };
   if (stylesXml) {
     const root = assertRootNamespace(parseXml(stylesXml, 'styles'), 'styles', WORDPROCESSING_NAMESPACES, 'styles');
     defaults.runProperties = parseRunProperties(firstChild(firstChild(firstChild(root, 'docDefaults'), 'rPrDefault'), 'rPr'));
@@ -660,8 +686,18 @@ function parseTextDefaults(stylesXml, themeXml) {
   if (themeXml) {
     const scheme = firstChild(firstChild(firstChild(parseXml(themeXml, 'theme'), 'theme'), 'themeElements'), 'fontScheme');
     for (const kind of ['major', 'minor']) {
-      const name = attribute(firstChild(firstChild(scheme, `${kind}Font`), 'latin'), 'typeface');
+      const font = firstChild(scheme, `${kind}Font`);
+      const name = attribute(firstChild(font, 'latin'), 'typeface');
       if (name) defaults.themeFonts[kind] = name;
+      const eastAsian = attribute(firstChild(font, 'ea'), 'typeface');
+      if (eastAsian) defaults.themeFonts[`${kind}EastAsia`] = eastAsian;
+      const complex = attribute(firstChild(font, 'cs'), 'typeface');
+      if (complex) defaults.themeFonts[`${kind}Bidi`] = complex;
+      for (const each of children(font, 'font')) {
+        const script = attribute(each, 'script');
+        const typeface = attribute(each, 'typeface');
+        if (/^[A-Za-z]{4}$/.test(script || '') && typeface) defaults.themeFonts.scripts[kind][script] = typeface;
+      }
     }
   }
   return defaults;

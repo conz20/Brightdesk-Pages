@@ -336,6 +336,7 @@ html:not(.is-product-window) .sidebar.is-open-mobile {
 .pages-document-page.is-blank>p::before{
   content:var(--pages-hint);position:absolute;color:#b3b5c2;pointer-events:none;
 }
+@media print{.pages-document-page.is-blank>p::before{content:none!important}}
 .pages-document-page::after{
   content:"Page " counter(pages-page);
   position:absolute;right:26px;bottom:13px;

@@ -4,6 +4,8 @@
 // Each step is page code run inside the Pages window.
 
 module.exports = {
+  // Opening and saving Word and other files.
+  phases: { "word-files": require("./word-file-steps") },
   // Where Pages keeps documents on this device.
   storageKey: "brightdesk-docs-v3",
   // The page you type into. Pages opens a blank document, so there is nothing to start first.

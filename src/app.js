@@ -3121,6 +3121,20 @@ function collectDocxBlocks() {
   };
   editor.childNodes.forEach(n=>walk(n));return blocks;
 }
+// The text-only Word path has no place for comments, tracked changes, sections or boxes, so it must not be used for them.
+function pagesHasMoreThanDocxWords() {
+  return Boolean(editor.querySelector('ins, del, [data-pages-comment], .pages-footnote, hr[data-pages-section], hr[data-pages-column-break], [data-pages-wrap], [class^="pages-own-"], .pages-index-mark, .pages-bookmark, .pages-field, .pages-tab, [data-pages-levels], .pages-ref'));
+}
+// Word files with tables, lists or mixed looks. With the changed words put back, the document must be exactly
+// the one that was opened. Then only words were changed, and they can be written into the original file.
+async function collectChangedDocxWords(doc, html) {
+  if (pagesHasMoreThanDocxWords()) return null;
+  const words = window.BrightdeskPagesDocxText.pieces(html);
+  const before = await window.brightdesk.originalDocxWords(doc.docxSourceId, words);
+  const opened = before && window.BrightdeskPagesDocxText.withPieces(html, before);
+  if (!opened) return null;
+  return await fingerprintPagesDocxState({ ...doc, html: opened }) === doc.docxSourceFingerprint ? words : null;
+}
 async function exportPayload(){
   const doc=activeDoc(),title=$('doc-title').value||'Brightdesk file';doc.title=title;
   if(state.app==='pages'){
@@ -3129,6 +3143,7 @@ async function exportPayload(){
     let docxSourceUnchanged=false;
     let docxSourceLayoutUnchanged=false;
     let docxProjection;
+    let docxWords;
     if(doc.docxSourceId && doc.docxSourceFingerprint){
       try { docxSourceUnchanged=await fingerprintPagesDocxState({ ...doc, html })===doc.docxSourceFingerprint; }
       catch { docxSourceUnchanged=false; }
@@ -3136,10 +3151,14 @@ async function exportPayload(){
     if(doc.docxSourceId && doc.docxSourceLayoutFingerprint){
       try {
         docxSourceLayoutUnchanged=await fingerprintPagesDocxLayoutState(doc)===doc.docxSourceLayoutFingerprint;
-        // The text-only Word path has no place for comments, tracked changes, sections or boxes, so it must not be used for them.
-        if(editor.querySelector('ins, del, [data-pages-comment], .pages-footnote, hr[data-pages-section], hr[data-pages-column-break], [data-pages-wrap], [class^="pages-own-"], .pages-index-mark, .pages-bookmark, .pages-field, .pages-tab, [data-pages-levels], .pages-ref')) docxSourceLayoutUnchanged=docxSourceUnchanged;
+        if(pagesHasMoreThanDocxWords()) docxSourceLayoutUnchanged=docxSourceUnchanged;
         if(docxSourceLayoutUnchanged && !docxSourceUnchanged) docxProjection=sourceProjection;
       } catch { docxSourceLayoutUnchanged=false; }
+    }
+    if(doc.docxSourceId && doc.docxSourceFingerprint && !docxSourceUnchanged && !docxProjection){
+      try { docxWords=await collectChangedDocxWords(doc, html); }
+      catch { docxWords=null; }
+      if(docxWords) docxSourceLayoutUnchanged=true;
     }
     return {
       kind:'pages',title,html,blocks:collectDocxBlocks(),
@@ -3148,15 +3167,15 @@ async function exportPayload(){
       running:pagesRunning.runningOf(doc) || undefined,
       extras:pagesExtrasOf(doc) || undefined,
       importWarnings:normalisePagesImportWarnings(doc.importWarnings),
-      ...(doc.docxSourceId ? { docxSourceId:doc.docxSourceId, docxSourceUnchanged, docxSourceLayoutUnchanged, ...(docxProjection ? { docxProjection } : {}) } : {})
+      ...(doc.docxSourceId ? { docxSourceId:doc.docxSourceId, docxSourceUnchanged, docxSourceLayoutUnchanged, ...(docxProjection ? { docxProjection } : {}), ...(docxWords ? { docxWords } : {}) } : {})
     };
   }
   if(state.app==='sheets')return {kind:'sheets',title,rows:doc.cells||[]};
   if(state.app==='slides')return {kind:'slides',title,slides:doc.slides||[]};
   return {kind:'notes',title,text:$('notes-editor').value||''};
 }
-async function exportCurrent(){try{const payload=await exportPayload();const result=await window.brightdesk.exportFile(payload);if(result?.canceled)return false;if(state.app==='pages')await clearPageRecoverySnapshot();setStatus(result?.preservedSourcePackage?'Original Word document preserved':result?.appliedDocxTextTransaction?'Word text edits saved; other Word content preserved':'Exported successfully');return true;}catch(error){alert(`Export failed: ${error.message}`);return false;}}
-async function exportPdf(){try{const settings=pageLayout.normalizePageLayout(activeDoc().pageSettings||{});const result=await window.brightdesk.exportPdf({title:$('doc-title').value,pageSize:settings.size,landscape:settings.orientation==='landscape',mixedPages:launchAppId==='pages'&&pagesPagesAreMixed()});if(result?.canceled)return false;if(state.app==='pages')await clearPageRecoverySnapshot();setStatus('PDF exported');return true;}catch(error){alert(`PDF export failed: ${error.message}`);return false;}}
+async function exportCurrent(){try{const payload=await exportPayload();const result=await window.brightdesk.exportFile(payload);if(result?.canceled)return false;if(state.app==='pages')await clearPageRecoverySnapshot();setStatus(result?.preservedSourcePackage?'Original Word document preserved':result?.appliedDocxTextTransaction?'Word text edits saved; other Word content preserved':'Exported successfully');return true;}catch(error){alert(window.BrightdeskFileProblems.saving('Export failed', error));return false;}}
+async function exportPdf(){try{const settings=pageLayout.normalizePageLayout(activeDoc().pageSettings||{});const result=await window.brightdesk.exportPdf({title:$('doc-title').value,pageSize:settings.size,landscape:settings.orientation==='landscape',mixedPages:launchAppId==='pages'&&pagesPagesAreMixed()});if(result?.canceled)return false;if(state.app==='pages')await clearPageRecoverySnapshot();setStatus('PDF exported');return true;}catch(error){alert(window.BrightdeskFileProblems.saving('PDF export failed', error));return false;}}
 function importProject(data){
   if (launchAppId && data?.kind && data.kind !== launchAppId) throw new Error(`This Brightdesk ${appLabel(launchAppId)} installation opens ${appLabel(launchAppId)} files only.`);
   if(data?.docs && typeof data.docs === 'object'){
@@ -3216,7 +3235,7 @@ async function openFile(){
     savePagesNow();
     setStatus('File opened');
     return true;
-  }catch(error){alert(`Could not open file: ${error.message}`);return false;}
+  }catch(error){alert(window.BrightdeskFileProblems.opening('Could not open file', error));return false;}
 }
 async function saveProject(){
   try {
@@ -3226,7 +3245,7 @@ async function saveProject(){
     setStatus('Project saved');
     return true;
   } catch (error) {
-    alert(`Could not save project: ${error.message}`);
+    alert(window.BrightdeskFileProblems.saving('Could not save project', error));
     return false;
   }
 }
