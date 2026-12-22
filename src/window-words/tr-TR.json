@@ -663,5 +663,10 @@
   "Fit sheet on one page": "Sayfayı bir kâğıda sığdır",
   "Shrink it to one page": "Tek sayfaya küçült",
   "Fit all columns on one page": "Tüm sütunları bir sayfaya sığdır",
-  "Shrink it to one page wide": "Bir sayfa genişliğine küçült"
+  "Shrink it to one page wide": "Bir sayfa genişliğine küçült",
+  "This file is damaged or is not a document Pages can read. It was not opened, and your current document has not changed.": "Bu dosya hasarlı veya Pages’in okuyabileceği bir belge değil. Dosya açılmadı ve geçerli belgeniz değişmedi.",
+  "This file is too large for Pages to open. Your current document has not changed.": "Bu dosya Pages’te açılamayacak kadar büyük. Geçerli belgeniz değişmedi.",
+  "This file could not be found. It may have been moved, renamed or deleted.": "Bu dosya bulunamadı. Taşınmış, yeniden adlandırılmış veya silinmiş olabilir.",
+  "This file is being used by another program, or you do not have permission to use it. Close the other program, or choose another place, and try again.": "Bu dosya başka bir program tarafından kullanılıyor veya dosyayı kullanma izniniz yok. Diğer programı kapatın veya başka bir konum seçin ve yeniden deneyin.",
+  "There is not enough space left on this disk to save the file. Make some room, or choose another place, and try again.": "Bu diskte dosyayı kaydetmek için yeterli alan kalmadı. Yer açın veya başka bir konum seçin ve yeniden deneyin."
 }

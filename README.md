@@ -86,6 +86,7 @@ These are configured build targets, not confirmation that a package has passed i
 - Turn AutoSave on or off in the title bar. When it is on, changes are kept on this device by themselves. When it is off, changes wait until you choose Save, and Pages asks before closing with unsaved changes. A recovery copy is still kept in case the program stops suddenly.
 - Save, Undo and Redo from the title bar without changing ribbon tabs.
 - Use Cut, Copy, Paste, text colour, highlight, strikethrough, subscript, superscript, indents and line spacing from the Home tab. Alignment, spacing, indents and colours are kept when a document is reopened.
+- When a file cannot be opened or saved, Pages says why in plain words and in the chosen language: it is damaged, too large, missing or in use, or the disk is full.
 - Search commands from the title bar and run the one you choose.
 - Move around with the Navigation pane's Headings, Pages and Results views.
 - Collapse or expand the ribbon with its control or Ctrl+F1; the display preference is stored locally on this device.
@@ -316,11 +317,13 @@ The standalone installer preserves the native application identifiers expected b
 
 ## Offline acceptance
 
-`tests/offline-acceptance.e2e.test.js` opens the real Pages three times with the network turned off, using a new, empty profile. `tests/offline/network-recorder.js` blocks every connection the main process or any window tries to make, and writes each attempt down. It is the same file used in Brightdesk Notes. The Pages-specific steps are in `tests/offline/product-steps.js`. The test checks that:
+`tests/offline-acceptance.e2e.test.js` opens the real Pages four times with the network turned off, using a new, empty profile. `tests/offline/network-recorder.js` blocks every connection the main process or any window tries to make, and writes each attempt down. It began as the same file used in Brightdesk Notes, and now also lets a product add phases of its own. The Pages-specific steps are in `tests/offline/product-steps.js` and `tests/offline/word-file-steps.js`. The test answers the system's own Open and Save windows, because it cannot click them. The test checks that:
 
 - the first-start agreement, typing a new document and installing a bundled language pack all work without a connection;
 - typing still saves while an update check fails, and the check can be tried again without restarting;
 - after closing and reopening, all the words are still there and Find locates them;
+- a Word document with a heading, bold words and a table opens, is changed, and is saved as Word, OpenDocument, Rich Text, LaTeX, Markdown, plain text and a Brightdesk project; the saved Word document and project open again looking the same;
+- a damaged Word file is refused with a plain message, and the open document stays as it was;
 - no request carries the document, and nothing tries to reach anywhere except the official update locations. In the current run, Pages made no network attempts at all.
 
 It needs a display, so `npm test` skips it. To run it, use `BRIGHTDESK_OFFLINE_E2E=1 npm run test:offline` on Windows or macOS, and put `xvfb-run -a` in front on Linux. To keep the evidence files, set `BRIGHTDESK_OFFLINE_REPORT` to a folder. `.github/workflows/offline-acceptance.yml` runs it on Windows, macOS and Linux for every change to Pages and keeps the evidence for 30 days.

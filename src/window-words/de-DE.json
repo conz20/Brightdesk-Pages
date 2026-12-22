@@ -663,5 +663,10 @@
   "Fit sheet on one page": "Blatt auf einer Seite darstellen",
   "Shrink it to one page": "Auf eine Seite verkleinern",
   "Fit all columns on one page": "Alle Spalten auf einer Seite darstellen",
-  "Shrink it to one page wide": "Auf eine Seitenbreite verkleinern"
+  "Shrink it to one page wide": "Auf eine Seitenbreite verkleinern",
+  "This file is damaged or is not a document Pages can read. It was not opened, and your current document has not changed.": "Diese Datei ist beschädigt oder kein Dokument, das Pages lesen kann. Sie wurde nicht geöffnet, und Ihr aktuelles Dokument ist unverändert.",
+  "This file is too large for Pages to open. Your current document has not changed.": "Diese Datei ist zu groß, um in Pages geöffnet zu werden. Ihr aktuelles Dokument ist unverändert.",
+  "This file could not be found. It may have been moved, renamed or deleted.": "Diese Datei wurde nicht gefunden. Vielleicht wurde sie verschoben, umbenannt oder gelöscht.",
+  "This file is being used by another program, or you do not have permission to use it. Close the other program, or choose another place, and try again.": "Diese Datei wird von einem anderen Programm verwendet, oder Sie dürfen sie nicht verwenden. Schließen Sie das andere Programm oder wählen Sie einen anderen Ort, und versuchen Sie es erneut.",
+  "There is not enough space left on this disk to save the file. Make some room, or choose another place, and try again.": "Auf diesem Datenträger ist nicht genug Platz, um die Datei zu speichern. Schaffen Sie Platz oder wählen Sie einen anderen Ort, und versuchen Sie es erneut."
 }

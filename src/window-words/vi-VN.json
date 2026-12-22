@@ -663,5 +663,10 @@
   "Fit sheet on one page": "Vừa trang tính trên một trang",
   "Shrink it to one page": "Thu nhỏ còn một trang",
   "Fit all columns on one page": "Vừa tất cả các cột trên một trang",
-  "Shrink it to one page wide": "Thu nhỏ còn bề rộng một trang"
+  "Shrink it to one page wide": "Thu nhỏ còn bề rộng một trang",
+  "This file is damaged or is not a document Pages can read. It was not opened, and your current document has not changed.": "Tệp này bị hỏng hoặc không phải là tài liệu mà Pages có thể đọc. Tệp chưa được mở và tài liệu hiện tại của bạn không thay đổi.",
+  "This file is too large for Pages to open. Your current document has not changed.": "Tệp này quá lớn để mở trong Pages. Tài liệu hiện tại của bạn không thay đổi.",
+  "This file could not be found. It may have been moved, renamed or deleted.": "Không tìm thấy tệp này. Tệp có thể đã bị di chuyển, đổi tên hoặc xóa.",
+  "This file is being used by another program, or you do not have permission to use it. Close the other program, or choose another place, and try again.": "Tệp này đang được một chương trình khác sử dụng hoặc bạn không có quyền sử dụng tệp. Hãy đóng chương trình kia hoặc chọn một nơi khác rồi thử lại.",
+  "There is not enough space left on this disk to save the file. Make some room, or choose another place, and try again.": "Ổ đĩa này không còn đủ dung lượng để lưu tệp. Hãy giải phóng dung lượng hoặc chọn một nơi khác rồi thử lại."
 }

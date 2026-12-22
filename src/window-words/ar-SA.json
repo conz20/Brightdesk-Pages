@@ -663,5 +663,10 @@
   "Fit sheet on one page": "ملاءمة الورقة في صفحة واحدة",
   "Shrink it to one page": "تصغيرها إلى صفحة واحدة",
   "Fit all columns on one page": "ملاءمة كل الأعمدة في صفحة واحدة",
-  "Shrink it to one page wide": "تصغيرها إلى عرض صفحة واحدة"
+  "Shrink it to one page wide": "تصغيرها إلى عرض صفحة واحدة",
+  "This file is damaged or is not a document Pages can read. It was not opened, and your current document has not changed.": "هذا الملف تالف أو ليس مستندًا يمكن لـ Pages قراءته. لم يُفتح الملف، ولم يتغير مستندك الحالي.",
+  "This file is too large for Pages to open. Your current document has not changed.": "هذا الملف أكبر من أن يفتحه Pages. لم يتغير مستندك الحالي.",
+  "This file could not be found. It may have been moved, renamed or deleted.": "تعذر العثور على هذا الملف. ربما تم نقله أو إعادة تسميته أو حذفه.",
+  "This file is being used by another program, or you do not have permission to use it. Close the other program, or choose another place, and try again.": "هذا الملف مستخدم في برنامج آخر، أو ليس لديك إذن لاستخدامه. أغلق البرنامج الآخر أو اختر مكانًا آخر، ثم أعد المحاولة.",
+  "There is not enough space left on this disk to save the file. Make some room, or choose another place, and try again.": "لا توجد مساحة كافية على هذا القرص لحفظ الملف. أفرغ بعض المساحة أو اختر مكانًا آخر، ثم أعد المحاولة."
 }

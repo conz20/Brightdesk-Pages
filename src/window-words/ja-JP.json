@@ -663,5 +663,10 @@
   "Fit sheet on one page": "シートを 1 ページに印刷",
   "Shrink it to one page": "1 ページに収まるように縮小します",
   "Fit all columns on one page": "すべての列を 1 ページに印刷",
-  "Shrink it to one page wide": "1 ページの幅に収まるように縮小します"
+  "Shrink it to one page wide": "1 ページの幅に収まるように縮小します",
+  "This file is damaged or is not a document Pages can read. It was not opened, and your current document has not changed.": "このファイルは壊れているか、Pages で読み取れる文書ではありません。ファイルは開かれず、現在の文書は変更されていません。",
+  "This file is too large for Pages to open. Your current document has not changed.": "このファイルは大きすぎるため、Pages で開けません。現在の文書は変更されていません。",
+  "This file could not be found. It may have been moved, renamed or deleted.": "このファイルが見つかりませんでした。移動、名前の変更、または削除された可能性があります。",
+  "This file is being used by another program, or you do not have permission to use it. Close the other program, or choose another place, and try again.": "このファイルは別のプログラムで使用されているか、使用する権限がありません。別のプログラムを閉じるか、別の場所を選んで、もう一度お試しください。",
+  "There is not enough space left on this disk to save the file. Make some room, or choose another place, and try again.": "このディスクには、ファイルを保存するための空き容量が足りません。空き容量を増やすか、別の場所を選んで、もう一度お試しください。"
 }
