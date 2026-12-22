@@ -237,3 +237,64 @@ test("the simplified Word preview gives each script its font too", () => {
     `<p><strong>${span("Lato", 12, "Hi &lt;&#9;")}${span("Noto Sans JP", 12, "こんにちは")}</strong></p>`,
   );
 });
+
+test("a hint of eastAsia gives curly quotes, dashes and accented letters the East Asian font, as Word does", async () => {
+  const hint = '<w:rFonts w:hint="eastAsia"/>';
+  const { html } = await open(
+    para("", words("Say “日本”—café", hint)) +
+      para("", words("Say “日本”—café")),
+  );
+  // Basic Latin letters keep the Latin font whatever the hint, so only the é of café changes.
+  assert.equal(
+    html,
+    `<p>${span("Calibri", 11, "Say ")}${span("MS Mincho", 11, "“日本”—")}${span("Calibri", 11, "caf")}${span("MS Mincho", 11, "é")}</p>` +
+      `<p>${span("Calibri", 11, "Say “")}${span("MS Mincho", 11, "日本”—")}${span("Calibri", 11, "café")}</p>`,
+  );
+});
+
+test("a hint of cs gives those characters the complex-script font and size", async () => {
+  const { html } = await open(
+    para("", words("A «é» B", '<w:rFonts w:hint="cs"/>')),
+  );
+  assert.equal(
+    html,
+    `<p>${span("Calibri", 11, "A ")}${span("Arial", 14, "«é» ")}${span("Calibri", 11, "B")}</p>`,
+  );
+});
+
+test("the simplified Word preview follows the hint too", () => {
+  const html = wordprocessingModelToHtml({
+    schemaVersion: 1,
+    conformance: "strict",
+    mainDocumentPart: "word/document.xml",
+    styles: [],
+    relationships: [],
+    numbering: { abstractNumbers: [], instances: [] },
+    defaults: {
+      runProperties: {
+        fonts: { ascii: "Lato", eastAsia: "Noto Sans JP" },
+        fontSizeHalfPoints: 24,
+      },
+      themeFonts: {},
+    },
+    body: {
+      sections: [],
+      blocks: [
+        {
+          kind: "paragraph",
+          inlines: [
+            {
+              kind: "run",
+              properties: { fonts: { hint: "eastAsia" } },
+              items: [{ kind: "text", text: "Hi “x” 日" }],
+            },
+          ],
+        },
+      ],
+    },
+  });
+  assert.equal(
+    html,
+    `<p>${span("Lato", 12, "Hi ")}${span("Noto Sans JP", 12, "“")}${span("Lato", 12, "x")}${span("Noto Sans JP", 12, "” 日")}</p>`,
+  );
+});

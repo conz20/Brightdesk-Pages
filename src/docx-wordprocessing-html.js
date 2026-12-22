@@ -43,7 +43,7 @@ function renderRun(run, fontStyle) {
   if (!value) return wrapRunText(value, properties, '');
   const styles = fontStyle(properties);
   if (styles.eastAsia === styles.latin && styles.cs === styles.latin) return wrapRunText(value, properties, styles.latin);
-  const html = scriptRuns(items.map(item => (item.kind === 'text' ? item.text : item))).map(group => {
+  const html = scriptRuns(items.map(item => (item.kind === 'text' ? item.text : item)), styles.hint).map(group => {
     const inner = group.parts.map(part => (typeof part === 'string' ? escapeHtml(part) : renderRunItem(part))).join('');
     return inner && styles[group.script] ? `<span style="${styles[group.script]}">${inner}</span>` : inner;
   }).join('');

@@ -211,7 +211,7 @@ function parseRunProperties(rPr) {
   const fonts = firstChild(rPr, 'rFonts');
   if (fonts) {
     output.fonts = {};
-    for (const name of ['ascii', 'hAnsi', 'eastAsia', 'cs', 'asciiTheme', 'hAnsiTheme', 'eastAsiaTheme', 'cstheme']) {
+    for (const name of ['ascii', 'hAnsi', 'eastAsia', 'cs', 'asciiTheme', 'hAnsiTheme', 'eastAsiaTheme', 'cstheme', 'hint']) {
       const value = attribute(fonts, name);
       if (value !== undefined) output.fonts[name] = value;
     }
