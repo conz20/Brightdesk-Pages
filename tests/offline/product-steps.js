@@ -13,6 +13,9 @@ module.exports = {
   startNewWork: "",
   // Uses Find in the navigation pane and returns how many matches it reports.
   search: (word) => `
+    // Find counts when you type in it, so the document has to be on the screen first, as it is for a person.
+    const page = document.getElementById('editor');
+    for (let waited = 0; waited < 20000 && !page.textContent.includes(${JSON.stringify(word)}); waited += 200) await wait(200);
     const box = document.getElementById('pages-find-query');
     box.value = ${JSON.stringify(word)};
     box.dispatchEvent(new Event('input', { bubbles: true }));

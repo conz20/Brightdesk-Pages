@@ -1,5 +1,5 @@
 /* global pagesExtrasOf, $, editor, state, activeDoc, clone, defaults, pageLayout, persist, render, serializePagesDocument, pageHasRecoverableState, ensurePagesWordCraftDocumentId, clearPageRecoverySnapshot, savePagesNow, executePagesQuickCommand, openFile, saveProject, exportPdf, emailPagesDocument, applyPageLayout, renderToolbar, setPagesTheme, setStatus, pagesSaveWord, readPagesFinalText, normalisePagesImportWarnings */
-/* exported arrangePagesFileArea, openPagesFileArea */
+/* exported arrangePagesFileArea, openPagesFileArea, openWaitingPagesFile */
 // The File area of Pages: new and recent documents, saving, and the Print page.
 
 const PAGES_PAPER_MARGINS = ['normal', 'narrow', 'moderate', 'wide', 'none'];
@@ -72,6 +72,32 @@ function openPagesFileArea(page) {
   readPagesDocument();
   persist();
   pagesFileArea.open(page);
+}
+
+// A file opened from the computer, such as by double-clicking it. The open document is put with the recent ones first.
+let isOpeningWaitingFile = false;
+async function openWaitingPagesFile() {
+  const dialog = document.querySelector('dialog[open]');
+  if (dialog && !isOpeningWaitingFile) {
+    dialog.addEventListener('close', () => void openWaitingPagesFile(), { once: true });
+    return;
+  }
+  if (isOpeningWaitingFile) return;
+  isOpeningWaitingFile = true;
+  try {
+    // Another file can be asked for while one is being opened.
+    while (await window.brightdesk.isFileWaiting()) {
+      let taken = false;
+      await pagesFileArea.openWith(() => {
+        taken = true;
+        pagesFileArea.close();
+        return window.brightdesk.openWaitingFile();
+      });
+      if (!taken) await window.brightdesk.forgetWaitingFile();
+    }
+  } finally {
+    isOpeningWaitingFile = false;
+  }
 }
 
 function arrangePagesFileArea() {
