@@ -58,5 +58,5 @@ test('the shared Print page is the unchanged copy from Brightdesk-Printing', () 
 
 test('the hint of an empty document is never printed', () => {
   const styles = fs.readFileSync(path.join(__dirname, '..', 'src', 'styles.css'), 'utf8');
-  assert.match(styles, /@media print\{\.pages-document-page:empty::?before\{content:none!important\}\}/);
+  assert.match(styles, /@media print\{\.pages-document-page\.is-blank>p::before\{content:none!important\}\}/);
 });
