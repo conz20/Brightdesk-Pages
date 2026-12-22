@@ -19,5 +19,5 @@ test('every plist the installer maker uses has the security fix', () => {
 });
 
 test('the fixed plist is held in place until the installer maker ships it itself', () => {
-  assert.equal(pkg.overrides.plist, '6.0.0');
+  assert.equal(pkg.overrides.plist, '5.2.2');
 });

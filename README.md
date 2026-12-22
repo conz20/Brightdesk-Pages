@@ -37,7 +37,7 @@ Brightdesk Pages is its own separate program. It opens, works and closes without
 
 The window of Pages, its menus and its File area can be shown in 16 languages: English (Australia), Arabic, Chinese (Simplified and Traditional), French, German, Hindi, Indonesian, Italian, Japanese, Korean, Portuguese (Brazil), Russian, Spanish, Turkish and Vietnamese.
 
-- **Installer security fix (plist)**: the installer maker now uses plist 6.0.0, which fixes the binary parser problem GHSA-rwwr-mcmf-whxp. `tests/plist-security.test.js` keeps it that way until electron-builder ships the fix itself.
+- **Installer security fix (plist)**: the installer maker now uses plist 5.2.2 and patched semver, the same as the other nine Brightdesk products, which fixes GHSA-rwwr-mcmf-whxp. `tests/plist-security.test.js` keeps it that way.
 - The first time it opens, Pages uses the language of the computer when it is one of these, and English otherwise. Another language can be chosen under Help, Languages. It works at once and needs no internet.
 - Command search finds a command by its name in the chosen language and by its English name.
 - Only the window is translated. Documents, file names and your own style names stay as you wrote them.
