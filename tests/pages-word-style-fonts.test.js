@@ -27,6 +27,7 @@ const STYLES = `<w:styles ${W}>
   <w:style w:type="paragraph" w:customStyle="1" w:styleId="LoopA"><w:name w:val="Loop A"/><w:basedOn w:val="LoopB"/></w:style>
   <w:style w:type="paragraph" w:customStyle="1" w:styleId="LoopB"><w:name w:val="Loop B"/><w:basedOn w:val="LoopA"/><w:rPr><w:sz w:val="30"/></w:rPr></w:style>
   <w:style w:type="table" w:customStyle="1" w:styleId="Grid"><w:name w:val="Grid"/><w:rPr><w:rFonts w:ascii="Verdana"/><w:sz w:val="20"/></w:rPr></w:style>
+  <w:style w:type="table" w:customStyle="1" w:styleId="Report"><w:name w:val="Report"/><w:basedOn w:val="Grid"/><w:tblStylePr w:type="firstRow"><w:rPr><w:rFonts w:ascii="Georgia"/><w:sz w:val="24"/></w:rPr></w:tblStylePr><w:tblStylePr w:type="lastRow"><w:rPr><w:rFonts w:ascii="Courier New"/></w:rPr></w:tblStylePr></w:style>
   <w:style w:type="table" w:customStyle="1" w:styleId="SmallGrid"><w:name w:val="Small Grid"/><w:basedOn w:val="Grid"/><w:rPr><w:sz w:val="18"/></w:rPr></w:style>
   <w:style w:type="character" w:customStyle="1" w:styleId="Code"><w:name w:val="Code"/><w:rPr><w:rFonts w:ascii="Courier New"/></w:rPr></w:style>
 </w:styles>`;
@@ -99,6 +100,30 @@ test('words in a table take its style, under the paragraph style, as in Word', a
     'Small: font-family: "Verdana"; font-size: 9pt',
     'Inner: font-family: "Aptos"; font-size: 12pt',
     'After: font-family: "Aptos"; font-size: 12pt'
+  ];
+  const { html, model } = await open(body);
+  assert.deepEqual(spansOf(html), expected);
+  assert.deepEqual(spansOf(wordprocessingModelToHtml(model)), expected);
+});
+
+const rows = (style, look, ...rowTexts) =>
+  `<w:tbl><w:tblPr><w:tblStyle w:val="${style}"/>${look}</w:tblPr><w:tblGrid><w:gridCol w:w="2000"/></w:tblGrid>${rowTexts.map(text => `<w:tr>${cell(para('', words(text)))}</w:tr>`).join('')}</w:tbl>`;
+
+test('a header row and a total row take what the table style sets for them, when the table uses them, as in Word', async () => {
+  const body =
+    rows('Report', '<w:tblLook w:firstRow="1" w:lastRow="1" w:val="0060"/>', 'Head', 'Middle', 'Total') +
+    rows('Report', '<w:tblLook w:val="0020"/>', 'Old head', 'Old total') +
+    rows('Report', '<w:tblLook w:firstRow="0" w:lastRow="0"/>', 'Plain head', 'Plain total') +
+    table('Grid', table('Report', para('', words('Inner'))));
+  const expected = [
+    'Head: font-family: "Georgia"; font-size: 12pt',
+    'Middle: font-family: "Verdana"; font-size: 10pt',
+    'Total: font-family: "Courier New"; font-size: 10pt',
+    'Old head: font-family: "Georgia"; font-size: 12pt',
+    'Old total: font-family: "Verdana"; font-size: 10pt',
+    'Plain head: font-family: "Verdana"; font-size: 10pt',
+    'Plain total: font-family: "Verdana"; font-size: 10pt',
+    'Inner: font-family: "Verdana"; font-size: 10pt'
   ];
   const { html, model } = await open(body);
   assert.deepEqual(spansOf(html), expected);

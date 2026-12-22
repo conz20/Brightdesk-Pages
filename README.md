@@ -48,7 +48,7 @@ The words are in `src/window-words/`, one file for each language, and `src/windo
 
 ## Fonts and text sizes
 
-The Font and Font size boxes are drop-down lists you can scroll through or type in. Select some text, then choose its font and size from the Home ribbon. Printing, PDF and Word files keep both. A Word file you open shows the fonts and sizes Word would use, whether they were chosen for the words or come from a style, a table style, the theme or the document's defaults. If the computer does not have Calibri, Cambria, Arial, Times New Roman, Courier New, Georgia or Aptos, a built-in free font is drawn instead and the document keeps the name.
+The Font and Font size boxes are drop-down lists you can scroll through or type in. Select some text, then choose its font and size from the Home ribbon. Printing, PDF and Word files keep both. A Word file you open shows the fonts and sizes Word would use, whether they were chosen for the words or come from a style, a table style (including what it sets for a header or total row), the theme or the document's defaults. If the computer does not have Calibri, Cambria, Arial, Times New Roman, Courier New, Georgia or Aptos, a built-in free font is drawn instead and the document keeps the name.
 
 - The list holds about 2,070 free fonts: Google Fonts, Microsoft's open fonts, and fonts from SIL Global, Noto and other publishers. Fonts already on the computer appear too, including Aptos and other Microsoft fonts. Brightdesk never copies or supplies Microsoft's proprietary fonts.
 - Type the name of a language, in English or as its speakers write it, to see the fonts that suit it. More than 120 languages are listed.
