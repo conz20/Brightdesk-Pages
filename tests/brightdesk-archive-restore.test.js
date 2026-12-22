@@ -159,6 +159,16 @@ test('the restore action is owner-only, lists by default and offers exactly the 
   const backedUp = sync.match(/^repos=\(([\s\S]*?)\)/m)[1].trim().split(/\s+/);
   const offered = [...workflow.matchAll(/^\s+- (Brightdesk-[A-Za-z-]+)$/gm)].map((match) => match[1]);
   assert.deepEqual(offered, backedUp);
+  const steps = workflow.split(/\n      - name: /);
+  const archiveStep = steps.find((step) => step.includes('id: archive-token'));
+  const writeStep = steps.find((step) => step.includes('id: source-token'));
+  assert.match(archiveStep, /vars\.BRIGHTDESK_APP_ID/);
+  assert.match(archiveStep, /permission-contents: read/);
+  assert.match(writeStep, /client-id: \$\{\{ vars\.BRIGHTDESK_RESTORE_APP_CLIENT_ID \}\}/,
+    'Only the separate Restore Writer app may write; the shared app stays read-only');
+  assert.match(writeStep, /private-key: \$\{\{ secrets\.BRIGHTDESK_RESTORE_APP_PRIVATE_KEY \}\}/);
+  assert.doesNotMatch(writeStep, /BRIGHTDESK_APP_ID|BRIGHTDESK_APP_PRIVATE_KEY/);
+  assert.equal((workflow.match(/permission-contents: write/g) || []).length, 1, 'Exactly one write token');
   const source = fs.readFileSync(script, 'utf8');
   assert.doesNotMatch(source, /push[^\n]*(--force|-f |\+refs)/, 'The restore must never force-push');
 });

@@ -81,13 +81,15 @@ jobs:
           repositories: Brightdesk-Archives
           permission-contents: read
 
+      # A separate "Brightdesk Restore Writer" app is the only credential that can
+      # write. The shared Brightdesk app used by the backup stays read-only.
       - name: Create a short-lived token that can open a pull request in the chosen repository
         id: source-token
         if: inputs.save_point != 'list'
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
-          client-id: ${{ vars.BRIGHTDESK_APP_ID }}
-          private-key: ${{ secrets.BRIGHTDESK_APP_PRIVATE_KEY }}
+          client-id: ${{ vars.BRIGHTDESK_RESTORE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.BRIGHTDESK_RESTORE_APP_PRIVATE_KEY }}
           owner: ${{ github.repository_owner }}
           repositories: ${{ inputs.repository }}
           permission-contents: write
