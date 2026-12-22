@@ -62,7 +62,7 @@ if (selectedProductId && !supportedProducts.has(selectedProductId)) {
 }
 
 function getDocumentEngineProcess() {
-  if (app.isPackaged || selectedProductId !== 'pages' || process.env.BRIGHTDESK_DOCUMENT_ENGINE_ENABLED !== '1') return null;
+  if (selectedProductId !== 'pages' || (!app.isPackaged && process.env.BRIGHTDESK_DOCUMENT_ENGINE_ENABLED !== '1')) return null;
   if (!documentEngineProcess) {
     documentEngineProcess = new DocumentEngineProcess({
       executablePath: resolveDocumentEnginePath({

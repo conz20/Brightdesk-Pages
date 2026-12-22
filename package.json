@@ -43,6 +43,7 @@
     "verify:voice-native": "node scripts/verify-native-voice-runtime.js"
   },
   "dependencies": {
+    "@brightdesk/voice": "git+https://github.com/conz20/Brightdesk-Voice.git#d4e58376eee41178a3e6e9a25a738945d897b46d",
     "docx": "9.16.2",
     "electron-updater": "6.8.12",
     "exceljs": "4.4.0",
@@ -53,8 +54,7 @@
     "mammoth": "1.13.0",
     "nspell": "2.1.5",
     "pptxgenjs": "4.0.1",
-    "sherpa-onnx": "2.0.4",
-    "@brightdesk/voice": "git+https://github.com/conz20/Brightdesk-Voice.git#d4e58376eee41178a3e6e9a25a738945d897b46d"
+    "sherpa-onnx": "2.0.4"
   },
   "devDependencies": {
     "electron": "45.8.0",
@@ -97,6 +97,15 @@
       "vendor/wordcraft-core/ATTRIBUTION.md",
       "!node_modules/harper.js/dist/*[Ii]nlined*",
       "!node_modules/harper.js/dist/*slim*"
+    ],
+    "extraResources": [
+      {
+        "from": "release/document-engine",
+        "to": "document-engine",
+        "filter": [
+          "**/*"
+        ]
+      }
     ],
     "directories": {
       "output": "release"
