@@ -19,6 +19,7 @@ const crypto = require('node:crypto');
 const fs = require('node:fs/promises');
 const { checkGrammar, findSynonyms } = require('./words-service');
 const { pageSizeOf } = require('./vendor/brightdesk-printing/desktop/print-settings');
+const { PAGES_FILE_TYPES, findFile, createWaitingFile } = require('./open-from-computer');
 const { openOfficeFile, exportOfficeFile, cleanFileName, ensureExtension, writeWordCraftDocxFromChunks } = require('./file-service');
 const { BUILTIN_LANGUAGES, validateLanguagePack, validateWindowWords, getBuiltinLanguage } = require('./language-service');
 const { DictionaryService } = require('./dictionary-service');
@@ -122,6 +123,26 @@ function createWindow() {
   mainWindow.on('closed', () => { speechMicrophoneArmedUntil = 0; speechService.stop(); });
   mainWindow.on('focus', () => { if (autoUpdater) checkForUpdates({ quiet: true }); });
 }
+// Two copies would save over each other's work, so a second start only shows the window that is open.
+const waitingFile = createWaitingFile();
+const startArguments = process.argv.slice(1);
+const isOnlyCopy = app.requestSingleInstanceLock({ file: findFile(startArguments) });
+if (isOnlyCopy) waitingFile.ask(startArguments);
+else app.quit();
+function showOpenWindow() {
+  if (agreementWindow) { agreementWindow.focus(); return; }
+  if (!mainWindow || mainWindow.isDestroyed()) {
+    // Before the start is finished there is no window yet. On macOS the last one may have been closed.
+    if (app.isReady() && termsAccepted) createWindow();
+    return;
+  }
+  if (mainWindow.isMinimized()) mainWindow.restore();
+  mainWindow.show();
+  mainWindow.focus();
+  if (waitingFile.isWaiting()) mainWindow.webContents.send('file:waiting');
+}
+app.on('second-instance', (_event, _argv, _folder, sent) => { waitingFile.ask([sent?.file]); showOpenWindow(); });
+app.on('open-file', (event, filePath) => { event.preventDefault(); waitingFile.ask([filePath]); showOpenWindow(); });
 function senderIsMain(event) { return mainWindow && event.sender === mainWindow.webContents; }
 function senderIsMainFrame(event) {
   return senderIsMain(event) && event.senderFrame === mainWindow.webContents.mainFrame;
@@ -648,10 +669,24 @@ ipcMain.handle('file:open', async event => {
   if (!senderIsMain(event)) throw new Error('Invalid sender.');
   const result = await dialog.showOpenDialog(mainWindow, {
     properties: ['openFile'],
-    filters: [{ name: 'Office files', extensions: selectedProductId === 'pages' ? ['docx','doc','dot','bdesk','tex','md','html'] : ['docx','xlsx','xlsm','csv','tsv','pptx','txt','md','html','bdesk'] }, { name: 'All files', extensions: ['*'] }]
+    filters: [{ name: 'Office files', extensions: selectedProductId === 'pages' ? [...PAGES_FILE_TYPES] : ['docx','xlsx','xlsm','csv','tsv','pptx','txt','md','html','bdesk'] }, { name: 'All files', extensions: ['*'] }]
   });
   if (result.canceled || !result.filePaths[0]) return null;
   return openChosen(result.filePaths[0]);
+});
+// The window is only told that a file is waiting. It cannot name a file itself.
+ipcMain.handle('file:is-waiting', event => {
+  if (!senderIsMain(event)) throw new Error('Invalid sender.');
+  return selectedProductId === 'pages' && waitingFile.isWaiting();
+});
+ipcMain.handle('file:open-waiting', event => {
+  if (!senderIsMain(event)) throw new Error('Invalid sender.');
+  const filePath = waitingFile.take();
+  return filePath ? openChosen(filePath) : null;
+});
+ipcMain.handle('file:forget-waiting', event => {
+  if (!senderIsMain(event)) throw new Error('Invalid sender.');
+  waitingFile.take();
 });
 // A file with a password stays chosen until the right password is given, or another file is opened.
 let lockedFile = null;
@@ -673,6 +708,7 @@ ipcMain.handle('file:unlock', (event, password) => {
 const readPassword = value => (typeof value === 'string' && value ? { password: value } : {});
 async function openFromDisk(filePath, password) {
   const opened = await openOfficeFile(filePath, {
+    product: selectedProductId,
     password,
     retainDocxPackage: bytes => {
       if (!docxPackageStore) throw new Error('Local DOCX package storage is not ready.');
@@ -902,7 +938,7 @@ ipcMain.handle('updates:check', async event => { if (!senderIsMain(event)) throw
 ipcMain.handle('updates:download', async event => { if (!senderIsMain(event)) throw new Error('Invalid sender.'); if (!autoUpdater) return { ok: false }; await autoUpdater.downloadUpdate(); return { ok: true }; });
 ipcMain.handle('updates:install', async event => { if (!senderIsMain(event)) throw new Error('Invalid sender.'); if (!autoUpdater) return { ok: false }; autoUpdater.quitAndInstall(); return { ok: true }; });
 
-app.whenReady().then(async () => { app.setName(packageConfig.productName || 'Brightdesk'); docxPackageStore = new DocxPackageStore(app.getPath('userData')); pagesWordcraftModelStore = new PagesWordcraftModelStore(app.getPath('userData')); dictionaryService = new DictionaryService(app.getPath('userData')); recoveryService = new RecoveryService(app.getPath('userData'));
+app.whenReady().then(async () => { if (!isOnlyCopy) return; app.setName(packageConfig.productName || 'Brightdesk'); docxPackageStore = new DocxPackageStore(app.getPath('userData')); pagesWordcraftModelStore = new PagesWordcraftModelStore(app.getPath('userData')); dictionaryService = new DictionaryService(app.getPath('userData')); recoveryService = new RecoveryService(app.getPath('userData'));
   voiceManagerHost = createVoiceManagerHost({
     electron: require('electron'),
     productName: 'Brightdesk Pages',

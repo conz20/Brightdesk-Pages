@@ -66,7 +66,7 @@ The shared code in `src/vendor/brightdesk-fonts` and `src/vendor/brightdesk-type
 
 ## Cross-platform consistency
 
-The Windows, macOS and Linux editions use the same approved Brightdesk interface and supported product scope. Shared layout, typography, spacing, component states and navigation follow the [Brightdesk visual and interaction standard](https://github.com/conz20/Brightdesk-suite/blob/main/docs/BRIGHTDESK_VISUAL_STANDARD.md). This product's original icon and approved accent remain the same on every operating system. Only operating-system integrations such as window controls, native file dialogs, keyboard conventions and package formats may adapt to platform conventions.
+The Windows, macOS and Linux editions use the same approved Brightdesk interface and supported product scope. Shared layout, typography, spacing, component states and navigation follow the [Brightdesk visual and interaction standard](https://github.com/conz20/Brightdesk-suite/blob/main/docs/BRIGHTDESK_VISUAL_STANDARD.md). This product's original icon and approved accent remain the same on every operating system. Only operating-system integrations such as window controls, native file dialogs, keyboard conventions and package formats may adapt to platform conventions. The font tests run on Windows, macOS and Linux for every change to the source or tests (`.github/workflows/font-checks.yml`), and each pull request shows their results.
 
 | Operating system | Configured package targets |
 | --- | --- |
@@ -90,6 +90,9 @@ These are configured build targets, not confirmation that a package has passed i
 - Use Cut, Copy, Paste, text colour, highlight, strikethrough, subscript, superscript, indents and line spacing from the Home tab. Alignment, spacing, indents and colours are kept when a document is reopened.
 - When a file cannot be opened or saved, Pages says why in plain words and in the chosen language: it is damaged, too large, missing or in use, or the disk is full.
 - When you only change words in a Word file you opened, saving it as Word writes just those words into the original file, without a warning. Bold words, lists, tables and everything Pages does not show stay as they were. Other changes, such as a new paragraph or a different look, still ask first.
+- Open plain text files (.txt). Each line is a paragraph and spaces keep their place. Text and Markdown files used to open as one long paragraph. Markdown marks such as # still show as typed.
+- Open a Word document, a Brightdesk project, text, Markdown, LaTeX or HTML from the computer: with "Open with", by dropping it on the Pages icon, or by double-clicking when Pages is the chosen program. The document that was open goes to the recent documents first. Installing Pages never changes which program opens your Word files. The AppImage for Linux is not added to "Open with", because it is not installed.
+- Pages has one window. Starting it again shows that window, so two copies can no longer save over each other's work.
 - Search commands from the title bar and run the one you choose.
 - Move around with the Navigation pane's Headings, Pages and Results views.
 - Collapse or expand the ribbon with its control or Ctrl+F1; the display preference is stored locally on this device.
@@ -193,7 +196,7 @@ Choose the installer for your computer:
 
 Installers are published here after the release checks have passed and a release has been approved.
 
-**Terms and first launch:** You agree to the Brightdesk Terms and Conditions once. On Windows and macOS the installer shows them, so the product opens straight away afterwards. On Linux the product shows them the first time it opens. Accept continues; declining or closing the window exits the product.
+**Terms and first launch:** You agree to the Brightdesk Terms and Conditions once. On Windows and macOS the installer shows them, so the product opens straight away afterwards. On Linux `installer/install-linux.sh` shows them, so the product opens straight away afterwards too. A Linux package installed without that script shows them the first time the product opens. Accept continues; declining or closing the window exits the product.
 
 ## Updates
 
