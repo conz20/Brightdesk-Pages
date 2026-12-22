@@ -54,6 +54,10 @@ contextBridge.exposeInMainWorld('brightdesk', {
     await ipcRenderer.invoke('window:close-ready', ready);
   }),
   openFile: () => ipcRenderer.invoke('file:open'),
+  onFileWaiting: tell => ipcRenderer.on('file:waiting', () => tell()),
+  isFileWaiting: () => ipcRenderer.invoke('file:is-waiting'),
+  openWaitingFile: () => ipcRenderer.invoke('file:open-waiting'),
+  forgetWaitingFile: () => ipcRenderer.invoke('file:forget-waiting'),
   unlockFile: password => ipcRenderer.invoke('file:unlock', password),
   readDocxSourceModel: (sourceId) => ipcRenderer.invoke('docx:read-source-model', sourceId),
   originalDocxWords: (sourceId, words) => ipcRenderer.invoke('docx:original-words', { sourceId, words }),

@@ -35,6 +35,16 @@ if (!appNames[appId]) {
 const appName = appNames[appId];
 const appSlug = appSlugs[appId];
 
+// Pages offers to open these. It does not become the program for files that already have one.
+const pagesFileTypes = [
+  { ext: 'docx', name: 'Word document', mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' },
+  { ext: 'doc', name: 'Word 97-2003 document', mimeType: 'application/msword' },
+  { ext: 'md', name: 'Markdown document', mimeType: 'text/markdown' },
+  { ext: 'tex', name: 'LaTeX document', mimeType: 'text/x-tex' },
+  { ext: 'html', name: 'HTML document', mimeType: 'text/html' },
+  { ext: 'bdesk', name: 'Brightdesk project', mimeType: 'application/x-brightdesk-project' }
+];
+
 module.exports = {
   appId: `org.brightdesk.${appId}`,
   productName: 'Brightdesk ' + appName,
@@ -72,9 +82,13 @@ module.exports = {
     createStartMenuShortcut: true,
     menuCategory: 'Brightdesk',
     shortcutName: 'Brightdesk ' + appName,
-    license: 'TERMS_AND_CONDITIONS.txt'
+    license: 'TERMS_AND_CONDITIONS.txt',
+    ...(appId === 'pages' ? { include: 'installer/pages-file-types.nsh' } : {})
   },
   mac: {
+    ...(appId === 'pages' ? {
+      fileAssociations: pagesFileTypes.map(({ ext, name }) => ({ ext, name, role: 'Editor', rank: ext === 'bdesk' ? 'Default' : 'Alternate' }))
+    } : {}),
     icon: 'installer/icons/icon.icns',
     target: ['dmg', 'pkg', 'zip'],
     category: 'public.app-category.productivity',
@@ -95,6 +109,7 @@ module.exports = {
     isRelocatable: false
   },
   linux: {
+    ...(appId === 'pages' ? { fileAssociations: pagesFileTypes } : {}),
     icon: 'installer/icons/linux',
     syncDesktopName: true,
     syncDesktopName: true,
