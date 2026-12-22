@@ -6,6 +6,7 @@ const { createVoiceManagerHost } = require('@brightdesk/voice/electron/voice-man
 const { buildEmailLink } = require('./pages-document-rules');
 const { createPrintService } = require('./vendor/brightdesk-printing/desktop/print-service');
 const { blockSpellCheckDownloads } = require('./spellcheck-network');
+const { keepOfficialLanguageCopy } = require('./language-pack-store');
 const { keepSavedWorkOnDisk } = require('./storage-durability');
 const { guardUnsavedClose } = require('./unsaved-close-guard');
 
@@ -501,16 +502,8 @@ async function ensureLanguagePackDirectory() {
   const directory = languagePackDirectory();
   await fs.mkdir(directory, { recursive: true });
   const defaultPath = path.join(directory, 'en-AU.json');
-  const { pack, bytes } = await readBundledLanguagePack('en-AU');
-  try {
-    const existing = await fs.readFile(defaultPath);
-    if (!crypto.timingSafeEqual(crypto.createHash('sha256').update(existing).digest(), crypto.createHash('sha256').update(bytes).digest())) {
-      throw new Error('The installed default language pack has been changed. Brightdesk will not replace or accept modified language resources. Reinstall the official Brightdesk Pages desktop installer to restore it.');
-    }
-  } catch (error) {
-    if (error.code !== 'ENOENT') throw error;
-    await fs.writeFile(defaultPath, bytes, { flag: 'wx', mode: 0o444 });
-  }
+  const { bytes } = await readBundledLanguagePack('en-AU');
+  await keepOfficialLanguageCopy(defaultPath, bytes);
   await fs.chmod(defaultPath, 0o444).catch(() => {});
   return directory;
 }
@@ -522,13 +515,9 @@ async function readInstalledLanguagePacks() {
     const filename = `${metadata.code}.json`;
     const target = path.join(directory, filename);
     try {
-      const [installedBytes, bundled] = await Promise.all([fs.readFile(target), readBundledLanguagePack(metadata.code)]);
-      const actualHash = crypto.createHash('sha256').update(installedBytes).digest();
-      const bundledHash = crypto.createHash('sha256').update(bundled.bytes).digest();
-      if (!crypto.timingSafeEqual(actualHash, bundledHash)) {
-        console.warn(`Ignoring modified language pack ${metadata.code}; only unmodified Brightdesk catalogue resources are accepted.`);
-        continue;
-      }
+      await fs.access(target);
+      const bundled = await readBundledLanguagePack(metadata.code);
+      await keepOfficialLanguageCopy(target, bundled.bytes);
       packs.push(bundled.pack);
       await fs.chmod(target, 0o444).catch(() => {});
     } catch (error) {
