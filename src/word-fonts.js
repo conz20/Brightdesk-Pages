@@ -5,6 +5,12 @@
 // defaults, the style of the table the words are in (with what it sets for a header or total row), the paragraph style and the styles it builds on, the character style,
 // and last what was chosen for the words themselves. A style may name a theme font.
 //
+// Word keeps three fonts for each piece of text, and uses one by the letters: one for Chinese, Japanese and
+// Korean (eastAsia), one for Arabic, Hebrew, Thai, Hindi and other complex scripts (cs), and one for the rest.
+// Each step can replace each of them on its own. Pages gives the letters of each script a span with that
+// script's font, because a list of fonts in one span would not pass the editor's checks, show in the font
+// box or save as the Latin font. Complex scripts take their own size (szCs) where one is set.
+//
 // The Word converter leaves fonts out of its result. Each different look gets a
 // class during conversion, replaced by a style after it.
 
@@ -16,6 +22,74 @@ const MAX_STYLE_DEPTH = 30;
 const CLASS_NAME = 'brightdesk-word-font';
 const SPAN = new RegExp(`<span class="${CLASS_NAME}-(\\d+)">([\\s\\S]*?)</span>`, 'g');
 const TEXT_PARTS = new Set(['text', 'tab', 'break']);
+const SCRIPT_FONTS = { eastAsia: ['eastAsia', 'eastAsiaTheme'], cs: ['cs', 'cstheme'] };
+const SCRIPT_KEYS = ['eastAsia', 'cs', 'csPoints', 'eastAsiaLanguage', 'bidiLanguage'];
+const EAST_ASIAN = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}\p{Script=Bopomofo}\u3000-\u303f\u3200-\u33ff\uff00-\uffef]/u;
+const COMPLEX = /[\p{Script=Arabic}\p{Script=Hebrew}\p{Script=Syriac}\p{Script=Thaana}\p{Script=Nko}\p{Script=Thai}\p{Script=Lao}\p{Script=Khmer}\p{Script=Myanmar}\p{Script=Tibetan}\p{Script=Devanagari}\p{Script=Bengali}\p{Script=Gurmukhi}\p{Script=Gujarati}\p{Script=Oriya}\p{Script=Tamil}\p{Script=Telugu}\p{Script=Kannada}\p{Script=Malayalam}\p{Script=Sinhala}]/u;
+const LETTER = /\p{L}/u;
+// The script whose font in the theme serves a language, as Word picks it from w:lang.
+const LANGUAGE_SCRIPTS = {
+  ja: 'Jpan', ko: 'Hang', ar: 'Arab', fa: 'Arab', ur: 'Arab', ps: 'Arab', sd: 'Arab', ug: 'Arab', he: 'Hebr', yi: 'Hebr',
+  th: 'Thai', hi: 'Deva', mr: 'Deva', ne: 'Deva', sa: 'Deva', bn: 'Beng', ta: 'Taml', te: 'Telu', kn: 'Knda',
+  ml: 'Mlym', gu: 'Gujr', pa: 'Guru', or: 'Orya', si: 'Sinh', km: 'Khmr', lo: 'Laoo', my: 'Mymr', bo: 'Tibt', dv: 'Thaa', syr: 'Syrc'
+};
+
+function languageScript(tag) {
+  const [first, ...rest] = String(tag || '').toLowerCase().split('-');
+  if (first === 'zh') return rest.some(part => ['tw', 'hk', 'mo', 'hant'].includes(part)) ? 'Hant' : 'Hans';
+  return LANGUAGE_SCRIPTS[first];
+}
+
+function scriptOf(character) {
+  if (EAST_ASIAN.test(character)) return 'eastAsia';
+  if (COMPLEX.test(character)) return 'cs';
+  return LETTER.test(character) ? 'latin' : null;
+}
+
+/**
+ * Splits a run's parts (strings of text, or anything else) into groups of one script each. Spaces, digits,
+ * punctuation and other parts go with the letters before them, or after them at the start.
+ */
+function scriptRuns(parts) {
+  const groups = [];
+  const add = (script, part) => {
+    const last = groups.at(-1);
+    if (!last) groups.push({ script, parts: [part] });
+    else if (script === null || script === last.script) last.parts.push(part);
+    else if (last.script === null) Object.assign(last, { script }).parts.push(part);
+    else groups.push({ script, parts: [part] });
+  };
+  for (const part of parts) {
+    if (typeof part !== 'string') {
+      add(null, part);
+      continue;
+    }
+    let piece = '';
+    let script = null;
+    for (const character of part) {
+      const own = scriptOf(character);
+      if (own && script && own !== script) {
+        add(script, piece);
+        piece = '';
+      }
+      if (own) script = own;
+      piece += character;
+    }
+    if (piece) add(script, piece);
+  }
+  for (const group of groups) group.script ??= 'latin';
+  return groups;
+}
+
+/** The style for the letters of each script, from a look. */
+function scriptFontStyles(look) {
+  const named = font => typeof font === 'string' && FONT_NAME.test(font);
+  return {
+    latin: wordFontStyle(look),
+    eastAsia: wordFontStyle({ font: named(look.eastAsiaFont) ? look.eastAsiaFont : look.font, points: look.points }),
+    cs: wordFontStyle({ font: named(look.csFont) ? look.csFont : look.font, points: look.csPoints ?? look.points })
+  };
+}
 
 function wordFontStyle({ font, points }) {
   const styles = [];
@@ -33,10 +107,33 @@ function createFontResolver({ styles = [], defaults = {} }) {
   const normal = styles.find(style => style.type === 'paragraph' && style.default);
   const known = new Map();
 
-  const lookOf = ({ fonts = {}, fontSizeHalfPoints } = {}) => {
+  // The fonts for Chinese, Japanese, Korean and complex scripts stay as named until the end, because the
+  // language that picks among the theme's fonts may come from another step.
+  const lookOf = ({ fonts = {}, fontSizeHalfPoints, complexScriptFontSizeHalfPoints, language } = {}) => {
     const theme = /^(major|minor)/.exec(fonts.asciiTheme ?? fonts.hAnsiTheme ?? '')?.[1];
     const font = themeFonts[theme] ?? fonts.ascii ?? fonts.hAnsi;
-    return { ...(font ? { font } : {}), ...(fontSizeHalfPoints ? { points: fontSizeHalfPoints / 2 } : {}) };
+    const look = { ...(font ? { font } : {}), ...(fontSizeHalfPoints ? { points: fontSizeHalfPoints / 2 } : {}) };
+    for (const [script, [name, themeName]] of Object.entries(SCRIPT_FONTS))
+      if (fonts[name] || fonts[themeName]) look[script] = { name: fonts[name], theme: fonts[themeName] };
+    if (complexScriptFontSizeHalfPoints) look.csPoints = complexScriptFontSizeHalfPoints / 2;
+    if (language?.eastAsia) look.eastAsiaLanguage = language.eastAsia;
+    if (language?.bidi) look.bidiLanguage = language.bidi;
+    return look;
+  };
+  // A theme font for a script is the theme's font for the language's script if it names one, else its plain
+  // ea or cs font. Without a language Pages does not guess one, so Japanese is not preferred over Chinese.
+  const scriptFont = (chosen, language) => {
+    if (!chosen) return undefined;
+    const [, kind, slot] = /^(major|minor)(EastAsia|Bidi|Ascii|HAnsi)$/.exec(chosen.theme ?? '') ?? [];
+    const typeface = !kind ? undefined : slot === 'EastAsia' || slot === 'Bidi'
+      ? themeFonts.scripts?.[kind]?.[languageScript(language)] ?? themeFonts[`${kind}${slot}`]
+      : themeFonts[kind];
+    return typeface ?? chosen.name;
+  };
+  const finish = ({ eastAsia, cs, eastAsiaLanguage, bidiLanguage, ...look }) => {
+    const eastAsiaFont = scriptFont(eastAsia, eastAsiaLanguage);
+    const csFont = scriptFont(cs, bidiLanguage);
+    return { ...look, ...(eastAsiaFont ? { eastAsiaFont } : {}), ...(csFont ? { csFont } : {}) };
   };
   const styleLook = (type, id) => {
     const key = `${type} ${id}`;
@@ -55,7 +152,7 @@ function createFontResolver({ styles = [], defaults = {} }) {
 
   return {
     lookOf,
-    resolve: (paragraphStyle, characterStyle, chosen, tableStyle, rowParts = []) => ({
+    resolve: (paragraphStyle, characterStyle, chosen, tableStyle, rowParts = []) => finish({
       ...lookOf(defaults.runProperties),
       ...styleLook('table', tableStyle),
       ...Object.assign({}, ...rowParts.map(part => partLook(tableStyle, part))),
@@ -119,9 +216,44 @@ function countTables(element) {
   return (element.type === 'table' ? 1 : 0) + element.children.reduce((total, child) => total + countTables(child), 0);
 }
 
+const textOfRun = run => (run.items || []).filter(item => item.kind === 'text').map(item => item.text).join('');
+
+function runsOf(blocks, found = []) {
+  for (const block of blocks) {
+    if (block?.kind === 'paragraph') found.push(...(block.runs || []));
+    else if (block?.kind === 'table') for (const row of block.rows || []) for (const cell of row.cells || []) runsOf(cell.blocks || [], found);
+  }
+  return found;
+}
+
 function createWordFontCarrier(model) {
-  const { resolve } = createFontResolver(model);
+  const { lookOf, resolve } = createFontResolver(model);
   const looks = new Map();
+
+  // The converter keeps only the Latin font chosen for the words. Their other fonts and languages come from the
+  // same words in the file's own model, found by their text near where the last ones were.
+  const sourceRuns = runsOf(model.body?.blocks || []).map(run => ({
+    text: textOfRun(run),
+    scripts: Object.fromEntries(Object.entries(lookOf(run.properties)).filter(([key]) => SCRIPT_KEYS.includes(key)))
+  }));
+  let lastRun = -1;
+  const chosenScripts = text => {
+    if (!text) return {};
+    for (let at = Math.max(0, lastRun - 8); at < Math.min(sourceRuns.length, lastRun + 33); at += 1) {
+      const run = sourceRuns[at];
+      if (run.used || run.text !== text) continue;
+      run.used = true;
+      lastRun = at;
+      return run.scripts;
+    }
+    return {};
+  };
+  const lookClass = style => {
+    if (!style || (!looks.has(style) && looks.size >= MAX_LOOKS)) return null;
+    if (!looks.has(style)) looks.set(style, looks.size);
+    return `${CLASS_NAME}-${looks.get(style)}`;
+  };
+  const innerRun = (children, name) => ({ type: 'run', children, styleId: name, styleName: name, highlight: null, verticalAlignment: 'baseline' });
 
   // The converter does not keep which special rows and columns a table uses, so they are read from the file's own
   // model, whose tables come in the same order. If the counts differ, no special row or column is used.
@@ -149,12 +281,16 @@ function createWordFontCarrier(model) {
     // Pictures and note numbers keep their own handling.
     if (!element.children.length || !element.children.every(child => TEXT_PARTS.has(child.type))) return element;
     const { font, fontSize } = element;
-    const style = wordFontStyle(resolve(paragraphStyle, element.styleId, { ...(font ? { font } : {}), ...(fontSize ? { points: fontSize } : {}) }, table.style, table.parts));
-    if (!style || (!looks.has(style) && looks.size >= MAX_LOOKS)) return element;
-    if (!looks.has(style)) looks.set(style, looks.size);
-    const name = `${CLASS_NAME}-${looks.get(style)}`;
-    const inner = { type: 'run', children: element.children, styleId: name, styleName: name, highlight: null, verticalAlignment: 'baseline' };
-    return { ...element, children: [inner] };
+    const text = element.children.filter(child => child.type === 'text').map(child => child.value).join('');
+    const chosen = { ...(font ? { font } : {}), ...(fontSize ? { points: fontSize } : {}), ...chosenScripts(text) };
+    const styles = scriptFontStyles(resolve(paragraphStyle, element.styleId, chosen, table.style, table.parts));
+    if (styles.eastAsia === styles.latin && styles.cs === styles.latin) {
+      const name = lookClass(styles.latin);
+      return name ? { ...element, children: [innerRun(element.children, name)] } : element;
+    }
+    const groups = scriptRuns(element.children.map(child => (child.type === 'text' ? child.value : child)));
+    const children = groups.map(group => innerRun(group.parts.map(part => (typeof part === 'string' ? { type: 'text', value: part } : part)), lookClass(styles[group.script])));
+    return { ...element, children };
   };
 
   return {
@@ -163,6 +299,8 @@ function createWordFontCarrier(model) {
       transformDocument: document => {
         if (countTables(document) !== tableLooks.length) tableLooks.length = 0;
         tableAt = 0;
+        lastRun = -1;
+        for (const run of sourceRuns) run.used = false;
         return carry(document);
       }
     },
@@ -176,9 +314,13 @@ function createWordFontCarrier(model) {
 }
 
 /** For the simplified preview, which builds the page without the converter. */
+// It answers with the style for the letters of each script.
 function createRunFontStyle(model) {
   const { lookOf, resolve } = createFontResolver(model);
-  return (paragraph, properties, table = {}) => inAttribute(wordFontStyle(resolve(paragraph.paragraphProperties?.styleId, undefined, lookOf(properties), table.style, table.parts)));
+  return (paragraph, properties, table = {}) => {
+    const styles = scriptFontStyles(resolve(paragraph.paragraphProperties?.styleId, undefined, lookOf(properties), table.style, table.parts));
+    return { latin: inAttribute(styles.latin), eastAsia: inAttribute(styles.eastAsia), cs: inAttribute(styles.cs) };
+  };
 }
 
-module.exports = { createWordFontCarrier, createRunFontStyle, paragraphFontStyle, cellParts, tableBandSizes };
+module.exports = { createWordFontCarrier, createRunFontStyle, paragraphFontStyle, cellParts, tableBandSizes, scriptRuns };

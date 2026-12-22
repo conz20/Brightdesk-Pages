@@ -1,7 +1,7 @@
 'use strict';
 
 const { validateWordprocessingModel } = require('./docx-wordprocessing-model');
-const { createRunFontStyle, cellParts, tableBandSizes } = require('./word-fonts');
+const { createRunFontStyle, cellParts, tableBandSizes, scriptRuns } = require('./word-fonts');
 
 function escapeHtml(value) {
   return String(value ?? '').replace(/[&<>"']/g, character => ({
@@ -25,8 +25,7 @@ function renderRunItem(item) {
   return '';
 }
 
-function wrapRunText(value, properties, fontStyle) {
-  const style = value ? fontStyle(properties) : '';
+function wrapRunText(value, properties, style) {
   let output = style ? `<span style="${style}">${value}</span>` : value;
   if (properties.bold) output = `<strong>${output}</strong>`;
   if (properties.italic) output = `<em>${output}</em>`;
@@ -36,9 +35,19 @@ function wrapRunText(value, properties, fontStyle) {
   return output;
 }
 
+// Letters of Chinese, Japanese, Korean and complex scripts get their own span when their font differs.
 function renderRun(run, fontStyle) {
-  const value = (run.items || []).map(renderRunItem).join('');
-  return wrapRunText(value, run.properties || {}, fontStyle);
+  const items = run.items || [];
+  const properties = run.properties || {};
+  const value = items.map(renderRunItem).join('');
+  if (!value) return wrapRunText(value, properties, '');
+  const styles = fontStyle(properties);
+  if (styles.eastAsia === styles.latin && styles.cs === styles.latin) return wrapRunText(value, properties, styles.latin);
+  const html = scriptRuns(items.map(item => (item.kind === 'text' ? item.text : item))).map(group => {
+    const inner = group.parts.map(part => (typeof part === 'string' ? escapeHtml(part) : renderRunItem(part))).join('');
+    return inner && styles[group.script] ? `<span style="${styles[group.script]}">${inner}</span>` : inner;
+  }).join('');
+  return wrapRunText(html, properties, '');
 }
 
 function renderInlines(inlines, fontStyle) {
