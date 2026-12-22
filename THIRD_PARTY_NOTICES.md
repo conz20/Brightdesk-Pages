@@ -3856,7 +3856,7 @@ Apache License
    limitations under the License.
 ```
 
-## electron@45.8.0
+## electron@45.8.2
 
 Declared licence: MIT
 Licence file: LICENSE
