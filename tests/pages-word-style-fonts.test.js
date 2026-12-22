@@ -8,6 +8,7 @@ const path = require('node:path');
 const JSZip = require('jszip');
 const { openOfficeFile } = require('../src/file-service');
 const { createDocxSourceParagraphBindings, buildDocxTextEditsFromProjection } = require('../src/docx-edit-map');
+const { wordprocessingModelToHtml } = require('../src/docx-wordprocessing-html');
 
 const W = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"';
 const OFFICE = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
@@ -25,6 +26,8 @@ const STYLES = `<w:styles ${W}>
   <w:style w:type="paragraph" w:customStyle="1" w:styleId="SmallLetter"><w:name w:val="Small Letter"/><w:basedOn w:val="Letter"/><w:rPr><w:sz w:val="17"/></w:rPr></w:style>
   <w:style w:type="paragraph" w:customStyle="1" w:styleId="LoopA"><w:name w:val="Loop A"/><w:basedOn w:val="LoopB"/></w:style>
   <w:style w:type="paragraph" w:customStyle="1" w:styleId="LoopB"><w:name w:val="Loop B"/><w:basedOn w:val="LoopA"/><w:rPr><w:sz w:val="30"/></w:rPr></w:style>
+  <w:style w:type="table" w:customStyle="1" w:styleId="Grid"><w:name w:val="Grid"/><w:rPr><w:rFonts w:ascii="Verdana"/><w:sz w:val="20"/></w:rPr></w:style>
+  <w:style w:type="table" w:customStyle="1" w:styleId="SmallGrid"><w:name w:val="Small Grid"/><w:basedOn w:val="Grid"/><w:rPr><w:sz w:val="18"/></w:rPr></w:style>
   <w:style w:type="character" w:customStyle="1" w:styleId="Code"><w:name w:val="Code"/><w:rPr><w:rFonts w:ascii="Courier New"/></w:rPr></w:style>
 </w:styles>`;
 const words = (text, rPr = '') => `<w:r>${rPr && `<w:rPr>${rPr}</w:rPr>`}<w:t xml:space="preserve">${text}</w:t></w:r>`;
@@ -78,4 +81,26 @@ test('a simple Word file can still be edited inside the original, until its font
   const edited = buildDocxTextEditsFromProjection(model, [title, shown('New body', 'font-family: "Aptos"; font-size: 12pt', 1)]);
   assert.deepEqual([edited.supported, edited.edits.map(edit => edit.text)], [true, ['New body']]);
   assert.equal(buildDocxTextEditsFromProjection(model, [title, shown('Body', 'font-family: "Abel"; font-size: 12pt', 1)]).supported, false);
+});
+
+const cell = inside => `<w:tc><w:tcPr><w:tcW w:w="2000" w:type="dxa"/></w:tcPr>${inside}</w:tc>`;
+const table = (style, ...cells) => `<w:tbl><w:tblPr>${style && `<w:tblStyle w:val="${style}"/>`}</w:tblPr><w:tblGrid>${cells.map(() => '<w:gridCol w:w="2000"/>').join('')}</w:tblGrid><w:tr>${cells.map(cell).join('')}</w:tr></w:tbl>`;
+const spansOf = html => [...html.matchAll(/<span style="([^"]*)">([^<]*)<\/span>/g)].map(([, style, text]) => `${text}: ${style.replaceAll('&quot;', '"')}`);
+
+test('words in a table take its style, under the paragraph style, as in Word', async () => {
+  const body =
+    table('Grid', para('', words('Plain')), para('Letter', words('Dear'))) +
+    table('SmallGrid', para('', words('Small'))) +
+    table('Grid', table('', para('', words('Inner')))) +
+    para('', words('After'));
+  const expected = [
+    'Plain: font-family: "Verdana"; font-size: 10pt',
+    'Dear: font-family: "Georgia"; font-size: 10pt',
+    'Small: font-family: "Verdana"; font-size: 9pt',
+    'Inner: font-family: "Aptos"; font-size: 12pt',
+    'After: font-family: "Aptos"; font-size: 12pt'
+  ];
+  const { html, model } = await open(body);
+  assert.deepEqual(spansOf(html), expected);
+  assert.deepEqual(spansOf(wordprocessingModelToHtml(model)), expected);
 });
