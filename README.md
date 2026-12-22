@@ -259,6 +259,8 @@ The public Pages controller includes an owner-approved GitHub-hosted exact-head 
 
 The [Brightdesk Pages maintainer operations guide](docs/MAINTAINER-OPERATIONS.md) records exact-head validation, source-pinned runtimes, dependency-free package handling and automatic native Windows toolchain setup.
 
+The controller builds the Rust engine of a product with the step that product has: `native:build` in Brightdesk Suite, `rust:build` in Brightdesk Sheets and Brightdesk Database. On Linux it first installs the packages that the shared voice helper is compiled with. Before 23 December 2026 it asked every product for `native:build` and installed nothing, so these three failed before their tests ran.
+
 The private-maintenance controller requires every private product manifest to declare exactly Node.js **26.14.0**, installs that value, and verifies that the active runtime matches before running tests or packaging. The daily private foundation checks accept any exact three-part `engines.node` value declared by the foundation project. The controller itself runs on Node.js 26.14.0.
 
 The portfolio archive mirror is designed to cover **28 working repositories** (27 public and 1 private), excluding Brightdesk-Archives itself. This includes the [Brightdesk-Resource-Delivery repository](https://github.com/conz20/Brightdesk-Resource-Delivery), which provides shared secure resource downloading and installation infrastructure. The source-read token must have read access to the private source repository before an activated mirror can include them. Configuration and test coverage do not prove that a backup has run or completed.

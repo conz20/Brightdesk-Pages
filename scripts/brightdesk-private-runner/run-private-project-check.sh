@@ -140,6 +140,32 @@ run_rust_checks() {
   run_private_command "Rust unit tests" cargo test --manifest-path rust/Cargo.toml --workspace
 }
 
+project_has() {
+  node -e '
+    const project = JSON.parse(require("node:fs").readFileSync(process.argv[1], "utf8"));
+    process.exit(project[process.argv[2]]?.[process.argv[3]] ? 0 : 1);
+  ' "$PROJECT_DIR/package.json" "$1" "$2"
+}
+
+# The voice helper is compiled on Linux with these. GitHub's computers do not come with all of them.
+install_voice_build_packages() {
+  if [[ "${RUNNER_OS:-}" != "Linux" ]] || ! project_has dependencies @brightdesk/voice; then
+    return 0
+  fi
+  run_private_command "voice build packages" sudo apt-get update
+  run_private_command "voice build packages" sudo apt-get install --yes --no-install-recommends pkg-config libasound2-dev cmake ninja-build
+}
+
+# Brightdesk Suite calls this step native:build. The products with a Rust engine call it rust:build.
+build_rust_addon() {
+  if project_has scripts native:build; then
+    install_voice_build_packages
+    run_private_command "Rust Node-API addon build" npm run native:build
+  else
+    run_private_command "Rust Node-API addon build" npm run rust:build
+  fi
+}
+
 if [[ "$MODE" == "test" ]]; then
   run_private_command "Node.js version check" npm run check:node
   run_private_command "dependency lock check" npm run lock:verify
@@ -147,7 +173,7 @@ if [[ "$MODE" == "test" ]]; then
   run_rust_checks
   run_private_command "third-party licence check" npm run verify:licenses
   if [[ -f "$PROJECT_DIR/rust/Cargo.toml" ]]; then
-    run_private_command "Rust Node-API addon build" npm run native:build
+    build_rust_addon
     BRIGHTDESK_REQUIRE_NATIVE_ENGINE=1 run_private_tests
   else
     run_private_tests
@@ -167,6 +193,7 @@ elif [[ "$MODE" == "build" ]]; then
   if [[ "$PLATFORM" == "mac" ]]; then
     export CSC_IDENTITY_AUTO_DISCOVERY=false
   fi
+  install_voice_build_packages
   run_private_command "installer build" npm run "dist:${PLATFORM}"
   run_private_command "release asset preparation" npm run release:prepare -- "$PLATFORM"
   run_private_command "installer package verification" npm run "$VERIFY_SCRIPT"
