@@ -12,6 +12,7 @@ const PAGES_FILE_TYPES = Object.freeze([
   "dot",
   "bdesk",
   "tex",
+  "txt",
   "md",
   "html",
 ]);

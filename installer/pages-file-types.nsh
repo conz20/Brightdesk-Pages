@@ -26,6 +26,7 @@
 !macro customInstall
   !insertmacro offerPagesFor "docx" "Docx" "Word document"
   !insertmacro offerPagesFor "doc" "Doc" "Word 97-2003 document"
+  !insertmacro offerPagesFor "txt" "Text" "Text document"
   !insertmacro offerPagesFor "md" "Markdown" "Markdown document"
   !insertmacro offerPagesFor "tex" "Latex" "LaTeX document"
   !insertmacro offerPagesFor "html" "Html" "HTML document"
@@ -49,6 +50,7 @@
   Pop $R9
   !insertmacro forgetPagesFor "docx" "Docx"
   !insertmacro forgetPagesFor "doc" "Doc"
+  !insertmacro forgetPagesFor "txt" "Text"
   !insertmacro forgetPagesFor "md" "Markdown"
   !insertmacro forgetPagesFor "tex" "Latex"
   !insertmacro forgetPagesFor "html" "Html"
