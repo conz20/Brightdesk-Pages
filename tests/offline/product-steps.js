@@ -13,6 +13,10 @@ module.exports = {
   startNewWork: "",
   // Uses Find in the navigation pane and returns how many matches it reports.
   search: (word) => `
+    // Pages shows the saved document at the end of its start-up, and Find looks once, when the words are
+    // typed. So wait for the document to be on the page before typing, as a person would.
+    const page = document.getElementById('editor');
+    for (let waited = 0; waited < 20000 && !page.textContent.includes(${JSON.stringify(word)}); waited += 200) await wait(200);
     const box = document.getElementById('pages-find-query');
     box.value = ${JSON.stringify(word)};
     box.dispatchEvent(new Event('input', { bubbles: true }));
