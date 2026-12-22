@@ -41,7 +41,8 @@ The window of Pages, its menus and its File area can be shown in 16 languages: E
 - Command search finds a command by its name in the chosen language and by its English name.
 - Only the window is translated. Documents, file names and your own style names stay as you wrote them.
 - **Not yet read by native speakers.** The translations were written by an AI assistant. Corrections are welcome.
-- **Still in English:** longer button tips and explanations, names of shapes and icons, the Fonts window and most messages.
+- Hover tips are translated too, including the longer button tips and explanations, the tips of the picture and table tools and the version line under Help. A keyboard shortcut in a tip stays as it is, such as (Ctrl+Alt+M).
+- **Still in English:** names of shapes and icons, the Fonts window and most messages.
 - In Arabic the window runs from right to left. The document area keeps its left-to-right layout.
 
 The words are in `src/window-words/`, one file for each language, and `src/window-words.js` shows them. The tests fail when a word, or a blank such as `{count}`, is missing. Do not change the four oldest files in `src/languages/`: Pages refuses an installed language file that differs from its own.
