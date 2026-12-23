@@ -172,3 +172,89 @@ test('the restore action is owner-only, lists by default and offers exactly the 
   const source = fs.readFileSync(script, 'utf8');
   assert.doesNotMatch(source, /push[^\n]*(--force|-f |\+refs)/, 'The restore must never force-push');
 });
+
+const targetsScript = path.join(root, 'scripts', 'brightdesk-archive', 'restore-targets.sh');
+const earlierPoint = ['20261222T010458Z', 'run7', 'attempt1'].join('-');
+const laterPoint = ['20261223T094500Z', 'run9', 'attempt1'].join('-');
+const betweenPoint = ['20261222T200000Z', 'run8', 'attempt1'].join('-');
+const beforeAllPoint = ['20261221T000000Z', 'run1', 'attempt1'].join('-');
+
+function targets(repository) {
+  return spawnSync('bash', [targetsScript], { encoding: 'utf8', env: { ...cleanEnv, RESTORE_REPOSITORY: repository } });
+}
+
+test('for all 28, each repository goes back to its newest save point on or before the chosen one', () => {
+  const t = setUp();
+  try {
+    // A later save point exists too; the chosen time sits between the two.
+    const later = git(['rev-parse', 'refs/heads/main'], t.source);
+    git(['push', '-q', t.archive, later + ':refs/archive/Brightdesk-Pages/snapshots/' + laterPoint + '/heads/main'], t.source);
+    const result = restore(t, { RESTORE_SAVE_POINT: betweenPoint, RESTORE_PICK: 'at-or-before' });
+    assert.equal(result.status, 0, result.stderr);
+    assert.match(result.stdout, new RegExp('Using save point ' + earlierPoint));
+    const branch = 'restore/main-to-' + earlierPoint + '-run42';
+    assert.equal(fs.readFileSync(path.join(t.out, 'branch.txt'), 'utf8').trim(), branch);
+    const restored = git(['rev-parse', 'refs/heads/' + branch], t.source);
+    assert.equal(git(['rev-parse', restored + '^{tree}'], t.source), git(['rev-parse', t.saved + '^{tree}'], t.source));
+    assert.equal(git(['rev-parse', 'refs/heads/main'], t.source), t.current, 'main must not change');
+  } finally {
+    fs.rmSync(t.dir, { recursive: true, force: true });
+  }
+});
+
+test('for all 28, a repository with no save point that early is skipped and nothing is pushed', () => {
+  const t = setUp();
+  try {
+    const result = restore(t, { RESTORE_SAVE_POINT: beforeAllPoint, RESTORE_PICK: 'at-or-before' });
+    assert.equal(result.status, 0, result.stderr);
+    assert.match(result.stdout, /NO SAVE POINT/);
+    assert.ok(fs.existsSync(path.join(t.out, 'nothing-to-restore')));
+    assert.equal(git(['for-each-ref', '--format=%(refname)'], t.source), 'refs/heads/main');
+  } finally {
+    fs.rmSync(t.dir, { recursive: true, force: true });
+  }
+});
+
+test('a single repository still needs an exact save point; only the all-28 option picks an earlier one', () => {
+  const t = setUp();
+  try {
+    const result = restore(t, { RESTORE_SAVE_POINT: betweenPoint });
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /has no 'main'/);
+    const bad = restore(t, { RESTORE_SAVE_POINT: betweenPoint, RESTORE_PICK: 'newest' });
+    assert.notEqual(bad.status, 0);
+    assert.match(bad.stderr, /RESTORE_PICK/);
+  } finally {
+    fs.rmSync(t.dir, { recursive: true, force: true });
+  }
+});
+
+test('"All 28 repositories" means exactly the backed-up list, never Brightdesk-Archives or AI-Feature-Hider', () => {
+  const backedUp = sync.match(/^repos=\(([\s\S]*?)\)/m)[1].trim().split(/\s+/);
+  const all = targets('All 28 repositories');
+  assert.equal(all.status, 0, all.stderr);
+  const list = JSON.parse(all.stdout);
+  assert.deepEqual(list, backedUp);
+  assert.equal(list.length, 28);
+  assert.ok(!list.includes('Brightdesk-Archives'));
+  assert.ok(!list.includes('AI-Feature-Hider'));
+  const one = targets('Brightdesk-Wiki');
+  assert.equal(one.status, 0, one.stderr);
+  assert.deepEqual(JSON.parse(one.stdout), ['Brightdesk-Wiki']);
+  for (const refused of ['Brightdesk-Archives', 'AI-Feature-Hider', 'Someone-Else', '']) {
+    const result = targets(refused);
+    assert.notEqual(result.status, 0, JSON.stringify(refused) + ' must be refused');
+  }
+});
+
+test('the restore action offers "All 28 repositories" and runs one restore per repository', () => {
+  assert.match(workflow, /^\s+- All 28 repositories$/m);
+  assert.match(workflow, /bash scripts\/brightdesk-archive\/restore-targets\.sh/);
+  assert.match(workflow, /repository: \$\{\{ fromJSON\(needs\.plan\.outputs\.repositories\) \}\}/);
+  assert.match(workflow, /fail-fast: false/);
+  const steps = workflow.split(/\n      - name: /);
+  const writeStep = steps.find((step) => step.includes('id: source-token'));
+  assert.match(writeStep, /repositories: \$\{\{ matrix\.repository \}\}/, 'Each write token covers one repository only');
+  assert.match(workflow, /RESTORE_PICK: \$\{\{ inputs\.repository == 'All 28 repositories' && 'at-or-before' \|\| '' \}\}/);
+  assert.equal((workflow.match(/github\.actor == 'conz20'/g) || []).length, 2, 'Both jobs are owner-only');
+});
