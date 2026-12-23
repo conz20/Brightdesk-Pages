@@ -334,7 +334,7 @@ async function openOfficeFile(filePath, options = {}) {
     const { warnings, title, ...made } = require('./pages-latex').fromLatex(decodeUtf8(buffer, 'This LaTeX file is not valid UTF-8 text.'));
     return { kind: 'pages', title: title || path.basename(filePath, path.extname(filePath)), ...made, importWarnings: warnings };
   }
-  if (ext === '.docx') {
+  if (ext === '.docx' || ext === '.dotx') {
     assertDocxZipEntryCount(buffer);
     const JSZip = require('jszip');
     let zip;
