@@ -340,3 +340,9 @@ html.pages-window .workspace { position: relative; }
 html.pages-window[dir="rtl"] .pages-dialog .pages-running-row { direction: ltr; }
 html.pages-window[dir="rtl"] .pages-dialog .pages-running-row :is(legend, label) { direction: rtl; }
 html.pages-window[dir="rtl"] .bd-file-rail > button[aria-label]:first-child svg { transform: scaleX(-1); }
+/* Dark mode shows the document dark on screen, like a dark page in Word: hues stay, light and dark swap.
+   Pictures swap back so photos look right. Printing, PDF and saved files stay exactly as written. */
+@media screen {
+  html.pages-window.pages-dark-mode .editor { filter: invert(.9) hue-rotate(180deg); }
+  html.pages-window.pages-dark-mode .editor :is(img, video, canvas, picture, iframe) { filter: invert(1) hue-rotate(180deg); }
+}
