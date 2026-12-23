@@ -189,3 +189,22 @@ test('the Print page and the File pages are shown in every language', () => {
   assert.equal(say('Top and bottom 2.54 cm, sides 1.27 cm'), 'Oben/unten 2.54, Seite 1.27 cm');
   assert.equal(say('Show the Home page when Brightdesk Pages starts'), 'Startseite anzeigen, wenn Brightdesk Pages gestartet wird');
 });
+
+test('the recovery message and the windows of the Insert and Review tabs are shown in every language', () => {
+  assert.match(read('window-words.js'), /'#recovery-banner'/);
+  const banner = /<section id="recovery-banner"[\s\S]*?<\/section>/.exec(read('index.html'))[0];
+  const shown = [...banner.matchAll(/>([^<>]*[a-z][^<>]*)</g), ...banner.matchAll(/aria-label="([^"]+)"/g)].map(match => match[1].trim());
+  assert.ok(shown.length >= 5, shown.join(' | '));
+  for (const [, caption] of read('pages-safety-window.js').matchAll(/caption: '([^']+)'/g)) shown.push(caption);
+  for (const { code } of translated) {
+    const words = wordsOf(code);
+    assert.deepEqual(shown.filter(english => !Object.hasOwn(words, english)), [], code);
+  }
+  const say = loadWindowWords().makeTranslator(wordsOf('de-DE'));
+  // The title is the person's own, so it stays as it was written, even when it is a known word.
+  assert.equal(say('Table size · Saved 1/2/2027, 9:00:00 AM. This copy is stored only on this device.'), 'Table size · Gespeichert: 1/2/2027, 9:00:00 AM. Diese Kopie liegt nur auf diesem Gerät.');
+  assert.equal(say('Plan · Saved previously. This copy is stored only on this device.'), 'Plan · Früher gespeichert. Diese Kopie liegt nur auf diesem Gerät.');
+  assert.equal(say('Tracked changes (they are accepted): 3 found'), 'Nachverfolgte Änderungen (werden angenommen): 3 gefunden');
+  assert.equal(say('21 on a page (A4, 63.5 × 38.1 mm)'), '21 pro Seite (A4, 63.5 × 38.1 mm)');
+  assert.equal(say('Mark “Dots” everywhere in the document'), '„Dots“ im ganzen Dokument markieren');
+});

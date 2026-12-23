@@ -15,6 +15,7 @@
     '#pages-status-bar',
     '#pages-ruler',
     '#update-message',
+    '#recovery-banner',
   ];
   // Menus, pop-up windows and the File area are made when they are opened.
   const OPENED = '.pages-menu, dialog.pages-dialog, .bd-file-area';
