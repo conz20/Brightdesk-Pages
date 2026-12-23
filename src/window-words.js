@@ -13,6 +13,7 @@
     '#toolbar',
     '#pages-navigation-pane',
     '#pages-status-bar',
+    '#pages-ruler',
     '#update-message',
   ];
   // Menus, pop-up windows and the File area are made when they are opened.

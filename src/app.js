@@ -2086,7 +2086,7 @@ function updatePagesRuler() {
     }
     ticks.append(tick);
   }
-  ruler.setAttribute('aria-label', `Horizontal ruler in centimetres for ${settings.size} ${settings.orientation}`);
+  ruler.setAttribute('aria-label', `Horizontal ruler in centimetres for ${settings.size} ${settings.orientation === 'landscape' ? 'Landscape' : 'Portrait'}`);
 }
 
 let pagesPaginationTimer = null;
