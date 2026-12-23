@@ -69,9 +69,13 @@ async function work(window) {
 
   const index = only.length && fs.existsSync(indexFile) ? JSON.parse(fs.readFileSync(indexFile, 'utf8')) : {};
   const wanted = settings.items.filter(item => !only.length || only.includes(item.id));
-  for (const theme of themes) {
-    await run(settings.theme ? settings.theme(theme) : '1');
+  // A theme step that answers false did not manage to choose that mode.
+  async function choose(theme) {
+    if ((await run(settings.theme ? settings.theme(theme) : '1')) === false) throw new Error(`The ${theme} mode could not be chosen.`);
     nativeTheme.themeSource = theme;
+  }
+  for (const theme of themes) {
+    await choose(theme);
     await wait(500);
     for (const item of wanted) {
       if (before) await run(before);
@@ -112,8 +116,7 @@ async function work(window) {
       dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [sample] });
     }
     for (const theme of themes) {
-      await run(settings.theme ? settings.theme(theme) : '1');
-      nativeTheme.themeSource = theme;
+      await choose(theme);
       await wait(500);
       await run("document.querySelectorAll('dialog[open]').forEach(box => box.close()); 1");
       if (before) await run(before);

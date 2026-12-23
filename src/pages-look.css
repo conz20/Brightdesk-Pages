@@ -340,9 +340,18 @@ html.pages-window .workspace { position: relative; }
 html.pages-window[dir="rtl"] .pages-dialog .pages-running-row { direction: ltr; }
 html.pages-window[dir="rtl"] .pages-dialog .pages-running-row :is(legend, label) { direction: rtl; }
 html.pages-window[dir="rtl"] .bd-file-rail > button[aria-label]:first-child svg { transform: scaleX(-1); }
-/* Dark mode shows the document dark on screen, like a dark page in Word: hues stay, light and dark swap.
-   Pictures swap back so photos look right. Printing, PDF and saved files stay exactly as written. */
+/* Dark mode shows the document on a dark page, like a dark page in Word: automatic text turns light, and
+   colours set on purpose (fills, pictures, coloured words) keep their look. pages-dark-page.js shows any
+   word that would be hard to read in a lighter or darker shade of its own colour.
+   Only the screen changes: printing, PDFs and saved files stay exactly as written. */
 @media screen {
-  html.pages-window.pages-dark-mode .editor { filter: invert(.9) hue-rotate(180deg); }
-  html.pages-window.pages-dark-mode .editor :is(img, video, canvas, picture, iframe) { filter: invert(1) hue-rotate(180deg); }
+  html.pages-window.pages-dark-mode :is(#editor, .pages-split-view > .editor) { color: #e8e8ee; background: transparent; caret-color: #f4f4f8; }
+  /* The page colour and border are written on each page, so these need !important to show on screen. */
+  html.pages-window.pages-dark-mode :is(#editor, .pages-split-view > .editor) .pages-document-page { color: #e8e8ee; background: #26262b !important; box-shadow: 0 0 0 1px rgba(0, 0, 0, .5), 0 2px 10px rgba(0, 0, 0, .45) !important; }
+  html.pages-window.pages-dark-mode .editor .pages-document-page[data-page-color="warm"] { background: #2c2925 !important; }
+  html.pages-window.pages-dark-mode .editor .pages-document-page[data-page-color="mist"] { background: #242a2f !important; }
+  html.pages-window.pages-dark-mode .editor .pages-document-page[data-page-border="subtle"] { border-color: #3a3a41 !important; }
+  html.pages-window.pages-dark-mode .pages-document-page::after { color: #8f8f9a; }
+  html.pages-window.pages-dark-mode .pages-document-page.is-blank > p::before { color: #7c7c87; }
+  html.pages-window.pages-dark-mode .editor :is(td, th):not([data-pages-dressed]) { border-color: #5b5c68; }
 }

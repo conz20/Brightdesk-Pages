@@ -148,11 +148,15 @@ async function fingerprintPagesDocxLayoutState(doc) {
 }
 function activeDoc() { return state.docs[state.app]; }
 function setStatus(message) { $('save-status').textContent = message; if (launchAppId === 'pages') returnToPagesSaveState(); }
+let pagesDarkPage = null;
 function applyPagesTheme() {
   state.theme = pagesTheme.normalizeTheme(state.theme);
   const dark = state.app === 'pages' && (state.view === 'workspace' || launchAppId === 'pages')
     && pagesTheme.resolveTheme(state.theme, systemDarkMode.matches) === 'dark';
   document.documentElement.classList.toggle('pages-dark-mode', dark);
+  // The page itself turns dark too, like Word. Only the screen changes, never the saved document.
+  pagesDarkPage ||= window.BrightdeskPagesDarkPage?.createDarkPage({ editors: () => [...document.querySelectorAll('#editor, .pages-split-view > .editor')] });
+  pagesDarkPage?.setActive(dark);
   if (launchAppId === 'pages') void window.brightdesk.setTitleBarDark?.(dark)?.catch(error => console.warn('The window buttons could not be recoloured.', error));
 }
 function setPagesTheme(choice) {
@@ -162,7 +166,7 @@ function setPagesTheme(choice) {
   renderToolbar();
   setStatus({
     light: 'Light workspace enabled.',
-    dark: 'Dark workspace enabled. Document pages remain light.',
+    dark: 'Dark mode on. Your pages show dark; printing and saved files stay as they are.',
     system: 'Pages now matches the light or dark setting on this computer.'
   }[state.theme]);
 }
@@ -2308,6 +2312,9 @@ function paginatePagesDocument() {
     page.setAttribute('role', 'group');
     page.setAttribute('aria-label', `Page ${pageIndex + 1}`);
     page.dataset.pageNumber = String(pageIndex + 1);
+    // Lets dark mode show a matching dark page (pages-look.css). Not part of the document.
+    page.dataset.pageColor = pagesStyleSets.normalizePageColor(activeDoc().pageColor);
+    page.dataset.pageBorder = pagesStyleSets.normalizePageBorder(activeDoc().pageBorder);
     const watermark = pagesStyleSets.normalizeWatermark(activeDoc().watermark);
     if (watermark !== 'none') page.dataset.watermark = watermark;
     else delete page.dataset.watermark;
