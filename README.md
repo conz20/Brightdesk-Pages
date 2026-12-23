@@ -373,6 +373,8 @@ Linux builds are named `…-x86_64.AppImage` and `…-amd64.deb`. The installer 
 
 Pages used to refuse the language file on the computer when it differed from its own, which every update with new wording would have caused. `src/language-pack-store.js` now replaces that file with the copy inside the program. A changed file is never used.
 
+The English wording says "products" instead of "apps", like the other Brightdesk products. Translations have not changed.
+
 ### Mac microphone permission
 
 A signed Mac build blocks the microphone unless the installer declares it. `installer/entitlements.mac.plist` now does, so dictation and local voice conversion can ask for permission once the installers are signed. This has not been tested in a signed build, because signing credentials are not set up yet.

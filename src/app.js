@@ -3602,7 +3602,7 @@ window.addEventListener('beforeunload', () => stopPagesReadAloud(false));
 window.addEventListener('blur', () => { void flushPageRecovery(); });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') void flushPageRecovery(); });
 
-loadLocal();startAutosave();arrangePagesWindow();showPagesSaveState({ enabled: pagesAutosave.isEnabled(), unsaved: false, failed: false });window.brightdesk.onFinishClose?.(finishPagesClose);$('platform').textContent=`Desktop app · ${window.brightdesk.platform}`;
+loadLocal();startAutosave();arrangePagesWindow();showPagesSaveState({ enabled: pagesAutosave.isEnabled(), unsaved: false, failed: false });window.brightdesk.onFinishClose?.(finishPagesClose);$('platform').textContent=`Brightdesk desktop · ${window.brightdesk.platform}`;
 (async()=>{
   try {
     const version = await window.brightdesk.getVersion();
