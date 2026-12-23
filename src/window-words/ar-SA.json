@@ -863,5 +863,8 @@
   "More templates": "المزيد من القوالب",
   "Start from nothing": "البدء من الصفر",
   "Team handbook": "دليل الفريق",
-  "Who to ask for what": "من تسأل عن ماذا"
+  "Who to ask for what": "من تسأل عن ماذا",
+  "Save as Word file": "حفظ كملف Word",
+  "Find and replace in document": "البحث والاستبدال في المستند",
+  "Show {name} list": "إظهار قائمة {name}"
 }

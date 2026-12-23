@@ -863,5 +863,8 @@
   "More templates": "その他のテンプレート",
   "Start from nothing": "一から始める",
   "Team handbook": "チーム ハンドブック",
-  "Who to ask for what": "何を誰に聞くか"
+  "Who to ask for what": "何を誰に聞くか",
+  "Save as Word file": "Word ファイルとして保存",
+  "Find and replace in document": "文書内で検索と置換",
+  "Show {name} list": "{name}の一覧を表示"
 }
