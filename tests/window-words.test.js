@@ -248,3 +248,22 @@ test('the Fonts window is shown in every language, and names of fonts stay as th
   assert.equal(say('Downloading Inter Tight… 40%'), 'Inter Tight wird heruntergeladen … 40 %');
   assert.equal(say('Aptos is not on this computer. Carlito is a free font with matching widths.'), 'Aptos ist nicht auf diesem Computer. Carlito ist eine kostenlose Schriftart mit gleichen Breiten.');
 });
+
+test('a document without a name is called so in every language, but keeps its English name inside', () => {
+  const app = read('app.js');
+  const code = /function shownPagesTitle[\s\S]*?\n}\nfunction storedPagesTitle[\s\S]*?\n}/.exec(app)[0];
+  for (const { code: locale } of translated) {
+    const say = loadWindowWords().makeTranslator(wordsOf(locale));
+    const { shown, stored } = new Function('defaults', 'window', `${code}; return { shown: shownPagesTitle, stored: storedPagesTitle };`)(
+      { pages: { title: 'Untitled document' } }, { BrightdeskWindowWords: { say } });
+    assert.notEqual(shown('Untitled document'), 'Untitled document', locale);
+    // An empty document must not look as if somebody had named it, or it would be offered for recovery.
+    assert.equal(stored(shown('Untitled document')), 'Untitled document', locale);
+    // A name somebody typed is never translated, even when it is a word of the window.
+    assert.equal(shown('Print'), 'Print', locale);
+    assert.equal(stored('Print'), 'Print', locale);
+  }
+  for (const file of ['app.js', 'pages-file.js']) assert.doesNotMatch(read(file), /\(\)\.title\s*=\s*\$\('doc-title'\)\.value/, file);
+  // In Arabic, words start next to their icon.
+  assert.match(read('pages-look.css'), /\[dir="rtl"\] :is\(\.bd-file-row, \.bd-print-box[^}]*text-align: right/);
+});

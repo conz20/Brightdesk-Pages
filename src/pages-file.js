@@ -1,4 +1,4 @@
-/* global pagesExtrasOf, $, editor, state, activeDoc, clone, defaults, pageLayout, persist, render, serializePagesDocument, pageHasRecoverableState, ensurePagesWordCraftDocumentId, clearPageRecoverySnapshot, savePagesNow, executePagesQuickCommand, openFile, saveProject, exportPdf, emailPagesDocument, applyPageLayout, renderToolbar, setPagesTheme, setStatus, pagesSaveWord, readPagesFinalText, normalisePagesImportWarnings */
+/* global pagesExtrasOf, storedPagesTitle, $, editor, state, activeDoc, clone, defaults, pageLayout, persist, render, serializePagesDocument, pageHasRecoverableState, ensurePagesWordCraftDocumentId, clearPageRecoverySnapshot, savePagesNow, executePagesQuickCommand, openFile, saveProject, exportPdf, emailPagesDocument, applyPageLayout, renderToolbar, setPagesTheme, setStatus, pagesSaveWord, readPagesFinalText, normalisePagesImportWarnings */
 /* exported arrangePagesFileArea, openPagesFileArea, openWaitingPagesFile */
 // The File area of Pages: new and recent documents, saving, and the Print page.
 
@@ -7,7 +7,7 @@ let pagesFileArea = null;
 
 const readPagesDocument = () => {
   activeDoc().html = serializePagesDocument();
-  activeDoc().title = $('doc-title').value;
+  activeDoc().title = storedPagesTitle($('doc-title').value);
   return JSON.stringify(state.docs.pages);
 };
 
@@ -138,7 +138,7 @@ function arrangePagesFileArea() {
     {
       name: 'Brightdesk Pages',
       subject: () => $('doc-title').value || 'Document',
-      saveWord: () => pagesSaveWord,
+      saveWord: () => window.BrightdeskWindowWords.say(pagesSaveWord),
       showMessage: setStatus,
       finishWork: async () => {
         if (pagesSaveWord !== 'Not saved') return true;
