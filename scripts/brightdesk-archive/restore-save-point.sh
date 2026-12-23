@@ -19,6 +19,10 @@
 #   SOURCE_WRITE_TOKEN  token that may push a new branch to the repository (optional for local URLs)
 #   RESTORE_RUN_ID      unique suffix for the new branch (default: GITHUB_RUN_ID)
 #   RESTORE_OUTPUT_DIR  where to write pr-title.txt, pr-body.md and branch.txt
+#   RESTORE_PICK        empty (exact save point) or "at-or-before": used for "All 28
+#                       repositories", where a repository that did not change has no
+#                       save point of that exact name. Its newest save point on or
+#                       before the chosen time is used, or it is skipped if it has none.
 set -Eeuo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -27,6 +31,7 @@ save_point="${RESTORE_SAVE_POINT:-}"
 branch="${RESTORE_BRANCH:-main}"
 run_id="${RESTORE_RUN_ID:-${GITHUB_RUN_ID:-local}}"
 out="${RESTORE_OUTPUT_DIR:-${RUNNER_TEMP:-/tmp}/brightdesk-restore-output}"
+pick="${RESTORE_PICK:-}"
 
 fail() { echo "::error::$1" >&2; exit 1; }
 
@@ -42,6 +47,7 @@ if [[ "$save_point" != list && ! "$save_point" =~ ^[0-9]{8}T[0-9]{6}Z-run[0-9]+-
 fi
 git check-ref-format --branch "$branch" >/dev/null 2>&1 || fail "Branch name '$branch' is not valid."
 [[ "$run_id" =~ ^[A-Za-z0-9._-]+$ ]] || fail "Run ID '$run_id' is not valid."
+[[ -z "$pick" || "$pick" == at-or-before ]] || fail "RESTORE_PICK must be empty or 'at-or-before'."
 
 archive_url="${ARCHIVE_URL:-https://github.com/conz20/Brightdesk-Archives.git}"
 source_url="${SOURCE_URL:-https://github.com/conz20/$repository.git}"
@@ -85,6 +91,27 @@ if [[ "$save_point" == list ]]; then
     sed -E "s#^([0-9a-f]+)[[:space:]]+$prefix/([^/]+)/heads/.*#  \2  \1#" "$work/list.txt" | sort
   fi
   exit 0
+fi
+
+mkdir -p "$out"
+if [[ "$pick" == at-or-before ]]; then
+  # Save-point IDs start with a fixed-width UTC time, so comparing that part as
+  # text orders them by time.
+  archive_git ls-remote "$archive_url" "$prefix/*/heads/$branch" > "$work/list.txt" ||
+    fail "Could not read save points from Brightdesk-Archives."
+  wanted_time="${save_point%%-*}"
+  chosen=""
+  while read -r id; do
+    [[ "$id" =~ ^[0-9]{8}T[0-9]{6}Z-run[0-9]+-attempt[0-9]+$ ]] || continue
+    if [[ ! "${id%%-*}" > "$wanted_time" ]]; then chosen="$id"; fi
+  done < <(sed -E "s#^[0-9a-f]+[[:space:]]+$prefix/([^/]+)/heads/.*#\1#" "$work/list.txt" | sort)
+  if [[ -z "$chosen" ]]; then
+    echo "NO SAVE POINT: $repository $branch has no save point on or before $save_point; skipped."
+    : > "$out/nothing-to-restore"
+    exit 0
+  fi
+  echo "Using save point $chosen for $repository (newest on or before $save_point)."
+  save_point="$chosen"
 fi
 
 saved_ref="$prefix/$save_point/heads/$branch"
