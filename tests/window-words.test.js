@@ -208,3 +208,20 @@ test('the recovery message and the windows of the Insert and Review tabs are sho
   assert.equal(say('21 on a page (A4, 63.5 × 38.1 mm)'), '21 pro Seite (A4, 63.5 × 38.1 mm)');
   assert.equal(say('Mark “Dots” everywhere in the document'), '„Dots“ im ganzen Dokument markieren');
 });
+
+test('every shape and every kind of icon has a name in every language', () => {
+  const library = require('../src/shape-library');
+  const shapes = library.GROUPS.flatMap(group => [group, ...library.names(group)]);
+  assert.ok(shapes.length > 150);
+  for (const { code } of translated) {
+    const words = wordsOf(code);
+    const say = loadWindowWords().makeTranslator(words);
+    assert.deepEqual(shapes.filter(name => !Object.hasOwn(words, name) && !/^Star with \d+ points$/.test(name)), [], code);
+    assert.notEqual(say('Star with 12 points'), 'Star with 12 points', code);
+    // The search words of the icons are English, so the box says which words to type.
+    assert.match(words['Search, such as house, heart or car'], /house.*heart.*car/, code);
+  }
+  const say = loadWindowWords().makeTranslator(wordsOf('de-DE'));
+  assert.equal(say('5241 icons. The first 240 are shown, so search for more.'), '5241 Symbole. Die ersten 240 werden angezeigt; suchen Sie nach weiteren.');
+  assert.match(read('pages-objects-window.js'), /\[button\.title, button\.dataset\.shape\]/);
+});
