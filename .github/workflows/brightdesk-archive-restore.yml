@@ -5,6 +5,11 @@ run-name: Go back to a save point (${{ inputs.repository }}, ${{ inputs.save_poi
 # "list" it only shows the available save points and changes nothing. With a
 # save-point ID it opens a pull request in the chosen repository; nothing
 # changes until the owner merges that pull request.
+#
+# "All 28 repositories" runs the same restore for each backed-up repository and
+# opens one pull request per repository. A repository that did not change has
+# no save point of that exact name, so its newest save point on or before the
+# chosen one is used; a repository already matching it is left alone.
 on:
   workflow_dispatch:
     inputs:
@@ -41,6 +46,7 @@ on:
           - Brightdesk-Printing
           - Brightdesk-Voice
           - Brightdesk-Resource-Delivery
+          - All 28 repositories
       save_point:
         description: Save point to go back to. Leave as "list" first to see them.
         required: true
@@ -60,11 +66,41 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  plan:
+    name: Choose the repositories
+    if: github.ref == 'refs/heads/main' && github.actor == 'conz20'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      repositories: ${{ steps.targets.outputs.repositories }}
+    steps:
+      - name: Check out Brightdesk Pages
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: List the repositories to go back
+        id: targets
+        shell: bash
+        env:
+          RESTORE_REPOSITORY: ${{ inputs.repository }}
+        run: |
+          set -Eeuo pipefail
+          list="$(bash scripts/brightdesk-archive/restore-targets.sh)"
+          echo "repositories=$list" >> "$GITHUB_OUTPUT"
+          echo "Repositories: $list" | tee -a "$GITHUB_STEP_SUMMARY"
+
   restore:
-    name: Go back to a save point
+    name: Go back to a save point (${{ matrix.repository }})
+    needs: plan
     if: github.ref == 'refs/heads/main' && github.actor == 'conz20'
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        repository: ${{ fromJSON(needs.plan.outputs.repositories) }}
     steps:
       - name: Check out Brightdesk Pages
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -91,15 +127,16 @@ jobs:
           client-id: ${{ vars.BRIGHTDESK_RESTORE_APP_CLIENT_ID }}
           private-key: ${{ secrets.BRIGHTDESK_RESTORE_APP_PRIVATE_KEY }}
           owner: ${{ github.repository_owner }}
-          repositories: ${{ inputs.repository }}
+          repositories: ${{ matrix.repository }}
           permission-contents: write
           permission-pull-requests: write
 
       - name: Prepare the restore branch, or list save points
         shell: bash
         env:
-          RESTORE_REPOSITORY: ${{ inputs.repository }}
+          RESTORE_REPOSITORY: ${{ matrix.repository }}
           RESTORE_SAVE_POINT: ${{ inputs.save_point }}
+          RESTORE_PICK: ${{ inputs.repository == 'All 28 repositories' && 'at-or-before' || '' }}
           RESTORE_BRANCH: ${{ inputs.branch }}
           ARCHIVE_READ_TOKEN: ${{ steps.archive-token.outputs.token }}
           SOURCE_WRITE_TOKEN: ${{ steps.source-token.outputs.token }}
@@ -113,7 +150,7 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ steps.source-token.outputs.token }}
-          RESTORE_REPOSITORY: ${{ inputs.repository }}
+          RESTORE_REPOSITORY: ${{ matrix.repository }}
           RESTORE_BRANCH: ${{ inputs.branch }}
           OUT: ${{ runner.temp }}/restore-output
         run: |
