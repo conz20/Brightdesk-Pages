@@ -133,3 +133,18 @@ jobs:
           SOURCE_READ_TOKEN: ${{ steps.source-token.outputs.token }}
           VERSION_HISTORY_ENABLED: ${{ vars.BRIGHTDESK_ARCHIVE_VERSION_HISTORY_ENABLED == 'true' }}
         run: bash scripts/brightdesk-archive/sync.sh
+      - name: Create a short-lived read-only token for issues and pull requests
+        id: records-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.BRIGHTDESK_APP_ID }}
+          private-key: ${{ secrets.BRIGHTDESK_APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: Brightdesk-suite,Brightdesk-Pages,Brightdesk-Sheets,Brightdesk-Decks,Brightdesk-Notes,Brightdesk-Database,Brightdesk-Forms,Brightdesk-AI,Brightdesk-Lists,Brightdesk-Planner,Brightdesk-To-Do,Brightdesk-Workspace,Brightdesk-Fonts,Brightdesk-Localization,Brightdesk-Engine,Brightdesk-Design-System,Brightdesk-Common-Libs,Brightdesk-Common-Actions,Brightdesk-Developer-Tools,Brightdesk-Extensions,Brightdesk-Wiki,Brightdesk-Release-Tools,Brightdesk-Services,Brightdesk-Type-Preview,Brightdesk-Assets,Brightdesk-Printing,Brightdesk-Voice,Brightdesk-Resource-Delivery
+          permission-issues: read
+          permission-pull-requests: read
+      - name: Save issues, pull requests and comments
+        shell: bash
+        env:
+          RECORDS_TOKEN: ${{ steps.records-token.outputs.token }}
+        run: bash scripts/brightdesk-archive/save-records.sh
