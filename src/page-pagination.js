@@ -23,9 +23,7 @@ function paginateBlocks(blocks, availableHeight) {
     usedNotes = 0;
   };
 
-  blocks.forEach((block, index) => {
-    if (block?.pageBreakBefore) finishPage();
-
+  const sizesOf = block => {
     const rawHeight = Number(block?.height);
     const height = Number.isFinite(rawHeight) ? Math.max(0, rawHeight) : 0;
     // The space after one paragraph and before the next overlap on the page, so only the larger one counts.
@@ -34,12 +32,36 @@ function paginateBlocks(blocks, availableHeight) {
     const notes = Math.max(0, Number(block?.notesHeight) || 0);
     // A table that goes on here shows its heading again, which takes room too.
     const again = Math.max(0, Number(block?.againHeight) || 0);
-    if (currentPage.length && height > 0 && usedHeight + Math.max(gapAfter, gapBefore) + height + usedNotes + notes > limit) finishPage();
-
+    return { height, gapBefore, notes, again };
+  };
+  const goesOver = ({ height, gapBefore, notes }) =>
+    currentPage.length > 0 && height > 0 && usedHeight + Math.max(gapAfter, gapBefore) + height + usedNotes + notes > limit;
+  const place = index => {
+    const { height, gapBefore, notes, again } = sizesOf(blocks[index]);
     usedHeight = Math.min(limit, usedHeight + (currentPage.length ? Math.max(gapAfter, gapBefore) : gapBefore + again) + height);
-    gapAfter = Math.max(0, Number(block?.gapAfter) || 0);
+    gapAfter = Math.max(0, Number(blocks[index]?.gapAfter) || 0);
     usedNotes += notes;
     currentPage.push(index);
+  };
+  // Headings go to the next page together with the text under them, unless they do not fit on a page together.
+  const finishFullPage = sizes => {
+    const last = currentPage.findLastIndex(index => !blocks[index]?.keepWithNext);
+    const headings = last < 0 ? [] : currentPage.splice(last + 1);
+    finishPage();
+    headings.forEach(place);
+    if (headings.length && goesOver(sizes)) {
+      pages.at(-1).push(...headings);
+      currentPage = [];
+      usedHeight = 0;
+      usedNotes = 0;
+    }
+  };
+
+  blocks.forEach((block, index) => {
+    if (block?.pageBreakBefore) finishPage();
+    const sizes = sizesOf(block);
+    if (goesOver(sizes)) finishFullPage(sizes);
+    place(index);
 
     if (block?.pageBreakAfter && index < blocks.length - 1) finishPage();
   });

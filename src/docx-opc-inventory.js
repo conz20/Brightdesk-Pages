@@ -18,6 +18,9 @@ const MAX_DOCX_OPC_RELATIONSHIPS = 40_000;
 const CONTENT_TYPES_PART = '[Content_Types].xml';
 const ROOT_RELATIONSHIPS_PART = '_rels/.rels';
 const OFFICE_DOCUMENT_RELATIONSHIP_SUFFIX = '/officeDocument';
+// Leftovers of programs that change a file in place (ECMA-376 Part 1, 9.1.5, "Trash Items"). They have no
+// content type and are not part of the document.
+const TRASH_ITEM = /^\[trash\]\/[0-9a-f]{4}\.dat$/i;
 
 const parser = new XMLParser({
   ignoreAttributes: false,
@@ -248,7 +251,7 @@ async function inspectDocxOpcPackage(zip, options = {}) {
   );
   const contentTypes = parseContentTypes(contentTypesXml);
 
-  const packageParts = Array.from(entries.values()).filter(item => item.name !== CONTENT_TYPES_PART);
+  const packageParts = Array.from(entries.values()).filter(item => item.name !== CONTENT_TYPES_PART && !TRASH_ITEM.test(item.name));
   if (packageParts.length > maxParts) {
     throw new Error(`The DOCX package exceeds the ${maxParts}-part count limit.`);
   }

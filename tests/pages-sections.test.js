@@ -37,6 +37,16 @@ test('pages are filled as far as the real layout allows', () => {
   );
 });
 
+test('headings above columns go to the next page with the text under them', () => {
+  const sizes = items => (from, to) => items.slice(from, to).reduce((sum, item) => sum + item.height, 0) <= 100;
+  const pages = items => sections.fillPages(items, sizes(items)).map(page => page.items);
+  const heading = { height: 10, keepWithNext: true };
+  assert.deepEqual(pages([{ height: 85 }, heading, { height: 50 }]), [[0], [1, 2]]);
+  assert.deepEqual(pages([{ height: 85 }, heading, { height: 95 }]), [[0, 1], [2]]);
+  assert.deepEqual(pages([{ height: 85 }, heading]), [[0, 1]]);
+  assert.deepEqual(pages([heading, { height: 95 }]), [[0], [1]]);
+});
+
 test('a line that is taller than a page still gets a page', () => {
   assert.equal(sections.fillPages([{}, {}], () => false).length, 2);
 });

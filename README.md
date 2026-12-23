@@ -66,7 +66,7 @@ The shared code in `src/vendor/brightdesk-fonts` and `src/vendor/brightdesk-type
 
 ## Cross-platform consistency
 
-The Windows, macOS and Linux editions use the same approved Brightdesk interface and supported product scope. Shared layout, typography, spacing, component states and navigation follow the [Brightdesk visual and interaction standard](https://github.com/conz20/Brightdesk-suite/blob/main/docs/BRIGHTDESK_VISUAL_STANDARD.md). This product's original icon and approved accent remain the same on every operating system. Only operating-system integrations such as window controls, native file dialogs, keyboard conventions and package formats may adapt to platform conventions. The font tests run on Windows, macOS and Linux for every change to the source or tests (`.github/workflows/font-checks.yml`), and each pull request shows their results.
+The Windows, macOS and Linux editions use the same approved Brightdesk interface and supported product scope. Shared layout, typography, spacing, component states and navigation follow the [Brightdesk visual and interaction standard](https://github.com/conz20/Brightdesk-suite/blob/main/docs/BRIGHTDESK_VISUAL_STANDARD.md). This product's original icon and approved accent remain the same on every operating system. Only operating-system integrations such as window controls, native file dialogs, keyboard conventions and package formats may adapt to platform conventions. The font tests run on Windows, macOS and Linux for every change to the source or tests (`.github/workflows/font-checks.yml`), and each pull request shows their results. When a document names a Windows or Office font the computer does not have, such as Verdana, Segoe UI, Consolas or Meiryo, a built-in free look-alike is drawn in its place and the document keeps the name. Segoe UI is drawn with Microsoft's own open-licence Selawik, which is built in. Inconsolata, Chakra Petch, Ubuntu Sans and Ubuntu Sans Mono from Google Fonts can now be downloaded as well.
 
 | Operating system | Configured package targets |
 | --- | --- |
@@ -89,8 +89,11 @@ These are configured build targets, not confirmation that a package has passed i
 - Save, Undo and Redo from the title bar without changing ribbon tabs.
 - Use Cut, Copy, Paste, text colour, highlight, strikethrough, subscript, superscript, indents and line spacing from the Home tab. Alignment, spacing, indents and colours are kept when a document is reopened.
 - When a file cannot be opened or saved, Pages says why in plain words and in the chosen language: it is damaged, too large, missing or in use, or the disk is full.
+- Word files with a leftover part from another program open. Some files made with Google Docs have one. They used to be refused as damaged.
+- A heading is never left alone at the bottom of a page: it goes to the next page with the text under it, on the screen, on paper and in a PDF. Only when the two do not fit on one page together does it stay. Headings at the bottom of a column can still be alone.
 - When you only change words in a Word file you opened, saving it as Word writes just those words into the original file, without a warning. Bold words, lists, tables and everything Pages does not show stay as they were. Other changes, such as a new paragraph or a different look, still ask first.
-- Open plain text files (.txt). Each line is a paragraph and spaces keep their place. Text and Markdown files used to open as one long paragraph. Markdown marks such as # still show as typed.
+- Open plain text files (.txt). Each line is a paragraph and spaces keep their place. Text files used to open as one long paragraph.
+- Open Markdown files (.md) with real headings, lists, tables, quotes, links, code and footnotes. Lines without an empty line between them are one paragraph, as Markdown says. Pictures from the web are not fetched: their name is shown, with the link. Lists inside numbered lists now keep their level when a document is saved as Markdown.
 - Open a Word document, a Brightdesk project, text, Markdown, LaTeX or HTML from the computer: with "Open with", by dropping it on the Pages icon, or by double-clicking when Pages is the chosen program. The document that was open goes to the recent documents first. Installing Pages never changes which program opens your Word files. The AppImage for Linux is not added to "Open with", because it is not installed.
 - Pages has one window. Starting it again shows that window, so two copies can no longer save over each other's work.
 - Search commands from the title bar and run the one you choose.
@@ -101,7 +104,7 @@ These are configured build targets, not confirmation that a package has passed i
 - Click the page and start typing in a new, empty document. Its first line is made for you as soon as you click or press a key.
 - Choose any font in the Font list on the Home ribbon. These always come with Pages: Inter, Source Sans 3, Source Serif 4, JetBrains Mono, Roboto, Open Sans, IBM Plex Sans, Playfair Display, Carter One, Archivo and Geist Mono. Pages loads 27 original TTF files locally, including five additional Google Fonts families and the Archivo and Geist Mono variable families, saves selected font family and point-size formatting with the document, and works offline without a remote font service or system-wide font installation. The font-family selector also recognises Aptos, Aptos Display, Aptos Mono, Aptos Narrow and Aptos Serif when the user has independently installed those Microsoft fonts on the operating system. Aptos binaries are not included, copied, embedded or downloaded by Brightdesk because the supplied Microsoft Aptos EULA grants no redistribution/sublicensing rights and the files carry the Restricted License Embedding flag.
 - Browse a document outline of Heading 1–3 paragraphs, search headings and jump to a selected section.
-- Find text locally and use Find next, Replace and Replace all, with match-case and whole-word options.
+- Find text locally and use Find next, Replace and Replace all, with match-case and whole-word options. The match count always describes the document on screen, even when a search was typed before the document finished opening.
 - Use the Home style gallery for Normal, No Spacing, Heading 1, Title, Heading 2 and Subtitle paragraph styles.
 - Export Heading 1–3 paragraphs to DOCX using the corresponding Word heading styles.
 - Use the View ruler to measure the selected page width and margins in centimetres.
@@ -262,6 +265,8 @@ The public Pages controller includes an owner-approved GitHub-hosted exact-head 
 
 The [Brightdesk Pages maintainer operations guide](docs/MAINTAINER-OPERATIONS.md) records exact-head validation, source-pinned runtimes, dependency-free package handling and automatic native Windows toolchain setup.
 
+The controller builds the Rust engine of a product with the step that product has: `native:build` in Brightdesk Suite, `rust:build` in Brightdesk Sheets and Brightdesk Database. On Linux it first installs the packages that the shared voice helper is compiled with. Before 23 December 2026 it asked every product for `native:build` and installed nothing, so these three failed before their tests ran.
+
 The private-maintenance controller requires every private product manifest to declare exactly Node.js **26.14.0**, installs that value, and verifies that the active runtime matches before running tests or packaging. The daily private foundation checks accept any exact three-part `engines.node` value declared by the foundation project. The controller itself runs on Node.js 26.14.0.
 
 The portfolio archive mirror is designed to cover **28 working repositories** (27 public and 1 private), excluding Brightdesk-Archives itself. This includes the [Brightdesk-Resource-Delivery repository](https://github.com/conz20/Brightdesk-Resource-Delivery), which provides shared secure resource downloading and installation infrastructure. The source-read token must have read access to the private source repository before an activated mirror can include them. Configuration and test coverage do not prove that a backup has run or completed.
@@ -294,7 +299,7 @@ The [offline speech engine evaluation](docs/PAGES_OFFLINE_SPEECH_ENGINE_EVALUATI
 
 ## Current desktop runtime
 
-Brightdesk Pages uses Electron **45.8.0** (stable) with electron-builder **26.18.1**. The development runtime is Node.js **26.14.0 LTS**. Electron bundles Node.js **24.24.0** internally; that embedded runtime is separate from the development runtime. Customers do not need Node.js installed to use the desktop application.
+Brightdesk Pages uses Electron **45.8.2** (stable) with electron-builder **26.18.1**. The development runtime is Node.js **26.14.0 LTS**. Electron bundles Node.js **24.24.0** internally; that embedded runtime is separate from the development runtime. Customers do not need Node.js installed to use the desktop application. Word import previews use Mammoth **1.13.1**. Word export uses the docx library **9.18.0**.
 
 ## Vendored document-engine source
 

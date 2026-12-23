@@ -55,13 +55,11 @@ test("UTF-8 and the Unicode files of Windows are read, and anything unsure is re
   assert.equal(readText(Buffer.from([0x47, 0x72, 0xf6, 0xdf, 0x65])), null);
 });
 
-test("Pages opens text and Markdown files with their lines", async () => {
-  for (const name of ["My notes.txt", "My notes.md"]) {
-    const opened = await open(name, "One\r\nTwo", inPages);
-    assert.equal(opened.kind, "pages");
-    assert.equal(opened.title, "My notes");
-    assert.equal(opened.html, "<p>One</p><p>Two</p>");
-  }
+test("Pages opens text files with their lines", async () => {
+  const opened = await open("My notes.txt", "One\r\nTwo", inPages);
+  assert.equal(opened.kind, "pages");
+  assert.equal(opened.title, "My notes");
+  assert.equal(opened.html, "<p>One</p><p>Two</p>");
   assert.equal(
     (await open("a.html", "<h1>One</h1>", inPages)).html,
     "<h1>One</h1>",

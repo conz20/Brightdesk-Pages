@@ -66,6 +66,12 @@
         if (fits(from, middle, range)) low = middle;
         else high = middle - 1;
       }
+      // Headings go to the next page together with the text under them, unless they do not fit on a page together.
+      if (low < range.to) {
+        let first = low;
+        while (first > from && items[first - 1].keepWithNext) first -= 1;
+        if (first > from && first < low && fits(first, low + 1, pageRange(items, first))) low = first;
+      }
       const used = Array.from({ length: low - from }, (_, at) => from + at);
       const columns = Math.max(1, ...used.map(at => items[at].section?.columns || 1));
       pages.push({ items: used, columns, turn: range.turn });
