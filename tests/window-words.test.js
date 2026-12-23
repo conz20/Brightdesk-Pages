@@ -162,3 +162,30 @@ test('the start page, every template and the status bar are shown in every langu
   // The paper size is a name; the orientation is a word of the window.
   assert.equal(say('Horizontal ruler in centimetres for A4 Landscape'), 'Horizontales Lineal in Zentimetern für A4 Querformat');
 });
+
+test('the Print page and the File pages are shown in every language', () => {
+  const shown = new Set([
+    // Wording that is put together while the program runs.
+    'Print all pages', 'Print the page in the preview', 'Type the page numbers', 'Only print odd pages', 'Only print even pages',
+    '{count} page per sheet', '{count} pages per sheet', 'of {count}', 'Top and bottom {number} cm, sides {number2} cm', 'Show the Home page when {name} starts'
+  ]);
+  for (const file of [['vendor', 'brightdesk-printing', 'desktop', 'print-page.js'], ['vendor', 'brightdesk-printing', 'desktop', 'print-settings.js'], ['frame', 'file-area.js']]) {
+    for (const [, literal] of read(...file).matchAll(/(?:\b(?:caption|note|title|placeholder|label):|\w+: \[|\b(?:say|box|setAttribute\('aria-label',|setAttribute\('title',)\(?)\s*'((?:[^'\\]|\\.)+)'/g)) {
+      const words = literal.replace(/\\'/g, "'");
+      if (/^[A-Z].*[a-z]{2}/.test(words)) shown.add(words);
+    }
+  }
+  // These papers have the same name everywhere.
+  for (const paper of ['Letter', 'Legal', 'Tabloid']) shown.delete(paper);
+  assert.ok(shown.size > 60, `only ${shown.size} phrases found`);
+  for (const { code } of translated) {
+    const words = wordsOf(code);
+    assert.deepEqual([...shown].filter(english => !Object.hasOwn(words, english)), [], code);
+  }
+  const say = loadWindowWords().makeTranslator(wordsOf('de-DE'));
+  assert.equal(say('1 page per sheet'), '1 Seite pro Blatt');
+  assert.equal(say('21 cm x 29.7 cm'), '21 × 29.7 cm');
+  assert.equal(say('Pages per sheet: 4 pages per sheet'), 'Seiten pro Blatt: 4 Seiten pro Blatt');
+  assert.equal(say('Top and bottom 2.54 cm, sides 1.27 cm'), 'Oben/unten 2.54, Seite 1.27 cm');
+  assert.equal(say('Show the Home page when Brightdesk Pages starts'), 'Startseite anzeigen, wenn Brightdesk Pages gestartet wird');
+});
