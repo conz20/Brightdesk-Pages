@@ -863,5 +863,10 @@
   "More templates": "更多範本",
   "Start from nothing": "從零開始",
   "Team handbook": "團隊手冊",
-  "Who to ask for what": "什麼事問誰"
+  "Who to ask for what": "什麼事問誰",
+  "Fit width": "符合寬度",
+  "Show the whole width": "顯示整個寬度",
+  "Not taking jobs": "不接受工作",
+  "Sent, but the printer is paused. It prints when the printer starts again.": "已傳送，但印表機已暫停。恢復後會列印。",
+  "Sent, but the printer is offline. It prints when the printer is back.": "已傳送，但印表機已離線。重新上線後會列印。"
 }

@@ -863,5 +863,10 @@
   "More templates": "その他のテンプレート",
   "Start from nothing": "一から始める",
   "Team handbook": "チーム ハンドブック",
-  "Who to ask for what": "何を誰に聞くか"
+  "Who to ask for what": "何を誰に聞くか",
+  "Fit width": "幅に合わせる",
+  "Show the whole width": "幅全体を表示",
+  "Not taking jobs": "ジョブを受け付けていません",
+  "Sent, but the printer is paused. It prints when the printer starts again.": "送信しましたが、プリンターは一時停止中です。再開すると印刷されます。",
+  "Sent, but the printer is offline. It prints when the printer is back.": "送信しましたが、プリンターはオフラインです。戻ると印刷されます。"
 }

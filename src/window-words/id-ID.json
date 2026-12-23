@@ -863,5 +863,10 @@
   "More templates": "Templat lainnya",
   "Start from nothing": "Mulai dari nol",
   "Team handbook": "Buku panduan tim",
-  "Who to ask for what": "Kepada siapa bertanya tentang apa"
+  "Who to ask for what": "Kepada siapa bertanya tentang apa",
+  "Fit width": "Paskan lebar",
+  "Show the whole width": "Tampilkan seluruh lebar",
+  "Not taking jobs": "Tidak menerima tugas",
+  "Sent, but the printer is paused. It prints when the printer starts again.": "Terkirim, tetapi printer dijeda. Pencetakan berjalan saat printer dimulai lagi.",
+  "Sent, but the printer is offline. It prints when the printer is back.": "Terkirim, tetapi printer offline. Pencetakan berjalan saat printer kembali."
 }
