@@ -225,3 +225,26 @@ test('every shape and every kind of icon has a name in every language', () => {
   assert.equal(say('5241 icons. The first 240 are shown, so search for more.'), '5241 Symbole. Die ersten 240 werden angezeigt; suchen Sie nach weiteren.');
   assert.match(read('pages-objects-window.js'), /\[button\.title, button\.dataset\.shape\]/);
 });
+
+test('the Fonts window is shown in every language, and names of fonts stay as they are', () => {
+  const ui = ['font-menu.mjs', 'font-preview.mjs', 'font-picker.mjs', 'shared.mjs'].map(file => read('vendor', 'brightdesk-type-preview', 'ui', file)).join('\n');
+  const shown = new Set(['All fonts', 'Online fonts', 'Installed', 'In all programs on this computer', 'All categories', 'Any language', 'Sans Serif', 'Serif', 'Display', 'Handwriting', 'Monospace', 'Other', 'System Fonts']);
+  for (const [, words] of ui.matchAll(/(?:\btext:|placeholder:|'aria-label':|\bbutton\(|\brow\(|title: onDownload \?|label:) '([A-Z][^']+)'/g)) shown.add(words);
+  for (const [, words] of ui.matchAll(/(?:\w{4}|MONO|SOFT|WONK): '([A-Z][a-z]+(?: size)?)'/g)) shown.add(words);
+  assert.ok(shown.size > 40, `only ${shown.size} phrases found`);
+  // The page that shows a font in a document is a sample, so its words are not translated.
+  for (const { code } of translated) {
+    const words = wordsOf(code);
+    assert.deepEqual([...shown].filter(english => !Object.hasOwn(words, english)), [], code);
+  }
+  const source = read('window-words.js');
+  assert.match(source, /OPENED = '[^']*dialog\.bd-type/);
+  for (const own of ['.bd-list-name', '.bd-title', '.bd-specimen', '.bd-controls option', '.bd-style-row h3', '.bd-compare-row h3']) assert.ok(source.includes(own), own);
+  const say = loadWindowWords().makeTranslator(wordsOf('de-DE'));
+  assert.equal(say('Sans Serif · 18 styles'), 'Serifenlos · 18 Schnitte');
+  assert.equal(say('Online · Handwriting'), 'Online · Handschrift');
+  assert.equal(say('2,153 fonts'), '2,153 Schriftarten');
+  assert.equal(say('Sunrise, Online'), 'Sunrise, online');
+  assert.equal(say('Downloading Inter Tight… 40%'), 'Inter Tight wird heruntergeladen … 40 %');
+  assert.equal(say('Aptos is not on this computer. Carlito is a free font with matching widths.'), 'Aptos ist nicht auf diesem Computer. Carlito ist eine kostenlose Schriftart mit gleichen Breiten.');
+});
