@@ -162,7 +162,7 @@ function setPagesTheme(choice) {
   renderToolbar();
   setStatus({
     light: 'Light workspace enabled.',
-    dark: 'Dark workspace enabled. Document pages remain light.',
+    dark: 'Dark workspace enabled. Documents show dark on screen; printing and PDF stay as written.',
     system: 'Pages now matches the light or dark setting on this computer.'
   }[state.theme]);
 }
