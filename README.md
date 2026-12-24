@@ -382,6 +382,10 @@ The window stopped loading part-way because several page scripts declared the sa
 
 On Windows and Linux, Electron's built-in spell checker used to download dictionaries from a Google server when the program opened. `src/spellcheck-network.js` stops that. The automatic red underlines therefore no longer appear there. Spelling can be checked only with a dictionary installed through Brightdesk, and no Brightdesk dictionary pack has been released yet. macOS keeps its own spell checker.
 
+### Grammar in the installed program
+
+The offline acceptance check on the installed program found that grammar checking did not work there: the grammar checker (harper.js) looked for its own file at an address with the space of "Brightdesk Pages" written as `%20`, and so never found it. `src/words-service.js` now reads that file from the real folder and hands it over; it stays on the computer. `tests/grammar-installed-folder.test.js` checks grammar from a folder named "Brightdesk Pages".
+
 ### Saved work after a sudden stop
 
 `src/storage-durability.js` writes saved work to disk every second. Before this, work shown as saved could be lost if the program was forced to stop within a few seconds. Changes from the last second or so can still be lost.

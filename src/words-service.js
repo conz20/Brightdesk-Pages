@@ -3,6 +3,7 @@
 
 const fs = require('node:fs/promises');
 const path = require('node:path');
+const { fileURLToPath } = require('node:url');
 const { promisify } = require('node:util');
 const gunzip = promisify(require('node:zlib').gunzip);
 const { checkOwnRules } = require('./grammar-rules');
@@ -79,13 +80,27 @@ const DIALECTS = {
   'en-IN': 'Indian'
 };
 const linters = new Map();
+// harper.js reads its own WebAssembly file from its web address, where a space is written "%20". The folder of an
+// installed Pages always has one ("Brightdesk Pages"), so that file was never found and grammar did not work. Pages
+// reads the file from the real folder itself and hands harper.js its bytes, which never leave this computer.
+let harperBinary = null;
+function harperBinaryFor(harper, { binary }) {
+  harperBinary ||= fs
+    .readFile(fileURLToPath(binary.url))
+    .then(bytes => harper.createBinaryModuleFromUrl(`data:application/wasm;base64,${bytes.toString('base64')}`, 'full'))
+    .catch(error => {
+      harperBinary = null;
+      throw error;
+    });
+  return harperBinary;
+}
 function linterFor(locale) {
   const dialect = DIALECTS[locale] || 'British';
   if (!linters.has(dialect)) {
     const ready = (async () => {
-      const [harper, { binary }] = await Promise.all([import('harper.js'), import('harper.js/binary')]);
+      const [harper, bundled] = await Promise.all([import('harper.js'), import('harper.js/binary')]);
       const linter = new harper.LocalLinter({
-        binary,
+        binary: await harperBinaryFor(harper, bundled),
         dialect: harper.Dialect[dialect]
       });
       await linter.setup();
