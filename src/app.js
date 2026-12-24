@@ -170,6 +170,14 @@ function setPagesTheme(choice) {
     system: 'Pages now matches the light or dark setting on this computer.'
   }[state.theme]);
 }
+// A document without a name is called 'Untitled document' in the chosen language. The document itself
+// keeps the English words, because they say that nobody has named it yet.
+function shownPagesTitle(title) {
+  return title === defaults.pages.title ? window.BrightdeskWindowWords.say(title) : title;
+}
+function storedPagesTitle(shown) {
+  return shown === shownPagesTitle(defaults.pages.title) ? defaults.pages.title : shown;
+}
 function pageHasRecoverableState(doc) {
   const layout = pageLayout.normalizePageLayout(doc.pageSettings || {});
   const defaultLayout = pageLayout.normalizePageLayout();
@@ -199,7 +207,7 @@ function renderRecoveryBanner() {
   if (!visible) return;
   const savedAt = new Date(recoveryCandidate.savedAt);
   const dateText = Number.isNaN(savedAt.getTime()) ? 'Saved previously' : `Saved ${savedAt.toLocaleString()}`;
-  $('recovery-summary').textContent = `${recoveryCandidate.title} · ${dateText}. This copy is stored only on this device.`;
+  $('recovery-summary').textContent = `${shownPagesTitle(recoveryCandidate.title)} · ${dateText}. This copy is stored only on this device.`;
 }
 function normalisePagesImportWarnings(value) {
   if (!Array.isArray(value)) return [];
@@ -3035,7 +3043,7 @@ function render() {
     const coreWelcome = ['pages','sheets','slides','notes'].includes(configKey); $('welcome-title').textContent = coreWelcome ? t(`welcome.${configKey}Heading`) : (genericConfigs[configKey]?.heading || configKey); $('welcome-desc').textContent = coreWelcome ? t(`welcome.${configKey}Desc`) : (genericConfigs[configKey]?.desc || '');
     editor.setAttribute('data-placeholder', t('common.startTyping'));
     const doc = activeDoc();
-    $('doc-title').value = doc.title || defaults[state.app].title;
+    $('doc-title').value = shownPagesTitle(doc.title || defaults[state.app].title);
     const isTodo = state.app === 'todo';
     const isLists = state.app === 'lists';
     const isForms = state.app === 'forms';
@@ -3151,7 +3159,7 @@ async function collectChangedDocxWords(doc, html) {
   return await fingerprintPagesDocxState({ ...doc, html: opened }) === doc.docxSourceFingerprint ? words : null;
 }
 async function exportPayload(){
-  const doc=activeDoc(),title=$('doc-title').value||'Brightdesk file';doc.title=title;
+  const doc=activeDoc(),title=$('doc-title').value||'Brightdesk file';doc.title=storedPagesTitle(title);
   if(state.app==='pages'){
     const sourceProjection = doc.docxSourceId && doc.docxSourceLayoutFingerprint ? collectDocxSourceProjection() : undefined;
     const html=serializePagesDocument();
@@ -3266,7 +3274,7 @@ async function saveProject(){
 }
 function renderPagesFileDetails() {
   const doc = state.docs.pages || defaults.pages;
-  $('pages-file-title').textContent = String(doc.title || defaults.pages.title);
+  $('pages-file-title').textContent = shownPagesTitle(String(doc.title || defaults.pages.title));
   $('pages-file-word-count').textContent = String((editor.innerText.trim().match(/\S+/g) || []).length);
   const pageCount = editor.querySelectorAll('.pages-document-page').length;
   $('pages-file-page-count').textContent = pageCount ? String(pageCount) : 'Not available';
@@ -3277,7 +3285,7 @@ function openPagesBackstage() {
   const active = document.activeElement;
   pagesFileReturnFocus = active && active !== $('pages-file-back') && !active.closest?.('#pages-file-backstage') ? active : $('pages-file-button');
   activeDoc().html = serializePagesDocument();
-  activeDoc().title = $('doc-title').value;
+  activeDoc().title = storedPagesTitle($('doc-title').value);
   persist();
   state.fileBackstageOpen = true;
   renderPagesFileDetails();
@@ -3371,7 +3379,7 @@ $('proofing-dictionary').addEventListener('change',event=>{state.selectedDiction
 $('check-current-document').addEventListener('click',checkCurrentDocumentSpelling);
 $('back-to-apps').addEventListener('click',()=>{state.view=state.setupComplete?'workspace':'manager';render();});
 $('finish-app-setup').addEventListener('click',()=>{if(state.setupComplete){state.view='workspace';render();}else completeAppSetup();});
-$('doc-title').addEventListener('change',()=>{activeDoc().title=$('doc-title').value;persist();});
+$('doc-title').addEventListener('change',()=>{activeDoc().title=storedPagesTitle($('doc-title').value);persist();});
 // A page keeps its header and footer in a shadow root, and the caret cannot sit in such a page while it is empty.
 // So an empty document gets its first line as soon as someone goes to write in it.
 function startPagesFirstLine() {
