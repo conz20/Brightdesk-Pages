@@ -124,7 +124,20 @@ function arrangePagesFileArea() {
         ];
       },
       compatibility: () => normalisePagesImportWarnings(activeDoc().importWarnings),
-      templates: { items: window.BrightdeskPagesTemplates.items, build: window.BrightdeskPagesTemplates.build, alwaysLight: true },
+      templates: {
+        items: window.BrightdeskPagesTemplates.items,
+        build: window.BrightdeskPagesTemplates.build,
+        alwaysLight: true,
+        // Templates someone imported. One opens as a new document, through the same checks as any Word file.
+        own: window.brightdesk.templates && {
+          list: () => window.brightdesk.templates.list(),
+          import: () => window.brightdesk.templates.import(),
+          open: id => openFile(() => window.brightdesk.templates.open(id)),
+          preview: id => window.brightdesk.templates.preview(id),
+          remove: id => window.brightdesk.templates.remove(id),
+          findOnline: () => window.brightdesk.templates.findOnline()
+        }
+      },
       documents: {
         store: 'brightdesk-pages-documents',
         caption: 'Blank document',
