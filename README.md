@@ -346,7 +346,23 @@ The standalone installer preserves the native application identifiers expected b
 
 It needs a display, so `npm test` skips it. To run it, use `BRIGHTDESK_OFFLINE_E2E=1 npm run test:offline` on Windows or macOS, and put `xvfb-run -a` in front on Linux. To keep the evidence files, set `BRIGHTDESK_OFFLINE_REPORT` to a folder. `.github/workflows/offline-acceptance.yml` runs it on Windows, macOS and Linux for every change to Pages and keeps the evidence for 30 days.
 
-It runs Pages from source. The installed builds and update checks against a real release have not been tested offline yet, so the offline-first status remains **Not yet evidenced** until they are.
+It runs Pages from source.
+
+### Offline acceptance on the installed program
+
+`scripts/verify-installed-acceptance.js` runs the cases of the Brightdesk offline-first test matrix on the program the installer puts in place. `scripts/verify-installer.js` calls it for every installed form (Windows installer, macOS disk image and package, Linux deb package and AppImage), and the installer workflow keeps a report of every case for 30 days (the `Brightdesk-Pages-offline-evidence-<platform>` files of each run). The internet is replaced by a stand-in that refuses requests, or later lets a secure connection begin and hangs up, and keeps the first bytes of each request. It checks:
+
+- OF-003: a document is typed, one word is made bold and given the bundled Source Serif 4 font at 18 pt from the Home ribbon, and Save keeps that formatting; New puts it aside and opens a blank document; a second document is typed; Find counts its words; the first document opens again from Recent with its formatting, and the second stays in Recent;
+- OF-003 close and reopen: after the window is closed and Pages is opened again, the document and its formatting are there;
+- OF-002/OF-003 reopen: after a sudden stop, every saved word, the formatting and the second document are still there, and Find finds them;
+- OF-004: a Word document named when Pages starts (the way "Open with" gives it a file) opens with its heading and bold words, Find finds it, and the open document goes to Recent. Saving as Word or another format opens the system's Save window, which an unattended test cannot answer, so that part is **not run** here (`npm run test:offline` covers it from the source code);
+- OF-005: with AutoSave off, words that were only in the recovery copy come back with "Recover copy" after a sudden stop, and a recovery copy stopped half way (the temporary file its writer leaves before renaming) is not offered. The open document itself lives in Chromium's local storage, whose journal cannot be stopped at a chosen byte from outside;
+- OF-007 and OF-008: an optional font download and the update check fail cleanly offline while typing still saves; after reconnecting, nothing is repeated by itself and asking for new fonts works again without a restart. Pages offers no online language download, so that part is **not run**;
+- OF-010: unique marker words in documents, titles, the Word file name and folders appear in no request, and only the update and Brightdesk-Fonts addresses are asked for;
+- OF-011: bundled fonts, language packs, the grammar checker and the thesaurus work offline, and a language that is not provided gives only its own message. Spelling is recorded as a **gap** on Windows and Linux, because no dictionary comes with this build (see "Spelling dictionaries and the network"), and as **not run** on macOS, which uses its own checker. Dictation: the bundled speech model is started, given one second of generated sound and stopped, with no request; the test computers have no microphone, so speech recognition itself is **not verified**;
+- OF-012: a document in the earlier storage format opens offline and is saved in the current one. A migration stopped half way is **not run**: the earlier format is read in memory and written by the next save.
+
+`tests/installed-acceptance.test.js` proves the stand-in internet catches customer words in an address, a header or the start of a secure connection, and that the check reads bold, font and size from a saved document. The update check is not yet configured in these builds, so a real update feed failing has not been tested, and the offline-first status stays **In progress**.
 
 ## Local dependency folder
 

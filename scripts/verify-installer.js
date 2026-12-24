@@ -41,6 +41,14 @@ function useOffline(program, profile, ...more) {
   if (result.status !== 0) throw new Error(`The installed program failed its offline check: ${program}`);
 }
 
+// The offline acceptance cases of the test matrix, on the program the installer just put in place, with a customer of its own.
+function acceptOffline(program, label) {
+  const folder = path.resolve(process.env.BRIGHTDESK_EVIDENCE_DIR || 'offline-evidence');
+  const report = path.join(folder, `offline-acceptance-${platform}-${label.replace(/[^a-z0-9]+/gi, '-').toLowerCase()}.json`);
+  const result = spawnSync(process.execPath, [path.join(__dirname, 'verify-installed-acceptance.js'), program, `--report=${report}`, `--label=${label}`], { stdio: 'inherit' });
+  if (result.status !== 0) throw new Error(`The installed program failed its offline acceptance cases: ${program}`);
+}
+
 // Pages is offered for Word files, and does not make itself the program that opens them.
 const opensFiles = process.env.BRIGHTDESK_APP_ID === 'pages';
 function check(isRight, message) {
@@ -170,6 +178,8 @@ for (const way of { win: windows, mac, linux }[platform]()) {
   const program = way.install();
   if (opensFiles) way.offered?.();
   useOffline(program, profile);
+  say(`${way.label}: running the offline acceptance cases`);
+  acceptOffline(program, way.label);
   say(`${way.label}: installing again over the top`);
   way.install();
   useOffline(program, profile, '--reopen');
