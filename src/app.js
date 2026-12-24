@@ -398,7 +398,8 @@ function pagesFontStyle(name) {
 function isSafePagesInlineStyle(value) {
   if (typeof value !== 'string' || value.length > 256) return false;
   const declarations = value.split(';').map(item => item.trim()).filter(Boolean);
-  if (!declarations.length || declarations.length > 2) return false;
+  // Up to one of each approved text style: typing after choosing several at the cursor puts them on one span.
+  if (!declarations.length || declarations.length > 5) return false;
   const seen = new Set();
   return declarations.every(declaration => {
     const separator = declaration.indexOf(':');
@@ -1124,6 +1125,85 @@ function finishPagesFormattingChange() {
   schedulePagesPagination();
 }
 
+// Like Word: formatting chosen with nothing selected is used for the next text typed at the cursor.
+let pagesFormatAtCursor = null;
+
+/** One spot can be named two ways, such as after a word or at the end of it; use the text's own name for it. */
+function pagesCursorSpot(node, offset) {
+  if (node.nodeType === Node.ELEMENT_NODE) {
+    // Look inside spans, bold and other inline pieces for the text right beside the cursor.
+    const inline = item => item?.nodeType === Node.ELEMENT_NODE && item.matches('span, b, strong, i, em, u, s, a, sub, sup');
+    let before = node.childNodes[offset - 1];
+    while (inline(before)) before = before.lastChild;
+    if (before?.nodeType === Node.TEXT_NODE) return [before, before.length];
+    let after = node.childNodes[offset];
+    while (inline(after)) after = after.firstChild;
+    if (after?.nodeType === Node.TEXT_NODE) return [after, 0];
+  }
+  return [node, offset];
+}
+
+/** The formatting waiting at the cursor, while the cursor has not moved away from where it was chosen. */
+function pagesFormatAtCursorHere() {
+  const waiting = pagesFormatAtCursor;
+  const selection = window.getSelection();
+  if (!waiting || !selection?.rangeCount) return null;
+  const range = selection.getRangeAt(0);
+  if (!range.collapsed || !waiting.node.isConnected) return null;
+  const [node, offset] = pagesCursorSpot(range.startContainer, range.startOffset);
+  return node === waiting.node && offset === waiting.offset ? waiting : null;
+}
+
+// Moving the cursor anywhere else in the document, even back again, leaves nothing waiting, as in Word.
+document.addEventListener('selectionchange', () => {
+  if (!pagesFormatAtCursor) return;
+  const anchor = window.getSelection()?.anchorNode;
+  if (anchor && editor.contains(anchor) && !pagesFormatAtCursorHere()) pagesFormatAtCursor = null;
+});
+
+const PAGES_CURSOR_STYLES = ['font-family', 'font-size', 'color', 'background-color', 'letter-spacing'];
+
+/** The text styles the cursor already sits in, nearest first, so typed text keeps them. */
+function pagesFormattingAround(node) {
+  const styles = {};
+  for (let at = node?.nodeType === Node.TEXT_NODE ? node.parentElement : node; at && at !== editor; at = at.parentElement) {
+    if (at.matches('p, h1, h2, h3, h4, h5, h6, li, td, th, blockquote, .pages-document-page')) break;
+    if (at.tagName !== 'SPAN') continue;
+    for (const name of PAGES_CURSOR_STYLES) {
+      const value = at.style.getPropertyValue(name);
+      if (value && !(name in styles)) styles[name] = value;
+    }
+  }
+  return styles;
+}
+
+function keepPagesFormatAtCursor(range, property, styleValue) {
+  const [node, offset] = pagesCursorSpot(range.startContainer, range.startOffset);
+  const waiting = pagesFormatAtCursorHere() || { styles: pagesFormattingAround(node), node, offset };
+  pagesFormatAtCursor = { ...waiting, styles: { ...waiting.styles, [property]: styleValue } };
+}
+
+/** Typed text at a cursor with waiting formatting goes in already formatted. */
+const pagesTrackingChanges = () => typeof pagesIsTracking === 'function' && pagesIsTracking();
+
+function typePagesTextWithFormat(event) {
+  // With Track Changes on, typing is left to it so every word is marked.
+  if (event.inputType !== 'insertText' || !event.data || event.isComposing || pagesTrackingChanges()) return;
+  const waiting = pagesFormatAtCursorHere();
+  if (!waiting || event.getTargetRanges().some(range => !range.collapsed)) return;
+  pagesFormatAtCursor = null;
+  const tags = ['bold', 'italic', 'underline'].filter(name => document.queryCommandState(name)).map(name => name[0]);
+  event.preventDefault();
+  // One style per span, as the document keeps them; the browser's own insert keeps it on the Undo list.
+  const styled = Object.entries(waiting.styles).reduce(
+    (inner, [property, value]) => `<span style="${escapeHtml(`${property}: ${value}`)}">${inner}</span>`,
+    // A space at either end would be dropped by the insert, so it goes in as the browser types one at a line end.
+    escapeHtml(event.data.replace(/^ | $/g, '\u00a0'))
+  );
+  const html = tags.reduce((inner, tag) => `<${tag}>${inner}</${tag}>`, styled);
+  document.execCommand('insertHTML', false, html);
+}
+
 function applyPagesInlineFormat(property, value) {
   if (property === 'font-family' && !pagesFontStyle(value)) return false;
   if (property === 'font-size' && !SAFE_PAGES_FONT_SIZES.has(value)) return false;
@@ -1141,6 +1221,14 @@ function applyPagesInlineFormat(property, value) {
 
   const selection = window.getSelection();
   const range = selection?.rangeCount ? selection.getRangeAt(0) : null;
+  if (range?.collapsed && editor.contains(range.startContainer) && !pagesTrackingChanges()) {
+    keepPagesFormatAtCursor(range, property, styleValue);
+    pagesSavedEditorRange = range.cloneRange();
+    if (typeof updatePagesFontReadout === 'function') updatePagesFontReadout();
+    setStatus({ 'font-family': 'The font', 'font-size': 'The font size', color: 'The text colour', 'background-color': 'The highlight', 'letter-spacing': 'The space between letters' }[property]
+      + ' will be used for what you type next.');
+    return 'waiting';
+  }
   if (!range || range.collapsed || !editor.contains(range.commonAncestorContainer)) {
     setStatus('Select some document text first, then choose the formatting.');
     return false;
@@ -3392,6 +3480,7 @@ function startPagesFirstLine() {
 }
 ['focus', 'mousedown', 'keydown'].forEach(name => editor.addEventListener(name, startPagesFirstLine));
 editor.addEventListener('blur', () => rememberPagesEditorSelection());
+editor.addEventListener('beforeinput', typePagesTextWithFormat);
 window.BrightdeskPagesTypingWindow?.start();
 editor.addEventListener('input',()=>{if(state.app==='pages'){showPagesHint();activeDoc().html=serializePagesDocument();schedulePagesPagination();}else{activeDoc().html=editor.innerHTML;}persist();refreshPagesOutline();if(!$('pages-find-panel').hidden)refreshPagesFindStatus();});
 $('pages-outline-search').addEventListener('input', refreshPagesOutline);

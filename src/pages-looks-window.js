@@ -172,7 +172,7 @@ function openPagesBorders() {
 /* ---------- space between letters ---------- */
 function openPagesLetterSpace(button) {
   const use = points =>
-    applyPagesInlineFormat('letter-spacing', `${points}pt`) && setStatus(points ? 'Space between letters changed' : 'Normal space between letters');
+    applyPagesInlineFormat('letter-spacing', `${points}pt`) === true && setStatus(points ? 'Space between letters changed' : 'Normal space between letters');
   openPagesMenu(
     button,
     'Space between letters',
