@@ -251,7 +251,7 @@ test('the Fonts window is shown in every language, and names of fonts stay as th
 
 test('a document without a name is called so in every language, but keeps its English name inside', () => {
   const app = read('app.js');
-  const code = /function shownPagesTitle[\s\S]*?\n}\nfunction storedPagesTitle[\s\S]*?\n}/.exec(app)[0];
+  const code = /function shownPagesTitle[\s\S]*?\n}\r?\nfunction storedPagesTitle[\s\S]*?\n}/.exec(app)[0];
   for (const { code: locale } of translated) {
     const say = loadWindowWords().makeTranslator(wordsOf(locale));
     const { shown, stored } = new Function('defaults', 'window', `${code}; return { shown: shownPagesTitle, stored: storedPagesTitle };`)(
