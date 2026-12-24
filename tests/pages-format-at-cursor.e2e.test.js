@@ -70,7 +70,7 @@ test(
   "a font and size chosen with nothing selected are used for the next text typed",
   { skip: !enabled && "set BRIGHTDESK_OFFLINE_E2E=1 to run it" },
   () => {
-    const { start, chosen, typed, sized, big, moved, elsewhere, kept, stepped, bolded, undone } = runPages();
+    const { start, chosen, typed, sized, big, moved, elsewhere, kept, stepped, bolded, tracked, undone } = runPages();
 
     // The font box shows the chosen font straight away, before anything is typed.
     assert.notEqual(start.boxes[0], "Roboto");
@@ -119,6 +119,11 @@ test(
     // Bold turned on after choosing a font adds to it.
     assert.match(stylesAround(bolded.saved, "QQ"), /font-family: "?Roboto/);
     assert.match(bolded.saved, /<(b|strong)>(<span[^>]*>)*QQ/, "Q should be bold");
+
+    // Track Changes keeps marking what is typed; the waiting font does not take typing over.
+    assert.match(tracked.text, /TT/);
+    assert.doesNotMatch(stylesAround(tracked.saved, "TT"), /IBM Plex Sans/);
+    assert.match(tracked.saved.slice(0, tracked.saved.indexOf("TT")), /<ins[^>]*>(?:(?!<\/ins>).)*$/s, "TT should be marked as inserted");
 
     // Undo takes typing back out.
     assert.ok(

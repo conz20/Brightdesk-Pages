@@ -147,6 +147,17 @@ async function work(window) {
   result.bolded = await run(LOOK);
   await run("document.execCommand('bold'); 1");
 
+  // With Track Changes on, typing stays tracked: a font chosen with nothing selected does not take it over.
+  await run(toEnd);
+  await run("setPagesTracking(true); 1");
+  await wait(300);
+  await run(toEnd);
+  await choose("font", "IBM Plex Sans");
+  await typeKeys("TT");
+  result.tracked = await run(LOOK);
+  await run("setPagesTracking(false); 1");
+  await wait(300);
+
   // Undo takes the typing back out.
   await run(
     "editor.focus(); document.execCommand('undo'); document.execCommand('undo'); 1",

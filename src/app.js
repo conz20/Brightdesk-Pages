@@ -1176,8 +1176,11 @@ function keepPagesFormatAtCursor(range, property, styleValue) {
 }
 
 /** Typed text at a cursor with waiting formatting goes in already formatted. */
+const pagesTrackingChanges = () => typeof pagesIsTracking === 'function' && pagesIsTracking();
+
 function typePagesTextWithFormat(event) {
-  if (event.inputType !== 'insertText' || !event.data || event.isComposing) return;
+  // With Track Changes on, typing is left to it so every word is marked.
+  if (event.inputType !== 'insertText' || !event.data || event.isComposing || pagesTrackingChanges()) return;
   const waiting = pagesFormatAtCursorHere();
   if (!waiting || event.getTargetRanges().some(range => !range.collapsed)) return;
   pagesFormatAtCursor = null;
@@ -1210,7 +1213,7 @@ function applyPagesInlineFormat(property, value) {
 
   const selection = window.getSelection();
   const range = selection?.rangeCount ? selection.getRangeAt(0) : null;
-  if (range?.collapsed && editor.contains(range.startContainer)) {
+  if (range?.collapsed && editor.contains(range.startContainer) && !pagesTrackingChanges()) {
     keepPagesFormatAtCursor(range, property, styleValue);
     pagesSavedEditorRange = range.cloneRange();
     if (typeof updatePagesFontReadout === 'function') updatePagesFontReadout();
