@@ -83,8 +83,17 @@ async function work(window) {
     await run(`document.querySelector(${JSON.stringify(box)}).select(); 1`);
     await send("Input.insertText", { text: value });
     await wait(800);
-    if (kind === "font") await press("ArrowDown", 40);
-    await press("Enter", 13);
+    if (kind === "font") {
+      // Click the row with exactly this name: the list also offers fonts whose names start the same way.
+      const at = await run(`(() => {
+        const row = [...document.querySelectorAll(':popover-open .bd-list-row')].find(r => r.querySelector('.bd-list-name')?.textContent === ${JSON.stringify(value)});
+        if (!row) return null;
+        const box = row.getBoundingClientRect();
+        return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+      })()`);
+      if (!at) throw new Error(`${value} is not in the font list`);
+      for (const type of ["mousePressed", "mouseReleased"]) await send("Input.dispatchMouseEvent", { type, ...at, button: "left", clickCount: 1 });
+    } else await press("Enter", 13);
     await wait(600);
   };
 
@@ -107,7 +116,7 @@ async function work(window) {
   await typeKeys(" Big");
   result.big = await run(LOOK);
   // Choose a font, then move the cursor into the plain words before typing: nothing is left waiting.
-  await choose("font", "Lobster");
+  await choose("font", "Open Sans");
   await run(
     "(() => { const text = editor.querySelector('.pages-document-page p').firstChild; editor.focus(); getSelection().collapse(text, 2); return 1; })()",
   );
@@ -115,6 +124,29 @@ async function work(window) {
   result.moved = await run(LOOK);
   await typeKeys("x");
   result.elsewhere = await run(LOOK);
+  // Choose a font, step away and back with the arrow keys, then type: nothing is waiting any more.
+  const toEnd = "(() => { editor.focus(); const p = editor.querySelector('.pages-document-page p'); getSelection().selectAllChildren(p); getSelection().collapseToEnd(); return 1; })()";
+  await run(toEnd);
+  await wait(300);
+  // First, at the end of the words with nothing moved, the chosen font is used.
+  await choose("font", "Open Sans");
+  await typeKeys("KK");
+  result.kept = await run(LOOK);
+  await choose("font", "IBM Plex Sans");
+  // Away into the plain words and back to exactly the same spot, as a click there would do.
+  await run("(() => { const sel = getSelection(); window.__spot = [sel.anchorNode, sel.anchorOffset]; sel.collapse(editor.querySelector('.pages-document-page p').firstChild, 1); return 1; })()");
+  await wait(300);
+  await run("getSelection().collapse(...window.__spot); 1");
+  await wait(300);
+  await typeKeys("ZZ");
+  result.stepped = await run(LOOK);
+  // Choose a font, then turn on bold before typing: the words are in both, as in Word.
+  await choose("font", "Roboto");
+  await run("document.execCommand('bold'); 1");
+  await typeKeys("QQ");
+  result.bolded = await run(LOOK);
+  await run("document.execCommand('bold'); 1");
+
   // Undo takes the typing back out.
   await run(
     "editor.focus(); document.execCommand('undo'); document.execCommand('undo'); 1",

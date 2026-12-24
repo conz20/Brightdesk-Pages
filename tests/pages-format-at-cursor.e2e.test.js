@@ -70,8 +70,7 @@ test(
   "a font and size chosen with nothing selected are used for the next text typed",
   { skip: !enabled && "set BRIGHTDESK_OFFLINE_E2E=1 to run it" },
   () => {
-    const { start, chosen, typed, sized, big, moved, elsewhere, undone } =
-      runPages();
+    const { start, chosen, typed, sized, big, moved, elsewhere, kept, stepped, bolded, undone } = runPages();
 
     // The font box shows the chosen font straight away, before anything is typed.
     assert.notEqual(start.boxes[0], "Roboto");
@@ -105,13 +104,25 @@ test(
     assert.match(big.text, /Hello Big$/, "the space typed first is kept");
 
     // Moving the cursor away leaves nothing waiting: the box shows what is there, and typing there is plain.
-    assert.notEqual(moved.boxes[0], "Lobster");
+    assert.notEqual(moved.boxes[0], "Open Sans");
     assert.match(elsewhere.text, /^Plx/);
-    assert.doesNotMatch(stylesAround(elsewhere.saved, "Plx"), /Lobster/);
+    assert.doesNotMatch(stylesAround(elsewhere.saved, "Plx"), /Open Sans/);
+
+    // At the end of the words, the font chosen there is used.
+    assert.match(stylesAround(kept.saved, "KK"), /font-family: "?Open Sans/);
+    assert.match(stylesAround(kept.saved, "KK"), /font-size: 24pt/, "the size of the words before is kept");
+
+    // Stepping away and back again leaves nothing waiting.
+    assert.match(stepped.text, /ZZ$/);
+    assert.doesNotMatch(stylesAround(stepped.saved, "ZZ"), /IBM Plex Sans/);
+
+    // Bold turned on after choosing a font adds to it.
+    assert.match(stylesAround(bolded.saved, "QQ"), /font-family: "?Roboto/);
+    assert.match(bolded.saved, /<(b|strong)>(<span[^>]*>)*QQ/, "Q should be bold");
 
     // Undo takes typing back out.
     assert.ok(
-      undone.text.length < elsewhere.text.length,
+      undone.text.length < bolded.text.length,
       `Undo should remove typing: ${undone.text}`,
     );
   },
