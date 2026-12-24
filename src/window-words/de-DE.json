@@ -1283,7 +1283,7 @@
   "Weather": "Wetter",
   "Zodiac": "Tierkreis",
   "Fonts": "Schriftarten",
-  "Show {name} list": "Liste anzeigen: {name}",
+  "Show {name} list": "Liste „{name}“ anzeigen",
   "{name} list": "Liste: {name}",
   "{name}, Online": "{name}, online",
   "{name}, Not installed": "{name}, nicht installiert",
@@ -1373,5 +1373,7 @@
   "More fonts…": "Weitere Schriftarten …",
   "Width": "Breite",
   "System Fonts": "Systemschriften",
-  "Untitled document": "Unbenanntes Dokument"
+  "Untitled document": "Unbenanntes Dokument",
+  "Save as Word file": "Als Word-Datei speichern",
+  "Find and replace in document": "Im Dokument suchen und ersetzen"
 }

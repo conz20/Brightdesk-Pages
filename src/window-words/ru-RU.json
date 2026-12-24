@@ -1283,7 +1283,7 @@
   "Weather": "Погода",
   "Zodiac": "Знаки зодиака",
   "Fonts": "Шрифты",
-  "Show {name} list": "Показать список: {name}",
+  "Show {name} list": "Показать список «{name}»",
   "{name} list": "Список: {name}",
   "{name}, Online": "{name}, в интернете",
   "{name}, Not installed": "{name}, не установлен",
@@ -1373,5 +1373,7 @@
   "More fonts…": "Другие шрифты…",
   "Width": "Ширина",
   "System Fonts": "Системные шрифты",
-  "Untitled document": "Документ без названия"
+  "Untitled document": "Документ без названия",
+  "Save as Word file": "Сохранить как файл Word",
+  "Find and replace in document": "Найти и заменить в документе"
 }

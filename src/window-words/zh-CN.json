@@ -1283,7 +1283,7 @@
   "Weather": "天气",
   "Zodiac": "星座",
   "Fonts": "字体",
-  "Show {name} list": "显示列表：{name}",
+  "Show {name} list": "显示{name}列表",
   "{name} list": "列表：{name}",
   "{name}, Online": "{name}，在线",
   "{name}, Not installed": "{name}，未安装",
@@ -1373,5 +1373,7 @@
   "More fonts…": "更多字体…",
   "Width": "宽度",
   "System Fonts": "系统字体",
-  "Untitled document": "无标题文档"
+  "Untitled document": "无标题文档",
+  "Save as Word file": "另存为 Word 文件",
+  "Find and replace in document": "在文档中查找和替换"
 }

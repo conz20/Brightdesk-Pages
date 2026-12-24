@@ -1283,7 +1283,7 @@
   "Weather": "Thời tiết",
   "Zodiac": "Cung hoàng đạo",
   "Fonts": "Phông chữ",
-  "Show {name} list": "Hiện danh sách: {name}",
+  "Show {name} list": "Hiển thị danh sách {name}",
   "{name} list": "Danh sách: {name}",
   "{name}, Online": "{name}, trực tuyến",
   "{name}, Not installed": "{name}, chưa cài đặt",
@@ -1373,5 +1373,7 @@
   "More fonts…": "Phông chữ khác…",
   "Width": "Chiều rộng",
   "System Fonts": "Phông chữ hệ thống",
-  "Untitled document": "Tài liệu không có tiêu đề"
+  "Untitled document": "Tài liệu không có tiêu đề",
+  "Save as Word file": "Lưu dưới dạng tệp Word",
+  "Find and replace in document": "Tìm và thay thế trong tài liệu"
 }

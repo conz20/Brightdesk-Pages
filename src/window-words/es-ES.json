@@ -1283,7 +1283,7 @@
   "Weather": "Tiempo",
   "Zodiac": "Zodiaco",
   "Fonts": "Fuentes",
-  "Show {name} list": "Mostrar la lista: {name}",
+  "Show {name} list": "Mostrar la lista {name}",
   "{name} list": "Lista: {name}",
   "{name}, Online": "{name}, en línea",
   "{name}, Not installed": "{name}, no instalada",
@@ -1373,5 +1373,7 @@
   "More fonts…": "Más fuentes…",
   "Width": "Ancho",
   "System Fonts": "Fuentes del sistema",
-  "Untitled document": "Documento sin título"
+  "Untitled document": "Documento sin título",
+  "Save as Word file": "Guardar como archivo de Word",
+  "Find and replace in document": "Buscar y reemplazar en el documento"
 }

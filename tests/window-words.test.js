@@ -267,3 +267,11 @@ test('a document without a name is called so in every language, but keeps its En
   // In Arabic, words start next to their icon.
   assert.match(read('pages-look.css'), /\[dir="rtl"\] :is\(\.bd-file-row, \.bd-print-box[^}]*text-align: right/);
 });
+
+test('menus, panels and short template lines found by the deeper German check are shown in every language', () => {
+  const shown = ["Save as Word file", "Find and replace in document", "Show {name} list"];
+  for (const language of translated) {
+    const words = wordsOf(language.code);
+    for (const english of shown) assert.ok(words[english], `${language.code}: no word for ${english}`);
+  }
+});

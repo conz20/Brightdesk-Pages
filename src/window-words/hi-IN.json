@@ -1283,7 +1283,7 @@
   "Weather": "मौसम",
   "Zodiac": "राशियाँ",
   "Fonts": "फ़ॉन्ट",
-  "Show {name} list": "सूची दिखाएँ: {name}",
+  "Show {name} list": "{name} सूची दिखाएँ",
   "{name} list": "सूची: {name}",
   "{name}, Online": "{name}, ऑनलाइन",
   "{name}, Not installed": "{name}, इंस्टॉल नहीं है",
@@ -1373,5 +1373,7 @@
   "More fonts…": "और फ़ॉन्ट…",
   "Width": "चौड़ाई",
   "System Fonts": "सिस्टम फ़ॉन्ट",
-  "Untitled document": "बिना शीर्षक का दस्तावेज़"
+  "Untitled document": "बिना शीर्षक का दस्तावेज़",
+  "Save as Word file": "Word फ़ाइल के रूप में सहेजें",
+  "Find and replace in document": "दस्तावेज़ में खोजें और बदलें"
 }

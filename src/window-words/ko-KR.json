@@ -1283,7 +1283,7 @@
   "Weather": "날씨",
   "Zodiac": "별자리",
   "Fonts": "글꼴",
-  "Show {name} list": "{name} 목록 표시",
+  "Show {name} list": "{name} 목록 보기",
   "{name} list": "{name} 목록",
   "{name}, Online": "{name}, 온라인",
   "{name}, Not installed": "{name}, 설치되지 않음",
@@ -1373,5 +1373,7 @@
   "More fonts…": "글꼴 더 보기…",
   "Width": "너비",
   "System Fonts": "시스템 글꼴",
-  "Untitled document": "제목 없는 문서"
+  "Untitled document": "제목 없는 문서",
+  "Save as Word file": "Word 파일로 저장",
+  "Find and replace in document": "문서에서 찾기 및 바꾸기"
 }

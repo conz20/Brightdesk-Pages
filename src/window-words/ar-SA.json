@@ -1283,7 +1283,7 @@
   "Weather": "طقس",
   "Zodiac": "أبراج",
   "Fonts": "الخطوط",
-  "Show {name} list": "إظهار القائمة: {name}",
+  "Show {name} list": "إظهار قائمة {name}",
   "{name} list": "القائمة: {name}",
   "{name}, Online": "{name}، على الإنترنت",
   "{name}, Not installed": "{name}، غير مثبّت",
@@ -1373,5 +1373,7 @@
   "More fonts…": "المزيد من الخطوط…",
   "Width": "العرض",
   "System Fonts": "خطوط النظام",
-  "Untitled document": "مستند بلا عنوان"
+  "Untitled document": "مستند بلا عنوان",
+  "Save as Word file": "حفظ كملف Word",
+  "Find and replace in document": "البحث والاستبدال في المستند"
 }

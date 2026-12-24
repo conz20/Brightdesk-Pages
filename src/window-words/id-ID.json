@@ -1283,7 +1283,7 @@
   "Weather": "Cuaca",
   "Zodiac": "Zodiak",
   "Fonts": "Font",
-  "Show {name} list": "Tampilkan daftar: {name}",
+  "Show {name} list": "Tampilkan daftar {name}",
   "{name} list": "Daftar: {name}",
   "{name}, Online": "{name}, online",
   "{name}, Not installed": "{name}, tidak terinstal",
@@ -1373,5 +1373,7 @@
   "More fonts…": "Font lainnya…",
   "Width": "Lebar",
   "System Fonts": "Font sistem",
-  "Untitled document": "Dokumen tanpa judul"
+  "Untitled document": "Dokumen tanpa judul",
+  "Save as Word file": "Simpan sebagai file Word",
+  "Find and replace in document": "Cari dan ganti dalam dokumen"
 }

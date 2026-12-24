@@ -1283,7 +1283,7 @@
   "Weather": "Hava durumu",
   "Zodiac": "Burçlar",
   "Fonts": "Yazı tipleri",
-  "Show {name} list": "Listeyi göster: {name}",
+  "Show {name} list": "{name} listesini göster",
   "{name} list": "Liste: {name}",
   "{name}, Online": "{name}, çevrimiçi",
   "{name}, Not installed": "{name}, yüklü değil",
@@ -1373,5 +1373,7 @@
   "More fonts…": "Diğer yazı tipleri…",
   "Width": "Genişlik",
   "System Fonts": "Sistem yazı tipleri",
-  "Untitled document": "Adsız belge"
+  "Untitled document": "Adsız belge",
+  "Save as Word file": "Word dosyası olarak kaydet",
+  "Find and replace in document": "Belgede bul ve değiştir"
 }

@@ -1283,7 +1283,7 @@
   "Weather": "Meteo",
   "Zodiac": "Zodiaco",
   "Fonts": "Tipi di carattere",
-  "Show {name} list": "Mostra elenco: {name}",
+  "Show {name} list": "Mostra l’elenco {name}",
   "{name} list": "Elenco: {name}",
   "{name}, Online": "{name}, online",
   "{name}, Not installed": "{name}, non installato",
@@ -1373,5 +1373,7 @@
   "More fonts…": "Altri caratteri…",
   "Width": "Larghezza",
   "System Fonts": "Caratteri di sistema",
-  "Untitled document": "Documento senza titolo"
+  "Untitled document": "Documento senza titolo",
+  "Save as Word file": "Salva come file Word",
+  "Find and replace in document": "Trova e sostituisci nel documento"
 }

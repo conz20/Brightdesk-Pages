@@ -1283,7 +1283,7 @@
   "Weather": "Météo",
   "Zodiac": "Zodiaque",
   "Fonts": "Polices",
-  "Show {name} list": "Afficher la liste : {name}",
+  "Show {name} list": "Afficher la liste {name}",
   "{name} list": "Liste : {name}",
   "{name}, Online": "{name}, en ligne",
   "{name}, Not installed": "{name}, non installée",
@@ -1373,5 +1373,7 @@
   "More fonts…": "Autres polices…",
   "Width": "Largeur",
   "System Fonts": "Polices du système",
-  "Untitled document": "Document sans titre"
+  "Untitled document": "Document sans titre",
+  "Save as Word file": "Enregistrer en fichier Word",
+  "Find and replace in document": "Rechercher et remplacer dans le document"
 }

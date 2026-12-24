@@ -1283,7 +1283,7 @@
   "Weather": "天気",
   "Zodiac": "星座",
   "Fonts": "フォント",
-  "Show {name} list": "{name} の一覧を表示",
+  "Show {name} list": "{name}の一覧を表示",
   "{name} list": "{name} の一覧",
   "{name}, Online": "{name}、オンライン",
   "{name}, Not installed": "{name}、未インストール",
@@ -1373,5 +1373,7 @@
   "More fonts…": "その他のフォント…",
   "Width": "幅",
   "System Fonts": "システム フォント",
-  "Untitled document": "無題のドキュメント"
+  "Untitled document": "無題のドキュメント",
+  "Save as Word file": "Word ファイルとして保存",
+  "Find and replace in document": "文書内で検索と置換"
 }
