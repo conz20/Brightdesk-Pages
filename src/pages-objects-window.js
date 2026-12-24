@@ -203,6 +203,7 @@ function openPagesShapes() {
         title: name
       });
       button.setAttribute('aria-label', name);
+      button.dataset.shape = name;
       button.append(
         makePagesElement('img', {
           alt: '',
@@ -228,7 +229,8 @@ function openPagesShapes() {
   }
   find.input.addEventListener('input', () => {
     const wanted = find.input.value.trim().toLocaleLowerCase();
-    groups.querySelectorAll('button').forEach(button => (button.hidden = !button.title.toLocaleLowerCase().includes(wanted)));
+    // The title is the name in the chosen language. The English name is found too.
+    groups.querySelectorAll('button').forEach(button => (button.hidden = ![button.title, button.dataset.shape].some(name => name.toLocaleLowerCase().includes(wanted))));
     groups.querySelectorAll('section').forEach(part => (part.hidden = !part.querySelector('button:not([hidden])')));
     none.hidden = Boolean(groups.querySelector('section:not([hidden])'));
   });

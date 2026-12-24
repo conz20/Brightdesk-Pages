@@ -15,13 +15,15 @@
     '#pages-status-bar',
     '#pages-ruler',
     '#update-message',
+    '#recovery-banner',
   ];
   // Menus, pop-up windows and the File area are made when they are opened.
-  const OPENED = '.pages-menu, dialog.pages-dialog, .bd-file-area';
-  // Words of the person inside those places: headings, pages of the document and fonts.
+  const OPENED = '.pages-menu, dialog.pages-dialog, dialog.bd-type, .bd-file-area';
+  // Words of the person inside those places: headings, pages of the document and fonts. Names of
+  // fonts and of their styles, and the text that shows a font, are never translated either.
   const OWN_WORDS =
-    '[contenteditable="true"], .pages-document-page, .pages-outline-item, .pages-page-link span, [data-style^="own-"], .language-card, [data-own-words], .pages-source > p, .pages-place-list, .bd-file-row:has(time) b, .bd-file-facts dd';
-  const ATTRIBUTES = ['title', 'aria-label', 'placeholder', 'data-tooltip'];
+    '[contenteditable="true"], .pages-document-page, .pages-outline-item, .pages-page-link span, [data-style^="own-"], .language-card, [data-own-words], .pages-source > p, .pages-place-list, .bd-file-row:has(time) b, .bd-file-facts dd, .bd-list-name, .bd-title, .bd-specimen, .bd-controls option, .bd-style-row h3, .bd-compare-row h3';
+  const ATTRIBUTES = ['title', 'aria-label', 'placeholder', 'data-tooltip', 'label'];
   const SHORTCUTS =
     /^(.*?)((?: \((?:(?:Ctrl|Alt|Shift|Cmd)\+[^)]*|F\d{1,2}|(?:Shift|Alt|Ctrl)\+F\d{1,2})\))+)$/;
 

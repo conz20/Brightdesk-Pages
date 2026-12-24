@@ -163,6 +163,111 @@ test('the start page, every template and the status bar are shown in every langu
   assert.equal(say('Horizontal ruler in centimetres for A4 Landscape'), 'Horizontales Lineal in Zentimetern für A4 Querformat');
 });
 
+test('the Print page and the File pages are shown in every language', () => {
+  const shown = new Set([
+    // Wording that is put together while the program runs.
+    'Print all pages', 'Print the page in the preview', 'Type the page numbers', 'Only print odd pages', 'Only print even pages',
+    '{count} page per sheet', '{count} pages per sheet', 'of {count}', 'Top and bottom {number} cm, sides {number2} cm', 'Show the Home page when {name} starts'
+  ]);
+  for (const file of [['vendor', 'brightdesk-printing', 'desktop', 'print-page.js'], ['vendor', 'brightdesk-printing', 'desktop', 'print-settings.js'], ['frame', 'file-area.js']]) {
+    for (const [, literal] of read(...file).matchAll(/(?:\b(?:caption|note|title|placeholder|label):|\w+: \[|\b(?:say|box|setAttribute\('aria-label',|setAttribute\('title',)\(?)\s*'((?:[^'\\]|\\.)+)'/g)) {
+      const words = literal.replace(/\\'/g, "'");
+      if (/^[A-Z].*[a-z]{2}/.test(words)) shown.add(words);
+    }
+  }
+  // These papers have the same name everywhere.
+  for (const paper of ['Letter', 'Legal', 'Tabloid']) shown.delete(paper);
+  assert.ok(shown.size > 60, `only ${shown.size} phrases found`);
+  for (const { code } of translated) {
+    const words = wordsOf(code);
+    assert.deepEqual([...shown].filter(english => !Object.hasOwn(words, english)), [], code);
+  }
+  const say = loadWindowWords().makeTranslator(wordsOf('de-DE'));
+  assert.equal(say('1 page per sheet'), '1 Seite pro Blatt');
+  assert.equal(say('21 cm x 29.7 cm'), '21 × 29.7 cm');
+  assert.equal(say('Pages per sheet: 4 pages per sheet'), 'Seiten pro Blatt: 4 Seiten pro Blatt');
+  assert.equal(say('Top and bottom 2.54 cm, sides 1.27 cm'), 'Oben/unten 2.54, Seite 1.27 cm');
+  assert.equal(say('Show the Home page when Brightdesk Pages starts'), 'Startseite anzeigen, wenn Brightdesk Pages gestartet wird');
+});
+
+test('the recovery message and the windows of the Insert and Review tabs are shown in every language', () => {
+  assert.match(read('window-words.js'), /'#recovery-banner'/);
+  const banner = /<section id="recovery-banner"[\s\S]*?<\/section>/.exec(read('index.html'))[0];
+  const shown = [...banner.matchAll(/>([^<>]*[a-z][^<>]*)</g), ...banner.matchAll(/aria-label="([^"]+)"/g)].map(match => match[1].trim());
+  assert.ok(shown.length >= 5, shown.join(' | '));
+  for (const [, caption] of read('pages-safety-window.js').matchAll(/caption: '([^']+)'/g)) shown.push(caption);
+  for (const { code } of translated) {
+    const words = wordsOf(code);
+    assert.deepEqual(shown.filter(english => !Object.hasOwn(words, english)), [], code);
+  }
+  const say = loadWindowWords().makeTranslator(wordsOf('de-DE'));
+  // The title is the person's own, so it stays as it was written, even when it is a known word.
+  assert.equal(say('Table size · Saved 1/2/2027, 9:00:00 AM. This copy is stored only on this device.'), 'Table size · Gespeichert: 1/2/2027, 9:00:00 AM. Diese Kopie liegt nur auf diesem Gerät.');
+  assert.equal(say('Plan · Saved previously. This copy is stored only on this device.'), 'Plan · Früher gespeichert. Diese Kopie liegt nur auf diesem Gerät.');
+  assert.equal(say('Tracked changes (they are accepted): 3 found'), 'Nachverfolgte Änderungen (werden angenommen): 3 gefunden');
+  assert.equal(say('21 on a page (A4, 63.5 × 38.1 mm)'), '21 pro Seite (A4, 63.5 × 38.1 mm)');
+  assert.equal(say('Mark “Dots” everywhere in the document'), '„Dots“ im ganzen Dokument markieren');
+});
+
+test('every shape and every kind of icon has a name in every language', () => {
+  const library = require('../src/shape-library');
+  const shapes = library.GROUPS.flatMap(group => [group, ...library.names(group)]);
+  assert.ok(shapes.length > 150);
+  for (const { code } of translated) {
+    const words = wordsOf(code);
+    const say = loadWindowWords().makeTranslator(words);
+    assert.deepEqual(shapes.filter(name => !Object.hasOwn(words, name) && !/^Star with \d+ points$/.test(name)), [], code);
+    assert.notEqual(say('Star with 12 points'), 'Star with 12 points', code);
+    // The search words of the icons are English, so the box says which words to type.
+    assert.match(words['Search, such as house, heart or car'], /house.*heart.*car/, code);
+  }
+  const say = loadWindowWords().makeTranslator(wordsOf('de-DE'));
+  assert.equal(say('5241 icons. The first 240 are shown, so search for more.'), '5241 Symbole. Die ersten 240 werden angezeigt; suchen Sie nach weiteren.');
+  assert.match(read('pages-objects-window.js'), /\[button\.title, button\.dataset\.shape\]/);
+});
+
+test('the Fonts window is shown in every language, and names of fonts stay as they are', () => {
+  const ui = ['font-menu.mjs', 'font-preview.mjs', 'font-picker.mjs', 'shared.mjs'].map(file => read('vendor', 'brightdesk-type-preview', 'ui', file)).join('\n');
+  const shown = new Set(['All fonts', 'Online fonts', 'Installed', 'In all programs on this computer', 'All categories', 'Any language', 'Sans Serif', 'Serif', 'Display', 'Handwriting', 'Monospace', 'Other', 'System Fonts']);
+  for (const [, words] of ui.matchAll(/(?:\btext:|placeholder:|'aria-label':|\bbutton\(|\brow\(|title: onDownload \?|label:) '([A-Z][^']+)'/g)) shown.add(words);
+  for (const [, words] of ui.matchAll(/(?:\w{4}|MONO|SOFT|WONK): '([A-Z][a-z]+(?: size)?)'/g)) shown.add(words);
+  assert.ok(shown.size > 40, `only ${shown.size} phrases found`);
+  // The page that shows a font in a document is a sample, so its words are not translated.
+  for (const { code } of translated) {
+    const words = wordsOf(code);
+    assert.deepEqual([...shown].filter(english => !Object.hasOwn(words, english)), [], code);
+  }
+  const source = read('window-words.js');
+  assert.match(source, /OPENED = '[^']*dialog\.bd-type/);
+  for (const own of ['.bd-list-name', '.bd-title', '.bd-specimen', '.bd-controls option', '.bd-style-row h3', '.bd-compare-row h3']) assert.ok(source.includes(own), own);
+  const say = loadWindowWords().makeTranslator(wordsOf('de-DE'));
+  assert.equal(say('Sans Serif · 18 styles'), 'Serifenlos · 18 Schnitte');
+  assert.equal(say('Online · Handwriting'), 'Online · Handschrift');
+  assert.equal(say('2,153 fonts'), '2,153 Schriftarten');
+  assert.equal(say('Sunrise, Online'), 'Sunrise, online');
+  assert.equal(say('Downloading Inter Tight… 40%'), 'Inter Tight wird heruntergeladen … 40 %');
+  assert.equal(say('Aptos is not on this computer. Carlito is a free font with matching widths.'), 'Aptos ist nicht auf diesem Computer. Carlito ist eine kostenlose Schriftart mit gleichen Breiten.');
+});
+
+test('a document without a name is called so in every language, but keeps its English name inside', () => {
+  const app = read('app.js');
+  const code = /function shownPagesTitle[\s\S]*?\n}\r?\nfunction storedPagesTitle[\s\S]*?\n}/.exec(app)[0];
+  for (const { code: locale } of translated) {
+    const say = loadWindowWords().makeTranslator(wordsOf(locale));
+    const { shown, stored } = new Function('defaults', 'window', `${code}; return { shown: shownPagesTitle, stored: storedPagesTitle };`)(
+      { pages: { title: 'Untitled document' } }, { BrightdeskWindowWords: { say } });
+    assert.notEqual(shown('Untitled document'), 'Untitled document', locale);
+    // An empty document must not look as if somebody had named it, or it would be offered for recovery.
+    assert.equal(stored(shown('Untitled document')), 'Untitled document', locale);
+    // A name somebody typed is never translated, even when it is a word of the window.
+    assert.equal(shown('Print'), 'Print', locale);
+    assert.equal(stored('Print'), 'Print', locale);
+  }
+  for (const file of ['app.js', 'pages-file.js']) assert.doesNotMatch(read(file), /\(\)\.title\s*=\s*\$\('doc-title'\)\.value/, file);
+  // In Arabic, words start next to their icon.
+  assert.match(read('pages-look.css'), /\[dir="rtl"\] :is\(\.bd-file-row, \.bd-print-box[^}]*text-align: right/);
+});
+
 test('menus, panels and short template lines found by the deeper German check are shown in every language', () => {
   const shown = ["Save as Word file", "Find and replace in document", "Show {name} list"];
   for (const language of translated) {

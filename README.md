@@ -45,9 +45,11 @@ The window of Pages, its menus and its File area can be shown in 34 languages: E
 - Messages are translated too: the notes at the bottom of the window, update messages and the questions Pages asks in a small window, such as "Discard this recovery copy?". A name inside a message, such as a style, a voice or an error from the computer, stays as it was written.
 - Hover tips are translated too, including the longer button tips and explanations, the tips of the picture and table tools and the version line under Help. A keyboard shortcut in a tip stays as it is, such as (Ctrl+Alt+M).
 - The start page is translated too: every template's name, group, description and list of what is inside. The words inside documents made from a template stay as they are.
+- The Print page, Save as, Info, Share, Export and Options are translated too, and so are the recovery message and the windows for diagrams, charts, drawing, WordArt, equations, signatures, labels, tab stops, passwords, inspecting and comparing. Every ready-made shape has a name in every language and is found by that name or its English one. The Fonts window is translated too. Names of fonts, of their styles (such as Semi Bold) and of the single icons stay in English, and so do the words that find an icon.
+- A document without a name is called "Untitled document" in the chosen language. A name you type is never translated.
 - **Menus in every language:** Save as Word file, the Find and replace panel and the font list button are translated too.
 - **Template search in every language:** a template is found by the words shown in the chosen language, and by its English name.
-- **Still in English:** names of shapes and icons, the Fonts window, and a few messages of the older shared screens.
+- **Still in English:** names of single icons, and a few messages of the older shared screens.
 - In Arabic the window runs from right to left. The document area keeps its left-to-right layout.
 
 The words are in `src/window-words/`, one file for each language, and `src/window-words.js` shows them. The tests fail when a word, or a blank such as `{count}`, is missing. Do not change the four oldest files in `src/languages/`: Pages refuses an installed language file that differs from its own.
