@@ -340,6 +340,8 @@ html.pages-window .workspace { position: relative; }
 html.pages-window[dir="rtl"] .pages-dialog .pages-running-row { direction: ltr; }
 html.pages-window[dir="rtl"] .pages-dialog .pages-running-row :is(legend, label) { direction: rtl; }
 html.pages-window[dir="rtl"] .bd-file-rail > button[aria-label]:first-child svg { transform: scaleX(-1); }
+/* Words start next to their icon from the right too. */
+html.pages-window[dir="rtl"] :is(.bd-file-row, .bd-print-box, .bd-print-menu button, .bd-tpl-card) { text-align: right; }
 /* Dark mode shows the document on a dark page, like a dark page in Word: automatic text turns light, and
    colours set on purpose (fills, pictures, coloured words) keep their look. pages-dark-page.js shows any
    word that would be hard to read in a lighter or darker shade of its own colour.
