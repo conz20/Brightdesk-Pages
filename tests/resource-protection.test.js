@@ -71,7 +71,9 @@ test('desktop installer workflow verifies native products and keeps release publ
   assert.ok(workflow.includes('timeout-minutes: 30'));
   assert.ok(workflow.includes('timeout-minutes: 90'));
   assert.ok(workflow.includes('timeout-minutes: 15'));
-  assert.equal((workflow.match(/persist-credentials: false/g) || []).length, 3);
+  const checkouts = (workflow.match(/uses: actions\/checkout@/g) || []).length;
+  assert.ok(checkouts >= 3);
+  assert.equal((workflow.match(/persist-credentials: false/g) || []).length, checkouts);
   assert.ok(workflow.includes('contents: write'));
   assert.ok(workflow.includes('default: false'));
 });
