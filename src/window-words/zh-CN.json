@@ -863,5 +863,8 @@
   "More templates": "更多模板",
   "Start from nothing": "从零开始",
   "Team handbook": "团队手册",
-  "Who to ask for what": "什么事问谁"
+  "Who to ask for what": "什么事问谁",
+  "Save as Word file": "另存为 Word 文件",
+  "Find and replace in document": "在文档中查找和替换",
+  "Show {name} list": "显示{name}列表"
 }

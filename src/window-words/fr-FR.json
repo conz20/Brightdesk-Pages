@@ -863,5 +863,8 @@
   "More templates": "Plus de modèles",
   "Start from nothing": "Partir de zéro",
   "Team handbook": "Guide de l’équipe",
-  "Who to ask for what": "À qui demander quoi"
+  "Who to ask for what": "À qui demander quoi",
+  "Save as Word file": "Enregistrer en fichier Word",
+  "Find and replace in document": "Rechercher et remplacer dans le document",
+  "Show {name} list": "Afficher la liste {name}"
 }

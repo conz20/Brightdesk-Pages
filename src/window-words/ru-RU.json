@@ -863,5 +863,8 @@
   "More templates": "Другие шаблоны",
   "Start from nothing": "Начать с нуля",
   "Team handbook": "Справочник команды",
-  "Who to ask for what": "Кого о чём спросить"
+  "Who to ask for what": "Кого о чём спросить",
+  "Save as Word file": "Сохранить как файл Word",
+  "Find and replace in document": "Найти и заменить в документе",
+  "Show {name} list": "Показать список «{name}»"
 }

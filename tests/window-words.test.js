@@ -162,3 +162,11 @@ test('the start page, every template and the status bar are shown in every langu
   // The paper size is a name; the orientation is a word of the window.
   assert.equal(say('Horizontal ruler in centimetres for A4 Landscape'), 'Horizontales Lineal in Zentimetern für A4 Querformat');
 });
+
+test('menus, panels and short template lines found by the deeper German check are shown in every language', () => {
+  const shown = ["Save as Word file", "Find and replace in document", "Show {name} list"];
+  for (const language of translated) {
+    const words = wordsOf(language.code);
+    for (const english of shown) assert.ok(words[english], `${language.code}: no word for ${english}`);
+  }
+});
