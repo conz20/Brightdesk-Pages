@@ -335,6 +335,7 @@ html.pages-window .pages-dictation button { display: grid; place-items: center; 
 html.pages-window .pages-dictation .icon-accent { stroke: #fff; }
 html.pages-window .pages-dictation :is(b, small) { display: block; min-width: 190px; font-size: 13.5px; }
 html.pages-window .pages-dictation small { color: var(--pl-muted); font-size: 12px; }
+html.pages-window .pages-dictation select { max-width: 170px; min-height: 32px; padding: 4px 8px; color: var(--pl-ink); background: var(--pl-ribbon); border: 1px solid var(--pl-line); border-radius: 6px; font: inherit; font-size: 13px; }
 html.pages-window .workspace { position: relative; }
 /* Arabic: Left and Right mean the real sides of the page, and Back points back. */
 html.pages-window[dir="rtl"] .pages-dialog .pages-running-row { direction: ltr; }
