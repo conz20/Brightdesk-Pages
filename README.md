@@ -121,7 +121,7 @@ These are configured build targets, not confirmation that a package has passed i
 - Insert a cover page, blank page, table, picture, link, drop cap, symbol, caption and page numbers.
 - Set margins, orientation, paper size, indents and the space around paragraphs from the Layout tab.
 - Use Mailings to fill a letter from a CSV list, preview every letter and save them as one PDF. The list is never saved with the document.
-- Dictate in English from the Home tab. Speech becomes text on this computer, with no internet, and no sound is kept. Say "new line" or "new paragraph" on its own to move down.
+- Dictate in 19 languages from the Home tab, and choose the language in the dictation bar. Speech becomes text on this computer, with no internet, and no sound is kept. Say "new line" or "new paragraph" on its own to move down.
 - Use the bottom bar for pages, words, spelling, proofing language, an accessibility check, Focus, four views (Print layout, Web layout, Outline, Draft) and zoom. Zoom enlarges the whole page and never changes the printed document.
 - Right-click the bottom bar to choose what it shows. Tick or untick page number, word count, spelling, language, accessibility, Caps Lock, Num Lock, Focus, views and zoom. The choice is remembered on this device.
 - Copy formatting with Format painter, change case, sort paragraphs and show paragraph marks from the Home tab.

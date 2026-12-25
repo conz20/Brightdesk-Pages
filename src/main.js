@@ -483,7 +483,7 @@ const speechService = createSpeechService({
 function requireSpeechSender(event) {
   if (!senderIsMainFrame(event) || selectedProductId !== 'pages') throw new Error('Invalid dictation request.');
 }
-ipcMain.handle('speech:start', event => { requireSpeechSender(event); return speechService.start(); });
+ipcMain.handle('speech:start', (event, language) => { requireSpeechSender(event); return speechService.start(language); });
 ipcMain.handle('speech:recognise', (event, samples) => { requireSpeechSender(event); return speechService.recognise(samples); });
 ipcMain.handle('speech:stop', event => { requireSpeechSender(event); speechService.stop(); });
 ipcMain.handle('speech:arm-microphone', async event => {
