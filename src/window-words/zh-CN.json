@@ -454,6 +454,8 @@
   "Version {name}. Free and independent. Your documents stay on this device.": "版本 {name}。免费且独立。你的文档保存在此设备上。",
   "Drag to change the two halves. Double-click to close the lower one": "拖动可调整上下两部分。双击可关闭下方部分",
   "Stop dictating": "停止听写",
+  "Stays on this computer": "仅保留在此计算机上",
+  "Dictation language": "听写语言",
   "List every source you cited": "列出你引用的所有来源",
   "Drag to change the size": "拖动可调整大小",
   "Crop the picture": "裁剪图片",
@@ -1392,7 +1394,5 @@
   "Remove from your templates": "从你的模板中移除",
   "Your templates are kept on this device and work without the internet.": "你的模板保存在这台设备上，无需联网即可使用。",
   "Your template": "你的模板",
-  "Remove this template? The file you downloaded is not changed.": "要移除此模板吗？你下载的文件不会改变。",
-  "Stays on this computer": "仅保留在此计算机上",
-  "Dictation language": "听写语言"
+  "Remove this template? The file you downloaded is not changed.": "要移除此模板吗？你下载的文件不会改变。"
 }

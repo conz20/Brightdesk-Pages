@@ -454,6 +454,8 @@
   "Version {name}. Free and independent. Your documents stay on this device.": "Toleo {name}. Bila malipo na huru. Hati zako zinabaki kwenye kifaa hiki.",
   "Drag to change the two halves. Double-click to close the lower one": "Buruta ili kubadilisha nusu mbili. Bofya mara mbili ili kufunga ile ya chini",
   "Stop dictating": "Acha kuamuru",
+  "Stays on this computer": "Hubaki kwenye kompyuta hii",
+  "Dictation language": "Lugha ya imla",
   "List every source you cited": "Orodhesha kila chanzo ulichodondoa",
   "Drag to change the size": "Buruta ili kubadilisha ukubwa",
   "Crop the picture": "Punguza picha",
@@ -1392,7 +1394,5 @@
   "Remove from your templates": "Ondoa kwenye violezo vyako",
   "Your templates are kept on this device and work without the internet.": "Violezo vyako hubaki kwenye kifaa hiki na hufanya kazi bila intaneti.",
   "Your template": "Kiolezo chako",
-  "Remove this template? The file you downloaded is not changed.": "Uondoe kiolezo hiki? Faili uliyopakua haibadiliki.",
-  "Stays on this computer": "Hubaki kwenye kompyuta hii",
-  "Dictation language": "Lugha ya imla"
+  "Remove this template? The file you downloaded is not changed.": "Uondoe kiolezo hiki? Faili uliyopakua haibadiliki."
 }

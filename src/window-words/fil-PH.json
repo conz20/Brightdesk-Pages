@@ -454,6 +454,8 @@
   "Version {name}. Free and independent. Your documents stay on this device.": "Bersyon {name}. Libre at independiyente. Nananatili sa device na ito ang iyong mga dokumento.",
   "Drag to change the two halves. Double-click to close the lower one": "I-drag para baguhin ang dalawang hati. Mag-double-click para isara ang nasa ibaba",
   "Stop dictating": "Ihinto ang pagdidikta",
+  "Stays on this computer": "Nananatili sa computer na ito",
+  "Dictation language": "Wika ng pagdidikta",
   "List every source you cited": "Ilista ang lahat ng pinagkunang sinipi mo",
   "Drag to change the size": "I-drag para baguhin ang laki",
   "Crop the picture": "I-crop ang larawan",
@@ -1392,7 +1394,5 @@
   "Remove from your templates": "Alisin sa mga template mo",
   "Your templates are kept on this device and work without the internet.": "Nananatili ang mga template mo sa device na ito at gumagana nang walang internet.",
   "Your template": "Template mo",
-  "Remove this template? The file you downloaded is not changed.": "Alisin ang template na ito? Hindi mababago ang file na na-download mo.",
-  "Stays on this computer": "Nananatili sa computer na ito",
-  "Dictation language": "Wika ng pagdidikta"
+  "Remove this template? The file you downloaded is not changed.": "Alisin ang template na ito? Hindi mababago ang file na na-download mo."
 }

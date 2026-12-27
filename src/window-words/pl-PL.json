@@ -454,6 +454,8 @@
   "Version {name}. Free and independent. Your documents stay on this device.": "Wersja {name}. Bezpłatny i niezależny program. Dokumenty pozostają na tym urządzeniu.",
   "Drag to change the two halves. Double-click to close the lower one": "Przeciągnij, aby zmienić proporcje obu części. Kliknij dwukrotnie, aby zamknąć dolną",
   "Stop dictating": "Zakończ dyktowanie",
+  "Stays on this computer": "Pozostaje na tym komputerze",
+  "Dictation language": "Język dyktowania",
   "List every source you cited": "Wymień wszystkie cytowane źródła",
   "Drag to change the size": "Przeciągnij, aby zmienić rozmiar",
   "Crop the picture": "Przytnij obraz",
@@ -1392,7 +1394,5 @@
   "Remove from your templates": "Usuń ze swoich szablonów",
   "Your templates are kept on this device and work without the internet.": "Twoje szablony pozostają na tym urządzeniu i działają bez internetu.",
   "Your template": "Twój szablon",
-  "Remove this template? The file you downloaded is not changed.": "Usunąć ten szablon? Pobrany plik się nie zmieni.",
-  "Stays on this computer": "Pozostaje na tym komputerze",
-  "Dictation language": "Język dyktowania"
+  "Remove this template? The file you downloaded is not changed.": "Usunąć ten szablon? Pobrany plik się nie zmieni."
 }

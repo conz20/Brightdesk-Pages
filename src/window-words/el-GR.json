@@ -454,6 +454,8 @@
   "Version {name}. Free and independent. Your documents stay on this device.": "Έκδοση {name}. Δωρεάν και ανεξάρτητο. Τα έγγραφά σας παραμένουν σε αυτήν τη συσκευή.",
   "Drag to change the two halves. Double-click to close the lower one": "Σύρετε για να αλλάξετε τα δύο μέρη. Κάντε διπλό κλικ για να κλείσετε το κάτω",
   "Stop dictating": "Διακοπή υπαγόρευσης",
+  "Stays on this computer": "Παραμένει σε αυτόν τον υπολογιστή",
+  "Dictation language": "Γλώσσα υπαγόρευσης",
   "List every source you cited": "Καταγράψτε κάθε πηγή στην οποία παραπέμψατε",
   "Drag to change the size": "Σύρετε για να αλλάξετε το μέγεθος",
   "Crop the picture": "Περικοπή της εικόνας",
@@ -1392,7 +1394,5 @@
   "Remove from your templates": "Κατάργηση από τα πρότυπά σας",
   "Your templates are kept on this device and work without the internet.": "Τα πρότυπά σας μένουν σε αυτήν τη συσκευή και λειτουργούν χωρίς διαδίκτυο.",
   "Your template": "Το πρότυπό σας",
-  "Remove this template? The file you downloaded is not changed.": "Κατάργηση αυτού του προτύπου; Το αρχείο που κατεβάσατε δεν αλλάζει.",
-  "Stays on this computer": "Παραμένει σε αυτόν τον υπολογιστή",
-  "Dictation language": "Γλώσσα υπαγόρευσης"
+  "Remove this template? The file you downloaded is not changed.": "Κατάργηση αυτού του προτύπου; Το αρχείο που κατεβάσατε δεν αλλάζει."
 }

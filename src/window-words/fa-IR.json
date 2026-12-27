@@ -454,6 +454,8 @@
   "Version {name}. Free and independent. Your documents stay on this device.": "نسخه {name}. رایگان و مستقل. سندهای شما روی همین دستگاه می‌مانند.",
   "Drag to change the two halves. Double-click to close the lower one": "برای تغییر دو نیمه بکشید. برای بستن نیمهٔ پایینی دو بار کلیک کنید",
   "Stop dictating": "توقف دیکته",
+  "Stays on this computer": "در همین رایانه می‌ماند",
+  "Dictation language": "زبان دیکته",
   "List every source you cited": "همه منابعی را که به آن‌ها ارجاع داده‌اید فهرست کنید",
   "Drag to change the size": "برای تغییر اندازه بکشید",
   "Crop the picture": "برش تصویر",
@@ -1392,7 +1394,5 @@
   "Remove from your templates": "حذف از الگوهای شما",
   "Your templates are kept on this device and work without the internet.": "الگوهای شما روی این دستگاه می‌مانند و بدون اینترنت کار می‌کنند.",
   "Your template": "الگوی شما",
-  "Remove this template? The file you downloaded is not changed.": "این الگو حذف شود؟ پرونده‌ای که دریافت کرده‌اید تغییر نمی‌کند.",
-  "Stays on this computer": "در همین رایانه می‌ماند",
-  "Dictation language": "زبان دیکته"
+  "Remove this template? The file you downloaded is not changed.": "این الگو حذف شود؟ پرونده‌ای که دریافت کرده‌اید تغییر نمی‌کند."
 }

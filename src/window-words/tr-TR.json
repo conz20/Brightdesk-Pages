@@ -454,6 +454,8 @@
   "Version {name}. Free and independent. Your documents stay on this device.": "Sürüm {name}. Ücretsiz ve bağımsız. Belgeleriniz bu cihazda kalır.",
   "Drag to change the two halves. Double-click to close the lower one": "İki yarıyı değiştirmek için sürükleyin. Alttakini kapatmak için çift tıklayın",
   "Stop dictating": "Dikteyi durdur",
+  "Stays on this computer": "Bu bilgisayarda kalır",
+  "Dictation language": "Dikte dili",
   "List every source you cited": "Alıntıladığınız her kaynağı listeleyin",
   "Drag to change the size": "Boyutu değiştirmek için sürükleyin",
   "Crop the picture": "Resmi kırp",
@@ -1392,7 +1394,5 @@
   "Remove from your templates": "Şablonlarınızdan kaldır",
   "Your templates are kept on this device and work without the internet.": "Şablonlarınız bu cihazda saklanır ve internet olmadan çalışır.",
   "Your template": "Şablonunuz",
-  "Remove this template? The file you downloaded is not changed.": "Bu şablon kaldırılsın mı? İndirdiğiniz dosya değişmez.",
-  "Stays on this computer": "Bu bilgisayarda kalır",
-  "Dictation language": "Dikte dili"
+  "Remove this template? The file you downloaded is not changed.": "Bu şablon kaldırılsın mı? İndirdiğiniz dosya değişmez."
 }

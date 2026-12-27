@@ -454,6 +454,8 @@
   "Version {name}. Free and independent. Your documents stay on this device.": "ورژن {name}۔ مفت اور خود مختار۔ آپ کی دستاویزات اسی ڈیوائس پر رہتی ہیں۔",
   "Drag to change the two halves. Double-click to close the lower one": "دونوں حصوں کا سائز بدلنے کے لیے گھسیٹیں۔ نیچے والا بند کرنے کے لیے ڈبل کلک کریں",
   "Stop dictating": "املا بند کریں",
+  "Stays on this computer": "اسی کمپیوٹر پر رہتا ہے",
+  "Dictation language": "املا کی زبان",
   "List every source you cited": "تمام حوالہ شدہ ماخذ کی فہرست بنائیں",
   "Drag to change the size": "سائز بدلنے کے لیے گھسیٹیں",
   "Crop the picture": "تصویر تراشیں",
@@ -1392,7 +1394,5 @@
   "Remove from your templates": "اپنے سانچوں سے ہٹائیں",
   "Your templates are kept on this device and work without the internet.": "آپ کے سانچے اس ڈیوائس پر رہتے ہیں اور انٹرنیٹ کے بغیر کام کرتے ہیں۔",
   "Your template": "آپ کا سانچہ",
-  "Remove this template? The file you downloaded is not changed.": "یہ سانچہ ہٹائیں؟ آپ کی ڈاؤن لوڈ کردہ فائل نہیں بدلے گی۔",
-  "Stays on this computer": "اسی کمپیوٹر پر رہتا ہے",
-  "Dictation language": "املا کی زبان"
+  "Remove this template? The file you downloaded is not changed.": "یہ سانچہ ہٹائیں؟ آپ کی ڈاؤن لوڈ کردہ فائل نہیں بدلے گی۔"
 }

@@ -454,6 +454,8 @@
   "Version {name}. Free and independent. Your documents stay on this device.": "Versione {name}. Gratuito e indipendente. I tuoi documenti restano su questo dispositivo.",
   "Drag to change the two halves. Double-click to close the lower one": "Trascina per cambiare le due metà. Fai doppio clic per chiudere quella in basso",
   "Stop dictating": "Interrompi la dettatura",
+  "Stays on this computer": "Resta su questo computer",
+  "Dictation language": "Lingua di dettatura",
   "List every source you cited": "Elenca tutte le fonti citate",
   "Drag to change the size": "Trascina per cambiare le dimensioni",
   "Crop the picture": "Ritaglia l’immagine",
@@ -1392,7 +1394,5 @@
   "Remove from your templates": "Rimuovi dai tuoi modelli",
   "Your templates are kept on this device and work without the internet.": "I tuoi modelli restano su questo dispositivo e funzionano senza internet.",
   "Your template": "Il tuo modello",
-  "Remove this template? The file you downloaded is not changed.": "Rimuovere questo modello? Il file scaricato non viene modificato.",
-  "Stays on this computer": "Resta su questo computer",
-  "Dictation language": "Lingua di dettatura"
+  "Remove this template? The file you downloaded is not changed.": "Rimuovere questo modello? Il file scaricato non viene modificato."
 }

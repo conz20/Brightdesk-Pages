@@ -454,6 +454,8 @@
   "Version {name}. Free and independent. Your documents stay on this device.": "バージョン {name}。無料で独立しています。文書はこのデバイスに保存されます。",
   "Drag to change the two halves. Double-click to close the lower one": "ドラッグで上下の大きさを変更します。ダブルクリックで下側を閉じます",
   "Stop dictating": "ディクテーションを停止",
+  "Stays on this computer": "このコンピューターから外に出ません",
+  "Dictation language": "音声入力の言語",
   "List every source you cited": "引用したすべての資料を一覧にします",
   "Drag to change the size": "ドラッグでサイズを変更",
   "Crop the picture": "画像をトリミング",
@@ -1392,7 +1394,5 @@
   "Remove from your templates": "自分のテンプレートから削除",
   "Your templates are kept on this device and work without the internet.": "自分のテンプレートはこのデバイスに保存され、インターネットなしで使えます。",
   "Your template": "自分のテンプレート",
-  "Remove this template? The file you downloaded is not changed.": "このテンプレートを削除しますか？ダウンロードしたファイルは変更されません。",
-  "Stays on this computer": "このコンピューターから外に出ません",
-  "Dictation language": "音声入力の言語"
+  "Remove this template? The file you downloaded is not changed.": "このテンプレートを削除しますか？ダウンロードしたファイルは変更されません。"
 }

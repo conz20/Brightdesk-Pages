@@ -454,6 +454,8 @@
   "Version {name}. Free and independent. Your documents stay on this device.": "גרסה {name}. חינמי ועצמאי. המסמכים שלכם נשארים במכשיר זה.",
   "Drag to change the two halves. Double-click to close the lower one": "גרירה לשינוי שני החלקים. לחיצה כפולה לסגירת התחתון",
   "Stop dictating": "הפסקת ההכתבה",
+  "Stays on this computer": "נשאר במחשב הזה",
+  "Dictation language": "שפת ההכתבה",
   "List every source you cited": "פרטו כל מקור שציטטתם",
   "Drag to change the size": "גרירה לשינוי הגודל",
   "Crop the picture": "חיתוך התמונה",
@@ -1392,7 +1394,5 @@
   "Remove from your templates": "הסרה מהתבניות שלך",
   "Your templates are kept on this device and work without the internet.": "התבניות שלך נשמרות במכשיר זה ופועלות ללא אינטרנט.",
   "Your template": "התבנית שלך",
-  "Remove this template? The file you downloaded is not changed.": "להסיר תבנית זו? הקובץ שהורדת לא ישתנה.",
-  "Stays on this computer": "נשאר במחשב הזה",
-  "Dictation language": "שפת ההכתבה"
+  "Remove this template? The file you downloaded is not changed.": "להסיר תבנית זו? הקובץ שהורדת לא ישתנה."
 }

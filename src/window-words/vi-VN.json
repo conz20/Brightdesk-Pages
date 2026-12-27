@@ -454,6 +454,8 @@
   "Version {name}. Free and independent. Your documents stay on this device.": "Phiên bản {name}. Miễn phí và độc lập. Tài liệu của bạn được giữ trên thiết bị này.",
   "Drag to change the two halves. Double-click to close the lower one": "Kéo để thay đổi hai nửa. Bấm đúp để đóng nửa dưới",
   "Stop dictating": "Dừng đọc chính tả",
+  "Stays on this computer": "Chỉ lưu trên máy tính này",
+  "Dictation language": "Ngôn ngữ đọc chính tả",
   "List every source you cited": "Liệt kê mọi nguồn bạn đã trích dẫn",
   "Drag to change the size": "Kéo để thay đổi kích thước",
   "Crop the picture": "Cắt ảnh",
@@ -1392,7 +1394,5 @@
   "Remove from your templates": "Xóa khỏi mẫu của bạn",
   "Your templates are kept on this device and work without the internet.": "Mẫu của bạn được lưu trên thiết bị này và dùng được khi không có internet.",
   "Your template": "Mẫu của bạn",
-  "Remove this template? The file you downloaded is not changed.": "Xóa mẫu này? Tệp bạn đã tải về không bị thay đổi.",
-  "Stays on this computer": "Chỉ lưu trên máy tính này",
-  "Dictation language": "Ngôn ngữ đọc chính tả"
+  "Remove this template? The file you downloaded is not changed.": "Xóa mẫu này? Tệp bạn đã tải về không bị thay đổi."
 }

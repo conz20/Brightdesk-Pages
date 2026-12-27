@@ -454,6 +454,8 @@
   "Version {name}. Free and independent. Your documents stay on this device.": "பதிப்பு {name}. இலவசமும் சுதந்திரமானதும். உங்கள் ஆவணங்கள் இந்தச் சாதனத்திலேயே இருக்கும்.",
   "Drag to change the two halves. Double-click to close the lower one": "இரு பாதிகளின் அளவை மாற்ற இழுக்கவும். கீழ்ப் பாதியை மூட இருமுறை கிளிக் செய்யவும்",
   "Stop dictating": "சொல்வதை எழுதுதலை நிறுத்து",
+  "Stays on this computer": "இந்தக் கணினியிலேயே இருக்கும்",
+  "Dictation language": "சொல்வதை எழுதும் மொழி",
   "List every source you cited": "நீங்கள் மேற்கோள் காட்டிய எல்லா ஆதாரங்களையும் பட்டியலிடுங்கள்",
   "Drag to change the size": "அளவை மாற்ற இழுக்கவும்",
   "Crop the picture": "படத்தைச் செதுக்கு",
@@ -1392,7 +1394,5 @@
   "Remove from your templates": "உங்கள் வார்ப்புருக்களிலிருந்து அகற்று",
   "Your templates are kept on this device and work without the internet.": "உங்கள் வார்ப்புருக்கள் இந்தச் சாதனத்திலேயே இருக்கும், இணையம் இல்லாமல் வேலை செய்யும்.",
   "Your template": "உங்கள் வார்ப்புரு",
-  "Remove this template? The file you downloaded is not changed.": "இந்த வார்ப்புருவை அகற்றவா? நீங்கள் பதிவிறக்கிய கோப்பு மாறாது.",
-  "Stays on this computer": "இந்தக் கணினியிலேயே இருக்கும்",
-  "Dictation language": "சொல்வதை எழுதும் மொழி"
+  "Remove this template? The file you downloaded is not changed.": "இந்த வார்ப்புருவை அகற்றவா? நீங்கள் பதிவிறக்கிய கோப்பு மாறாது."
 }

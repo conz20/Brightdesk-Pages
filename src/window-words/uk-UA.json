@@ -454,6 +454,8 @@
   "Version {name}. Free and independent. Your documents stay on this device.": "Версія {name}. Безкоштовно й незалежно. Ваші документи залишаються на цьому пристрої.",
   "Drag to change the two halves. Double-click to close the lower one": "Перетягніть, щоб змінити дві частини. Двічі клацніть, щоб закрити нижню",
   "Stop dictating": "Припинити диктування",
+  "Stays on this computer": "Залишається на цьому комп’ютері",
+  "Dictation language": "Мова диктування",
   "List every source you cited": "Перелічити всі процитовані джерела",
   "Drag to change the size": "Перетягніть, щоб змінити розмір",
   "Crop the picture": "Обрізати зображення",
@@ -1392,7 +1394,5 @@
   "Remove from your templates": "Видалити з ваших шаблонів",
   "Your templates are kept on this device and work without the internet.": "Ваші шаблони зберігаються на цьому пристрої та працюють без інтернету.",
   "Your template": "Ваш шаблон",
-  "Remove this template? The file you downloaded is not changed.": "Видалити цей шаблон? Завантажений файл не зміниться.",
-  "Stays on this computer": "Залишається на цьому комп’ютері",
-  "Dictation language": "Мова диктування"
+  "Remove this template? The file you downloaded is not changed.": "Видалити цей шаблон? Завантажений файл не зміниться."
 }
