@@ -98,3 +98,9 @@ test("hidden button names stay readable to screen readers and an opened group sh
   assert.match(source, /setAttribute\("aria-expanded", "true"\)/);
   assert.match(source, /event\.key === "Escape"/);
 });
+
+test("after folding, folded groups open again wherever they now fit, so no space is left empty", () => {
+  const source = read("pages-ribbon-fit.js");
+  assert.match(source, /const used = applyUntilFits\(overflows, stepsFor\(toolbar\)\);\s*refill\(toolbar, overflows\);/);
+  assert.match(source, /unfold\(group\);\s*if \(overflows\(\)\) fold\(group\);/);
+});

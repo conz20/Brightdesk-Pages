@@ -110,6 +110,21 @@
       group.insertBefore(button, row);
     }
 
+  function unfold(group) {
+    group.querySelector(":scope > .pages-ribbon-fold")?.remove();
+    group.classList.remove("is-folded");
+    group.querySelector(".pages-ribbon-folded-row")?.classList.remove("pages-ribbon-folded-row");
+  }
+
+  // After folding until it fits, open again any folded group that now fits, from the left.
+  function refill(toolbar, overflows) {
+    for (const group of [...toolbar.querySelectorAll(".ribbon-group.is-folded")]) {
+      unfold(group);
+      if (overflows()) fold(group);
+    }
+  }
+
+
     function stepsFor(toolbar) {
       const steps = [];
       for (const gallery of toolbar.querySelectorAll(
@@ -135,10 +150,10 @@
     function fitToWidth(toolbar) {
       if (!toolbar) return 0;
       reset(toolbar);
-      return applyUntilFits(
-        () => toolbar.scrollWidth > toolbar.clientWidth + 1,
-        stepsFor(toolbar),
-      );
+      const overflows = () => toolbar.scrollWidth > toolbar.clientWidth + 1;
+    const used = applyUntilFits(overflows, stepsFor(toolbar));
+    refill(toolbar, overflows);
+    return used;
     }
 
     /** Fits now and again whenever the ribbon changes size; closes an open folded group on outside clicks or Escape. */
