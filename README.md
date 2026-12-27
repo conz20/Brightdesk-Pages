@@ -35,7 +35,7 @@ Brightdesk Pages is its own separate program. It opens, works and closes without
 
 ## Languages
 
-The window of Pages, its menus and its File area can be shown in 16 languages: English (Australia), Arabic, Chinese (Simplified and Traditional), French, German, Hindi, Indonesian, Italian, Japanese, Korean, Portuguese (Brazil), Russian, Spanish, Turkish and Vietnamese.
+The window of Pages, its menus and its File area can be shown in 34 languages: English (Australia), Amharic, Arabic, Bengali, Chinese (Simplified and Traditional), Czech, Dutch, Filipino, French, German, Greek, Hausa, Hebrew, Hindi, Indonesian, Italian, Japanese, Korean, Malay, Persian, Polish, Portuguese (Brazil), Russian, Spanish, Swahili, Swedish, Tamil, Thai, Turkish, Ukrainian, Urdu, Vietnamese and Yoruba. Arabic, Hebrew, Persian and Urdu are shown right to left.
 
 - **Installer security fix (plist)**: the installer maker now uses plist 6.0.0, which fixes the binary parser problem GHSA-rwwr-mcmf-whxp. `tests/plist-security.test.js` keeps it that way until electron-builder ships the fix itself.
 - The first time it opens, Pages uses the language of the computer when it is one of these, and English otherwise. Another language can be chosen under Help, Languages. It works at once and needs no internet.
@@ -49,6 +49,7 @@ The window of Pages, its menus and its File area can be shown in 16 languages: E
 - A document without a name is called "Untitled document" in the chosen language. A name you type is never translated.
 - **Menus in every language:** Save as Word file, the Find and replace panel and the font list button are translated too.
 - **Template search in every language:** a template is found by the words shown in the chosen language, and by its English name.
+- **Your own templates in every language:** the buttons, notes and questions for importing, checking and removing your own templates are translated too.
 - **Still in English:** names of single icons, and a few messages of the older shared screens.
 - In Arabic the window runs from right to left. The document area keeps its left-to-right layout.
 
@@ -370,6 +371,10 @@ On Windows and Linux, Electron's built-in spell checker used to download diction
 ### Saved work after a sudden stop
 
 `src/storage-durability.js` writes saved work to disk every second. Before this, work shown as saved could be lost if the program was forced to stop within a few seconds. Changes from the last second or so can still be lost.
+
+### Intel Mac installer check
+
+The macOS installer is universal: it runs on Apple-chip and Intel Macs. After the installer matrix, a GitHub-hosted Intel Mac (`macos-15-intel`) takes the same macOS installer, checks that its Rust document engine starts and lays out a document there, and installs it, uses it without internet, installs it again and uninstalls it.
 
 ### Linux installer names
 
