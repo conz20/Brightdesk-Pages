@@ -88,7 +88,7 @@ Branch `feat/computer-language-2026-12-27`, made from main at `c334d32bb822be995
 - **Offline:** the language packs, dictionaries, speech files and fonts it chooses from are all already on the computer. A font that would need a download is only named, never loaded.
 - **Commands and results (Linux, Ubuntu 24.04.5 container, x86_64, Node.js 26.14.0, Electron from package-lock):**
   - `node --test tests/language-detection.test.js` — 17 of 17 passed. Without this change the file fails, because `src/language-detection.js` does not exist.
-  - `npm test` — 1107 tests: 1095 passed, 1 failed, 11 skipped. The one failure, 'every language has every word of the window', is already on main and is not caused by this change; #431, which another session has open adds the missing words.
+  - `npm test` — 1107 tests: 1096 passed, 0 failed, 11 skipped (the 4 end-to-end language checks, which need a display, and 7 that were skipped before), after merging main with #431.
   - `BRIGHTDESK_OFFLINE_E2E=1 xvfb-run -a npm run test:offline` — 9 of 9 passed, including the 4 language checks: German, Thai, Welsh and Arabic computers, with no requests outside the computer.
 - **Windows and macOS:** outstanding until the Offline acceptance workflow on this pull request has run there. A test on Linux is not evidence for them.
 - **Not yet done:** menus for the 59 catalogue languages that have no translation yet (marked "none yet" in the catalogue); the 33 translated menu packs are machine-made and marked as not yet checked by a native speaker; spelling for a language without a Brightdesk dictionary on Windows and Linux; dictation in languages without an offline speech model.
