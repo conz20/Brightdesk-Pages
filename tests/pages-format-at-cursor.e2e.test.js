@@ -118,7 +118,7 @@ test(
 
     // Bold turned on after choosing a font adds to it.
     assert.match(stylesAround(bolded.saved, "QQ"), /font-family: "?Roboto/);
-    // On a Mac the bold mark also carries a style. The font that counts is the one checked just above.
+    // macOS writes the bold tag with a style of its own.
     assert.match(bolded.saved, /<(b|strong)(\s[^>]*)?>(<span[^>]*>)*QQ/, "Q should be bold");
 
     // Track Changes keeps marking what is typed; the waiting font does not take typing over.
