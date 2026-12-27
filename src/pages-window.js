@@ -538,9 +538,11 @@ function currentPagesFont() {
   const style = getComputedStyle(element);
   // Zoom changes the size on screen, not the size of the text in the document.
   const points = Number.parseFloat(style.fontSize) * 0.75;
+  // A font or size chosen with nothing selected is shown until the cursor moves, as Word does.
+  const waiting = (typeof pagesFormatAtCursorHere === 'function' && pagesFormatAtCursorHere())?.styles || {};
   return {
-    family: style.fontFamily.split(',')[0].replace(/["']/g, ''),
-    size: points
+    family: (waiting['font-family'] || style.fontFamily).split(',')[0].replace(/["']/g, '').trim(),
+    size: waiting['font-size'] ? Number.parseFloat(waiting['font-size']) : points
   };
 }
 

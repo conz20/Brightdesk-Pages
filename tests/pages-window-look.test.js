@@ -106,6 +106,16 @@ test('alignment, spacing, indent and colours survive reopening a document', () =
   for (const [, colour] of safe.PAGES_HIGHLIGHTS) assert.equal(safe.isSafePagesInlineStyle(`background-color: ${colour};`), true, colour);
 });
 
+test('one piece of text keeps its font, size, colour, highlight and letter spacing together', () => {
+  const safe = loadPagesHelpers();
+  const [, colour] = safe.PAGES_TEXT_COLOURS[1];
+  const [, highlight] = safe.PAGES_HIGHLIGHTS[1];
+  const all = `font-family: "Roboto"; font-size: 24pt; color: ${colour}; background-color: ${highlight}; letter-spacing: 1pt;`;
+  assert.equal(safe.isSafePagesInlineStyle(all), true, all);
+  assert.equal(safe.isSafePagesInlineStyle('font-size: 24pt; font-size: 12pt;'), false, 'the same style twice');
+  assert.equal(safe.isSafePagesInlineStyle(`${all} position: fixed;`), false, 'a sixth, unapproved style');
+});
+
 test('styles that could hide, move or load something are still removed', () => {
   const safe = loadPagesHelpers();
   for (const style of [

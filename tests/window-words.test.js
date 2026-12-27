@@ -34,7 +34,7 @@ test('the newer languages have every word of the language page', () => {
   for (const { code, file } of translated) {
     const { translations, direction } = JSON.parse(read('languages', file));
     assert.deepEqual(PAGES_TRANSLATION_KEYS.filter(key => !translations[key]?.trim()), [], code);
-    assert.equal(direction, code === 'ar-SA' ? 'rtl' : 'ltr');
+    assert.equal(direction, ['ar-SA', 'ur-PK', 'fa-IR', 'he-IL'].includes(code) ? 'rtl' : 'ltr');
   }
 });
 
