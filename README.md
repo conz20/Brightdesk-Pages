@@ -123,6 +123,7 @@ These are configured build targets, not confirmation that a package has passed i
 - Set margins, orientation, paper size, indents and the space around paragraphs from the Layout tab.
 - Use Mailings to fill a letter from a CSV list, preview every letter and save them as one PDF. The list is never saved with the document.
 - Dictate in English from the Home tab. Speech becomes text on this computer, with no internet, and no sound is kept. Say "new line" or "new paragraph" on its own to move down.
+- If Pages' own speech files cannot start, Brightdesk Voice takes over for English. It runs the Moonshine model in its own native host, which the installer carries in `native-host/dictation`, and hears the microphone itself, on this computer. `src/frame/speech-backup.js` decides when it may help: not when the microphone is missing or not allowed, and not in copies without that folder, such as Intel Macs. It has been checked in Brightdesk Voice's own CI with synthetic speech, not yet inside an installed Pages.
 - Use the bottom bar for pages, words, spelling, proofing language, an accessibility check, Focus, four views (Print layout, Web layout, Outline, Draft) and zoom. Zoom enlarges the whole page and never changes the printed document.
 - Right-click the bottom bar to choose what it shows. Tick or untick page number, word count, spelling, language, accessibility, Caps Lock, Num Lock, Focus, views and zoom. The choice is remembered on this device.
 - Copy formatting with Format painter, change case, sort paragraphs and show paragraph marks from the Home tab.
