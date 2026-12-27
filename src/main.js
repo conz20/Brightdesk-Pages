@@ -128,7 +128,8 @@ const waitingFile = createWaitingFile();
 const startArguments = process.argv.slice(1);
 const isOnlyCopy = app.requestSingleInstanceLock({ file: findFile(startArguments) });
 if (isOnlyCopy) waitingFile.ask(startArguments);
-else app.quit();
+// Asking to quit this early keeps the extra copy open for seconds. It has nothing to save, so it leaves at once.
+else app.exit(0);
 function showOpenWindow() {
   if (agreementWindow) { agreementWindow.focus(); return; }
   if (!mainWindow || mainWindow.isDestroyed()) {
