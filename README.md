@@ -346,7 +346,7 @@ The standalone installer preserves the native application identifiers expected b
 - a damaged Word file is refused with a plain message, and the open document stays as it was;
 - no request carries the document, and nothing tries to reach anywhere except the official update locations. In the current run, Pages made no network attempts at all.
 
-It needs a display, so `npm test` skips it. To run it, use `BRIGHTDESK_OFFLINE_E2E=1 npm run test:offline` on Windows or macOS, and put `xvfb-run -a` in front on Linux. To keep the evidence files, set `BRIGHTDESK_OFFLINE_REPORT` to a folder. `.github/workflows/offline-acceptance.yml` runs it on Windows, macOS and Linux for every change to Pages and keeps the evidence for 30 days.
+It needs a display, so `npm test` skips it. To run it, use `BRIGHTDESK_OFFLINE_E2E=1 npm run test:offline` on Windows or macOS, and put `xvfb-run -a` in front on Linux. To keep the evidence files, set `BRIGHTDESK_OFFLINE_REPORT` to a folder. `.github/workflows/offline-acceptance.yml` runs it on Windows, macOS and Linux for every change to Pages and keeps the evidence for 30 days. The bold check accepts the bold tag both as Windows and Linux write it and as macOS writes it, with a style of its own.
 
 It runs Pages from source. The installed builds and update checks against a real release have not been tested offline yet, so the offline-first status remains **Not yet evidenced** until they are.
 
