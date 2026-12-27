@@ -2134,6 +2134,12 @@ function renderToolbar() {
     const dictionaryTools = ribbonGroup(toolbar, 'Dictionary');
     addButton(dictionaryTools, 'Check spelling', checkCurrentDocumentSpelling, 'Check this document with the selected open-source dictionary');
   }
+  // The ribbon gets smaller instead of scrolling when the window is narrow.
+  const ribbonFit = window.BrightdeskPagesRibbonFit;
+  if (launchAppId === 'pages' && ribbonFit) {
+    ribbonFit.watch(toolbar);
+    ribbonFit.fitToWidth(toolbar);
+  }
 }
 function addSheetRow() { const cells = activeDoc().cells; cells.push(Array(cells[0]?.length || 12).fill('')); renderSheet(); persist(); }
 function addSheetColumn() { activeDoc().cells.forEach(row => row.push('')); renderSheet(); persist(); }
