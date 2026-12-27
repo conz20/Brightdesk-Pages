@@ -49,6 +49,7 @@ The window of Pages, its menus and its File area can be shown in 34 languages: E
 - A document without a name is called "Untitled document" in the chosen language. A name you type is never translated.
 - **Menus in every language:** Save as Word file, the Find and replace panel and the font list button are translated too.
 - **Template search in every language:** a template is found by the words shown in the chosen language, and by its English name.
+- **Your own templates in every language:** the buttons, notes and questions for importing, checking and removing your own templates are translated too.
 - **Still in English:** names of single icons, and a few messages of the older shared screens.
 - In Arabic the window runs from right to left. The document area keeps its left-to-right layout.
 
@@ -370,6 +371,10 @@ On Windows and Linux, Electron's built-in spell checker used to download diction
 ### Saved work after a sudden stop
 
 `src/storage-durability.js` writes saved work to disk every second. Before this, work shown as saved could be lost if the program was forced to stop within a few seconds. Changes from the last second or so can still be lost.
+
+### Intel Mac installer check
+
+The macOS installer is universal: it runs on Apple-chip and Intel Macs. After the installer matrix, a GitHub-hosted Intel Mac (`macos-15-intel`) takes the same macOS installer, checks that its Rust document engine starts and lays out a document there, and installs it, uses it without internet, installs it again and uninstalls it.
 
 ### Linux installer names
 

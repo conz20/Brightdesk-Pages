@@ -1375,5 +1375,22 @@
   "System Fonts": "Γραμματοσειρές συστήματος",
   "Untitled document": "Έγγραφο χωρίς τίτλο",
   "Save as Word file": "Αποθήκευση ως αρχείο Word",
-  "Find and replace in document": "Εύρεση και αντικατάσταση στο έγγραφο"
+  "Find and replace in document": "Εύρεση και αντικατάσταση στο έγγραφο",
+  "Your templates": "Τα πρότυπά σας",
+  "Import a template…": "Εισαγωγή προτύπου…",
+  "Find templates online": "Εύρεση προτύπων στο διαδίκτυο",
+  "Opens template websites in your web browser. Download one there, then import it here.": "Ανοίγει ιστοσελίδες με πρότυπα στο πρόγραμμα περιήγησής σας. Κατεβάστε ένα από εκεί και μετά εισαγάγετέ το εδώ.",
+  "Templates you import appear here. They are kept on this device and work without the internet.": "Εδώ εμφανίζονται τα πρότυπα που εισάγετε. Μένουν σε αυτήν τη συσκευή και λειτουργούν χωρίς διαδίκτυο.",
+  "Template imported": "Έγινε εισαγωγή του προτύπου",
+  "This file was not imported.": "Δεν έγινε εισαγωγή αυτού του αρχείου.",
+  "Getting the preview ready…": "Ετοιμάζεται η προεπισκόπηση…",
+  "Imported from {file}": "Εισαγωγή από {file}",
+  "Checked for safety when it was imported, including by {scanner}.": "Ελέγχθηκε για ασφάλεια κατά την εισαγωγή, και από το {scanner}.",
+  "Checked for safety when it was imported. No virus scanner on this computer could check it as well.": "Ελέγχθηκε για ασφάλεια κατά την εισαγωγή. Κανένα πρόγραμμα προστασίας από ιούς σε αυτόν τον υπολογιστή δεν μπόρεσε να το ελέγξει επιπλέον.",
+  "What Brightdesk changed": "Τι άλλαξε το Brightdesk",
+  "What may look different": "Τι μπορεί να φαίνεται διαφορετικό",
+  "Remove from your templates": "Κατάργηση από τα πρότυπά σας",
+  "Your templates are kept on this device and work without the internet.": "Τα πρότυπά σας μένουν σε αυτήν τη συσκευή και λειτουργούν χωρίς διαδίκτυο.",
+  "Your template": "Το πρότυπό σας",
+  "Remove this template? The file you downloaded is not changed.": "Κατάργηση αυτού του προτύπου; Το αρχείο που κατεβάσατε δεν αλλάζει."
 }
