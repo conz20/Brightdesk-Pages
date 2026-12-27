@@ -1375,5 +1375,22 @@
   "System Fonts": "قلم‌های سیستم",
   "Untitled document": "سند بی‌عنوان",
   "Save as Word file": "ذخیره به‌صورت پروندهٔ Word",
-  "Find and replace in document": "یافتن و جایگزینی در سند"
+  "Find and replace in document": "یافتن و جایگزینی در سند",
+  "Your templates": "الگوهای شما",
+  "Import a template…": "وارد کردن الگو…",
+  "Find templates online": "یافتن الگو در اینترنت",
+  "Opens template websites in your web browser. Download one there, then import it here.": "وب‌سایت‌های الگو را در مرورگر شما باز می‌کند. یکی را از آنجا دریافت کنید و سپس اینجا وارد کنید.",
+  "Templates you import appear here. They are kept on this device and work without the internet.": "الگوهایی که وارد می‌کنید اینجا نشان داده می‌شوند. آن‌ها روی این دستگاه می‌مانند و بدون اینترنت کار می‌کنند.",
+  "Template imported": "الگو وارد شد",
+  "This file was not imported.": "این پرونده وارد نشد.",
+  "Getting the preview ready…": "در حال آماده کردن پیش‌نمایش…",
+  "Imported from {file}": "واردشده از {file}",
+  "Checked for safety when it was imported, including by {scanner}.": "هنگام وارد کردن از نظر ایمنی بررسی شد، از جمله با {scanner}.",
+  "Checked for safety when it was imported. No virus scanner on this computer could check it as well.": "هنگام وارد کردن از نظر ایمنی بررسی شد. هیچ ویروس‌یابی روی این رایانه نتوانست آن را جداگانه بررسی کند.",
+  "What Brightdesk changed": "آنچه Brightdesk تغییر داد",
+  "What may look different": "آنچه ممکن است متفاوت دیده شود",
+  "Remove from your templates": "حذف از الگوهای شما",
+  "Your templates are kept on this device and work without the internet.": "الگوهای شما روی این دستگاه می‌مانند و بدون اینترنت کار می‌کنند.",
+  "Your template": "الگوی شما",
+  "Remove this template? The file you downloaded is not changed.": "این الگو حذف شود؟ پرونده‌ای که دریافت کرده‌اید تغییر نمی‌کند."
 }
