@@ -1,0 +1,29 @@
+name: Extra copy of Pages on a Mac (temporary measurement)
+
+# Not for merging. Measures whether an extra copy of Pages closes itself on macOS.
+
+on:
+  push:
+    branches: [check/extra-copy-on-mac]
+
+permissions:
+  contents: read
+
+jobs:
+  measure:
+    name: Extra copies on macos-latest
+    runs-on: macos-latest
+    timeout-minutes: 28
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: main
+          path: main-copy
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 26.14.0
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: ln -s "$PWD/node_modules" main-copy/node_modules
+      - run: node tests/offline/second-copy.js 40 mine=. main=main-copy mine-exit=.:exit
