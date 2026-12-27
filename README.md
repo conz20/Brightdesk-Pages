@@ -52,6 +52,7 @@ The window of Pages, its menus and its File area can be shown in 34 languages: E
 - A document without a name is called "Untitled document" in the chosen language. A name you type is never translated.
 - **Menus in every language:** Save as Word file, the Find and replace panel and the font list button are translated too.
 - **Template search in every language:** a template is found by the words shown in the chosen language, and by its English name.
+- **Your own templates in every language:** the buttons, notes and questions for importing, checking and removing your own templates are translated too.
 - **Still in English:** names of single icons, and a few messages of the older shared screens.
 - In Arabic the window runs from right to left. The document area keeps its left-to-right layout.
 
