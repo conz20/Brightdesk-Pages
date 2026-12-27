@@ -1392,5 +1392,7 @@
   "Remove from your templates": "Alisin sa mga template mo",
   "Your templates are kept on this device and work without the internet.": "Nananatili ang mga template mo sa device na ito at gumagana nang walang internet.",
   "Your template": "Template mo",
-  "Remove this template? The file you downloaded is not changed.": "Alisin ang template na ito? Hindi mababago ang file na na-download mo."
+  "Remove this template? The file you downloaded is not changed.": "Alisin ang template na ito? Hindi mababago ang file na na-download mo.",
+  "Stays on this computer": "Nananatili sa computer na ito",
+  "Dictation language": "Wika ng pagdidikta"
 }

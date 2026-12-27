@@ -1392,5 +1392,7 @@
   "Remove from your templates": "เอาออกจากเทมเพลตของคุณ",
   "Your templates are kept on this device and work without the internet.": "เทมเพลตของคุณเก็บไว้บนอุปกรณ์นี้และใช้ได้โดยไม่ต้องมีอินเทอร์เน็ต",
   "Your template": "เทมเพลตของคุณเอง",
-  "Remove this template? The file you downloaded is not changed.": "เอาเทมเพลตนี้ออกไหม ไฟล์ที่คุณดาวน์โหลดจะไม่เปลี่ยน"
+  "Remove this template? The file you downloaded is not changed.": "เอาเทมเพลตนี้ออกไหม ไฟล์ที่คุณดาวน์โหลดจะไม่เปลี่ยน",
+  "Stays on this computer": "อยู่ในคอมพิวเตอร์เครื่องนี้เท่านั้น",
+  "Dictation language": "ภาษาที่ใช้พูดเพื่อพิมพ์"
 }

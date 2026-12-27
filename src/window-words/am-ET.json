@@ -1392,5 +1392,7 @@
   "Remove from your templates": "ከአብነቶችዎ አስወግድ",
   "Your templates are kept on this device and work without the internet.": "አብነቶችዎ በዚህ መሣሪያ ላይ ይቀመጣሉ፣ ያለ ኢንተርኔትም ይሠራሉ።",
   "Your template": "የእርስዎ አብነት",
-  "Remove this template? The file you downloaded is not changed.": "ይህ አብነት ይወገድ? ያወረዱት ፋይል አይቀየርም።"
+  "Remove this template? The file you downloaded is not changed.": "ይህ አብነት ይወገድ? ያወረዱት ፋይል አይቀየርም።",
+  "Stays on this computer": "በዚህ ኮምፒውተር ላይ ይቆያል",
+  "Dictation language": "የቃል ጽሕፈት ቋንቋ"
 }
