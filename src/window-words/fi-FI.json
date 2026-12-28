@@ -454,6 +454,8 @@
   "Version {name}. Free and independent. Your documents stay on this device.": "Versio {name}. Ilmainen ja riippumaton. Asiakirjasi pysyvät tässä laitteessa.",
   "Drag to change the two halves. Double-click to close the lower one": "Muuta kahden puoliskon kokoa vetämällä. Sulje alempi kaksoisnapsauttamalla",
   "Stop dictating": "Lopeta sanelu",
+  "Stays on this computer": "Pysyy tällä tietokoneella",
+  "Dictation language": "Sanelun kieli",
   "List every source you cited": "Luettele kaikki lainaamasi lähteet",
   "Drag to change the size": "Muuta kokoa vetämällä",
   "Crop the picture": "Rajaa kuva",
