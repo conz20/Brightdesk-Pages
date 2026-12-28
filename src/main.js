@@ -128,7 +128,8 @@ const waitingFile = createWaitingFile();
 const startArguments = process.argv.slice(1);
 const isOnlyCopy = app.requestSingleInstanceLock({ file: findFile(startArguments) });
 if (isOnlyCopy) waitingFile.ask(startArguments);
-else app.quit();
+// Asking to quit this early keeps the extra copy open for seconds. It has nothing to save, so it leaves at once.
+else app.exit(0);
 function showOpenWindow() {
   if (agreementWindow) { agreementWindow.focus(); return; }
   if (!mainWindow || mainWindow.isDestroyed()) {
@@ -483,7 +484,7 @@ const speechService = createSpeechService({
 function requireSpeechSender(event) {
   if (!senderIsMainFrame(event) || selectedProductId !== 'pages') throw new Error('Invalid dictation request.');
 }
-ipcMain.handle('speech:start', event => { requireSpeechSender(event); return speechService.start(); });
+ipcMain.handle('speech:start', (event, language) => { requireSpeechSender(event); return speechService.start(language); });
 ipcMain.handle('speech:recognise', (event, samples) => { requireSpeechSender(event); return speechService.recognise(samples); });
 ipcMain.handle('speech:stop', event => { requireSpeechSender(event); speechService.stop(); });
 ipcMain.handle('speech:arm-microphone', async event => {

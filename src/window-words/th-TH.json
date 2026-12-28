@@ -454,6 +454,8 @@
   "Version {name}. Free and independent. Your documents stay on this device.": "เวอร์ชัน {name} ฟรีและเป็นอิสระ เอกสารของคุณอยู่บนอุปกรณ์เครื่องนี้เท่านั้น",
   "Drag to change the two halves. Double-click to close the lower one": "ลากเพื่อปรับขนาดสองส่วน ดับเบิลคลิกเพื่อปิดส่วนล่าง",
   "Stop dictating": "หยุดพิมพ์ด้วยเสียง",
+  "Stays on this computer": "อยู่ในคอมพิวเตอร์เครื่องนี้เท่านั้น",
+  "Dictation language": "ภาษาที่ใช้พูดเพื่อพิมพ์",
   "List every source you cited": "ระบุแหล่งข้อมูลทุกรายการที่คุณอ้างอิง",
   "Drag to change the size": "ลากเพื่อเปลี่ยนขนาด",
   "Crop the picture": "ครอบตัดรูปภาพ",

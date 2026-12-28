@@ -46,7 +46,18 @@ test(
           env: { ...process.env, BRIGHTDESK_ASK_FOLDER: folder },
         },
       );
-      child.ended = once(child, "exit");
+      const exit = once(child, "exit");
+      // Without a limit, a copy that stays open would hide which step went wrong.
+      const tooLong = async () => {
+        await pause(45000, null, { ref: false });
+        const what = files.map((file) => path.basename(file)).join(", ");
+        throw new Error(
+          `Pages started with "${what}" did not close within 45 seconds.`,
+        );
+      };
+      Object.defineProperty(child, "ended", {
+        get: () => Promise.race([exit, tooLong()]),
+      });
       started.push(child);
       return child;
     };
@@ -183,7 +194,11 @@ test(
 
       // A text file keeps its lines.
       const notes = path.join(folder, "Notes.txt");
-      fs.writeFileSync(notes, "\ufeffMilk\r\n  Bread & <butter>\r\n", "utf16le");
+      fs.writeFileSync(
+        notes,
+        "\ufeffMilk\r\n  Bread & <butter>\r\n",
+        "utf16le",
+      );
       await start(notes).ended;
       await untilShown("Bread & <butter>");
       const lines = await ask(
@@ -206,8 +221,9 @@ test(
       await untilShown("Bread & <butter>");
     } finally {
       for (const child of started) {
-        if (child.exitCode === null) child.kill();
-        await child.ended;
+        if (child.exitCode !== null || child.signalCode !== null) continue;
+        child.kill();
+        await child.ended.catch(() => child.kill("SIGKILL"));
       }
       fs.rmSync(folder, {
         recursive: true,
