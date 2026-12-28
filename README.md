@@ -375,7 +375,7 @@ On Windows and Linux, Electron's built-in spell checker used to download diction
 
 ### Intel Mac installer check
 
-The macOS installer is universal: it runs on Apple-chip and Intel Macs. After the installer matrix, a GitHub-hosted Intel Mac (`macos-15-intel`) takes the same macOS installer, checks that its Rust document engine starts and lays out a document there, and installs it, uses it without internet, installs it again and uninstalls it.
+The macOS installer is universal: it runs on Apple-chip and Intel Macs. After the installer matrix, a GitHub-hosted Intel Mac (`macos-15-intel`) takes the same macOS installer, checks that its Rust document engine starts and lays out a document there, and installs it, uses it without internet, installs it again and uninstalls it. Each installer also gets a SHA-256 checksum: it is written and checked on the machine that built it, checked again on the Intel Mac, and checked once more before an approved release, which then attaches only the installers and one `SHA256SUMS.txt` file.
 
 ### Linux installer names
 
