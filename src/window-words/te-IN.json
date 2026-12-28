@@ -1421,5 +1421,7 @@
   "This file is not really a {name1} file, even though its name ends in .{name2}.": "ఈ ఫైల్ పేరు .{name2} తో ముగిసినా, ఇది నిజానికి {name1} ఫైల్ కాదు.",
   "This file is not really a .{name} file.": "ఈ ఫైల్ నిజానికి .{name} ఫైల్ కాదు.",
   "{name} found something harmful in this file, so it was not imported.": "{name} ఈ ఫైల్‌లో హానికరమైనది కనుగొంది, కాబట్టి ఇది దిగుమతి చేయబడలేదు.",
-  "This kind of file cannot be a template here. Choose a {name} file.": "ఈ రకమైన ఫైల్ ఇక్కడ టెంప్లేట్ కాలేదు. ఒక {name} ఫైల్‌ను ఎంచుకోండి."
+  "This kind of file cannot be a template here. Choose a {name} file.": "ఈ రకమైన ఫైల్ ఇక్కడ టెంప్లేట్ కాలేదు. ఒక {name} ఫైల్‌ను ఎంచుకోండి.",
+  "Stays on this computer": "ఈ కంప్యూటర్‌లోనే ఉంటుంది",
+  "Dictation language": "డిక్టేషన్ భాష"
 }

@@ -1421,5 +1421,7 @@
   "This file is not really a {name1} file, even though its name ends in .{name2}.": "ഈ ഫയലിന്റെ പേര് .{name2} എന്ന് അവസാനിച്ചാലും ഇത് യഥാർത്ഥത്തിൽ ഒരു {name1} ഫയലല്ല.",
   "This file is not really a .{name} file.": "ഈ ഫയൽ യഥാർത്ഥത്തിൽ ഒരു .{name} ഫയലല്ല.",
   "{name} found something harmful in this file, so it was not imported.": "{name} ഈ ഫയലിൽ ദോഷകരമായ എന്തോ കണ്ടെത്തി, അതിനാൽ ഇത് ഇമ്പോർട്ട് ചെയ്തില്ല.",
-  "This kind of file cannot be a template here. Choose a {name} file.": "ഈ തരം ഫയൽ ഇവിടെ ടെംപ്ലേറ്റ് ആകാൻ കഴിയില്ല. ഒരു {name} ഫയൽ തിരഞ്ഞെടുക്കുക."
+  "This kind of file cannot be a template here. Choose a {name} file.": "ഈ തരം ഫയൽ ഇവിടെ ടെംപ്ലേറ്റ് ആകാൻ കഴിയില്ല. ഒരു {name} ഫയൽ തിരഞ്ഞെടുക്കുക.",
+  "Stays on this computer": "ഈ കമ്പ്യൂട്ടറിൽ തന്നെ നിലനിൽക്കും",
+  "Dictation language": "ഡിക്റ്റേഷൻ ഭാഷ"
 }

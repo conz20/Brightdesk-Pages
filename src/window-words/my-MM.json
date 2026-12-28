@@ -1421,5 +1421,7 @@
   "This file is not really a {name1} file, even though its name ends in .{name2}.": "ဤဖိုင်၏အမည်သည် .{name2} ဖြင့် ဆုံးသော်လည်း ၎င်းသည် အမှန်တကယ် {name1} ဖိုင် မဟုတ်ပါ။",
   "This file is not really a .{name} file.": "ဤဖိုင်သည် အမှန်တကယ် .{name} ဖိုင် မဟုတ်ပါ။",
   "{name} found something harmful in this file, so it was not imported.": "{name} သည် ဤဖိုင်တွင် အန္တရာယ်ရှိသည့်အရာကို တွေ့ရှိသောကြောင့် ၎င်းကို မတင်သွင်းခဲ့ပါ။",
-  "This kind of file cannot be a template here. Choose a {name} file.": "ဤအမျိုးအစားဖိုင်သည် ဤနေရာတွင် ပုံစံခွက် မဖြစ်နိုင်ပါ။ {name} ဖိုင်တစ်ခု ရွေးပါ။"
+  "This kind of file cannot be a template here. Choose a {name} file.": "ဤအမျိုးအစားဖိုင်သည် ဤနေရာတွင် ပုံစံခွက် မဖြစ်နိုင်ပါ။ {name} ဖိုင်တစ်ခု ရွေးပါ။",
+  "Stays on this computer": "ဤကွန်ပျူတာပေါ်တွင်သာ ရှိနေသည်",
+  "Dictation language": "အသံဖြင့်ရေးသားမှု ဘာသာစကား"
 }

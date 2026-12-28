@@ -1421,5 +1421,7 @@
   "This file is not really a {name1} file, even though its name ends in .{name2}.": "ឯកសារនេះពិតជាមិនមែនជាឯកសារ {name1} ទេ ទោះបីឈ្មោះរបស់វាបញ្ចប់ដោយ .{name2} ក៏ដោយ។",
   "This file is not really a .{name} file.": "ឯកសារនេះពិតជាមិនមែនជាឯកសារ .{name} ទេ។",
   "{name} found something harmful in this file, so it was not imported.": "{name} បានរកឃើញអ្វីមួយដែលគ្រោះថ្នាក់នៅក្នុងឯកសារនេះ ដូច្នេះវាមិនត្រូវបាននាំចូលទេ។",
-  "This kind of file cannot be a template here. Choose a {name} file.": "ឯកសារប្រភេទនេះមិនអាចជាគំរូនៅទីនេះទេ។ ជ្រើសរើសឯកសារ {name}។"
+  "This kind of file cannot be a template here. Choose a {name} file.": "ឯកសារប្រភេទនេះមិនអាចជាគំរូនៅទីនេះទេ។ ជ្រើសរើសឯកសារ {name}។",
+  "Stays on this computer": "នៅលើកុំព្យូទ័រនេះ",
+  "Dictation language": "ភាសាសម្រាប់ការសរសេរតាមសំឡេង"
 }

@@ -1421,5 +1421,7 @@
   "This file is not really a {name1} file, even though its name ends in .{name2}.": "Acest fișier nu este de fapt un fișier {name1}, deși numele lui se termină în .{name2}.",
   "This file is not really a .{name} file.": "Acest fișier nu este de fapt un fișier .{name}.",
   "{name} found something harmful in this file, so it was not imported.": "{name} a găsit ceva dăunător în acest fișier, așa că nu a fost importat.",
-  "This kind of file cannot be a template here. Choose a {name} file.": "Acest tip de fișier nu poate fi șablon aici. Alegeți un fișier {name}."
+  "This kind of file cannot be a template here. Choose a {name} file.": "Acest tip de fișier nu poate fi șablon aici. Alegeți un fișier {name}.",
+  "Stays on this computer": "Rămâne pe acest computer",
+  "Dictation language": "Limba de dictare"
 }

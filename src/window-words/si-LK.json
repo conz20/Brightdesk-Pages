@@ -1421,5 +1421,7 @@
   "This file is not really a {name1} file, even though its name ends in .{name2}.": "මෙම ගොනුවේ නම .{name2} වලින් අවසන් වුවද, එය ඇත්ත වශයෙන්ම {name1} ගොනුවක් නොවේ.",
   "This file is not really a .{name} file.": "මෙම ගොනුව ඇත්ත වශයෙන්ම .{name} ගොනුවක් නොවේ.",
   "{name} found something harmful in this file, so it was not imported.": "{name} මෙම ගොනුවේ හානිකර යමක් සොයා ගත් බැවින් එය ආයාත නොකරන ලදී.",
-  "This kind of file cannot be a template here. Choose a {name} file.": "මෙවැනි ගොනුවකට මෙහි සැකිල්ලක් විය නොහැක. {name} ගොනුවක් තෝරන්න."
+  "This kind of file cannot be a template here. Choose a {name} file.": "මෙවැනි ගොනුවකට මෙහි සැකිල්ලක් විය නොහැක. {name} ගොනුවක් තෝරන්න.",
+  "Stays on this computer": "මෙම පරිගණකයේම රැඳේ",
+  "Dictation language": "කථන ලිවීමේ භාෂාව"
 }

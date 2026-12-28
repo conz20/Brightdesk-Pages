@@ -1421,5 +1421,7 @@
   "This file is not really a {name1} file, even though its name ends in .{name2}.": "Ez a fájl valójában nem {name1}-fájl, pedig a neve .{name2} végződésű.",
   "This file is not really a .{name} file.": "Ez a fájl valójában nem .{name} fájl.",
   "{name} found something harmful in this file, so it was not imported.": "A(z) {name} valami kártékonyat talált ebben a fájlban, ezért nem lett importálva.",
-  "This kind of file cannot be a template here. Choose a {name} file.": "Ez a fájltípus itt nem lehet sablon. Válasszon egy {name} fájlt."
+  "This kind of file cannot be a template here. Choose a {name} file.": "Ez a fájltípus itt nem lehet sablon. Válasszon egy {name} fájlt.",
+  "Stays on this computer": "Ezen a számítógépen marad",
+  "Dictation language": "Diktálás nyelve"
 }

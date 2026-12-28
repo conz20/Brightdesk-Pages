@@ -1421,5 +1421,7 @@
   "This file is not really a {name1} file, even though its name ends in .{name2}.": "ਇਹ ਫ਼ਾਈਲ ਅਸਲ ਵਿੱਚ {name1} ਫ਼ਾਈਲ ਨਹੀਂ ਹੈ, ਭਾਵੇਂ ਇਸ ਦਾ ਨਾਮ .{name2} 'ਤੇ ਖ਼ਤਮ ਹੁੰਦਾ ਹੈ।",
   "This file is not really a .{name} file.": "ਇਹ ਫ਼ਾਈਲ ਅਸਲ ਵਿੱਚ .{name} ਫ਼ਾਈਲ ਨਹੀਂ ਹੈ।",
   "{name} found something harmful in this file, so it was not imported.": "{name} ਨੂੰ ਇਸ ਫ਼ਾਈਲ ਵਿੱਚ ਕੁਝ ਨੁਕਸਾਨਦੇਹ ਮਿਲਿਆ, ਇਸ ਲਈ ਇਹ ਆਯਾਤ ਨਹੀਂ ਕੀਤੀ ਗਈ।",
-  "This kind of file cannot be a template here. Choose a {name} file.": "ਇਸ ਕਿਸਮ ਦੀ ਫ਼ਾਈਲ ਇੱਥੇ ਟੈਂਪਲੇਟ ਨਹੀਂ ਬਣ ਸਕਦੀ। ਇੱਕ {name} ਫ਼ਾਈਲ ਚੁਣੋ।"
+  "This kind of file cannot be a template here. Choose a {name} file.": "ਇਸ ਕਿਸਮ ਦੀ ਫ਼ਾਈਲ ਇੱਥੇ ਟੈਂਪਲੇਟ ਨਹੀਂ ਬਣ ਸਕਦੀ। ਇੱਕ {name} ਫ਼ਾਈਲ ਚੁਣੋ।",
+  "Stays on this computer": "ਇਸੇ ਕੰਪਿਊਟਰ 'ਤੇ ਰਹਿੰਦਾ ਹੈ",
+  "Dictation language": "ਡਿਕਟੇਸ਼ਨ ਦੀ ਭਾਸ਼ਾ"
 }

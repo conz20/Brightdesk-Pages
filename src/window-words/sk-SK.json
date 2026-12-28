@@ -1421,5 +1421,7 @@
   "This file is not really a {name1} file, even though its name ends in .{name2}.": "Tento súbor v skutočnosti nie je súbor {name1}, hoci jeho názov končí na .{name2}.",
   "This file is not really a .{name} file.": "Tento súbor v skutočnosti nie je súbor .{name}.",
   "{name} found something harmful in this file, so it was not imported.": "{name} našiel v tomto súbore niečo škodlivé, preto nebol importovaný.",
-  "This kind of file cannot be a template here. Choose a {name} file.": "Tento druh súboru tu nemôže byť šablónou. Vyberte súbor {name}."
+  "This kind of file cannot be a template here. Choose a {name} file.": "Tento druh súboru tu nemôže byť šablónou. Vyberte súbor {name}.",
+  "Stays on this computer": "Zostáva v tomto počítači",
+  "Dictation language": "Jazyk diktovania"
 }

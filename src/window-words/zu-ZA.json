@@ -1421,5 +1421,7 @@
   "This file is not really a {name1} file, even though its name ends in .{name2}.": "Leli fayela empeleni akulona ifayela le-{name1}, nakuba igama lalo liphela nge-.{name2}.",
   "This file is not really a .{name} file.": "Leli fayela empeleni akulona ifayela le-.{name}.",
   "{name} found something harmful in this file, so it was not imported.": "I-{name} ithole okuthile okuyingozi kuleli fayela, ngakho alingeniswanga.",
-  "This kind of file cannot be a template here. Choose a {name} file.": "Lolu hlobo lwefayela alukwazi ukuba yisifanekiso lapha. Khetha ifayela le-{name}."
+  "This kind of file cannot be a template here. Choose a {name} file.": "Lolu hlobo lwefayela alukwazi ukuba yisifanekiso lapha. Khetha ifayela le-{name}.",
+  "Stays on this computer": "Kuhlala kule khompyutha",
+  "Dictation language": "Ulimi lokubhala ngezwi"
 }

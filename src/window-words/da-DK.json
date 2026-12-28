@@ -1421,5 +1421,7 @@
   "This file is not really a {name1} file, even though its name ends in .{name2}.": "Denne fil er ikke rigtig en {name1}-fil, selvom navnet slutter på .{name2}.",
   "This file is not really a .{name} file.": "Denne fil er ikke rigtig en .{name}-fil.",
   "{name} found something harmful in this file, so it was not imported.": "{name} fandt noget skadeligt i filen, så den blev ikke importeret.",
-  "This kind of file cannot be a template here. Choose a {name} file.": "Denne type fil kan ikke være en skabelon her. Vælg en {name}-fil."
+  "This kind of file cannot be a template here. Choose a {name} file.": "Denne type fil kan ikke være en skabelon her. Vælg en {name}-fil.",
+  "Stays on this computer": "Bliver på denne computer",
+  "Dictation language": "Dikteringssprog"
 }

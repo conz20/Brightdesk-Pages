@@ -1421,5 +1421,7 @@
   "This file is not really a {name1} file, even though its name ends in .{name2}.": "Faịlụ a abụghị faịlụ {name1} n'ezie, n'agbanyeghị na aha ya na-ejedebe na .{name2}.",
   "This file is not really a .{name} file.": "Faịlụ a abụghị faịlụ .{name} n'ezie.",
   "{name} found something harmful in this file, so it was not imported.": "{name} chọtara ihe na-emerụ ahụ na faịlụ a, ya mere ebubataghị ya.",
-  "This kind of file cannot be a template here. Choose a {name} file.": "Ụdị faịlụ a enweghị ike ịbụ ndebiri ebe a. Họrọ faịlụ {name}."
+  "This kind of file cannot be a template here. Choose a {name} file.": "Ụdị faịlụ a enweghị ike ịbụ ndebiri ebe a. Họrọ faịlụ {name}.",
+  "Stays on this computer": "Ọ na-anọ na kọmputa a",
+  "Dictation language": "Asụsụ ntụgharị okwu"
 }

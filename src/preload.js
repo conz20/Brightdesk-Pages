@@ -34,7 +34,7 @@ contextBridge.exposeInMainWorld('brightdesk', {
     return ipcRenderer.invoke('speech:arm-microphone');
   },
   disarmSpeechMicrophone: () => ipcRenderer.invoke('speech:disarm-microphone'),
-  startSpeech: () => ipcRenderer.invoke('speech:start'),
+  startSpeech: language => ipcRenderer.invoke('speech:start', language),
   recogniseSpeech: samples => ipcRenderer.invoke('speech:recognise', samples),
   stopSpeech: () => ipcRenderer.invoke('speech:stop'),
   composeEmail: message => ipcRenderer.invoke('email:compose', message),
