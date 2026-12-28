@@ -5,6 +5,8 @@ on:
     branches: [main, feat/pages-quick-access-ribbon-controls-2026-12-05, feat/pages-file-backstage-2026-12-05]
   push:
     branches: [main, feat/pages-quick-access-ribbon-controls-2026-12-05, feat/pages-document-engine-contract-v1]
+  schedule:
+    - cron: '2 15 * * *'
   workflow_dispatch:
     inputs:
       build_installers:
@@ -48,25 +50,17 @@ jobs:
 
   native-engine:
     name: Build native document engine (${{ matrix.platform }})
-    if: github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref_name == 'feat/pages-document-engine-contract-v1')
+    if: github.event_name == 'pull_request' || github.event_name == 'schedule' || (github.event_name == 'push' && github.ref_name == 'feat/pages-document-engine-contract-v1')
     needs: test
     timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - platform: win
-            runner: windows-latest
-            package_args: --win --dir --x64
-            resources_dir: win-unpacked/resources
-          - platform: mac
-            runner: macos-latest
-            package_args: --mac --dir --universal
-            resources_dir: mac-universal/Brightdesk Pages.app/Contents/Resources
-          - platform: linux
-            runner: ubuntu-latest
-            package_args: --linux --dir --x64
-            resources_dir: linux-unpacked/resources
+        # Mac machines are scarce on the free plan, so Mac runs once a day and before a release, not on every change.
+        include: >-
+          ${{ fromJSON((github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+          && '[{"platform":"win","runner":"windows-latest","package_args":"--win --dir --x64","resources_dir":"win-unpacked/resources"},{"platform":"mac","runner":"macos-latest","package_args":"--mac --dir --universal","resources_dir":"mac-universal/Brightdesk Pages.app/Contents/Resources"},{"platform":"linux","runner":"ubuntu-latest","package_args":"--linux --dir --x64","resources_dir":"linux-unpacked/resources"}]'
+          || '[{"platform":"win","runner":"windows-latest","package_args":"--win --dir --x64","resources_dir":"win-unpacked/resources"},{"platform":"linux","runner":"ubuntu-latest","package_args":"--linux --dir --x64","resources_dir":"linux-unpacked/resources"}]') }}
     runs-on: ${{ matrix.runner }}
     steps:
       - name: Keep the exact committed line endings
@@ -171,19 +165,17 @@ jobs:
 
   build:
     name: Build ${{ matrix.platform }} desktop installer
-    if: (github.event_name == 'workflow_dispatch' && inputs.build_installers == true) || github.event_name == 'pull_request'
+    if: (github.event_name == 'workflow_dispatch' && inputs.build_installers == true) || github.event_name == 'pull_request' || github.event_name == 'schedule'
     needs: test
     timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - platform: win
-            runner: windows-latest
-          - platform: mac
-            runner: macos-latest
-          - platform: linux
-            runner: ubuntu-latest
+        # Mac machines are scarce on the free plan, so Mac runs once a day and before a release, not on every change.
+        include: >-
+          ${{ fromJSON((github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+          && '[{"platform":"win","runner":"windows-latest"},{"platform":"mac","runner":"macos-latest"},{"platform":"linux","runner":"ubuntu-latest"}]'
+          || '[{"platform":"win","runner":"windows-latest"},{"platform":"linux","runner":"ubuntu-latest"}]') }}
     runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -222,6 +214,7 @@ jobs:
 
   intel-mac:
     name: Check the mac desktop installer on an Intel Mac
+    if: github.event_name != 'pull_request'
     needs: build
     runs-on: macos-15-intel
     timeout-minutes: 60
