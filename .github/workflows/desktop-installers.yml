@@ -47,6 +47,8 @@ jobs:
           package-manager-cache: false
       - run: npm ci --no-audit --no-fund
       - run: npm test
+      - name: Check the legal files and release settings before any installer is built
+        run: npm run release:preflight
 
   native-engine:
     name: Build native document engine (${{ matrix.platform }})
