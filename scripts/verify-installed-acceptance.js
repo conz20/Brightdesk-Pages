@@ -380,18 +380,13 @@ async function main() {
       return `${fonts.bundled} bundled font families, ${fonts.family} read (${fonts.bytes} bytes); language pack ${languages.code} of ${languages.offered} installed and chosen for proofing (${JSON.stringify(languages.proofing)}); a language that is not provided gave only its own message ("${languages.missing.slice(0, 120)}"); the bundled grammar checker found ${words.grammar} problem(s) in "This are a sentence." and the bundled thesaurus gave ${JSON.stringify(words.synonyms)} for "happy"`;
     });
 
-    await cases.check('OF-011 spelling', 'Spelling works offline with the word lists that come with Pages', async () => {
+    await cases.check('OF-011 spelling', 'English spelling works offline with the checker that comes with Pages', async () => {
       const spelling = await page.run(`async () => {
-        const set = await window.brightdesk.setProofingLanguage('en-AU');
-        let wrong = [];
-        for (let i = 0; i < 40 && !wrong.length; i += 1) {
-          wrong = window.brightdesk.misspelledWords(['sentense', 'sentence']);
-          if (!wrong.length) await new Promise(done => setTimeout(done, 250));
-        }
-        return { set, wrong, fixes: window.brightdesk.spellingSuggestions('sentense') };
+        const { spelling: locale } = await window.brightdesk.setProofingLanguage('en-AU');
+        return { locale, wrong: await window.brightdesk.checkWords({ words: ['sentense', 'sentence'], locale }) };
       }`);
-      if (spelling.wrong.join() !== 'sentense' || !spelling.fixes.includes('sentence')) throw new Error(`Spelling: ${JSON.stringify(spelling)}`);
-      return `"sentense" was found wrong and "sentence" was offered (${spelling.set.usesNativeMacSpellChecker ? 'the checker of macOS' : `the bundled ${spelling.set.code} word list`})`;
+      if (spelling.wrong.map(item => item.word).join() !== 'sentense' || !spelling.wrong[0].fixes.includes('sentence')) throw new Error(`Spelling: ${JSON.stringify(spelling)}`);
+      return `"sentense" was found wrong and "sentence" was offered (${spelling.locale})`;
     });
 
     await cases.check('OF-011 dictation', 'Dictation with the bundled speech model and no internet', async () => {

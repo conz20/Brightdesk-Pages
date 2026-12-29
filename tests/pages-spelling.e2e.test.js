@@ -36,14 +36,11 @@ test(
     assert.deepEqual(seen.opened, ['sentense', 'anuther'], 'the wrong words of an opened document are marked, and only those');
     assert.ok(seen.far.includes('another'), `suggestions: ${seen.far}`);
     assert.deepEqual(seen.off, [], 'no marks when the spelling check is turned off');
-    assert.deepEqual(seen.reloaded, ['sentense', 'anuther'], 'still marked after the word list was loaded again');
+    assert.deepEqual(seen.reloaded, ['sentense', 'anuther'], 'marked again after the language was changed');
     assert.ok(seen.tracked.includes('receive'), `suggestions: ${seen.tracked}`);
     assert.match(seen.trackedHtml, /<ins[^>]*>[^<]*receive/, 'the correction is marked as inserted');
-    if (process.platform !== 'darwin') {
-      assert.equal(seen.languages.length, 1);
-      assert.match(seen.languages[0], /^en-(AU|GB|US|CA)$/);
-      assert.equal(seen.french.supported, false, 'French has no word list yet, and Pages says so');
-    }
+    assert.equal(seen.french.spelling, null, 'Pages has no French word list yet');
+    if (process.platform === 'linux') assert.equal(seen.french.supported, false, 'and says so where the computer has none either');
     assert.deepEqual(seen.asked, [], 'nothing is asked for on the internet');
   }
 );

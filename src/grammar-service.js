@@ -26,15 +26,17 @@ function createGrammarService({ fork }) {
     return started;
   }
 
+  const ask = question =>
+    new Promise((resolve, reject) => {
+      worker ||= start();
+      const id = nextId++;
+      waiting.set(id, { resolve, reject });
+      worker.postMessage({ id, ...question });
+    });
+
   return {
-    check(paragraphs, locale) {
-      return new Promise((resolve, reject) => {
-        worker ||= start();
-        const id = nextId++;
-        waiting.set(id, { resolve, reject });
-        worker.postMessage({ id, paragraphs, locale });
-      });
-    }
+    check: (paragraphs, locale) => ask({ paragraphs, locale }),
+    checkWords: (words, locale) => ask({ words, locale })
   };
 }
 

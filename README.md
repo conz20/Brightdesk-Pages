@@ -362,7 +362,7 @@ It runs Pages from source.
 - OF-005: with AutoSave off, words that were only in the recovery copy come back with "Recover copy" after a sudden stop, and a recovery copy stopped half way (the temporary file its writer leaves before renaming) is not offered. The open document itself lives in Chromium's local storage, whose journal cannot be stopped at a chosen byte from outside;
 - OF-007 and OF-008: an optional font download and the update check fail cleanly offline while typing still saves; after reconnecting, nothing is repeated by itself and asking for new fonts works again without a restart. Pages offers no online language download, so that part is **not run**;
 - OF-010: unique marker words in documents, titles, the Word file name and folders appear in no request, and only the update and Brightdesk-Fonts addresses are asked for;
-- OF-011: bundled fonts, language packs, the grammar checker and the thesaurus work offline, and a language that is not provided gives only its own message. A wrong word is found and a correction offered, with the word lists that come with Pages on Windows and Linux and the checker of macOS on a Mac. Dictation: the bundled speech model is started, given one second of generated sound and stopped, with no request; the test computers have no microphone, so speech recognition itself is **not verified**;
+- OF-011: bundled fonts, language packs, the grammar checker and the thesaurus work offline, and a language that is not provided gives only its own message. A wrong word is found and a correction offered, with the checker that comes with Pages. Dictation: the bundled speech model is started, given one second of generated sound and stopped, with no request; the test computers have no microphone, so speech recognition itself is **not verified**;
 - OF-012: a document in the earlier storage format opens offline and is saved in the current one. A migration stopped half way is **not run**: the earlier format is read in memory and written by the next save.
 
 `tests/installed-acceptance.test.js` proves the stand-in internet catches customer words in an address, a header or the start of a secure connection, and that the check reads bold, font and size from a saved document. The update check is not yet configured in these builds, so a real update feed failing has not been tested, and the offline-first status stays **In progress**.
@@ -383,11 +383,11 @@ The window stopped loading part-way because several page scripts declared the sa
 
 ### Spelling dictionaries and the network
 
-On Windows and Linux, Electron's built-in spell checker used to download dictionaries from a Google server when the program opened. `src/spellcheck-network.js` stops that. English word lists (Australia, Canada, United Kingdom and United States) come with Pages in `src/spelling/` instead, and `src/bundled-spelling.js` puts them where the checker looks. Spelling follows the English of the computer. Other languages have no word list yet, so their words are not checked. macOS uses its own spell checker.
+On Windows and Linux, Electron's built-in spell checker used to download dictionaries from a Google server when the program opened. `src/spellcheck-network.js` stops that. Pages checks English itself instead, with Harper, the checker that already comes with Pages for grammar. It works the same on Windows, macOS and Linux and needs no internet. It knows Australian, British, Canadian, Indian and American spelling, and follows the English of the computer.
 
-Wrong words are underlined in red, also in a document that was opened. A right click offers up to five corrections, with Cut, Copy and Paste. Corrections follow Track Changes. There is no "add to dictionary" yet. `tests/pages-spelling.e2e.test.js` checks this in the real program, with the offline checks.
+Wrong words are underlined in red, also in a document that was opened. A right click offers up to five corrections, with Cut, Copy and Paste. Corrections follow Track Changes. There is no "add to dictionary" yet, so a name that Pages does not know stays underlined. `tests/pages-spelling.e2e.test.js` checks this in the real program, with the offline checks.
 
-The word lists are the files Electron publishes with version 45.8.2 (`src/spelling/files.json` has their SHA-256). They are made from SCOWL. Their licences are beside them. After an Electron update, the real-program check shows whether the checker still accepts them.
+Pages has no word lists for other languages yet. macOS, and Windows where it has the language, mark those words themselves while somebody types. Linux does not.
 
 ### Grammar in the installed program
 

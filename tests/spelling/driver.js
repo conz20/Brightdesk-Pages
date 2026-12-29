@@ -109,11 +109,11 @@ async function work(window) {
   await wait(800);
   result.off = await run(marked);
   await run('editor.spellcheck = true; 1');
-  // The word list needs a moment to load. The words of an open document are not taken for right meanwhile.
+  // After another language was chosen and English again, an open document is marked again.
   await run(`(async () => {
     await window.brightdesk.installLanguagePack('fr-FR');
-    const other = await window.brightdesk.setProofingLanguage('fr-FR'); setPagesSpellingLanguage(other.supported);
-    const own = await window.brightdesk.setProofingLanguage('en-AU'); setPagesSpellingLanguage(own.supported);
+    const other = await window.brightdesk.setProofingLanguage('fr-FR'); setPagesSpellingLanguage(other.spelling);
+    const own = await window.brightdesk.setProofingLanguage('en-AU'); setPagesSpellingLanguage(own.spelling);
   })()`);
   await wait(6000);
   result.reloaded = await run(marked);
@@ -124,7 +124,6 @@ async function work(window) {
   await run(`[...${menu}.querySelectorAll('button')].find(button => button.textContent === 'receive')?.click(); 1`);
   await wait(400);
   result.trackedHtml = await run('serializePagesDocument()');
-  result.languages = session.defaultSession.getSpellCheckerLanguages();
   result.french = await run(`window.brightdesk.installLanguagePack('fr-FR').then(() => window.brightdesk.setProofingLanguage('fr-FR'))`);
   result.asked = asked;
   contents.debugger.detach();

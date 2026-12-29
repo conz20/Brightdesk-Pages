@@ -10,7 +10,7 @@ const PAGES_PROOF_STYLES = `
 @media screen {
 ::highlight(pages-grammar) { text-decoration: underline wavy #2f6fd0 1px; }
 ::highlight(pages-spelling) { text-decoration: underline wavy #d3302f 1px; }
-#editor::spelling-error, #editor *::spelling-error { text-decoration: none; }
+.pages-checks-spelling #editor::spelling-error, .pages-checks-spelling #editor *::spelling-error { text-decoration: none; }
 html.pages-window .pages-proof .pages-proof-line { color: var(--pl-muted); overflow-wrap: anywhere; }
 html.pages-window .pages-proof .pages-proof-line b { color: var(--pl-ink); text-decoration: underline wavy #2f6fd0 1px; text-underline-offset: 3px; }
 html.pages-window .pages-proof h3 { margin: 6px 0 0; color: var(--pl-ink); font-size: 12px; font-weight: 600; }
@@ -86,22 +86,23 @@ function replacePagesWords(range, words) {
 }
 
 /* ---------- spelling ---------- */
-// The browser marks only words that somebody types. Pages marks every word, also in a document that was opened.
-const PAGES_ADDRESS = /\S*(?:@|:\/\/|www\.)\S*/g;
+// The checker of the computer marks only words that somebody types, and Windows does not tell Pages about them.
+// So Pages checks English itself, also in a document that was opened. Other languages are left to the computer.
+const PAGES_ADDRESS = /@|:\/\/|www\./;
 const PAGES_SPELLED_WORD = /[\p{Script=Latin}\p{M}]+(?:['’][\p{Script=Latin}\p{M}]+)*/gu;
+// The corrections of each wrong word, and null for a word that is right.
 const pagesSpellingKnown = new Map();
-let pagesSpellingWorks = false;
+let pagesSpellingLanguage = null;
 let pagesSpellingTimer = null;
 let pagesSpellingRun = 0;
-let pagesSpellingReady = false;
 
 // The words of a text that can be checked, and where they start. Addresses, codes such as A4 and words in
 // capitals, such as NASA, are left alone.
 function pagesWordsToCheck(text) {
-  const plain = text.replace(PAGES_ADDRESS, address => ' '.repeat(address.length));
+  const plain = text.replace(/\S+/g, part => (PAGES_ADDRESS.test(part) ? ' '.repeat(part.length) : part));
   return [...plain.matchAll(PAGES_SPELLED_WORD)]
     .map(found => ({ word: found[0], start: found.index, end: found.index + found[0].length }))
-    .filter(({ word, start, end }) => word.length > 1 && word !== word.toUpperCase() && !/[\d_]/.test(`${plain[start - 1] || ''}${plain[end] || ''}`));
+    .filter(({ word, start, end }) => word.length > 1 && word.length < 100 && word !== word.toUpperCase() && !/[\d_]/.test(`${plain[start - 1] || ''}${plain[end] || ''}`));
 }
 const plainPagesWord = word => word.replaceAll('’', "'");
 
@@ -110,28 +111,15 @@ function markPagesSpelling(ranges) {
   if (ranges.length) CSS.highlights.set('pages-spelling', new window.Highlight(...ranges));
   else CSS.highlights.delete('pages-spelling');
 }
-// The word list is loaded in the background, and until then every word counts as right. No language has this
-// word, so the list is there as soon as this word is wrong. Gives up after 30 seconds.
-async function waitForPagesSpelling(run) {
-  for (let i = 0; i < 120 && !pagesSpellingReady; i += 1) {
-    pagesSpellingReady = window.brightdesk.misspelledWords(['zxqvkjw']).length > 0;
-    if (pagesSpellingReady) break;
-    await new Promise(done => setTimeout(done, 250));
-    if (run !== pagesSpellingRun) return false;
-  }
-  return pagesSpellingReady;
-}
 async function readPagesSpelling(run) {
-  if (!(await waitForPagesSpelling(run))) return;
   const blocks = pagesWordBlocks(editor).map(words => ({ words, found: pagesWordsToCheck(words.text) }));
   const unknown = [...new Set(blocks.flatMap(({ found }) => found.map(({ word }) => plainPagesWord(word))))].filter(word => !pagesSpellingKnown.has(word));
-  for (let at = 0; at < unknown.length; at += 200) {
-    const part = unknown.slice(at, at + 200);
-    const wrong = new Set(window.brightdesk.misspelledWords(part));
-    part.forEach(word => pagesSpellingKnown.set(word, wrong.has(word)));
-    // Typing goes first in a long document.
-    await new Promise(done => setTimeout(done));
+  for (let at = 0; at < unknown.length; at += 1000) {
+    const words = unknown.slice(at, at + 1000);
+    const wrong = new Map((await window.brightdesk.checkWords({ words, locale: pagesSpellingLanguage })).map(({ word, fixes }) => [word, fixes]));
+    // The document or the language changed meanwhile, and a new check is on its way.
     if (run !== pagesSpellingRun) return;
+    words.forEach(word => pagesSpellingKnown.set(word, wrong.get(word) || null));
   }
   // The word that is still being typed is not marked yet.
   const caret = window.getSelection();
@@ -148,19 +136,19 @@ async function readPagesSpelling(run) {
 function refreshPagesSpelling(wait = 400) {
   clearTimeout(pagesSpellingTimer);
   const run = ++pagesSpellingRun;
-  if (state.app !== 'pages' || !editor.spellcheck || !pagesSpellingWorks) return markPagesSpelling([]);
+  if (state.app !== 'pages' || !editor.spellcheck || !pagesSpellingLanguage) return markPagesSpelling([]);
   pagesSpellingTimer = setTimeout(() => void readPagesSpelling(run).catch(error => console.warn('The spelling could not be checked.', error)), wait);
 }
-// Called when the language for spelling changes.
-function setPagesSpellingLanguage(works) {
-  pagesSpellingWorks = works;
-  pagesSpellingReady = false;
+// Called when the language for spelling changes. Without a language, the computer marks the words.
+function setPagesSpellingLanguage(language) {
+  pagesSpellingLanguage = language || null;
+  document.documentElement.classList.toggle('pages-checks-spelling', Boolean(language));
   pagesSpellingKnown.clear();
   refreshPagesSpelling(0);
 }
 
-// The marked word under the pointer. Putting it right follows Track Changes like typing does.
-function findPagesWordAt(x, y) {
+// The word under the pointer, when it is wrong. native is what the checker of the computer says about it.
+function findPagesWordAt(x, y, native) {
   const spot = document.caretPositionFromPoint(x, y);
   const block = spot?.offsetNode.parentElement?.closest(PAGES_WORD_BLOCKS);
   if (!block || !editor.contains(block)) return null;
@@ -169,13 +157,16 @@ function findPagesWordAt(x, y) {
   if (!part) return null;
   const at = part.start + spot.offset;
   const found = pagesWordsToCheck(words.text).find(({ start, end }) => start <= at && at <= end);
-  if (!found || !window.brightdesk.misspelledWords([plainPagesWord(found.word)]).length) return null;
-  return { word: plainPagesWord(found.word), range: pagesWordRange(words, found.start, found.end) };
+  if (!found) return null;
+  const word = plainPagesWord(found.word);
+  const fixes = pagesSpellingLanguage ? pagesSpellingKnown.get(word) : plainPagesWord(native.word) === word && native.fixes;
+  return fixes ? { fixes, range: pagesWordRange(words, found.start, found.end) } : null;
 }
-function openPagesSpellingMenu({ x, y }) {
+function openPagesSpellingMenu({ x, y, word, fixes }) {
   if (!editor.contains(document.elementFromPoint(x, y))) return;
-  const wrong = pagesSpellingWorks && editor.spellcheck ? findPagesWordAt(x, y) : null;
-  const choices = (wrong?.range ? window.brightdesk.spellingSuggestions(wrong.word) : []).map(fix => ({
+  const wrong = editor.spellcheck ? findPagesWordAt(x, y, { word, fixes }) : null;
+  // Putting a word right follows Track Changes like typing does.
+  const choices = (wrong?.range ? wrong.fixes : []).map(fix => ({
     caption: fix,
     own: true,
     pick: () => replacePagesWords(wrong.range, fix)
