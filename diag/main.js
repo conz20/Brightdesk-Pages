@@ -48,19 +48,24 @@ app.whenReady().then(async () => {
     }
     await wait(2000);
     facts.focused = window.isFocused();
-    facts.version = process.versions.electron;
-    if (process.env.DIAG_TOGGLE) {
-      session.defaultSession.setSpellCheckerEnabled(false);
-      await wait(1000);
-      session.defaultSession.setSpellCheckerEnabled(true);
-      await wait(1000);
-    }
+    facts.system = [process.getSystemVersion(), process.arch];
     facts.wake = [];
-    for (let i = 0; i < 10; i += 1) {
-      const wrong = await contents.executeJavaScript("ask.wrong('sentense')");
-      facts.wake.push(wrong);
-      if (wrong) break;
-      await wait(2000);
+    const own = session.defaultSession;
+    const started = Date.now();
+    for (let i = 0; i < 8; i += 1) {
+      own.setSpellCheckerEnabled(false);
+      await wait(1000);
+      own.setSpellCheckerEnabled(true);
+      const answers = [];
+      for (let k = 0; k < 6; k += 1) {
+        await wait(500);
+        const t = Date.now();
+        const wrong = await contents.executeJavaScript("ask.wrong('sentense')");
+        answers.push([wrong, Date.now() - t]);
+        if (wrong) break;
+      }
+      facts.wake.push([Date.now() - started, answers]);
+      if (answers.at(-1)[0]) break;
     }
     facts.sync = await contents
       .executeJavaScript(

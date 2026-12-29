@@ -6,28 +6,31 @@ permissions:
   contents: read
 jobs:
   ask:
-    runs-on: macos-15-intel
-    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-26-intel, macos-latest, macos-15-intel]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - run: mkdir ask && cd ask && npm init -y && npm install --no-audit --no-fund electron@45.8.2
       - shell: bash {0}
         run: |
-          for v in 45.8.2 44 42 39 35; do
-            mkdir e$v
-            (cd e$v && npm init -y >/dev/null && npm install --no-audit --no-fund electron@$v 2>&1 | tail -1)
-          done
-          osascript -l JavaScript diag/mac.js
           ask() {
             rm -f answer.json
-            DIAG_TOGGLE=$2 DIAG_ANSWER=$PWD/answer.json node $1/node_modules/electron/cli.js --disable-gpu diag/main.js > said.txt 2>&1 &
+            DIAG_ANSWER=$PWD/answer.json node ask/node_modules/electron/cli.js --disable-gpu diag/main.js > said.txt 2>&1 &
             P=$!
-            for i in $(seq 1 80); do [ -f answer.json ] && break; sleep 1; done
-            echo "ASKED $1 toggle=$2"; cat answer.json || tail -3 said.txt; echo
-            grep -i spell said.txt | head -4
+            for i in $(seq 1 110); do [ -f answer.json ] && break; sleep 1; done
+            echo "ASKED ${{ matrix.os }} $1"; cat answer.json || tail -3 said.txt; echo
+            grep -i spell said.txt | head -5
             kill $P 2>/dev/null
             sleep 2
           }
-          ask e45.8.2 1
-          for v in 44 42 39 35; do ask e$v ""; done
+          ps -axo etime,comm | grep -i spell | grep -v grep || echo 'no spelling service runs'
+          ask cold
+          echo "ASKED ${{ matrix.os }} macOS itself"; osascript -l JavaScript diag/mac.js 2>&1
+          ps -axo etime,comm | grep -i spell | grep -v grep
+          ask warm
