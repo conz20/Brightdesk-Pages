@@ -7,27 +7,22 @@ permissions:
 jobs:
   ask:
     runs-on: macos-15-intel
-    timeout-minutes: 25
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - shell: bash
+      - run: mkdir ask && cd ask && npm init -y && npm install --no-audit --no-fund electron@45.8.2
+      - shell: bash {0}
         run: |
           osascript -l JavaScript diag/mac.js
-          ask() {
+          for l in en en-AU en-US fr-FR; do
+            defaults write -g AppleLanguages -array $l
             rm -f answer.json
-            DIAG_ANSWER=$PWD/answer.json node $1/node_modules/electron/cli.js --disable-gpu $3 diag/main.js > said.txt 2>&1 || true
-            echo "ASKED $1 $2 $3"; cat answer.json || true; echo; grep -i spell said.txt | head -5 || true
-          }
-          for v in 45.8.2 44 40 36; do
-            mkdir e$v; (cd e$v; npm init -y >/dev/null; npm install --no-audit --no-fund electron@$v >/dev/null 2>&1; cat node_modules/electron/package.json | grep '"version"')
-            ask e$v en
+            DIAG_ANSWER=$PWD/answer.json node ask/node_modules/electron/cli.js --disable-gpu diag/main.js > said.txt 2>&1 &
+            P=$!
+            for i in $(seq 1 80); do [ -f answer.json ] && break; sleep 1; done
+            echo "ASKED $l"; cat answer.json; echo
+            kill $P 2>/dev/null
+            sleep 2
           done
-          defaults write -g AppleLanguages -array en-AU
-          defaults write -g AppleLocale en_AU
-          ask e45.8.2 en-AU
-          ask e45.8.2 en-AU --lang=en-AU
-          defaults write -g NSAllowContinuousSpellChecking -bool true
-          defaults write -g WebContinuousSpellCheckingEnabled -bool true
-          ask e45.8.2 continuous
