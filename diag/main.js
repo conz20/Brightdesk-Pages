@@ -73,6 +73,6 @@ app.whenReady().then(async () => {
   facts.words = await contents.executeJavaScript(
     "(() => { const f = require('electron').webFrame; return ['sentense','sentence','colour','zxqvkjw'].map(w => [w, f.isWordMisspelled(w), f.getWordSuggestions(w)]); })()",
   );
-  console.log("DIAG " + JSON.stringify(facts));
+  fs.writeFileSync(process.env.DIAG_ANSWER, JSON.stringify(facts));
   app.exit(0);
 });

@@ -20,6 +20,9 @@ jobs:
         run: |
           for l in en-AU en-US; do
             for f in none WinUseBrowserSpellChecker; do
-              DIAG_LANGUAGE=$l timeout 60 ask/node_modules/electron/dist/electron.exe --disable-gpu --disable-features=$f diag/main.js 2>&1 | grep DIAG || echo "no answer $l $f"
+              rm -f answer.json
+              DIAG_ANSWER=answer.json DIAG_LANGUAGE=$l timeout 60 node ask/node_modules/electron/cli.js --disable-gpu --disable-features=$f diag/main.js > said.txt 2>&1 || true
+              echo "ASKED $l $f"; cat answer.json || tail -5 said.txt
+              echo
             done
           done
