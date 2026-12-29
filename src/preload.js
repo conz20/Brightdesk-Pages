@@ -1,4 +1,4 @@
-const { contextBridge, ipcRenderer } = require('electron');
+const { contextBridge, ipcRenderer, webFrame } = require('electron');
 
 const launchArgument = process.argv.find(argument => argument.startsWith('--brightdesk-app='));
 const launchAppId = launchArgument ? launchArgument.slice('--brightdesk-app='.length) : null;
@@ -85,6 +85,10 @@ contextBridge.exposeInMainWorld('brightdesk', {
   setProofingLanguage: (code) => ipcRenderer.invoke('languages:set-proofing', code),
   listDictionaries: () => ipcRenderer.invoke('dictionaries:list'),
   listDictionaryCatalogue: () => ipcRenderer.invoke('dictionaries:catalog'),
+  // The checker of this computer, or the word list that comes with Pages. Nothing is sent anywhere.
+  misspelledWords: words => words.filter(word => webFrame.isWordMisspelled(word)),
+  spellingSuggestions: word => webFrame.getWordSuggestions(word).slice(0, 5),
+  onSpellingMenu: callback => ipcRenderer.on('spelling:menu', (_event, place) => callback(place)),
   checkGrammar: payload => ipcRenderer.invoke('words:grammar', payload),
   findSynonyms: word => ipcRenderer.invoke('words:synonyms', word),
   checkSpelling: (payload) => ipcRenderer.invoke('dictionaries:check', payload),

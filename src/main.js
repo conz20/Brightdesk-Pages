@@ -6,11 +6,13 @@ const { createVoiceManagerHost } = require('@brightdesk/voice/electron/voice-man
 const { buildEmailLink } = require('./pages-document-rules');
 const { createPrintService } = require('./vendor/brightdesk-printing/desktop/print-service');
 const { blockSpellCheckDownloads } = require('./spellcheck-network');
+const { SPELLING_LANGUAGES, placeDictionaries, spellingLanguageFor } = require('./bundled-spelling');
 const { keepOfficialLanguageCopy } = require('./language-pack-store');
 const { keepSavedWorkOnDisk } = require('./storage-durability');
 const { guardUnsavedClose } = require('./unsaved-close-guard');
 
 blockSpellCheckDownloads(app);
+if (process.platform !== 'darwin') placeDictionaries(app.getPath('userData'));
 keepSavedWorkOnDisk(app);
 const packageConfig = require('../package.json');
 const { canGrantSpeechMediaPermission, canCheckSpeechMediaPermission } = require('./speech-permissions');
@@ -120,6 +122,9 @@ function createWindow() {
   mainWindow.loadFile(path.join(__dirname, 'index.html'));
   mainWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   mainWindow.webContents.on('will-navigate', event => event.preventDefault());
+  mainWindow.webContents.on('context-menu', (_event, { isEditable, x, y }) => {
+    if (isEditable) mainWindow.webContents.send('spelling:menu', { x, y });
+  });
   installSpeechPermissionHandlers();
   mainWindow.on('closed', () => { speechMicrophoneArmedUntil = 0; speechService.stop(); });
   mainWindow.on('focus', () => { if (autoUpdater) checkForUpdates({ quiet: true }); });
@@ -556,11 +561,10 @@ ipcMain.handle('languages:list', async event => {
   const packs = await readInstalledLanguagePacks();
   const installed = await Promise.all(packs.map(async pack => ({ ...pack, windowWords: await readWindowWords(pack.code) })));
   const builtIn = BUILTIN_LANGUAGES.map(({ code, name, nativeName, proofingCode, isDefault }) => ({ code, name, nativeName, proofingCode, isDefault }));
-  const session = mainWindow.webContents.session;
   return {
     available: builtIn,
     installed,
-    spellCheckerLanguages: process.platform === 'darwin' ? [] : (session.availableSpellCheckerLanguages || []),
+    spellCheckerLanguages: process.platform === 'darwin' ? [] : [...SPELLING_LANGUAGES],
     usesNativeMacSpellChecker: process.platform === 'darwin'
   };
 });
@@ -593,11 +597,11 @@ ipcMain.handle('languages:set-proofing', async (event, code) => {
   if (!pack) throw new Error('Install this language pack before selecting it for proofing.');
   if (process.platform === 'darwin') return { ok: true, usesNativeMacSpellChecker: true, supported: true };
   const session = mainWindow.webContents.session;
-  const proofingCode = pack.proofingCode || pack.code;
-  const available = session.availableSpellCheckerLanguages || [];
-  if (!available.includes(proofingCode)) return { ok: false, supported: false, available };
-  session.setSpellCheckerLanguages([proofingCode]);
-  return { ok: true, supported: true, code: proofingCode };
+  const language = spellingLanguageFor(pack.proofingCode || pack.code, app.getPreferredSystemLanguages());
+  // A language without a word list is not checked, so its words are not marked by the list of another one.
+  session.setSpellCheckerLanguages(language ? [language] : []);
+  if (!language) return { ok: false, supported: false, available: [...SPELLING_LANGUAGES] };
+  return { ok: true, supported: true, code: language };
 });
 
 ipcMain.handle('dictionaries:list', async event => {
