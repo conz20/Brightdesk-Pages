@@ -17,7 +17,8 @@ const { canGrantSpeechMediaPermission, canCheckSpeechMediaPermission } = require
 const path = require('node:path');
 const crypto = require('node:crypto');
 const fs = require('node:fs/promises');
-const { checkGrammar, findSynonyms } = require('./words-service');
+const { findSynonyms } = require('./words-service');
+const { createGrammarService } = require('./grammar-service');
 const { pageSizeOf } = require('./vendor/brightdesk-printing/desktop/print-settings');
 const { PAGES_FILE_TYPES, findFile, createWaitingFile } = require('./open-from-computer');
 const { openOfficeFile, exportOfficeFile, cleanFileName, ensureExtension, writeWordCraftDocxFromChunks } = require('./file-service');
@@ -612,9 +613,13 @@ ipcMain.handle('dictionaries:catalog', async event => {
 });
 
 
+// Grammar is checked in its own process on this computer, so Pages keeps answering.
+const grammarService = createGrammarService({
+  fork: script => utilityProcess.fork(script, [], { serviceName: 'Brightdesk grammar' })
+});
 ipcMain.handle('words:grammar', async (event, payload) => {
   if (!senderIsMain(event)) throw new Error('Invalid sender.');
-  return checkGrammar(payload?.paragraphs, String(payload?.locale || 'en-AU'));
+  return grammarService.check(payload?.paragraphs, String(payload?.locale || 'en-AU'));
 });
 ipcMain.handle('words:synonyms', async (event, word) => {
   if (!senderIsMain(event)) throw new Error('Invalid sender.');
