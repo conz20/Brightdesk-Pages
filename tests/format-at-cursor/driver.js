@@ -86,6 +86,12 @@ async function work(window) {
   // Choose from a font box the way a person does: type in it, then pick from the list.
   const choose = async (kind, value) => {
     const box = `.bd-font-menu[data-kind=${kind}] [role=combobox]`;
+    // The font boxes are added after the window has loaded, which takes longer on a slow computer.
+    const end = Date.now() + 30000;
+    while (!(await run(`Boolean(document.querySelector(${JSON.stringify(box)}))`))) {
+      if (Date.now() > end) throw new Error(`The ${kind} box did not appear in 30 seconds`);
+      await wait(50);
+    }
     await click(box);
     await run(`document.querySelector(${JSON.stringify(box)}).select(); 1`);
     await send("Input.insertText", { text: value });

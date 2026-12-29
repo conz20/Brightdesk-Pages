@@ -47,6 +47,17 @@ test(
         },
       );
       const exit = once(child, "exit");
+      const t0 = Date.now();
+      const name = files.map((file) => path.basename(file)).join(",") || "(no file)";
+      exit.then(([code, signal]) => console.log(`DIAG closed ${name} after ${Date.now() - t0} ms code=${code} signal=${signal}`));
+      if (started.length && process.platform === "darwin") {
+        const { execFile } = require("node:child_process");
+        for (const after of [2500, 12000]) setTimeout(() => {
+          if (child.exitCode !== null || child.signalCode !== null) return;
+          execFile("sample", [String(started[0].pid), "2", "-mayDie"], { maxBuffer: 1 << 26 }, (_e, out, err) =>
+            console.log(`DIAG BUSY FIRST COPY at ${after} ms, waiting for ${name}\n${String(out || err).split("\n").slice(0, 260).join("\n")}\nDIAG END`));
+        }, after).unref();
+      }
       // Without a limit, a copy that stays open would hide which step went wrong.
       const tooLong = async () => {
         await pause(45000, null, { ref: false });

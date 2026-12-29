@@ -34,6 +34,14 @@ async function reply() {
   fs.renameSync(`${answer}.new`, answer);
 }
 
+if (process.env.BRIGHTDESK_DIAG_NOSPELL) {
+  const { app } = require("electron");
+  app.on("browser-window-created", (_event, window) => {
+    window.webContents.session.setSpellCheckerEnabled(false);
+    console.log("DIAG spelling off");
+  });
+}
+
 let busy = false;
 setInterval(async () => {
   if (busy) return;

@@ -65,9 +65,12 @@ jobs:
           BRIGHTDESK_OFFLINE_REPORT: ${{ runner.temp }}/pages-offline-evidence
         run: |
           for round in 1 2 3 4 5; do
-            echo "ROUND $round"
-            node --test --test-concurrency=1 tests/open-from-computer.e2e.test.js tests/pages-format-at-cursor.e2e.test.js || true
+            echo "ROUND $round normal"
+            node --test --test-concurrency=1 tests/open-from-computer.e2e.test.js || true
+            echo "ROUND $round spelling off"
+            BRIGHTDESK_DIAG_NOSPELL=1 node --test --test-concurrency=1 tests/open-from-computer.e2e.test.js || true
           done
+          for round in 1 2 3; do node --test tests/pages-format-at-cursor.e2e.test.js || true; done
       - name: Keep the evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
