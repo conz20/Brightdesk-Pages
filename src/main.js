@@ -6,7 +6,6 @@ const { createVoiceManagerHost } = require('@brightdesk/voice/electron/voice-man
 const { buildEmailLink } = require('./pages-document-rules');
 const { createPrintService } = require('./vendor/brightdesk-printing/desktop/print-service');
 const { blockSpellCheckDownloads } = require('./spellcheck-network');
-const { wakeMacSpelling } = require('./mac-spelling');
 const { keepOfficialLanguageCopy } = require('./language-pack-store');
 const { keepSavedWorkOnDisk } = require('./storage-durability');
 const { guardUnsavedClose } = require('./unsaved-close-guard');
@@ -121,7 +120,6 @@ function createWindow() {
   mainWindow.loadFile(path.join(__dirname, 'index.html'));
   mainWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   mainWindow.webContents.on('will-navigate', event => event.preventDefault());
-  wakeMacSpelling(mainWindow.webContents);
   mainWindow.webContents.on('context-menu', (_event, { isEditable, x, y, misspelledWord, dictionarySuggestions }) => {
     if (isEditable) mainWindow.webContents.send('spelling:menu', { x, y, word: misspelledWord || '', fixes: (dictionarySuggestions || []).slice(0, 5) });
   });
