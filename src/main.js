@@ -18,7 +18,8 @@ const { canGrantSpeechMediaPermission, canCheckSpeechMediaPermission } = require
 const path = require('node:path');
 const crypto = require('node:crypto');
 const fs = require('node:fs/promises');
-const { checkGrammar, findSynonyms } = require('./words-service');
+const { findSynonyms } = require('./words-service');
+const { createGrammarService } = require('./grammar-service');
 const { pageSizeOf } = require('./vendor/brightdesk-printing/desktop/print-settings');
 const { PAGES_FILE_TYPES, findFile, createWaitingFile } = require('./open-from-computer');
 const { openOfficeFile, exportOfficeFile, cleanFileName, ensureExtension, writeWordCraftDocxFromChunks } = require('./file-service');
@@ -130,7 +131,8 @@ const waitingFile = createWaitingFile();
 const startArguments = process.argv.slice(1);
 const isOnlyCopy = app.requestSingleInstanceLock({ file: findFile(startArguments) });
 if (isOnlyCopy) waitingFile.ask(startArguments);
-else app.quit();
+// Asking to quit this early keeps the extra copy open for seconds. It has nothing to save, so it leaves at once.
+else app.exit(0);
 function showOpenWindow() {
   if (agreementWindow) { agreementWindow.focus(); return; }
   if (!mainWindow || mainWindow.isDestroyed()) {
@@ -493,7 +495,7 @@ app.on('before-quit', () => { void backupDictation.dispose(); });
 function requireSpeechSender(event) {
   if (!senderIsMainFrame(event) || selectedProductId !== 'pages') throw new Error('Invalid dictation request.');
 }
-ipcMain.handle('speech:start', event => { requireSpeechSender(event); return speechService.start(); });
+ipcMain.handle('speech:start', (event, language) => { requireSpeechSender(event); return speechService.start(language); });
 ipcMain.handle('speech:recognise', (event, samples) => { requireSpeechSender(event); return speechService.recognise(samples); });
 ipcMain.handle('speech:stop', event => { requireSpeechSender(event); speechService.stop(); });
 ipcMain.handle('speech:backup-available', event => { requireSpeechSender(event); return backupDictation.available; });
@@ -622,9 +624,13 @@ ipcMain.handle('dictionaries:catalog', async event => {
 });
 
 
+// Grammar is checked in its own process on this computer, so Pages keeps answering.
+const grammarService = createGrammarService({
+  fork: script => utilityProcess.fork(script, [], { serviceName: 'Brightdesk grammar' })
+});
 ipcMain.handle('words:grammar', async (event, payload) => {
   if (!senderIsMain(event)) throw new Error('Invalid sender.');
-  return checkGrammar(payload?.paragraphs, String(payload?.locale || 'en-AU'));
+  return grammarService.check(payload?.paragraphs, String(payload?.locale || 'en-AU'));
 });
 ipcMain.handle('words:synonyms', async (event, word) => {
   if (!senderIsMain(event)) throw new Error('Invalid sender.');

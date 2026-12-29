@@ -169,3 +169,11 @@ test("the window reaches Voice only through its fixed dictation channels", () =>
     /https?:|fetch\(|XMLHttpRequest|WebSocket|writeFile|MediaRecorder|localStorage/,
   );
 });
+test("Pages gives Voice the language chosen in the dictation bar, so another language is never typed as English", () => {
+  const source = read("src/pages-dictation.js");
+  const call = source.slice(
+    source.indexOf("startBackupDictation({"),
+    source.indexOf("beforeStart:"),
+  );
+  assert.match(call, /language: session\.picker\.value,/);
+});

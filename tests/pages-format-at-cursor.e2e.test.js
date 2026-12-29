@@ -70,7 +70,7 @@ test(
   "a font and size chosen with nothing selected are used for the next text typed",
   { skip: !enabled && "set BRIGHTDESK_OFFLINE_E2E=1 to run it" },
   () => {
-    const { start, chosen, typed, sized, big, moved, elsewhere, kept, stepped, bolded, tracked, undone } = runPages();
+    const { start, chosen, typed, sized, big, moved, elsewhere, kept, stepped, composed, bolded, tracked, undone } = runPages();
 
     // The font box shows the chosen font straight away, before anything is typed.
     assert.notEqual(start.boxes[0], "Roboto");
@@ -116,9 +116,15 @@ test(
     assert.match(stepped.text, /ZZ$/);
     assert.doesNotMatch(stylesAround(stepped.saved, "ZZ"), /IBM Plex Sans/);
 
+    // Words committed from an input method take the chosen font too, with no composing text left behind.
+    assert.match(composed.text, /ZZ日本$/);
+    assert.match(stylesAround(composed.saved, "日本"), /font-family: "?IBM Plex Sans/);
+    assert.match(stylesAround(composed.reopened, "日本"), /font-family: "?IBM Plex Sans/);
+
     // Bold turned on after choosing a font adds to it.
     assert.match(stylesAround(bolded.saved, "QQ"), /font-family: "?Roboto/);
-    assert.match(bolded.saved, /<(b|strong)>(<span[^>]*>)*QQ/, "Q should be bold");
+    // macOS writes the bold tag with a style of its own.
+    assert.match(bolded.saved, /<(b|strong)(\s[^>]*)?>(<span[^>]*>)*QQ/, "Q should be bold");
 
     // Track Changes keeps marking what is typed; the waiting font does not take typing over.
     assert.match(tracked.text, /TT/);
