@@ -33,7 +33,7 @@ jobs:
       fail-fast: false
       matrix:
         # Mac machines are scarce on the free plan, so Mac runs once a day and before a release, not on every change.
-        os: [macos-latest]
+        os: [macos-latest, macos-15-intel]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     steps:
