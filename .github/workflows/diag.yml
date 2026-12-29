@@ -7,22 +7,27 @@ permissions:
 jobs:
   ask:
     runs-on: macos-15-intel
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - run: mkdir ask && cd ask && npm init -y && npm install --no-audit --no-fund electron@45.8.2
       - shell: bash {0}
         run: |
+          for v in 45.8.2 44 42 39 35; do
+            mkdir e$v
+            (cd e$v && npm init -y >/dev/null && npm install --no-audit --no-fund electron@$v 2>&1 | tail -1)
+          done
           osascript -l JavaScript diag/mac.js
-          for l in en en-AU en-US fr-FR; do
-            defaults write -g AppleLanguages -array $l
+          ask() {
             rm -f answer.json
-            DIAG_ANSWER=$PWD/answer.json node ask/node_modules/electron/cli.js --disable-gpu diag/main.js > said.txt 2>&1 &
+            DIAG_TOGGLE=$2 DIAG_ANSWER=$PWD/answer.json node $1/node_modules/electron/cli.js --disable-gpu diag/main.js > said.txt 2>&1 &
             P=$!
             for i in $(seq 1 80); do [ -f answer.json ] && break; sleep 1; done
-            echo "ASKED $l"; cat answer.json; echo
+            echo "ASKED $1 toggle=$2"; cat answer.json || tail -3 said.txt; echo
+            grep -i spell said.txt | head -4
             kill $P 2>/dev/null
             sleep 2
-          done
+          }
+          ask e45.8.2 1
+          for v in 44 42 39 35; do ask e$v ""; done

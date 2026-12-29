@@ -48,6 +48,20 @@ app.whenReady().then(async () => {
     }
     await wait(2000);
     facts.focused = window.isFocused();
+    facts.version = process.versions.electron;
+    if (process.env.DIAG_TOGGLE) {
+      session.defaultSession.setSpellCheckerEnabled(false);
+      await wait(1000);
+      session.defaultSession.setSpellCheckerEnabled(true);
+      await wait(1000);
+    }
+    facts.wake = [];
+    for (let i = 0; i < 10; i += 1) {
+      const wrong = await contents.executeJavaScript("ask.wrong('sentense')");
+      facts.wake.push(wrong);
+      if (wrong) break;
+      await wait(2000);
+    }
     facts.sync = await contents
       .executeJavaScript(
         "['sentense','sentence','colour'].map(w=>[w,ask.wrong(w),ask.fixes(w)])",
