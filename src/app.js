@@ -1193,16 +1193,46 @@ function typePagesTextWithFormat(event) {
   const waiting = pagesFormatAtCursorHere();
   if (!waiting || event.getTargetRanges().some(range => !range.collapsed)) return;
   pagesFormatAtCursor = null;
-  const tags = ['bold', 'italic', 'underline'].filter(name => document.queryCommandState(name)).map(name => name[0]);
   event.preventDefault();
+  document.execCommand('insertHTML', false, pagesFormattedHtml(waiting, event.data));
+}
+
+/** The text wrapped in the waiting formatting, plus bold, italic and underline where they are on. */
+function pagesFormattedHtml(waiting, typed) {
+  const tags = ['bold', 'italic', 'underline'].filter(name => document.queryCommandState(name)).map(name => name[0]);
   // One style per span, as the document keeps them; the browser's own insert keeps it on the Undo list.
   const styled = Object.entries(waiting.styles).reduce(
     (inner, [property, value]) => `<span style="${escapeHtml(`${property}: ${value}`)}">${inner}</span>`,
     // A space at either end would be dropped by the insert, so it goes in as the browser types one at a line end.
-    escapeHtml(event.data.replace(/^ | $/g, '\u00a0'))
+    escapeHtml(typed.replace(/^ | $/g, '\u00a0'))
   );
-  const html = tags.reduce((inner, tag) => `<${tag}>${inner}</${tag}>`, styled);
-  document.execCommand('insertHTML', false, html);
+  return tags.reduce((inner, tag) => `<${tag}>${inner}</${tag}>`, styled);
+}
+
+// Words from an input method (as used for Chinese, Japanese and Korean) arrive as one composition.
+// Once it is committed, the composed words take the waiting formatting too.
+let pagesImeFormat = null;
+
+function startPagesComposition() {
+  pagesImeFormat = pagesTrackingChanges() ? null : pagesFormatAtCursorHere();
+}
+
+function finishPagesComposition(event) {
+  const waiting = pagesImeFormat;
+  pagesImeFormat = null;
+  if (!waiting || !event.data || pagesTrackingChanges()) return;
+  const selection = window.getSelection();
+  if (!selection?.rangeCount || !selection.getRangeAt(0).collapsed) return;
+  const { startContainer: words, startOffset: end } = selection.getRangeAt(0);
+  const start = end - event.data.length;
+  // Only the composed words, found right before the cursor; anything else is left as it is.
+  if (words.nodeType !== Node.TEXT_NODE || start < 0 || words.data.slice(start, end) !== event.data) return;
+  const range = document.createRange();
+  range.setStart(words, start);
+  range.setEnd(words, end);
+  selection.removeAllRanges();
+  selection.addRange(range);
+  document.execCommand('insertHTML', false, pagesFormattedHtml(waiting, event.data));
 }
 
 function applyPagesInlineFormat(property, value) {
@@ -3601,6 +3631,8 @@ function startPagesFirstLine() {
 ['focus', 'mousedown', 'keydown'].forEach(name => editor.addEventListener(name, startPagesFirstLine));
 editor.addEventListener('blur', () => rememberPagesEditorSelection());
 editor.addEventListener('beforeinput', typePagesTextWithFormat);
+editor.addEventListener('compositionstart', startPagesComposition);
+editor.addEventListener('compositionend', finishPagesComposition);
 window.BrightdeskPagesTypingWindow?.start();
 editor.addEventListener('input',()=>{if(state.app==='pages'){showPagesHint();activeDoc().html=serializePagesDocument();schedulePagesPagination();}else{activeDoc().html=editor.innerHTML;}persist();refreshPagesOutline();if(!$('pages-find-panel').hidden)refreshPagesFindStatus();});
 $('pages-outline-search').addEventListener('input', refreshPagesOutline);
