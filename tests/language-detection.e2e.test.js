@@ -18,7 +18,7 @@ const { spawnSync } = require("node:child_process");
 const enabled = process.env.BRIGHTDESK_OFFLINE_E2E === "1";
 const skip = !enabled && "set BRIGHTDESK_OFFLINE_E2E=1 to run it";
 // German dictation is offered only where this copy has offline speech files for it.
-const dictationList = path.join(__dirname, "..", "src", "frame", "dictation-languages.js");
+const dictationList = [path.join(__dirname, "..", "src", "frame", "dictation-languages.js"), path.join(__dirname, "..", "src", "dictation-languages.js")].find(file => fs.existsSync(file)) || "";
 const offersGermanDictation = fs.existsSync(dictationList) && require(dictationList).LANGUAGES.some(language => language.code === "de");
 
 function runNotes(computer) {
