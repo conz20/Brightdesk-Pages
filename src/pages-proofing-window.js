@@ -1,5 +1,5 @@
-/* global $, editor, state, launchAppId, activeDoc, safeHtml, setStatus, serializePagesDocument, showPagesDocument, pagesAutosave, pagesRecipients, pagesDocumentRules, makePagesElement, makePagesField, makePagesChoice, openPagesDialog, insertPagesText, replacePagesTracked, pagesIsTracking, rememberPagesEditorSelection, putPagesCaretBack, finishPagesFormattingChange, changePagesReview, makePagesChange, setPagesMarkup, ribbonGroup, pagesTool, pagesSavedEditorRange */
-/* exported arrangePagesProofing, addPagesProofingTools, addPagesEnvelopeTools */
+/* global $, editor, state, launchAppId, activeDoc, safeHtml, setStatus, serializePagesDocument, showPagesDocument, pagesAutosave, pagesRecipients, pagesDocumentRules, makePagesElement, makePagesField, makePagesChoice, openPagesDialog, insertPagesText, replacePagesTracked, pagesIsTracking, rememberPagesEditorSelection, putPagesCaretBack, finishPagesFormattingChange, changePagesReview, makePagesChange, setPagesMarkup, ribbonGroup, pagesTool, pagesSavedEditorRange, openPagesMenu, usePagesClipboard */
+/* exported setPagesSpellingLanguage, arrangePagesProofing, addPagesProofingTools, addPagesEnvelopeTools */
 // The Review pane for grammar and synonyms, comparing two documents, and envelopes and labels.
 
 const pagesCompare = window.BrightdeskPagesCompare;
@@ -9,6 +9,8 @@ const PAGES_WORD_BLOCKS = 'p, h1, h2, h3, li, blockquote, td, th';
 const PAGES_PROOF_STYLES = `
 @media screen {
 ::highlight(pages-grammar) { text-decoration: underline wavy #2f6fd0 1px; }
+::highlight(pages-spelling) { text-decoration: underline wavy #d3302f 1px; }
+.pages-checks-spelling #editor::spelling-error, .pages-checks-spelling #editor *::spelling-error { text-decoration: none; }
 html.pages-window .pages-proof .pages-proof-line { color: var(--pl-muted); overflow-wrap: anywhere; }
 html.pages-window .pages-proof .pages-proof-line b { color: var(--pl-ink); text-decoration: underline wavy #2f6fd0 1px; text-underline-offset: 3px; }
 html.pages-window .pages-proof h3 { margin: 6px 0 0; color: var(--pl-ink); font-size: 12px; font-weight: 600; }
@@ -81,6 +83,98 @@ function replacePagesWords(range, words) {
     document.execCommand('delete');
     finishPagesFormattingChange();
   }
+}
+
+/* ---------- spelling ---------- */
+// The checker of the computer marks only words that somebody types, and Windows does not tell Pages about them.
+// So Pages checks English itself, also in a document that was opened. Other languages are left to the computer.
+const PAGES_ADDRESS = /@|:\/\/|www\./;
+const PAGES_SPELLED_WORD = /[\p{Script=Latin}\p{M}]+(?:['’][\p{Script=Latin}\p{M}]+)*/gu;
+// The corrections of each wrong word, and null for a word that is right.
+const pagesSpellingKnown = new Map();
+let pagesSpellingLanguage = null;
+let pagesSpellingTimer = null;
+let pagesSpellingRun = 0;
+
+// The words of a text that can be checked, and where they start. Addresses, codes such as A4 and words in
+// capitals, such as NASA, are left alone.
+function pagesWordsToCheck(text) {
+  const plain = text.replace(/\S+/g, part => (PAGES_ADDRESS.test(part) ? ' '.repeat(part.length) : part));
+  return [...plain.matchAll(PAGES_SPELLED_WORD)]
+    .map(found => ({ word: found[0], start: found.index, end: found.index + found[0].length }))
+    .filter(({ word, start, end }) => word.length > 1 && word.length < 100 && word !== word.toUpperCase() && !/[\d_]/.test(`${plain[start - 1] || ''}${plain[end] || ''}`));
+}
+const plainPagesWord = word => word.replaceAll('’', "'");
+
+function markPagesSpelling(ranges) {
+  if (!window.Highlight || !CSS.highlights) return;
+  if (ranges.length) CSS.highlights.set('pages-spelling', new window.Highlight(...ranges));
+  else CSS.highlights.delete('pages-spelling');
+}
+async function readPagesSpelling(run) {
+  const blocks = pagesWordBlocks(editor).map(words => ({ words, found: pagesWordsToCheck(words.text) }));
+  const unknown = [...new Set(blocks.flatMap(({ found }) => found.map(({ word }) => plainPagesWord(word))))].filter(word => !pagesSpellingKnown.has(word));
+  for (let at = 0; at < unknown.length; at += 1000) {
+    const words = unknown.slice(at, at + 1000);
+    const wrong = new Map((await window.brightdesk.checkWords({ words, locale: pagesSpellingLanguage })).map(({ word, fixes }) => [word, fixes]));
+    // The document or the language changed meanwhile, and a new check is on its way.
+    if (run !== pagesSpellingRun) return;
+    words.forEach(word => pagesSpellingKnown.set(word, wrong.get(word) || null));
+  }
+  // The word that is still being typed is not marked yet.
+  const caret = window.getSelection();
+  const typing = range => caret.isCollapsed && caret.anchorNode === range.endContainer && caret.anchorOffset === range.endOffset && document.activeElement === editor;
+  markPagesSpelling(
+    blocks.flatMap(({ words, found }) =>
+      found
+        .filter(({ word }) => pagesSpellingKnown.get(plainPagesWord(word)))
+        .map(({ start, end }) => pagesWordRange(words, start, end))
+        .filter(range => range && !typing(range))
+    )
+  );
+}
+function refreshPagesSpelling(wait = 400) {
+  clearTimeout(pagesSpellingTimer);
+  const run = ++pagesSpellingRun;
+  if (state.app !== 'pages' || !editor.spellcheck || !pagesSpellingLanguage) return markPagesSpelling([]);
+  pagesSpellingTimer = setTimeout(() => void readPagesSpelling(run).catch(error => console.warn('The spelling could not be checked.', error)), wait);
+}
+// Called when the language for spelling changes. Without a language, the computer marks the words.
+function setPagesSpellingLanguage(language) {
+  pagesSpellingLanguage = language || null;
+  document.documentElement.classList.toggle('pages-checks-spelling', Boolean(language));
+  pagesSpellingKnown.clear();
+  refreshPagesSpelling(0);
+}
+
+// The word under the pointer, when it is wrong. native is what the checker of the computer says about it.
+function findPagesWordAt(x, y, native) {
+  const spot = document.caretPositionFromPoint(x, y);
+  const block = spot?.offsetNode.parentElement?.closest(PAGES_WORD_BLOCKS);
+  if (!block || !editor.contains(block)) return null;
+  const words = pagesBlockWords(block);
+  const part = words.parts.find(({ node }) => node === spot.offsetNode);
+  if (!part) return null;
+  const at = part.start + spot.offset;
+  const found = pagesWordsToCheck(words.text).find(({ start, end }) => start <= at && at <= end);
+  if (!found) return null;
+  const word = plainPagesWord(found.word);
+  const fixes = pagesSpellingLanguage ? pagesSpellingKnown.get(word) : plainPagesWord(native.word) === word && native.fixes;
+  return fixes ? { fixes, range: pagesWordRange(words, found.start, found.end) } : null;
+}
+function openPagesSpellingMenu({ x, y, word, fixes }) {
+  if (!editor.contains(document.elementFromPoint(x, y))) return;
+  const wrong = editor.spellcheck ? findPagesWordAt(x, y, { word, fixes }) : null;
+  // Putting a word right follows Track Changes like typing does.
+  const choices = (wrong?.range ? wrong.fixes : []).map(fix => ({
+    caption: fix,
+    own: true,
+    pick: () => replacePagesWords(wrong.range, fix)
+  }));
+  for (const [caption, action] of [['Cut', 'cut'], ['Copy', 'copy'], ['Paste', 'paste']])
+    choices.push({ caption, pick: () => usePagesClipboard(action) });
+  const menu = openPagesMenu({ getBoundingClientRect: () => ({ left: x, bottom: y }) }, 'Spelling check', choices, 'pages-spelling-menu');
+  menu.style.top = `${Math.max(6, Math.min(y + 4, window.innerHeight - menu.offsetHeight - 6))}px`;
 }
 
 /* ---------- grammar ---------- */
@@ -611,10 +705,28 @@ function arrangePagesProofing() {
     hidden: true
   });
   $('pages-editor-layout').append(pagesProofPane);
+  // On Linux and macOS a right click asks for its menu when the button goes down, and letting go would close it.
+  let pressed = false;
+  let waiting = null;
+  document.addEventListener('pointerdown', () => { pressed = true; }, true);
+  for (const kind of ['pointerup', 'pointercancel'])
+    document.addEventListener(kind, () => {
+      pressed = false;
+      const place = waiting;
+      waiting = null;
+      if (place) setTimeout(() => openPagesSpellingMenu(place));
+    }, true);
+  window.brightdesk.onSpellingMenu?.(place => {
+    if (pressed) waiting = place;
+    else openPagesSpellingMenu(place);
+  });
   // Grammar starts with the first words somebody writes, so opening Pages stays quick.
   editor.addEventListener('input', () => {
     pagesGrammarAwake = true;
   });
+  new MutationObserver(() => refreshPagesSpelling()).observe(editor, { childList: true, characterData: true, subtree: true, attributeFilter: ['spellcheck'] });
+  // Moving on from a word marks it, even when nothing else is typed.
+  document.addEventListener('selectionchange', () => refreshPagesSpelling());
   new MutationObserver(() => refreshPagesGrammar()).observe(editor, {
     childList: true,
     characterData: true,

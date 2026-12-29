@@ -2941,7 +2941,7 @@ async function refreshLanguageData() {
   if (!installedPack(state.proofingLanguage)) state.proofingLanguage = state.displayLanguage;
   showDisplayLanguage();
   updateDocumentLanguage();
-  try { await window.brightdesk.setProofingLanguage(state.proofingLanguage); } catch (error) { console.warn('Could not configure the proofing dictionary.', error); }
+  try { setPagesSpellingLanguage((await window.brightdesk.setProofingLanguage(state.proofingLanguage))?.spelling); } catch (error) { console.warn('Could not configure the proofing dictionary.', error); }
   localStorage.setItem('brightdesk-display-language', state.displayLanguage);
   localStorage.setItem('brightdesk-proofing-language', state.proofingLanguage);
 }
@@ -3126,6 +3126,7 @@ async function changeProofingLanguage(code) {
   if (dictionarySelect) dictionarySelect.value = state.selectedDictionary;
   try {
     const result = await window.brightdesk.setProofingLanguage(code);
+    setPagesSpellingLanguage(result?.spelling);
     $('proofing-status').textContent = state.usesNativeMacSpellChecker ? t('language.proofingNative') : (result?.supported ? t('language.proofingSupported') : t('language.proofingUnavailable'));
   } catch (error) { $('proofing-status').textContent = error.message; }
 }

@@ -380,19 +380,13 @@ async function main() {
       return `${fonts.bundled} bundled font families, ${fonts.family} read (${fonts.bytes} bytes); language pack ${languages.code} of ${languages.offered} installed and chosen for proofing (${JSON.stringify(languages.proofing)}); a language that is not provided gave only its own message ("${languages.missing.slice(0, 120)}"); the bundled grammar checker found ${words.grammar} problem(s) in "This are a sentence." and the bundled thesaurus gave ${JSON.stringify(words.synonyms)} for "happy"`;
     });
 
-    await cases.check('OF-011 spelling', 'Spelling with an installed dictionary works offline', async () => {
-      const proofing = await page.run(`async () => {
-        const dictionaries = await window.brightdesk.listDictionaries();
-        const locale = (dictionaries.find(item => /^en/i.test(item.locale)) || dictionaries[0])?.locale;
-        const checked = locale ? await window.brightdesk.checkSpelling({ locale, text: 'This sentense has a mistake' }) : null;
-        return { dictionaries: dictionaries.length, locale, checked: JSON.stringify(checked).slice(0, 300) };
+    await cases.check('OF-011 spelling', 'English spelling works offline with the checker that comes with Pages', async () => {
+      const spelling = await page.run(`async () => {
+        const { spelling: locale } = await window.brightdesk.setProofingLanguage('en-AU');
+        return { locale, wrong: await window.brightdesk.checkWords({ words: ['sentense', 'sentence'], locale }) };
       }`);
-      if (!proofing.dictionaries) {
-        if (process.platform === 'darwin') return { notRun: 'macOS uses its own spell checker, which this check cannot read; no Brightdesk dictionary is installed.' };
-        return { gap: 'No spelling dictionary comes with this build, and the built-in checker cannot download one (that download is blocked on purpose), so misspelt words are not marked on this system. Known gap, see README "Spelling dictionaries and the network".' };
-      }
-      if (!/sentense/.test(proofing.checked)) throw new Error(`Spelling: ${JSON.stringify(proofing)}`);
-      return `${proofing.dictionaries} dictionaries; ${proofing.locale} marked the misspelt word`;
+      if (spelling.wrong.map(item => item.word).join() !== 'sentense' || !spelling.wrong[0].fixes.includes('sentence')) throw new Error(`Spelling: ${JSON.stringify(spelling)}`);
+      return `"sentense" was found wrong and "sentence" was offered (${spelling.locale})`;
     });
 
     await cases.check('OF-011 dictation', 'Dictation with the bundled speech model and no internet', async () => {

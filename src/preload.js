@@ -95,6 +95,9 @@ contextBridge.exposeInMainWorld('brightdesk', {
   setProofingLanguage: (code) => ipcRenderer.invoke('languages:set-proofing', code),
   listDictionaries: () => ipcRenderer.invoke('dictionaries:list'),
   listDictionaryCatalogue: () => ipcRenderer.invoke('dictionaries:catalog'),
+  // The words that are wrong, with corrections, worked out on this computer.
+  checkWords: payload => ipcRenderer.invoke('words:spelling', payload),
+  onSpellingMenu: callback => ipcRenderer.on('spelling:menu', (_event, place) => callback(place)),
   checkGrammar: payload => ipcRenderer.invoke('words:grammar', payload),
   findSynonyms: word => ipcRenderer.invoke('words:synonyms', word),
   checkSpelling: (payload) => ipcRenderer.invoke('dictionaries:check', payload),
