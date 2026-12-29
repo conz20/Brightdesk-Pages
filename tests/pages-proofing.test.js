@@ -4,6 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const JSZip = require('jszip');
 const { checkOwnRules } = require('../src/grammar-rules');
+const { EventEmitter } = require('node:events');
 const { findSynonyms, checkGrammar } = require('../src/words-service');
 const compare = require('../src/pages-compare');
 const labels = require('../src/pages-labels');
@@ -153,4 +154,40 @@ test('labels and envelopes keep their size in a Word file', async () => {
   });
   assert.match(envelope, /<w:ind w:left="4860"\/>/);
   assert.match(envelope, /<w:pgSz w:w="12472" w:h="6236" w:orient="landscape"\/>/);
+});
+
+test('grammar is checked in a process of its own, which starts when needed and starts again if it stops', async () => {
+  const { createGrammarService } = require('../src/grammar-service');
+  const started = [];
+  const service = createGrammarService({
+    fork: script => {
+      const child = new EventEmitter();
+      child.script = script;
+      child.asked = [];
+      child.postMessage = message => child.asked.push(message);
+      started.push(child);
+      return child;
+    }
+  });
+  assert.equal(started.length, 0, 'nothing runs before the first check');
+
+  const one = service.check(['We was there.'], 'en-AU');
+  const two = service.check(['Hallo'], 'de-DE');
+  assert.equal(started.length, 1, 'one process does all the checks');
+  assert.ok(require('node:fs').existsSync(started[0].script));
+  const [first, second] = started[0].asked;
+  assert.deepEqual([first.paragraphs, first.locale], [['We was there.'], 'en-AU']);
+  // Answers go to the question they belong to, whatever their order.
+  started[0].emit('message', { id: second.id, error: 'Grammar can be checked in English only.' });
+  started[0].emit('message', { id: first.id, problems: [{ start: 3 }] });
+  assert.deepEqual(await one, [{ start: 3 }]);
+  await assert.rejects(two, /English only/);
+
+  const lost = service.check(['An apple'], 'en-AU');
+  started[0].emit('exit', 1);
+  await assert.rejects(lost, /grammar/i);
+  const next = service.check(['A pear'], 'en-AU');
+  assert.equal(started.length, 2, 'the next check starts it again');
+  started[1].emit('message', { id: started[1].asked[0].id, problems: [] });
+  assert.deepEqual(await next, []);
 });
