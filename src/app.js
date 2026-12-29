@@ -3229,7 +3229,11 @@ function projectDocxSourceNodes(nodes) {
 function collectDocxSourceProjection() {
   return projectDocxSourceNodes(getPagesSourceNodes());
 }
-async function bindPagesDocxSourceParagraphs(doc) {
+// The document in the window, as one text, to see whether anything was changed since it was read.
+function readPagesDocxInput(doc) {
+  return JSON.stringify(pagesDocxFingerprintInput({ ...doc, html: serializePagesDocument() }));
+}
+async function bindPagesDocxSourceParagraphs(doc, opened) {
   const layoutFingerprint = await fingerprintPagesDocxLayoutState(doc);
   if (!layoutFingerprint || !window.brightdesk.bindDocxSourceParagraphs) return false;
   const nodes = getPagesSourceNodes();
@@ -3244,6 +3248,8 @@ async function bindPagesDocxSourceParagraphs(doc) {
   if (!bindingsAreValid) {
     return false;
   }
+  // Someone may have started typing while the file was being looked at.
+  if (state.docs.pages !== doc || readPagesDocxInput(doc) !== opened) return false;
   nodes.forEach((node, index) => node.setAttribute('data-bd-docx-source-paragraph', String(index)));
   const boundHtml = serializePagesDocument();
   if (new TextEncoder().encode(boundHtml).byteLength > 10 * 1024 * 1024) {
@@ -3365,20 +3371,27 @@ async function openFile(choose = () => window.brightdesk.openFile()){
     stopPagesReadAloud(false);
     importProject(data);
     render();
-    if(freshDocxImport && state.app==='pages' && state.docs.pages.docxSourceId && !state.docs.pages.docxSourceFingerprint){
-      try { await bindPagesDocxSourceParagraphs(state.docs.pages); }
+    const doc = state.docs.pages;
+    if(freshDocxImport && state.app==='pages' && doc.docxSourceId && !doc.docxSourceFingerprint){
+      // Read before anything waits. Words typed from here on are changes, and must not count as the opened file.
+      doc.html=serializePagesDocument();
+      const opened=readPagesDocxInput(doc);
+      const openedFingerprint=fingerprintPagesDocxState(doc).catch(() => null);
+      let bound=false;
+      try { bound=await bindPagesDocxSourceParagraphs(doc, opened); }
       catch (error) {
         console.warn('The DOCX source paragraph map could not be established.', error);
       }
-      state.docs.pages.html=serializePagesDocument();
       let fingerprint=null;
-      try { fingerprint=await fingerprintPagesDocxState(state.docs.pages); } catch {}
-      if(fingerprint) state.docs.pages.docxSourceFingerprint=fingerprint;
+      try { fingerprint=await (bound ? fingerprintPagesDocxState(doc) : openedFingerprint); } catch {}
+      if(fingerprint) doc.docxSourceFingerprint=fingerprint;
       else {
-        delete state.docs.pages.docxSourceId;
-        delete state.docs.pages.docxSourceLayoutFingerprint;
-        state.docs.pages.importWarnings.push('The original Word file could not be kept with this document.');
+        delete doc.docxSourceId;
+        delete doc.docxSourceLayoutFingerprint;
+        doc.importWarnings.push('The original Word file could not be kept with this document.');
       }
+      if(state.docs.pages!==doc) return true;
+      doc.html=serializePagesDocument();
     }
     savePagesNow();
     setStatus('File opened');
