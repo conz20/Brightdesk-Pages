@@ -133,6 +133,7 @@ async function startPagesDictation() {
       session.picker.disabled = false;
     }
   } catch (error) {
+    if (!session.ending && (await startPagesBackup(session, error))) return;
     console.warn('Dictation could not start.', error);
     const reason =
       error?.name === 'NotAllowedError'
@@ -146,6 +147,36 @@ async function startPagesDictation() {
   }
 }
 
+// Brightdesk Voice takes over, in English, when Pages' own speech service cannot start.
+async function startPagesBackup(session, error) {
+  try {
+    session.backup = await window.BrightdeskSpeechBackup.startBackupDictation({
+      bridge: window.brightdesk.speechBackup,
+      language: session.picker.value,
+      error,
+      beforeStart: async () => {
+        session.sound?.getTracks().forEach(track => track.stop());
+        session.sound = null;
+        await session.context?.close();
+        session.context = null;
+      },
+      onText: words => {
+        session.typing = session.typing.then(() => typePagesPhrase(words));
+        if (!session.ending) session.message.textContent = 'Listening…';
+      },
+      onEnded: () => void stopPagesDictation()
+    });
+  } catch (backupError) {
+    console.warn('Brightdesk Voice could not take over dictation.', backupError);
+    return false;
+  }
+  if (!session.backup) return false;
+  // The person may have pressed Stop while Voice was starting.
+  if (session.ending) await session.backup.stop().catch(() => {});
+  else session.message.textContent = 'Listening…';
+  return true;
+}
+
 async function stopPagesDictation(message = 'Dictation stopped') {
   const session = pagesDictation;
   if (!session || session.ending) return;
@@ -154,6 +185,7 @@ async function stopPagesDictation(message = 'Dictation stopped') {
   session.message.textContent = 'Finishing…';
   session.sound?.getTracks().forEach(track => track.stop());
   session.segmenter.flush();
+  await session.backup?.stop().catch(backupError => console.warn('Brightdesk Voice did not stop cleanly.', backupError));
   await session.typing;
   await session.context?.close();
   await window.brightdesk.stopSpeech();

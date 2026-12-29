@@ -3,6 +3,7 @@ const { installFonts } = require('./vendor/brightdesk-type-preview/electron/font
 installFonts(require('electron'));
 const { createSpeechService } = require('./speech-service');
 const { createVoiceManagerHost } = require('@brightdesk/voice/electron/voice-manager');
+const { registerBackupDictation } = require('@brightdesk/voice/electron/dictation-backup');
 const { buildEmailLink } = require('./pages-document-rules');
 const { createPrintService } = require('./vendor/brightdesk-printing/desktop/print-service');
 const { blockSpellCheckDownloads } = require('./spellcheck-network');
@@ -121,7 +122,8 @@ function createWindow() {
   mainWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   mainWindow.webContents.on('will-navigate', event => event.preventDefault());
   installSpeechPermissionHandlers();
-  mainWindow.on('closed', () => { speechMicrophoneArmedUntil = 0; speechService.stop(); });
+  const ownerId = mainWindow.webContents.id;
+  mainWindow.on('closed', () => { speechMicrophoneArmedUntil = 0; speechService.stop(); void backupDictation.ownerDestroyed(ownerId); });
   mainWindow.on('focus', () => { if (autoUpdater) checkForUpdates({ quiet: true }); });
 }
 // Two copies would save over each other's work, so a second start only shows the window that is open.
@@ -482,12 +484,21 @@ const speechService = createSpeechService({
   fork: (script, args) => utilityProcess.fork(script, args, { serviceName: 'Brightdesk dictation' }),
   folders: [path.join(process.resourcesPath, 'speech-model'), path.join(__dirname, '..', 'release', 'speech-model')]
 });
+// Brightdesk Voice, the backup when the speech service above cannot start. Its host and dictation
+// pack are in resources/native-host; a copy without them registers nothing.
+const backupDictation = registerBackupDictation({
+  ipcMain,
+  resourcesPath: process.resourcesPath || path.join(__dirname, '..'),
+  isTrustedSender: event => senderIsMainFrame(event) && selectedProductId === 'pages'
+});
+app.on('before-quit', () => { void backupDictation.dispose(); });
 function requireSpeechSender(event) {
   if (!senderIsMainFrame(event) || selectedProductId !== 'pages') throw new Error('Invalid dictation request.');
 }
 ipcMain.handle('speech:start', (event, language) => { requireSpeechSender(event); return speechService.start(language); });
 ipcMain.handle('speech:recognise', (event, samples) => { requireSpeechSender(event); return speechService.recognise(samples); });
 ipcMain.handle('speech:stop', event => { requireSpeechSender(event); speechService.stop(); });
+ipcMain.handle('speech:backup-available', event => { requireSpeechSender(event); return backupDictation.available; });
 ipcMain.handle('speech:arm-microphone', async event => {
   if (!senderIsMainFrame(event)) throw new Error('Invalid speech permission request.');
   if (selectedProductId !== 'pages') throw new Error('Microphone access is available only in Brightdesk Pages.');
