@@ -191,3 +191,26 @@ test('grammar is checked in a process of its own, which starts when needed and s
   started[1].emit('message', { id: started[1].asked[0].id, problems: [] });
   assert.deepEqual(await next, []);
 });
+
+test('grammar works from a folder with a space and an accent in its name, as an installed copy can have', () => {
+  const fs = require('node:fs');
+  const os = require('node:os');
+  const path = require('node:path');
+  const { execFileSync } = require('node:child_process');
+  const root = path.join(__dirname, '..');
+  const parent = fs.mkdtempSync(path.join(os.tmpdir(), 'pages-grammar-'));
+  const folder = path.join(parent, 'Brightdesk Pages é');
+  try {
+    for (const name of ['words-service.js', 'grammar-rules.js']) fs.cpSync(path.join(root, 'src', name), path.join(folder, 'src', name));
+    // The same files as in an installed copy.
+    fs.cpSync(path.join(root, 'node_modules', 'harper.js'), path.join(folder, 'node_modules', 'harper.js'), {
+      recursive: true,
+      filter: file => !/inlined|slim/i.test(path.basename(file))
+    });
+    const script = "require('./src/words-service').checkGrammar(['We was there.']).then(found => console.log(found.length))";
+    const said = execFileSync(process.execPath, ['-e', script], { cwd: folder, encoding: 'utf8' });
+    assert.ok(Number(said) > 0, said);
+  } finally {
+    fs.rmSync(parent, { recursive: true, force: true });
+  }
+});
