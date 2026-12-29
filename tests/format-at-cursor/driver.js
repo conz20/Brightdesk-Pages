@@ -79,6 +79,12 @@ async function work(window) {
   // Choose from a font box the way a person does: type in it, then pick from the list.
   const choose = async (kind, value) => {
     const box = `.bd-font-menu[data-kind=${kind}] [role=combobox]`;
+    // The font boxes are added after the window has loaded, which takes longer on a slow computer.
+    const end = Date.now() + 30000;
+    while (!(await run(`Boolean(document.querySelector(${JSON.stringify(box)}))`))) {
+      if (Date.now() > end) throw new Error(`The ${kind} box did not appear in 30 seconds`);
+      await wait(50);
+    }
     await click(box);
     await run(`document.querySelector(${JSON.stringify(box)}).select(); 1`);
     await send("Input.insertText", { text: value });
@@ -140,6 +146,15 @@ async function work(window) {
   await wait(300);
   await typeKeys("ZZ");
   result.stepped = await run(LOOK);
+  // Words from an input method, as used for Japanese, take the chosen font once they are committed.
+  await choose("font", "IBM Plex Sans");
+  await send("Input.imeSetComposition", { text: "に", selectionStart: 1, selectionEnd: 1 });
+  await wait(200);
+  await send("Input.imeSetComposition", { text: "日本", selectionStart: 2, selectionEnd: 2 });
+  await wait(200);
+  await send("Input.insertText", { text: "日本" });
+  await wait(500);
+  result.composed = await run(LOOK);
   // Choose a font, then turn on bold before typing: the words are in both, as in Word.
   await choose("font", "Roboto");
   await run("document.execCommand('bold'); 1");

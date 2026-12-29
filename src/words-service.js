@@ -3,6 +3,7 @@
 
 const fs = require('node:fs/promises');
 const path = require('node:path');
+const { fileURLToPath } = require('node:url');
 const { promisify } = require('node:util');
 const gunzip = promisify(require('node:zlib').gunzip);
 const { checkOwnRules } = require('./grammar-rules');
@@ -79,11 +80,22 @@ const DIALECTS = {
   'en-IN': 'Indian'
 };
 const linters = new Map();
+let harperAt = null;
+// Harper cannot find its own file on Windows, or in a folder with a space in its name, so it is read here.
+async function readHarper() {
+  const [harper, { binary }] = await Promise.all([import('harper.js'), import('harper.js/binary')]);
+  const file = new Blob([await fs.readFile(fileURLToPath(binary.url))], { type: 'application/wasm' });
+  return { harper, binary: harper.createBinaryModuleFromUrl(URL.createObjectURL(file), 'full') };
+}
 function linterFor(locale) {
   const dialect = DIALECTS[locale] || 'British';
   if (!linters.has(dialect)) {
     const ready = (async () => {
-      const [harper, { binary }] = await Promise.all([import('harper.js'), import('harper.js/binary')]);
+      harperAt ||= readHarper().catch(error => {
+        harperAt = null;
+        throw error;
+      });
+      const { harper, binary } = await harperAt;
       const linter = new harper.LocalLinter({
         binary,
         dialect: harper.Dialect[dialect]

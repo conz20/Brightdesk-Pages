@@ -18,7 +18,14 @@ const { spawnSync } = require("node:child_process");
 const enabled = process.env.BRIGHTDESK_OFFLINE_E2E === "1";
 const WHITE = "rgb(255, 255, 255)";
 
+// One run of Pages per template; every test below reads what it saw.
+const runs = new Map();
 function runPages(template) {
+  if (!runs.has(template)) runs.set(template, startPages(template));
+  return runs.get(template);
+}
+
+function startPages(template) {
   const folder = fs.mkdtempSync(
     path.join(os.tmpdir(), "brightdesk-pages-dark-"),
   );
@@ -133,6 +140,99 @@ for (const template of ["business-report", "event-flyer"]) {
           [],
         );
       }
+    },
+  );
+}
+
+// What each part of the test table and lists was written with.
+const WRITTEN = {
+  black: "rgb(0, 0, 0)",
+  navy: "rgb(31, 63, 125)",
+  gold: "rgb(255, 214, 102)",
+  red: "rgb(122, 31, 31)",
+};
+const byName = (parts) =>
+  Object.fromEntries(parts.map((part) => [part.name, part]));
+const isBlue = (colour) => {
+  const [r, g, b] = colour.match(/\d+/g).map(Number);
+  return b > r && b > g;
+};
+
+// The table borders and bullets show the colours written on them: light mode and printing.
+function assertAsWritten(look, name) {
+  const cells = byName(look.cells);
+  const markers = byName(look.markers);
+  assert.equal(look.cells.length, 4, `${name}: the test table is missing`);
+  for (const colour of ["black", "navy", "gold"])
+    assert.equal(cells[colour].colour, WRITTEN[colour], `${name}: ${colour} border`);
+  for (const colour of ["black", "navy", "red"])
+    assert.equal(markers[colour].colour, WRITTEN[colour], `${name}: ${colour} bullet`);
+  assert.equal(markers.automatic.colour, markers.automatic.text, name);
+}
+
+// Readable on screen in dark mode: borders at 3 to 1 or more, bullets and words at 4.5 to 1 or more.
+function assertReadable(look, name) {
+  assert.equal(look.cells.length, 4, `${name}: the test table is missing`);
+  for (const cell of look.cells.filter((part) => part.name !== "automatic")) {
+    assert.ok(cell.same, `${name}: every side of the ${cell.name} border looks the same`);
+    assert.ok(
+      cell.contrast >= 3,
+      `${name}: the ${cell.name} border is hard to see (${cell.colour}, contrast ${cell.contrast.toFixed(2)})`,
+    );
+  }
+  for (const marker of look.markers)
+    assert.ok(
+      marker.contrast >= 4.5,
+      `${name}: the ${marker.name} bullet is hard to see (${marker.colour}, contrast ${marker.contrast.toFixed(2)})`,
+    );
+  assert.ok(
+    look.worst >= 4.4,
+    `${name}: "${look.worstText}" is hard to read (contrast ${look.worst.toFixed(2)})`,
+  );
+  const cells = byName(look.cells);
+  const markers = byName(look.markers);
+  // Colours chosen on purpose stay recognisable: navy stays blue, and gold, which already reads well, is kept.
+  assert.ok(isBlue(cells.navy.colour), `${name}: navy border became ${cells.navy.colour}`);
+  assert.ok(isBlue(markers.navy.colour), `${name}: navy bullet became ${markers.navy.colour}`);
+  assert.equal(cells.gold.colour, WRITTEN.gold, `${name}: gold border`);
+  // The window's own automatic gridlines and bullets are left as they are.
+  assert.equal(cells.automatic.colour, "rgb(91, 92, 104)", `${name}: automatic gridline`);
+  assert.equal(markers.automatic.colour, markers.automatic.text, `${name}: automatic bullet`);
+}
+
+for (const template of ["business-report", "event-flyer"]) {
+  test(
+    `table borders and list bullets written in dark colours stay visible on the dark page (${template})`,
+    { skip: !enabled && "set BRIGHTDESK_OFFLINE_E2E=1 to run it" },
+    () => {
+      const { edgesLight, edgesDark, edgesPrinted, edgesBack, edgesSplitEdited } =
+        runPages(template);
+      assertAsWritten(edgesLight, "light mode");
+      assertReadable(edgesDark, "dark mode");
+      // Printing and PDFs, and light mode again, show the colours exactly as written.
+      assertAsWritten(edgesPrinted, "printed in dark mode");
+      assertAsWritten(edgesBack, "back in light mode");
+      // The saved document is identical in both modes.
+      assert.equal(edgesDark.saved, edgesLight.saved);
+      assert.equal(edgesPrinted.saved, edgesLight.saved);
+      // Back in light mode after the split view added one bullet: the same as it was saved in dark mode.
+      assert.equal(edgesBack.saved, edgesSplitEdited.saved);
+      assert.match(edgesLight.saved, /border: 2px solid #000000/);
+      assert.doesNotMatch(edgesDark.saved, /bd-pages-dark|!important/);
+    },
+  );
+
+  test(
+    `a split view opened in dark mode is readable and follows later changes (${template})`,
+    { skip: !enabled && "set BRIGHTDESK_OFFLINE_E2E=1 to run it" },
+    () => {
+      const { edgesLight, edgesSplit, edgesSplitEdited } = runPages(template);
+      assertReadable(edgesSplit, "split view just opened");
+      assertReadable(edgesSplitEdited, "split view after a change");
+      const later = byName(edgesSplitEdited.markers).later;
+      assert.ok(later, "the change shows in the split view");
+      assert.ok(isBlue(later.colour));
+      assert.equal(edgesSplit.saved, edgesLight.saved);
     },
   );
 }
