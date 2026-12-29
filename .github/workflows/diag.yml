@@ -1,4 +1,4 @@
-name: Ask the Windows spelling checker
+name: Ask the Mac spelling checker
 on:
   push:
     branches: ['diag/windows-spelling-2026-12-29']
@@ -6,23 +6,19 @@ permissions:
   contents: read
 jobs:
   ask:
-    runs-on: windows-latest
-    timeout-minutes: 12
-    env:
-      DIAG_LISTS: ${{ github.workspace }}/diag/lists
+    runs-on: macos-15-intel
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - run: mkdir ask && cd ask && npm init -y && npm install --no-audit --no-fund electron@45.8.2
-        shell: bash
-      - shell: bash
-        run: |
-          for l in en-AU en-US; do
-            for f in none; do
-              rm -f answer.json
-              DIAG_ANSWER=answer.json DIAG_LANGUAGE=$l timeout 100 node ask/node_modules/electron/cli.js --disable-gpu --disable-features=$f diag/main.js > said.txt 2>&1 || true
-              echo "ASKED $l $f"; cat answer.json || tail -5 said.txt
-              echo
-            done
+      - run: |
+          echo "ASKED macOS itself"
+          osascript -l JavaScript -e 'ObjC.import("AppKit"); const c = $.NSSpellChecker.sharedSpellChecker; JSON.stringify({ language: ObjC.unwrap(c.language), auto: c.automaticallyIdentifiesLanguages, all: ObjC.deepUnwrap(c.availableLanguages), at: c.checkSpellingOfStringStartingAt("sentense here", 0).location })' || true
+          for s in "" 1; do
+            rm -f answer.json
+            DIAG_STEAL=$s DIAG_ANSWER=$PWD/answer.json node ask/node_modules/electron/cli.js --disable-gpu diag/main.js > said.txt 2>&1 || true
+            echo "ASKED in front: $s"; cat answer.json || tail -5 said.txt
+            echo
           done
