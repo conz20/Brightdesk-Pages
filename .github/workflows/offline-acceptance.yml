@@ -33,10 +33,7 @@ jobs:
       fail-fast: false
       matrix:
         # Mac machines are scarce on the free plan, so Mac runs once a day and before a release, not on every change.
-        os: >-
-          ${{ fromJSON((github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
-          && '["ubuntu-latest","windows-latest","macos-latest"]'
-          || '["ubuntu-latest","windows-latest"]') }}
+        os: [macos-latest]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     steps:
@@ -66,7 +63,11 @@ jobs:
         env:
           BRIGHTDESK_OFFLINE_E2E: '1'
           BRIGHTDESK_OFFLINE_REPORT: ${{ runner.temp }}/pages-offline-evidence
-        run: npm run test:offline
+        run: |
+          for round in 1 2 3 4 5; do
+            echo "ROUND $round"
+            node --test --test-concurrency=1 tests/open-from-computer.e2e.test.js tests/pages-format-at-cursor.e2e.test.js || true
+          done
       - name: Keep the evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

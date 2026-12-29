@@ -51,6 +51,19 @@ test(
       const tooLong = async () => {
         await pause(45000, null, { ref: false });
         const what = files.map((file) => path.basename(file)).join(", ");
+        // Only waiting copies report: a race that was already won must stay silent.
+        if (child.exitCode !== null || child.signalCode !== null) return;
+        if (process.platform === "darwin") {
+          const { spawnSync } = require("node:child_process");
+          const first = started[0];
+          console.log(`DIAG stuck=${child.pid} ${what}; first=${first.pid} exit=${first.exitCode} signal=${first.signalCode}`);
+          console.log(spawnSync("ps", ["-axo", "pid,ppid,stat,etime,time,command"], { encoding: "utf8" })
+            .stdout.split("\n").filter((line) => /Electron/.test(line)).map((line) => line.slice(0, 260)).join("\n"));
+          for (const [name, pid] of [["STUCK COPY", child.pid], ["FIRST COPY", first.pid]]) {
+            const text = spawnSync("sample", [String(pid), "2", "-mayDie"], { encoding: "utf8" });
+            console.log(`DIAG SAMPLE ${name}\n${String(text.stdout || text.stderr).split("\n").slice(0, 170).join("\n")}`);
+          }
+        }
         throw new Error(
           `Pages started with "${what}" did not close within 45 seconds.`,
         );

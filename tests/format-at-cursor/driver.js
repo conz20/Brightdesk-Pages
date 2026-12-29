@@ -35,7 +35,14 @@ const LOOK = `(() => {
 
 async function work(window) {
   const contents = window.webContents;
-  const run = (code) => contents.executeJavaScript(code, true);
+  const notes = [];
+  contents.on("console-message", (event) => notes.push(String(event.message).slice(0, 300)));
+  const began = Date.now();
+  const run = (code) =>
+    contents.executeJavaScript(code, true).catch(async (error) => {
+      const page = await contents.executeJavaScript(`JSON.stringify({ ready: document.readyState, visible: document.visibilityState, focus: document.hasFocus(), editor: typeof editor, boxes: document.querySelectorAll('.bd-font-menu').length, home: document.querySelector('[aria-current="page"][data-page]')?.dataset.page, blank: [...document.querySelectorAll('button')].filter(b => b.textContent.includes('Blank document')).map(b => b.checkVisibility()), paragraph: editor.querySelector('.pages-document-page p')?.outerHTML.slice(0, 200) })`).catch(String);
+      throw new Error(`DIAG after ${Date.now() - began} ms: ${error.message}\nscript: ${code.slice(0, 250)}\npage: ${page}\nconsole: ${notes.slice(-8).join(" | ")}`);
+    });
   contents.debugger.attach("1.3");
   const send = (method, params) =>
     contents.debugger.sendCommand(method, params);
