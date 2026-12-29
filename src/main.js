@@ -22,7 +22,7 @@ const { findSynonyms, spellingLanguageFor, SPELLING_LANGUAGES } = require('./wor
 const { createGrammarService } = require('./grammar-service');
 const { pageSizeOf } = require('./vendor/brightdesk-printing/desktop/print-settings');
 const { PAGES_FILE_TYPES, findFile, createWaitingFile } = require('./open-from-computer');
-const { openOfficeFile, exportOfficeFile, cleanFileName, ensureExtension, writeWordCraftDocxFromChunks } = require('./file-service');
+const { openOfficeFile, exportOfficeFile, cleanFileName, ensureExtension, writeWordCraftDocxFromChunks, writeFileSafely } = require('./file-service');
 const { BUILTIN_LANGUAGES, validateLanguagePack, validateWindowWords, getBuiltinLanguage } = require('./language-service');
 const { DictionaryService } = require('./dictionary-service');
 const { PRODUCT_SLUGS } = require('./desktop-downloads');
@@ -947,7 +947,7 @@ ipcMain.handle('file:pdf', async (event, payload) => {
     // A document with both upright and turned pages tells the size of each page itself.
     preferCSSPageSize: payload?.mixedPages === true
   });
-  await fs.writeFile(filePath, pdf); lastPdfPath = filePath; return { canceled: false, filePath };
+  await writeFileSafely(filePath, pdf); lastPdfPath = filePath; return { canceled: false, filePath };
 });
 ipcMain.handle('recovery:list', async event => {
   if (!senderIsMain(event)) throw new Error('Invalid sender.');
