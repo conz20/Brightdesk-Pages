@@ -1,0 +1,25 @@
+name: Ask the Windows spelling checker
+on:
+  push:
+    branches: ['diag/windows-spelling-2026-12-29']
+permissions:
+  contents: read
+jobs:
+  ask:
+    runs-on: windows-latest
+    timeout-minutes: 12
+    env:
+      DIAG_LISTS: ${{ github.workspace }}/diag/lists
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: mkdir ask && cd ask && npm init -y && npm install --no-audit --no-fund electron@45.8.2
+        shell: bash
+      - shell: bash
+        run: |
+          for l in en-AU en-US; do
+            for f in none WinUseBrowserSpellChecker; do
+              DIAG_LANGUAGE=$l timeout 60 ask/node_modules/electron/dist/electron.exe --disable-gpu --disable-features=$f diag/main.js 2>&1 | grep DIAG || echo "no answer $l $f"
+            done
+          done
