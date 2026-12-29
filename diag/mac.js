@@ -1,10 +1,8 @@
 ObjC.import('AppKit');
 const c = $.NSSpellChecker.sharedSpellChecker;
-const out = [];
-for (let i = 0; i < 12; i += 1) {
-  const look = (w) => { const r = c.checkSpellingOfStringStartingAt(w, 0); return [w, Number(r.location), Number(r.length)]; };
-  out.push([look('sentense here'), look('sentence here')]);
-  if (out[i][0][2] === 8) break;
-  delay(3);
-}
-JSON.stringify(out);
+const words = ['sentense', 'recieved', 'qwrtzxv', 'The committee recieved my lettr yesterday.', 'colour'];
+const ask = () => words.map((w) => Number(c.checkSpellingOfStringStartingAt(w, 0).length));
+const auto = [ask(), (delay(3), ask())];
+c.automaticallyIdentifiesLanguages = false;
+const set = ['en', 'en_AU'].map((l) => [l, Boolean(c.setLanguage(l)), ask()]);
+JSON.stringify({ language: ObjC.unwrap(c.language), preferred: ObjC.deepUnwrap(c.userPreferredLanguages), auto, set });

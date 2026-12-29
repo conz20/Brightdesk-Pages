@@ -29,8 +29,7 @@ jobs:
             kill $P 2>/dev/null
             sleep 2
           }
-          ps -axo etime,comm | grep -i spell | grep -v grep || echo 'no spelling service runs'
-          ask cold
-          echo "ASKED ${{ matrix.os }} macOS itself"; osascript -l JavaScript diag/mac.js 2>&1
-          ps -axo etime,comm | grep -i spell | grep -v grep
-          ask warm
+          own() { echo "ASKED ${{ matrix.os }} macOS itself $1"; osascript -l JavaScript diag/mac.js 2>&1 | cut -c1-700; ps -axo etime,comm | grep -i applespell | grep -v grep; }
+          own 1; ask one; own 2; ask two; ask three; own 3
+          killall AppleSpell; sleep 3
+          ask restarted; ask again; own 4
