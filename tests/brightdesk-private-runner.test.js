@@ -589,9 +589,9 @@ test('Pages installer workflow uses the approved GitHub-hosted runner matrix', (
 
   assert.match(testJob, /runs-on: ubuntu-slim/);
   assert.match(testJob, /node-version: 26\.14\.0/);
-  assert.match(build, /runner: windows-latest/);
-  assert.match(build, /runner: macos-latest/);
-  assert.match(build, /runner: ubuntu-latest/);
+  assert.match(build, /"runner":"windows-latest"/);
+  assert.match(build, /"runner":"macos-latest"/);
+  assert.match(build, /"runner":"ubuntu-latest"/);
   assert.match(build, /runs-on: \$\{\{ matrix\.runner \}\}/);
   assert.match(publish, /runs-on: ubuntu-slim/);
   assert.doesNotMatch(source, /self-hosted|conz20/);

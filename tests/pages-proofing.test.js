@@ -4,6 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const JSZip = require('jszip');
 const { checkOwnRules } = require('../src/grammar-rules');
+const { EventEmitter } = require('node:events');
 const { findSynonyms, checkGrammar } = require('../src/words-service');
 const compare = require('../src/pages-compare');
 const labels = require('../src/pages-labels');
@@ -153,4 +154,63 @@ test('labels and envelopes keep their size in a Word file', async () => {
   });
   assert.match(envelope, /<w:ind w:left="4860"\/>/);
   assert.match(envelope, /<w:pgSz w:w="12472" w:h="6236" w:orient="landscape"\/>/);
+});
+
+test('grammar is checked in a process of its own, which starts when needed and starts again if it stops', async () => {
+  const { createGrammarService } = require('../src/grammar-service');
+  const started = [];
+  const service = createGrammarService({
+    fork: script => {
+      const child = new EventEmitter();
+      child.script = script;
+      child.asked = [];
+      child.postMessage = message => child.asked.push(message);
+      started.push(child);
+      return child;
+    }
+  });
+  assert.equal(started.length, 0, 'nothing runs before the first check');
+
+  const one = service.check(['We was there.'], 'en-AU');
+  const two = service.check(['Hallo'], 'de-DE');
+  assert.equal(started.length, 1, 'one process does all the checks');
+  assert.ok(require('node:fs').existsSync(started[0].script));
+  const [first, second] = started[0].asked;
+  assert.deepEqual([first.paragraphs, first.locale], [['We was there.'], 'en-AU']);
+  // Answers go to the question they belong to, whatever their order.
+  started[0].emit('message', { id: second.id, error: 'Grammar can be checked in English only.' });
+  started[0].emit('message', { id: first.id, problems: [{ start: 3 }] });
+  assert.deepEqual(await one, [{ start: 3 }]);
+  await assert.rejects(two, /English only/);
+
+  const lost = service.check(['An apple'], 'en-AU');
+  started[0].emit('exit', 1);
+  await assert.rejects(lost, /grammar/i);
+  const next = service.check(['A pear'], 'en-AU');
+  assert.equal(started.length, 2, 'the next check starts it again');
+  started[1].emit('message', { id: started[1].asked[0].id, problems: [] });
+  assert.deepEqual(await next, []);
+});
+
+test('grammar works from a folder with a space and an accent in its name, as an installed copy can have', () => {
+  const fs = require('node:fs');
+  const os = require('node:os');
+  const path = require('node:path');
+  const { execFileSync } = require('node:child_process');
+  const root = path.join(__dirname, '..');
+  const parent = fs.mkdtempSync(path.join(os.tmpdir(), 'pages-grammar-'));
+  const folder = path.join(parent, 'Brightdesk Pages é');
+  try {
+    for (const name of ['words-service.js', 'grammar-rules.js']) fs.cpSync(path.join(root, 'src', name), path.join(folder, 'src', name));
+    // The same files as in an installed copy.
+    fs.cpSync(path.join(root, 'node_modules', 'harper.js'), path.join(folder, 'node_modules', 'harper.js'), {
+      recursive: true,
+      filter: file => !/inlined|slim/i.test(path.basename(file))
+    });
+    const script = "require('./src/words-service').checkGrammar(['We was there.']).then(found => console.log(found.length))";
+    const said = execFileSync(process.execPath, ['-e', script], { cwd: folder, encoding: 'utf8' });
+    assert.ok(Number(said) > 0, said);
+  } finally {
+    fs.rmSync(parent, { recursive: true, force: true });
+  }
 });
