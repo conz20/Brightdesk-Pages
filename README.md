@@ -52,6 +52,7 @@ The window of Pages, its menus and its File area can be shown in 52 languages: E
 - A document without a name is called "Untitled document" in the chosen language. A name you type is never translated.
 - **Menus in every language:** Save as Word file, the Find and replace panel and the font list button are translated too.
 - **Template search in every language:** a template is found by the words shown in the chosen language, and by its English name.
+- **Clearer wording:** the label Colour now names a colour to choose in the eight languages where it meant “in colour”, and the start page calls New by its own name in Greek, Tamil and Urdu.
 - **Your own templates in every language:** the buttons, notes and questions for importing, checking and removing your own templates are translated too.
 - **Still in English:** names of single icons, and a few messages of the older shared screens.
 - In Arabic the window runs from right to left. The document area keeps its left-to-right layout.
@@ -109,6 +110,7 @@ These are configured build targets, not confirmation that a package has passed i
 - Move around with the Navigation pane's Headings, Pages and Results views.
 - Collapse or expand the ribbon with its control or Ctrl+F1; the display preference is stored locally on this device.
 - Move between ribbon tabs with the Left/Right Arrow keys, or jump to the first/last tab with Home and End.
+- The ribbon always fits the window: when it is narrow, galleries show fewer samples, small buttons keep only their icons (their names stay as tips), then whole groups fold into one button that opens them.
 - Write and format documents with headings, lists, tables and the existing document editor.
 - Click the page and start typing in a new, empty document. Its first line is made for you as soon as you click or press a key.
 - Choose any font in the Font list on the Home ribbon. These always come with Pages: Inter, Source Sans 3, Source Serif 4, JetBrains Mono, Roboto, Open Sans, IBM Plex Sans, Playfair Display, Carter One, Archivo and Geist Mono. Pages loads 27 original TTF files locally, including five additional Google Fonts families and the Archivo and Geist Mono variable families, saves selected font family and point-size formatting with the document, and works offline without a remote font service or system-wide font installation. The font-family selector also recognises Aptos, Aptos Display, Aptos Mono, Aptos Narrow and Aptos Serif when the user has independently installed those Microsoft fonts on the operating system. Aptos binaries are not included, copied, embedded or downloaded by Brightdesk because the supplied Microsoft Aptos EULA grants no redistribution/sublicensing rights and the files carry the Restricted License Embedding flag.
@@ -126,6 +128,7 @@ These are configured build targets, not confirmation that a package has passed i
 - Set margins, orientation, paper size, indents and the space around paragraphs from the Layout tab.
 - Use Mailings to fill a letter from a CSV list, preview every letter and save them as one PDF. The list is never saved with the document.
 - Dictate in 19 languages from the Home tab, and choose the language in the dictation bar. Speech becomes text on this computer, with no internet, and no sound is kept. Accuracy differs between languages. If unclear sound makes the speech files repeat themselves, the repeat is typed once. Say "new line" or "new paragraph" on its own to move down.
+- If Pages' own speech files cannot start, Brightdesk Voice takes over for English. It runs the Moonshine model in its own native host, which the installer carries in `native-host/dictation`, and hears the microphone itself, on this computer. `src/frame/speech-backup.js` decides when it may help: not when the microphone is missing or not allowed, and not in copies without that folder, such as Intel Macs. It has been checked in Brightdesk Voice's own CI with synthetic speech, not yet inside an installed Pages.
 - Use the bottom bar for pages, words, spelling, proofing language, an accessibility check, Focus, four views (Print layout, Web layout, Outline, Draft) and zoom. Zoom enlarges the whole page and never changes the printed document.
 - Right-click the bottom bar to choose what it shows. Tick or untick page number, word count, spelling, language, accessibility, Caps Lock, Num Lock, Focus, views and zoom. The choice is remembered on this device.
 - Copy formatting with Format painter, change case, sort paragraphs and show paragraph marks from the Home tab.
@@ -350,7 +353,7 @@ The standalone installer preserves the native application identifiers expected b
 - a damaged Word file is refused with a plain message, and the open document stays as it was;
 - no request carries the document, and nothing tries to reach anywhere except the official update locations. In the current run, Pages made no network attempts at all.
 
-It needs a display, so `npm test` skips it. To run it, use `BRIGHTDESK_OFFLINE_E2E=1 npm run test:offline` on Windows or macOS, and put `xvfb-run -a` in front on Linux. To keep the evidence files, set `BRIGHTDESK_OFFLINE_REPORT` to a folder. `.github/workflows/offline-acceptance.yml` runs it on Windows, macOS and Linux for every change to Pages and keeps the evidence for 30 days.
+It needs a display, so `npm test` skips it. To run it, use `BRIGHTDESK_OFFLINE_E2E=1 npm run test:offline` on Windows or macOS, and put `xvfb-run -a` in front on Linux. To keep the evidence files, set `BRIGHTDESK_OFFLINE_REPORT` to a folder. `.github/workflows/offline-acceptance.yml` runs it on Windows, macOS and Linux for every change to Pages and keeps the evidence for 30 days. The bold check accepts the bold tag both as Windows and Linux write it and as macOS writes it, with a style of its own.
 
 It runs Pages from source.
 
@@ -365,7 +368,7 @@ It runs Pages from source.
 - OF-005: with AutoSave off, words that were only in the recovery copy come back with "Recover copy" after a sudden stop, and a recovery copy stopped half way (the temporary file its writer leaves before renaming) is not offered. The open document itself lives in Chromium's local storage, whose journal cannot be stopped at a chosen byte from outside;
 - OF-007 and OF-008: an optional font download and the update check fail cleanly offline while typing still saves; after reconnecting, nothing is repeated by itself and asking for new fonts works again without a restart. Pages offers no online language download, so that part is **not run**;
 - OF-010: unique marker words in documents, titles, the Word file name and folders appear in no request, and only the update and Brightdesk-Fonts addresses are asked for;
-- OF-011: bundled fonts, language packs, the grammar checker and the thesaurus work offline, and a language that is not provided gives only its own message. Spelling is recorded as a **gap** on Windows and Linux, because no dictionary comes with this build (see "Spelling dictionaries and the network"), and as **not run** on macOS, which uses its own checker. Dictation: the bundled speech model is started, given one second of generated sound and stopped, with no request; the test computers have no microphone, so speech recognition itself is **not verified**;
+- OF-011: bundled fonts, language packs, the grammar checker and the thesaurus work offline, and a language that is not provided gives only its own message. A wrong word is found and a correction offered, with the checker that comes with Pages. Dictation: the bundled speech model is started, given one second of generated sound and stopped, with no request; the test computers have no microphone, so speech recognition itself is **not verified**;
 - OF-012: a document in the earlier storage format opens offline and is saved in the current one. A migration stopped half way is **not run**: the earlier format is read in memory and written by the next save.
 
 `tests/installed-acceptance.test.js` proves the stand-in internet catches customer words in an address, a header or the start of a secure connection, and that the check reads bold, font and size from a saved document. The update check is not yet configured in these builds, so a real update feed failing has not been tested, and the offline-first status stays **In progress**.
@@ -386,7 +389,11 @@ The window stopped loading part-way because several page scripts declared the sa
 
 ### Spelling dictionaries and the network
 
-On Windows and Linux, Electron's built-in spell checker used to download dictionaries from a Google server when the program opened. `src/spellcheck-network.js` stops that. The automatic red underlines therefore no longer appear there. Spelling can be checked only with a dictionary installed through Brightdesk, and no Brightdesk dictionary pack has been released yet. macOS keeps its own spell checker.
+On Windows and Linux, Electron's built-in spell checker used to download dictionaries from a Google server when the program opened. `src/spellcheck-network.js` stops that. Pages checks English itself instead, with Harper, the checker that already comes with Pages for grammar. It works the same on Windows, macOS and Linux and needs no internet. It knows Australian, British, Canadian, Indian and American spelling, and follows the English of the computer.
+
+Wrong words are underlined in red, also in a document that was opened. A right click offers up to five corrections, with Cut, Copy and Paste. Corrections follow Track Changes. There is no "add to dictionary" yet, so a name that Pages does not know stays underlined. `tests/pages-spelling.e2e.test.js` checks this in the real program, with the offline checks.
+
+Pages has no word lists for other languages yet. macOS, and Windows where it has the language, mark those words themselves while somebody types. Linux does not.
 
 ### Grammar in the installed program
 
@@ -398,7 +405,7 @@ The offline acceptance check on the installed program found that grammar checkin
 
 ### Intel Mac installer check
 
-The macOS installer is universal: it runs on Apple-chip and Intel Macs. After the installer matrix, a GitHub-hosted Intel Mac (`macos-15-intel`) takes the same macOS installer, checks that its Rust document engine starts and lays out a document there, and installs it, uses it without internet, installs it again and uninstalls it. Each installer also gets a SHA-256 checksum: it is written and checked on the machine that built it, checked again on the Intel Mac, and checked once more before an approved release, which then attaches only the installers and one `SHA256SUMS.txt` file.
+The macOS installer is universal: it runs on Apple-chip and Intel Macs. After the installer matrix, a GitHub-hosted Intel Mac (`macos-15-intel`) takes the same macOS installer, checks that its Rust document engine starts and lays out a document there, and installs it, uses it without internet, installs it again and uninstalls it. Each installer also gets a SHA-256 checksum: it is written and checked on the machine that built it, checked again on the Intel Mac, and checked once more before an approved release, which then attaches only the installers and one `SHA256SUMS.txt` file. Every run also checks the legal files and release settings with `npm run release:preflight` before any installer is built.
 
 ### Linux installer names
 

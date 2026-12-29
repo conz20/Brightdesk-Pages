@@ -47,6 +47,8 @@ jobs:
           package-manager-cache: false
       - run: npm ci --no-audit --no-fund
       - run: npm test
+      - name: Check the legal files and release settings before any installer is built
+        run: npm run release:preflight
 
   native-engine:
     name: Build native document engine (${{ matrix.platform }})
@@ -123,7 +125,7 @@ jobs:
         env:
           BRIGHTDESK_APP_ID: pages
       - name: Verify the packaged Pages app contains the local Voice native runtime
-        run: node scripts/verify-native-voice-runtime.js "release/apps/pages/${{ matrix.resources_dir }}/native-host"
+        run: node scripts/verify-native-voice-runtime.js "release/apps/pages/${{ matrix.resources_dir }}/native-host" --dictation
       - name: Verify the packaged Pages app contains its native sidecar
         run: node scripts/verify-packaged-document-engine.js ${{ matrix.platform }} release/apps/pages
       - name: Start the packaged native sidecar offline and lay out a local document

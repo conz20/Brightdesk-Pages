@@ -358,3 +358,21 @@ html.pages-window[dir="rtl"] :is(.bd-file-row, .bd-print-box, .bd-print-menu but
   html.pages-window.pages-dark-mode .pages-document-page.is-blank > p::before { color: #7c7c87; }
   html.pages-window.pages-dark-mode .editor :is(td, th):not([data-pages-dressed]) { border-color: #5b5c68; }
 }
+
+/* Ribbon that fits the window (pages-ribbon-fit.js): fewer gallery samples, icon-only small buttons, folded groups */
+html.pages-window #toolbar .is-squeezed { display: none; }
+html.pages-window #toolbar.ribbon-fit-icons .pages-tool-small .tool-caption {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+}
+html.pages-window #toolbar.ribbon-fit-icons .pages-tool-small { padding: 0 4px; }
+html.pages-window .ribbon-group.is-folded > .pages-ribbon-folded-row { display: none; }
+html.pages-window .ribbon-group.is-folded.is-open > .pages-ribbon-folded-row {
+  position: fixed; z-index: 60; display: flex; flex: 0 0 auto; gap: 6px; padding: 8px; color: var(--pl-ink);
+  background: var(--pl-ribbon); border: 1px solid var(--pl-line); border-radius: 6px; box-shadow: 0 8px 24px rgba(0, 0, 0, .22);
+}
+html.pages-window .pages-ribbon-fold { justify-content: flex-start; }
+html.pages-window .pages-ribbon-fold-mark {
+  width: 7px; height: 7px; margin-top: 2px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(45deg);
+}
+html.pages-window .pages-ribbon-fold[aria-expanded="true"] { background: var(--pl-tint); border-color: var(--pl-accent); }
+html.pages-window #toolbar .ribbon-group.is-open .is-squeezed { display: flex; }

@@ -2165,6 +2165,12 @@ function renderToolbar() {
     const dictionaryTools = ribbonGroup(toolbar, 'Dictionary');
     addButton(dictionaryTools, 'Check spelling', checkCurrentDocumentSpelling, 'Check this document with the selected open-source dictionary');
   }
+  // The ribbon gets smaller instead of scrolling when the window is narrow.
+  const ribbonFit = window.BrightdeskPagesRibbonFit;
+  if (launchAppId === 'pages' && ribbonFit) {
+    ribbonFit.watch(toolbar);
+    ribbonFit.fitToWidth(toolbar);
+  }
 }
 function addSheetRow() { const cells = activeDoc().cells; cells.push(Array(cells[0]?.length || 12).fill('')); renderSheet(); persist(); }
 function addSheetColumn() { activeDoc().cells.forEach(row => row.push('')); renderSheet(); persist(); }
@@ -3046,7 +3052,7 @@ async function refreshLanguageData() {
   if (!installedPack(state.proofingLanguage)) state.proofingLanguage = state.displayLanguage;
   showDisplayLanguage();
   updateDocumentLanguage();
-  try { await window.brightdesk.setProofingLanguage(state.proofingLanguage); } catch (error) { console.warn('Could not configure the proofing dictionary.', error); }
+  try { setPagesSpellingLanguage((await window.brightdesk.setProofingLanguage(state.proofingLanguage))?.spelling); } catch (error) { console.warn('Could not configure the proofing dictionary.', error); }
   localStorage.setItem('brightdesk-display-language', state.displayLanguage);
   localStorage.setItem('brightdesk-proofing-language', state.proofingLanguage);
 }
@@ -3235,6 +3241,7 @@ async function changeProofingLanguage(code, byPerson = true) {
   if (dictionarySelect) dictionarySelect.value = state.selectedDictionary;
   try {
     const result = await window.brightdesk.setProofingLanguage(code);
+    setPagesSpellingLanguage(result?.spelling);
     $('proofing-status').textContent = state.usesNativeMacSpellChecker ? t('language.proofingNative') : (result?.supported ? t('language.proofingSupported') : t('language.proofingUnavailable'));
   } catch (error) { $('proofing-status').textContent = error.message; }
 }

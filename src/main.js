@@ -3,6 +3,7 @@ const { installFonts } = require('./vendor/brightdesk-type-preview/electron/font
 installFonts(require('electron'));
 const { createSpeechService } = require('./speech-service');
 const { createVoiceManagerHost } = require('@brightdesk/voice/electron/voice-manager');
+const { registerBackupDictation } = require('@brightdesk/voice/electron/dictation-backup');
 const { buildEmailLink } = require('./pages-document-rules');
 const { createPrintService } = require('./vendor/brightdesk-printing/desktop/print-service');
 const { blockSpellCheckDownloads } = require('./spellcheck-network');
@@ -17,7 +18,7 @@ const { canGrantSpeechMediaPermission, canCheckSpeechMediaPermission } = require
 const path = require('node:path');
 const crypto = require('node:crypto');
 const fs = require('node:fs/promises');
-const { findSynonyms } = require('./words-service');
+const { findSynonyms, spellingLanguageFor, SPELLING_LANGUAGES } = require('./words-service');
 const { createGrammarService } = require('./grammar-service');
 const { pageSizeOf } = require('./vendor/brightdesk-printing/desktop/print-settings');
 const { PAGES_FILE_TYPES, findFile, createWaitingFile } = require('./open-from-computer');
@@ -121,8 +122,12 @@ function createWindow() {
   mainWindow.loadFile(path.join(__dirname, 'index.html'));
   mainWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   mainWindow.webContents.on('will-navigate', event => event.preventDefault());
+  mainWindow.webContents.on('context-menu', (_event, { isEditable, x, y, misspelledWord, dictionarySuggestions }) => {
+    if (isEditable) mainWindow.webContents.send('spelling:menu', { x, y, word: misspelledWord || '', fixes: (dictionarySuggestions || []).slice(0, 5) });
+  });
   installSpeechPermissionHandlers();
-  mainWindow.on('closed', () => { speechMicrophoneArmedUntil = 0; speechService.stop(); });
+  const ownerId = mainWindow.webContents.id;
+  mainWindow.on('closed', () => { speechMicrophoneArmedUntil = 0; speechService.stop(); void backupDictation.ownerDestroyed(ownerId); });
   mainWindow.on('focus', () => { if (autoUpdater) checkForUpdates({ quiet: true }); });
 }
 // Two copies would save over each other's work, so a second start only shows the window that is open.
@@ -483,12 +488,21 @@ const speechService = createSpeechService({
   fork: (script, args) => utilityProcess.fork(script, args, { serviceName: 'Brightdesk dictation' }),
   folders: [path.join(process.resourcesPath, 'speech-model'), path.join(__dirname, '..', 'release', 'speech-model')]
 });
+// Brightdesk Voice, the backup when the speech service above cannot start. Its host and dictation
+// pack are in resources/native-host; a copy without them registers nothing.
+const backupDictation = registerBackupDictation({
+  ipcMain,
+  resourcesPath: process.resourcesPath || path.join(__dirname, '..'),
+  isTrustedSender: event => senderIsMainFrame(event) && selectedProductId === 'pages'
+});
+app.on('before-quit', () => { void backupDictation.dispose(); });
 function requireSpeechSender(event) {
   if (!senderIsMainFrame(event) || selectedProductId !== 'pages') throw new Error('Invalid dictation request.');
 }
 ipcMain.handle('speech:start', (event, language) => { requireSpeechSender(event); return speechService.start(language); });
 ipcMain.handle('speech:recognise', (event, samples) => { requireSpeechSender(event); return speechService.recognise(samples); });
 ipcMain.handle('speech:stop', event => { requireSpeechSender(event); speechService.stop(); });
+ipcMain.handle('speech:backup-available', event => { requireSpeechSender(event); return backupDictation.available; });
 ipcMain.handle('speech:arm-microphone', async event => {
   if (!senderIsMainFrame(event)) throw new Error('Invalid speech permission request.');
   if (selectedProductId !== 'pages') throw new Error('Microphone access is available only in Brightdesk Pages.');
@@ -557,11 +571,10 @@ ipcMain.handle('languages:list', async event => {
   const packs = await readInstalledLanguagePacks();
   const installed = await Promise.all(packs.map(async pack => ({ ...pack, windowWords: await readWindowWords(pack.code) })));
   const builtIn = BUILTIN_LANGUAGES.map(({ code, name, nativeName, proofingCode, isDefault }) => ({ code, name, nativeName, proofingCode, isDefault }));
-  const session = mainWindow.webContents.session;
   return {
     available: builtIn,
     installed,
-    spellCheckerLanguages: process.platform === 'darwin' ? [] : (session.availableSpellCheckerLanguages || []),
+    spellCheckerLanguages: process.platform === 'darwin' ? [] : [...SPELLING_LANGUAGES],
     usesNativeMacSpellChecker: process.platform === 'darwin',
     // Read from this computer's own settings, so the first start can follow its language and region.
     computer: readComputerLanguages(app),
@@ -595,13 +608,16 @@ ipcMain.handle('languages:set-proofing', async (event, code) => {
   const packs = await readInstalledLanguagePacks();
   const pack = packs.find(item => item.code === code || (item.proofingCode && item.proofingCode === code));
   if (!pack) throw new Error('Install this language pack before selecting it for proofing.');
-  if (process.platform === 'darwin') return { ok: true, usesNativeMacSpellChecker: true, supported: true };
+  // Pages checks English itself, the same way on every computer. Other languages are left to the computer.
+  const spelling = spellingLanguageFor(pack.proofingCode || pack.code, app.getPreferredSystemLanguages());
+  if (process.platform === 'darwin') return { ok: true, usesNativeMacSpellChecker: true, supported: true, spelling };
   const session = mainWindow.webContents.session;
-  const proofingCode = pack.proofingCode || pack.code;
-  const available = session.availableSpellCheckerLanguages || [];
-  if (!available.includes(proofingCode)) return { ok: false, supported: false, available };
-  session.setSpellCheckerLanguages([proofingCode]);
-  return { ok: true, supported: true, code: proofingCode };
+  const language = spelling || pack.proofingCode || pack.code;
+  // Windows has word lists of its own. Linux has none, and downloading them is blocked.
+  const known = process.platform === 'win32' && (session.availableSpellCheckerLanguages || []).includes(language);
+  session.setSpellCheckerLanguages(known ? [language] : []);
+  if (!spelling && !known) return { ok: false, supported: false, spelling, available: [...SPELLING_LANGUAGES] };
+  return { ok: true, supported: true, code: language, spelling };
 });
 
 ipcMain.handle('dictionaries:list', async event => {
@@ -624,6 +640,10 @@ const grammarService = createGrammarService({
 ipcMain.handle('words:grammar', async (event, payload) => {
   if (!senderIsMain(event)) throw new Error('Invalid sender.');
   return grammarService.check(payload?.paragraphs, String(payload?.locale || 'en-AU'));
+});
+ipcMain.handle('words:spelling', async (event, payload) => {
+  if (!senderIsMain(event)) throw new Error('Invalid sender.');
+  return grammarService.checkWords(payload?.words, String(payload?.locale || ''));
 });
 ipcMain.handle('words:synonyms', async (event, word) => {
   if (!senderIsMain(event)) throw new Error('Invalid sender.');

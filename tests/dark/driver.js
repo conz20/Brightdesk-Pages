@@ -30,15 +30,28 @@ const wait = (time) => new Promise((resolve) => setTimeout(resolve, time));
 // Everything below runs inside the window.
 const helpers = `
   window.confirm = () => true;
+  // A slow computer may still be drawing the window, so wait for a button before pressing it.
+  const press = async (what, find) => {
+    const end = Date.now() + 30000;
+    for (let button = find(); ; button = find()) {
+      if (button) return button.click();
+      if (Date.now() > end) throw new Error(what + ' did not appear in 30 seconds');
+      await new Promise(r => setTimeout(r, 50));
+    }
+  };
   window.__dark = {
     async open(id) {
-      [...document.querySelectorAll('button')].find(b => b.checkVisibility() && b.textContent.trim() === 'File').click();
+      await press('File', () => [...document.querySelectorAll('button')].find(b => b.checkVisibility() && b.textContent.trim() === 'File'));
       await new Promise(r => setTimeout(r, 200));
-      [...document.querySelectorAll('.bd-file-rail button')].find(b => b.dataset.page === 'new').click();
+      await press('New', () => [...document.querySelectorAll('.bd-file-rail button')].find(b => b.dataset.page === 'new'));
+      const card = () => document.querySelector('.bd-tpl .bd-tpl-card[data-template="' + id + '"]');
+      for (let i = 0; !card() && i < 600; i++) await new Promise(r => setTimeout(r, 50));
       const pictures = [...document.querySelectorAll('.bd-tpl img')].map(img => img.getAttribute('src'));
-      document.querySelector('.bd-tpl .bd-tpl-card[data-template="' + id + '"]').click();
+      await press('The template', card);
+      const go = () => document.querySelector('.bd-tpl-look .bd-tpl-go');
+      for (let i = 0; !go() && i < 600; i++) await new Promise(r => setTimeout(r, 50));
       pictures.push(...[...document.querySelectorAll('.bd-tpl-look img')].map(img => img.getAttribute('src')));
-      document.querySelector('.bd-tpl-look .bd-tpl-go').click();
+      await press('The button that opens the template', go);
       await document.fonts.ready;
       await new Promise(r => setTimeout(r, 900));
       return pictures;
