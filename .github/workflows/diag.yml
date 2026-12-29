@@ -15,7 +15,8 @@ jobs:
       - run: mkdir ask && cd ask && npm init -y && npm install --no-audit --no-fund electron@45.8.2
       - run: |
           echo "ASKED macOS itself"
-          osascript -l JavaScript -e 'ObjC.import("AppKit"); const c = $.NSSpellChecker.sharedSpellChecker; JSON.stringify({ language: ObjC.unwrap(c.language), auto: c.automaticallyIdentifiesLanguages, all: ObjC.deepUnwrap(c.availableLanguages), at: c.checkSpellingOfStringStartingAt("sentense here", 0).location })' || true
+          osascript -l JavaScript diag/mac.js || true
+          ps -axo comm | grep -i spell || echo 'no spelling service runs'
           for s in "" 1; do
             rm -f answer.json
             DIAG_STEAL=$s DIAG_ANSWER=$PWD/answer.json node ask/node_modules/electron/cli.js --disable-gpu diag/main.js > said.txt 2>&1 || true
