@@ -212,7 +212,7 @@ test("table borders are left alone in light mode and where the window draws its 
   const black = element("td", { attrs: { style: "border: 2px solid #000" }, style: solid("rgb(0, 0, 0)") });
   assert.deepEqual(planEdges([pageWith(LIGHT, [black])], styleOf, markerOf).borders, []);
   // An automatic gridline has no colour written on it: the dark page CSS already chose it.
-  const automatic = element("td", { style: solid("rgb(91, 92, 104)") });
+  const automatic = element("td", { style: solid("rgb(114, 115, 127)") });
   assert.deepEqual(planEdges([pageWith(DARK, [automatic])], styleOf, markerOf).borders, []);
   // A table style (a dressed cell) is a colour chosen on purpose, so it is checked too.
   const dressed = element("td", { attrs: { "data-pages-dressed": "" }, style: solid("rgb(0, 0, 0)") });
