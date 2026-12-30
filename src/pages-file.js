@@ -170,7 +170,9 @@ function arrangePagesFileArea() {
         current: () => state.theme === id,
         pick: () => setPagesTheme(id)
       })),
-      behind: () => [$('workspace')]
+      behind: () => [$('workspace')],
+      // Like Word: the cursor is in the document, so typing can start straight away.
+      toWork: () => editor.focus()
     }
   );
 }
