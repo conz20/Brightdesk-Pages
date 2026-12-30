@@ -1452,5 +1452,12 @@
   "{name} is already in this group": "{name} já está neste grupo",
   "Add commands to this tab under File, Options, Customise the ribbon.": "Adicione comandos a esta guia em Arquivo, Opções, Personalizar a faixa de opções.",
   "The ribbon could not be saved on this computer": "Não foi possível salvar a faixa de opções neste computador",
-  "Write a name": "Digite um nome"
+  "Write a name": "Digite um nome",
+  "Reset": "Redefinir",
+  "Reset all shortcuts": "Redefinir todos os atalhos",
+  "Press the new keys, or Esc to stop": "Pressione as novas teclas, ou Esc para parar",
+  "Those keys already do {name}": "Essas teclas já fazem {name}",
+  "Hold Ctrl, Alt or Command with a key, or use a function key": "Segure Ctrl, Alt ou Command com uma tecla, ou use uma tecla de função",
+  "Shortcut changed": "Atalho alterado",
+  "The shortcut could not be saved on this computer": "Não foi possível salvar o atalho neste computador"
 }

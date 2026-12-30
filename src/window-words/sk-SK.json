@@ -1452,5 +1452,12 @@
   "{name} is already in this group": "{name} už v tejto skupine je",
   "Add commands to this tab under File, Options, Customise the ribbon.": "Pridajte príkazy na túto kartu v ponuke Súbor, Možnosti, Prispôsobiť pás s nástrojmi.",
   "The ribbon could not be saved on this computer": "Pás s nástrojmi sa nepodarilo uložiť v tomto počítači",
-  "Write a name": "Napíšte názov"
+  "Write a name": "Napíšte názov",
+  "Reset": "Obnoviť",
+  "Reset all shortcuts": "Obnoviť všetky skratky",
+  "Press the new keys, or Esc to stop": "Stlačte nové klávesy alebo Esc na zrušenie",
+  "Those keys already do {name}": "Tieto klávesy už slúžia na {name}",
+  "Hold Ctrl, Alt or Command with a key, or use a function key": "Držte Ctrl, Alt alebo Command spolu s klávesom, alebo použite funkčný kláves",
+  "Shortcut changed": "Skratka zmenená",
+  "The shortcut could not be saved on this computer": "Skratku sa nepodarilo uložiť v tomto počítači"
 }

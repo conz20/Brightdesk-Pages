@@ -1452,5 +1452,12 @@
   "{name} is already in this group": "{name} ist bereits in dieser Gruppe",
   "Add commands to this tab under File, Options, Customise the ribbon.": "Fügen Sie dieser Registerkarte unter Datei, Optionen, Menüband anpassen Befehle hinzu.",
   "The ribbon could not be saved on this computer": "Das Menüband konnte auf diesem Computer nicht gespeichert werden",
-  "Write a name": "Geben Sie einen Namen ein"
+  "Write a name": "Geben Sie einen Namen ein",
+  "Reset": "Zurücksetzen",
+  "Reset all shortcuts": "Alle Tastenkombinationen zurücksetzen",
+  "Press the new keys, or Esc to stop": "Drücken Sie die neuen Tasten oder Esc zum Abbrechen",
+  "Those keys already do {name}": "Diese Tasten werden schon für {name} verwendet",
+  "Hold Ctrl, Alt or Command with a key, or use a function key": "Halten Sie Strg, Alt oder Befehl zusammen mit einer Taste gedrückt, oder verwenden Sie eine Funktionstaste",
+  "Shortcut changed": "Tastenkombination geändert",
+  "The shortcut could not be saved on this computer": "Die Tastenkombination konnte auf diesem Computer nicht gespeichert werden"
 }

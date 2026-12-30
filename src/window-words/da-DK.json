@@ -1452,5 +1452,12 @@
   "{name} is already in this group": "{name} er allerede i denne gruppe",
   "Add commands to this tab under File, Options, Customise the ribbon.": "Tilføj kommandoer til denne fane under Filer, Indstillinger, Tilpas båndet.",
   "The ribbon could not be saved on this computer": "Båndet kunne ikke gemmes på denne computer",
-  "Write a name": "Skriv et navn"
+  "Write a name": "Skriv et navn",
+  "Reset": "Nulstil",
+  "Reset all shortcuts": "Nulstil alle genveje",
+  "Press the new keys, or Esc to stop": "Tryk på de nye taster, eller Esc for at stoppe",
+  "Those keys already do {name}": "De taster bruges allerede til {name}",
+  "Hold Ctrl, Alt or Command with a key, or use a function key": "Hold Ctrl, Alt eller Command nede sammen med en tast, eller brug en funktionstast",
+  "Shortcut changed": "Genvej ændret",
+  "The shortcut could not be saved on this computer": "Genvejen kunne ikke gemmes på denne computer"
 }

@@ -1452,5 +1452,12 @@
   "{name} is already in this group": "{name} දැනටමත් මෙම සමූහයේ ඇත",
   "Add commands to this tab under File, Options, Customise the ribbon.": "ගොනුව, විකල්ප, රිබනය අභිරුචිකරණය කරන්න යටතේ මෙම ටැබයට විධාන එක් කරන්න.",
   "The ribbon could not be saved on this computer": "මෙම පරිගණකයේ රිබනය සුරැකිය නොහැකි විය",
-  "Write a name": "නමක් ලියන්න"
+  "Write a name": "නමක් ලියන්න",
+  "Reset": "යළි සකසන්න",
+  "Reset all shortcuts": "සියලු කෙටිමං යළි සකසන්න",
+  "Press the new keys, or Esc to stop": "නව යතුරු ඔබන්න, නැතහොත් නැවැත්වීමට Esc",
+  "Those keys already do {name}": "එම යතුරු දැනටමත් {name} කරයි",
+  "Hold Ctrl, Alt or Command with a key, or use a function key": "යතුරක් සමඟ Ctrl, Alt හෝ Command අල්ලාගෙන සිටින්න, නැතහොත් ශ්‍රිත යතුරක් භාවිත කරන්න",
+  "Shortcut changed": "කෙටිමඟ වෙනස් විය",
+  "The shortcut could not be saved on this computer": "මෙම පරිගණකයේ කෙටිමඟ සුරැකිය නොහැකි විය"
 }

@@ -1452,5 +1452,12 @@
   "{name} is already in this group": "{name} ti wà nínú ẹgbẹ́ yìí tẹ́lẹ̀",
   "Add commands to this tab under File, Options, Customise the ribbon.": "Fi àwọn àṣẹ kún táàbù yìí ní Fáìlì, Àwọn àṣàyàn, Ṣe rìbọ́ọ̀nù bí o ṣe fẹ́.",
   "The ribbon could not be saved on this computer": "Kò ṣeé ṣe láti fi rìbọ́ọ̀nù pamọ́ sórí kọ̀ǹpútà yìí",
-  "Write a name": "Kọ orúkọ kan"
+  "Write a name": "Kọ orúkọ kan",
+  "Reset": "Tún ṣètò",
+  "Reset all shortcuts": "Tún gbogbo ọ̀nà àbùjá ṣètò",
+  "Press the new keys, or Esc to stop": "Tẹ àwọn bọ́tìnnì tuntun, tàbí Esc láti dúró",
+  "Those keys already do {name}": "Àwọn bọ́tìnnì yẹn ti ń ṣe {name} tẹ́lẹ̀",
+  "Hold Ctrl, Alt or Command with a key, or use a function key": "Di Ctrl, Alt tàbí Command mú pẹ̀lú bọ́tìnnì kan, tàbí lo bọ́tìnnì iṣẹ́",
+  "Shortcut changed": "A ti yí ọ̀nà àbùjá padà",
+  "The shortcut could not be saved on this computer": "Kò ṣeé ṣe láti fi ọ̀nà àbùjá pamọ́ sórí kọ̀ǹpútà yìí"
 }

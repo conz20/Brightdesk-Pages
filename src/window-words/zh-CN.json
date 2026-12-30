@@ -1452,5 +1452,12 @@
   "{name} is already in this group": "“{name}”已在此组中",
   "Add commands to this tab under File, Options, Customise the ribbon.": "请在“文件”、“选项”、“自定义功能区”中向此选项卡添加命令。",
   "The ribbon could not be saved on this computer": "无法在这台电脑上保存功能区",
-  "Write a name": "请输入名称"
+  "Write a name": "请输入名称",
+  "Reset": "重置",
+  "Reset all shortcuts": "重置所有快捷键",
+  "Press the new keys, or Esc to stop": "按下新的按键，或按 Esc 取消",
+  "Those keys already do {name}": "这些按键已用于“{name}”",
+  "Hold Ctrl, Alt or Command with a key, or use a function key": "按住 Ctrl、Alt 或 Command 再按一个键，或使用功能键",
+  "Shortcut changed": "快捷键已更改",
+  "The shortcut could not be saved on this computer": "无法在这台电脑上保存快捷键"
 }

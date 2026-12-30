@@ -1452,5 +1452,12 @@
   "{name} is already in this group": "{name} پہلے ہی اس گروپ میں ہے",
   "Add commands to this tab under File, Options, Customise the ribbon.": "فائل، اختیارات، ربن کو حسب منشا بنائیں میں جا کر اس ٹیب میں کمانڈز شامل کریں۔",
   "The ribbon could not be saved on this computer": "ربن اس کمپیوٹر پر محفوظ نہیں ہو سکا",
-  "Write a name": "کوئی نام لکھیں"
+  "Write a name": "کوئی نام لکھیں",
+  "Reset": "ری سیٹ کریں",
+  "Reset all shortcuts": "تمام شارٹ کٹ ری سیٹ کریں",
+  "Press the new keys, or Esc to stop": "نئی کلیدیں دبائیں، یا روکنے کے لیے Esc",
+  "Those keys already do {name}": "یہ کلیدیں پہلے ہی {name} کرتی ہیں",
+  "Hold Ctrl, Alt or Command with a key, or use a function key": "کسی کلید کے ساتھ Ctrl، Alt یا Command دبائے رکھیں، یا فنکشن کلید استعمال کریں",
+  "Shortcut changed": "شارٹ کٹ تبدیل ہو گیا",
+  "The shortcut could not be saved on this computer": "شارٹ کٹ اس کمپیوٹر پر محفوظ نہیں ہو سکا"
 }

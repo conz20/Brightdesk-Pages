@@ -1452,5 +1452,12 @@
   "{name} is already in this group": "「{name}」已在此群組中",
   "Add commands to this tab under File, Options, Customise the ribbon.": "請在「檔案」、「選項」、「自訂功能區」中將命令加入此索引標籤。",
   "The ribbon could not be saved on this computer": "無法在這台電腦上儲存功能區",
-  "Write a name": "請輸入名稱"
+  "Write a name": "請輸入名稱",
+  "Reset": "重設",
+  "Reset all shortcuts": "重設所有快速鍵",
+  "Press the new keys, or Esc to stop": "按下新的按鍵，或按 Esc 取消",
+  "Those keys already do {name}": "這些按鍵已用於「{name}」",
+  "Hold Ctrl, Alt or Command with a key, or use a function key": "按住 Ctrl、Alt 或 Command 再按一個鍵，或使用功能鍵",
+  "Shortcut changed": "快速鍵已變更",
+  "The shortcut could not be saved on this computer": "無法在這台電腦上儲存快速鍵"
 }

@@ -81,6 +81,85 @@
 
   const keysOf = entry => [entry.keys].flat();
 
+  const FUNCTION_KEY = /^F(?:[1-9]|1[0-2])$/;
+  const HELD = new Set(['Shift', 'Control', 'Alt', 'Meta', 'AltGraph', 'CapsLock', 'Fn', 'OS']);
+  // The same keys written the same way, so two lists can be compared.
+  function canonical(keys) {
+    const { mod, ctrl, shift, alt, key } = parse(keys);
+    return [mod && 'Mod', ctrl && 'Ctrl', alt && 'Alt', shift && 'Shift', /^[a-z]$/.test(key) ? key.toUpperCase() : key].filter(Boolean).join('+');
+  }
+  // The keys of a key press, written the way the lists write them, or null when they cannot be a shortcut.
+  // A shortcut holds Ctrl, Alt or Command, or is a function key, so it never stops a letter being typed.
+  function keysFrom(event, mac = isMac()) {
+    if (!event || HELD.has(event.key) || event.getModifierState?.('AltGraph')) return null;
+    const code = event.code || '';
+    const typed = /^[a-z]$/i.test(event.key || '') ? event.key.toUpperCase() : null;
+    let key = null;
+    // A letter follows the keyboard language, as it does when the shortcut is pressed later.
+    if (/^Key[A-Z]$/.test(code)) key = typed || code.slice(3);
+    else if (/^Digit\d$/.test(code)) key = code.slice(5);
+    else key = Object.entries(PLACES).find(([, codes]) => codes.includes(code))?.[0] || null;
+    if (!key && FUNCTION_KEY.test(event.key || '')) key = event.key;
+    if (!key && /^[a-z0-9]$/i.test(event.key || '')) key = event.key.toUpperCase();
+    if (!key) return null;
+    const mod = mac ? event.metaKey : event.ctrlKey;
+    const ctrl = mac && event.ctrlKey;
+    if (!mod && !ctrl && !event.altKey && !FUNCTION_KEY.test(key)) return null;
+    return canonical([mod && 'Mod', ctrl && 'Ctrl', event.altKey && 'Alt', event.shiftKey && 'Shift', key].filter(Boolean).join('+'));
+  }
+  // Keys a person may choose: Ctrl, Alt or Command with a letter, digit or sign, or a function key.
+  function canPress(keys) {
+    let parts;
+    try {
+      parts = parse(keys);
+    } catch {
+      return false;
+    }
+    const { mod, ctrl, alt, key } = parts;
+    const known = /^[A-Za-z0-9]$/.test(key) || FUNCTION_KEY.test(key) || Boolean(PLACES[key]);
+    return known && (mod || ctrl || alt || FUNCTION_KEY.test(key));
+  }
+  const idOf = (group, entry) => `${group}/${entry.does}`;
+  const canChange = entry => !entry.builtIn && !entry.common && !entry.tab && !entry.when;
+  // A person's own keys, kept on this computer. Anything that is not a real shortcut for a command in the list is left out.
+  function readOwnKeys(raw, ids) {
+    let saved;
+    try {
+      saved = typeof raw === 'string' ? JSON.parse(raw) : raw;
+    } catch {
+      return {};
+    }
+    if (!saved || typeof saved !== 'object' || Array.isArray(saved)) return {};
+    const own = {};
+    const used = new Set();
+    for (const [id, keys] of Object.entries(saved)) {
+      if (!ids.includes(id) || typeof keys !== 'string' || keys.length > 40 || !canPress(keys)) continue;
+      const written = canonical(keys);
+      if (used.has(written)) continue;
+      used.add(written);
+      own[id] = written;
+    }
+    return own;
+  }
+  // The command that already uses these keys, apart from the one being changed.
+  function usedBy(keys, id, groups) {
+    const wanted = canonical(keys);
+    const same = one => {
+      try {
+        return canonical(one) === wanted;
+      } catch {
+        return false;
+      }
+    };
+    for (const group of [...groups, { name: 'Everywhere', entries: COMMON }]) {
+      for (const entry of group.entries) {
+        if (idOf(group.name, entry) === id) continue;
+        if (keysOf(entry).some(same)) return entry;
+      }
+    }
+    return null;
+  }
+
   function clashes(entries) {
     const used = new Set();
     const twice = new Set();
@@ -173,6 +252,18 @@ dialog.bd-keys::backdrop { background: rgb(0 0 0 / 35%); }
 .bd-keys dd { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 5px; margin: 0; }
 .bd-keys kbd { padding: 2px 7px; color: inherit; background: #f2f2f6; border: 1px solid #d5d5dd; border-radius: 4px; font: 12px/1.5 Inter, system-ui, sans-serif; white-space: nowrap; }
 .bd-keys-none { margin: 0; color: #5c5c66; }
+dialog.bd-keys[open] { grid-template-rows: auto auto minmax(0, 1fr); }
+.bd-keys-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 36px; padding: 6px 22px; border-bottom: 1px solid #e7e7ec; }
+.bd-keys-said { margin: 0; color: #3d3d46; font-size: 13px; }
+.bd-keys :is(.bd-keys-own button, .bd-keys-bar button) { height: 26px; padding: 0 10px; color: var(--k-accent); background: transparent; border: 1px solid #c9c9d1; border-radius: 4px; font: 12px/1 Inter, system-ui, sans-serif; cursor: pointer; white-space: nowrap; }
+.bd-keys :is(.bd-keys-own button, .bd-keys-bar button):hover { background: color-mix(in srgb, var(--k-accent) 10%, transparent); }
+.bd-keys :is(.bd-keys-own button, .bd-keys-bar button):focus-visible { outline: 2px solid var(--k-accent); outline-offset: 1px; }
+.bd-keys .bd-keys-own { display: inline-flex; gap: 5px; margin-left: 4px; }
+.bd-keys dl > div.bd-keys-waiting { background: color-mix(in srgb, var(--k-accent) 9%, transparent); }
+.bd-keys kbd.bd-keys-changed { border-color: var(--k-accent); }
+html.bd-keys-dark .bd-keys-bar { border-color: #3c3c44; }
+html.bd-keys-dark .bd-keys-said { color: #d4d4dc; }
+html.bd-keys-dark .bd-keys :is(.bd-keys-own button, .bd-keys-bar button) { border-color: #50505a; }
 html.bd-ribbon-hidden #toolbar { display: none; }
 html.bd-keys-dark dialog.bd-keys { color: #f1f1f4; background: #26262b; border-color: #4a4a53; }
 html.bd-keys-dark .bd-keys dl > div { border-color: #3c3c44; }
@@ -184,8 +275,38 @@ html.bd-keys-dark .bd-keys-none { color: #b9b9c3; }
   const englishOf = part => (window.BrightdeskWindowWords ? window.BrightdeskWindowWords.nameOf(part) : (part.getAttribute('aria-label') || part.textContent).trim());
   const captionOf = button => englishOf((!button.getAttribute('aria-label') && button.querySelector('.bd-caption, .tool-caption')) || button);
 
-  function start({ name, groups, window: own }) {
+  function start({ name, groups: given, window: own }) {
     const $ = id => document.getElementById(id);
+    // The window's own copy of its lists, so a person's own keys can replace the usual ones.
+    const groups = given.map(group => ({ ...group, entries: group.entries.map(entry => ({ ...entry, usual: entry.keys })) }));
+    const changeable = () => groups.flatMap(group => group.entries.filter(canChange).map(entry => ({ id: idOf(group.name, entry), entry })));
+    const ids = changeable().map(item => item.id);
+    const store = `brightdesk-${name.toLowerCase().replace(/^brightdesk\s+/, '').replace(/[^a-z]+/g, '-')}-shortcuts`;
+    let mine = {};
+    try {
+      mine = readOwnKeys(localStorage.getItem(store), ids);
+    } catch {
+      mine = {};
+    }
+    changeable().forEach(({ id, entry }) => {
+      if (mine[id]) entry.keys = mine[id];
+    });
+    // Gives a command new keys, or its usual ones back when keys is null, and keeps the choice on this computer.
+    function keep(id, entry, keys) {
+      if (keys) {
+        mine[id] = keys;
+        entry.keys = keys;
+      } else {
+        delete mine[id];
+        entry.keys = entry.usual;
+      }
+      try {
+        localStorage.setItem(store, JSON.stringify(mine));
+      } catch {
+        own.say('The shortcut could not be saved on this computer');
+      }
+      rehint([entry.press].flat().filter(Boolean));
+    }
     const sheet = new CSSStyleSheet();
     sheet.replaceSync(STYLES);
     document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
@@ -271,6 +392,25 @@ html.bd-keys-dark .bd-keys-none { color: #b9b9c3; }
       close.setAttribute('aria-label', 'Close');
       close.addEventListener('click', () => box.close());
       head.append(make('h2', `${name} keyboard shortcuts`), search, close);
+      // Changing a shortcut: its line waits for the new keys, and the bar says what happened.
+      const bar = make('div', '', 'bd-keys-bar');
+      const said = make('p', '', 'bd-keys-said');
+      said.setAttribute('role', 'status');
+      const resetAll = make('button', 'Reset all shortcuts');
+      resetAll.type = 'button';
+      bar.append(said, resetAll);
+      let waiting = null;
+      const tell = words => {
+        said.textContent = words;
+      };
+      // After the list is drawn again, the keyboard stays on the line that was changed.
+      const backTo = id => list.querySelector(`[aria-describedby="bd-keys-${ids.indexOf(id)}"]`)?.focus();
+      resetAll.addEventListener('click', () => {
+        changeable().forEach(({ id, entry }) => mine[id] && keep(id, entry, null));
+        tell('Shortcut changed');
+        draw();
+        search.focus();
+      });
       const list = make('div', '', 'bd-keys-list');
       const columns = make('div');
       list.append(columns);
@@ -297,8 +437,45 @@ html.bd-keys-dark .bd-keys-none { color: #b9b9c3; }
             group.entries.forEach(entry => {
               const line = make('div');
               const keys = make('dd');
-              keys.append(...keysOf(entry).map(one => make('kbd', label(one))));
-              line.append(make('dt', entry.does), keys);
+              const id = idOf(group.name, entry);
+              const changed = Boolean(mine[id]);
+              keys.append(
+                ...keysOf(entry).map(one => {
+                  const shown = make('kbd', label(one));
+                  if (changed) shown.classList.add('bd-keys-changed');
+                  return shown;
+                })
+              );
+              const what = make('dt', entry.does);
+              line.append(what, keys);
+              if (canChange(entry) && ids.includes(id)) {
+                what.id = `bd-keys-${ids.indexOf(id)}`;
+                const tools = make('span', '', 'bd-keys-own');
+                const change = make('button', waiting?.id === id ? 'Press the new keys, or Esc to stop' : 'Change');
+                change.type = 'button';
+                change.setAttribute('aria-describedby', what.id);
+                change.addEventListener('click', () => {
+                  waiting = { id, entry };
+                  tell('Press the new keys, or Esc to stop');
+                  draw();
+                  list.querySelector('.bd-keys-waiting button')?.focus();
+                });
+                tools.append(change);
+                if (changed) {
+                  const reset = make('button', 'Reset');
+                  reset.type = 'button';
+                  reset.setAttribute('aria-describedby', what.id);
+                  reset.addEventListener('click', () => {
+                    keep(id, entry, null);
+                    tell('Shortcut changed');
+                    draw();
+                    backTo(id);
+                  });
+                  tools.append(reset);
+                }
+                keys.append(tools);
+                if (waiting?.id === id) line.classList.add('bd-keys-waiting');
+              }
               lines.append(line);
             });
             part.append(make('h3', group.name), lines);
@@ -306,10 +483,45 @@ html.bd-keys-dark .bd-keys-none { color: #b9b9c3; }
           })
         );
         if (!shown.length) columns.append(make('p', 'No shortcut has those words', 'bd-keys-none'));
+        resetAll.hidden = Object.keys(mine).length === 0;
       };
+      // The next keys pressed while a line is waiting become its shortcut, unless something else already uses them.
+      box.addEventListener(
+        'keydown',
+        event => {
+          if (!waiting) return;
+          event.preventDefault();
+          event.stopPropagation();
+          if (event.key === 'Escape') {
+            const { id } = waiting;
+            waiting = null;
+            tell('');
+            draw();
+            return void backTo(id);
+          }
+          const keys = keysFrom(event);
+          if (!keys) {
+            if (!HELD.has(event.key)) tell('Hold Ctrl, Alt or Command with a key, or use a function key');
+            return;
+          }
+          const other = usedBy(keys, waiting.id, [...groups, { name: 'Open a tab', entries: tabs() }]);
+          if (other) return void tell(`Those keys already do ${other.does}`);
+          const { id, entry } = waiting;
+          keep(id, entry, keys);
+          waiting = null;
+          tell('Shortcut changed');
+          draw();
+          backTo(id);
+        },
+        true
+      );
+      // Esc stops the waiting line instead of closing the list.
+      box.addEventListener('cancel', event => {
+        if (waiting) event.preventDefault();
+      });
       search.addEventListener('input', draw);
       draw();
-      box.append(head, list);
+      box.append(head, bar, list);
       const last = document.activeElement;
       box.addEventListener('close', () => {
         box.remove();
@@ -368,8 +580,8 @@ html.bd-keys-dark .bd-keys-none { color: #b9b9c3; }
     );
 
     // Each button shows its keys, the way the rest of its hint is shown.
-    const named = new Map(listed.filter(entry => entry.press).flatMap(entry => [entry.press].flat().map(caption => [caption, keysOf(entry)[0]])));
-    const hint = () =>
+    function hint() {
+      const named = new Map(listed.filter(entry => entry.press).flatMap(entry => [entry.press].flat().map(caption => [caption, keysOf(entry)[0]])));
       buttonsNow().forEach(button => {
         const keys = named.get(captionOf(button));
         if (!keys || button.hasAttribute('aria-keyshortcuts')) return;
@@ -378,7 +590,20 @@ html.bd-keys-dark .bd-keys-none { color: #b9b9c3; }
         // Some tips already name their keys; they are not written twice.
         const tip = button.title || captionOf(button);
         button.title = tip.includes(shown) ? tip : `${tip} ${shown}`;
+        if (button.title !== tip) button.dataset.bdKeysShown = shown;
       });
+    }
+    // After a shortcut changes, its buttons show the new keys.
+    function rehint(captions) {
+      buttonsNow().forEach(button => {
+        if (!captions.includes(captionOf(button)) || !button.hasAttribute('aria-keyshortcuts')) return;
+        const shown = button.dataset.bdKeysShown;
+        if (shown) button.title = button.title.replace(` ${shown}`, '');
+        button.removeAttribute('aria-keyshortcuts');
+        delete button.dataset.bdKeysShown;
+      });
+      hint();
+    }
     new MutationObserver(hint).observe($('toolbar'), {
       childList: true,
       subtree: true
@@ -414,5 +639,5 @@ html.bd-keys-dark .bd-keys-none { color: #b9b9c3; }
     });
   }
 
-  return Object.freeze({ begin, COMMON, tabKeys, parse, matches, label, clashes, start, pressButton, captionOf });
+  return Object.freeze({ begin, COMMON, tabKeys, parse, matches, label, clashes, start, canonical, keysFrom, readOwnKeys, usedBy, canChange, canPress, idOf, pressButton, captionOf });
 });

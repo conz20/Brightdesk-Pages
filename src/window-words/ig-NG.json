@@ -1452,5 +1452,12 @@
   "{name} is already in this group": "{name} adịlarị n'otu a",
   "Add commands to this tab under File, Options, Customise the ribbon.": "Tinye iwu na taabụ a n'okpuru Faịlụ, Nhọrọ, Hazie ribọn.",
   "The ribbon could not be saved on this computer": "Enweghị ike ịchekwa ribọn na kọmputa a",
-  "Write a name": "Dee aha"
+  "Write a name": "Dee aha",
+  "Reset": "Tọgharịa",
+  "Reset all shortcuts": "Tọgharịa ụzọ mkpirisi niile",
+  "Press the new keys, or Esc to stop": "Pịa igodo ọhụrụ, ma ọ bụ Esc iji kwụsị",
+  "Those keys already do {name}": "Igodo ndị ahụ na-eme {name} ugbu a",
+  "Hold Ctrl, Alt or Command with a key, or use a function key": "Jide Ctrl, Alt ma ọ bụ Command ya na igodo, ma ọ bụ jiri igodo ọrụ",
+  "Shortcut changed": "Agbanweela ụzọ mkpirisi",
+  "The shortcut could not be saved on this computer": "Enweghị ike ịchekwa ụzọ mkpirisi ahụ na kọmputa a"
 }

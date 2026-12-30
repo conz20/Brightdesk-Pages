@@ -1452,5 +1452,12 @@
   "{name} is already in this group": "{name} पहिले नै यो समूहमा छ",
   "Add commands to this tab under File, Options, Customise the ribbon.": "फाइल, विकल्पहरू, रिबन अनुकूलन गर्नुहोस् मा गएर यो ट्याबमा आदेशहरू थप्नुहोस्।",
   "The ribbon could not be saved on this computer": "रिबन यो कम्प्युटरमा सुरक्षित गर्न सकिएन",
-  "Write a name": "नाम लेख्नुहोस्"
+  "Write a name": "नाम लेख्नुहोस्",
+  "Reset": "रिसेट गर्नुहोस्",
+  "Reset all shortcuts": "सबै सर्टकट रिसेट गर्नुहोस्",
+  "Press the new keys, or Esc to stop": "नयाँ कुञ्जी थिच्नुहोस्, वा रोक्न Esc",
+  "Those keys already do {name}": "यी कुञ्जीले पहिले नै {name} गर्छन्",
+  "Hold Ctrl, Alt or Command with a key, or use a function key": "कुनै कुञ्जीसँग Ctrl, Alt वा Command थिचिराख्नुहोस्, वा फङ्सन कुञ्जी प्रयोग गर्नुहोस्",
+  "Shortcut changed": "सर्टकट परिवर्तन भयो",
+  "The shortcut could not be saved on this computer": "सर्टकट यो कम्प्युटरमा सुरक्षित गर्न सकिएन"
 }

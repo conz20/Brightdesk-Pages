@@ -1452,5 +1452,12 @@
   "{name} is already in this group": "{name} ಈಗಾಗಲೇ ಈ ಗುಂಪಿನಲ್ಲಿದೆ",
   "Add commands to this tab under File, Options, Customise the ribbon.": "ಫೈಲ್, ಆಯ್ಕೆಗಳು, ರಿಬ್ಬನ್ ಕಸ್ಟಮೈಸ್ ಮಾಡಿ ಅಡಿಯಲ್ಲಿ ಈ ಟ್ಯಾಬ್‌ಗೆ ಆಜ್ಞೆಗಳನ್ನು ಸೇರಿಸಿ.",
   "The ribbon could not be saved on this computer": "ಈ ಕಂಪ್ಯೂಟರ್‌ನಲ್ಲಿ ರಿಬ್ಬನ್ ಉಳಿಸಲು ಆಗಲಿಲ್ಲ",
-  "Write a name": "ಹೆಸರನ್ನು ಬರೆಯಿರಿ"
+  "Write a name": "ಹೆಸರನ್ನು ಬರೆಯಿರಿ",
+  "Reset": "ಮರುಹೊಂದಿಸಿ",
+  "Reset all shortcuts": "ಎಲ್ಲಾ ಶಾರ್ಟ್‌ಕಟ್‌ಗಳನ್ನು ಮರುಹೊಂದಿಸಿ",
+  "Press the new keys, or Esc to stop": "ಹೊಸ ಕೀಗಳನ್ನು ಒತ್ತಿ, ಅಥವಾ ನಿಲ್ಲಿಸಲು Esc",
+  "Those keys already do {name}": "ಈ ಕೀಗಳು ಈಗಾಗಲೇ {name} ಮಾಡುತ್ತವೆ",
+  "Hold Ctrl, Alt or Command with a key, or use a function key": "ಒಂದು ಕೀಯೊಂದಿಗೆ Ctrl, Alt ಅಥವಾ Command ಹಿಡಿದುಕೊಳ್ಳಿ, ಅಥವಾ ಫಂಕ್ಷನ್ ಕೀ ಬಳಸಿ",
+  "Shortcut changed": "ಶಾರ್ಟ್‌ಕಟ್ ಬದಲಾಗಿದೆ",
+  "The shortcut could not be saved on this computer": "ಈ ಕಂಪ್ಯೂಟರ್‌ನಲ್ಲಿ ಶಾರ್ಟ್‌ಕಟ್ ಉಳಿಸಲು ಆಗಲಿಲ್ಲ"
 }

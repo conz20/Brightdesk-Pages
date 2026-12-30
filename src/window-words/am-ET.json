@@ -1452,5 +1452,12 @@
   "{name} is already in this group": "{name} አስቀድሞ በዚህ ቡድን ውስጥ አለ",
   "Add commands to this tab under File, Options, Customise the ribbon.": "በፋይል፣ አማራጮች፣ ሪባኑን አብጅ ስር ወደዚህ ትር ትዕዛዞችን ያክሉ።",
   "The ribbon could not be saved on this computer": "ሪባኑ በዚህ ኮምፒውተር ላይ ሊቀመጥ አልቻለም",
-  "Write a name": "ስም ይጻፉ"
+  "Write a name": "ስም ይጻፉ",
+  "Reset": "ዳግም አስጀምር",
+  "Reset all shortcuts": "ሁሉንም አቋራጮች ዳግም አስጀምር",
+  "Press the new keys, or Esc to stop": "አዲሶቹን ቁልፎች ይጫኑ፣ ወይም ለማቆም Esc ይጫኑ",
+  "Those keys already do {name}": "እነዚህ ቁልፎች አስቀድመው {name} ያደርጋሉ",
+  "Hold Ctrl, Alt or Command with a key, or use a function key": "Ctrl፣ Alt ወይም Command ይዘው ቁልፍ ይጫኑ፣ ወይም የተግባር ቁልፍ ይጠቀሙ",
+  "Shortcut changed": "አቋራጩ ተቀይሯል",
+  "The shortcut could not be saved on this computer": "አቋራጩ በዚህ ኮምፒውተር ላይ ሊቀመጥ አልቻለም"
 }

@@ -1452,5 +1452,12 @@
   "{name} is already in this group": "{name} tayari kiko kwenye kikundi hiki",
   "Add commands to this tab under File, Options, Customise the ribbon.": "Ongeza amri kwenye kichupo hiki chini ya Faili, Chaguo, Badilisha utepe upendavyo.",
   "The ribbon could not be saved on this computer": "Utepe haukuweza kuhifadhiwa kwenye kompyuta hii",
-  "Write a name": "Andika jina"
+  "Write a name": "Andika jina",
+  "Reset": "Weka upya",
+  "Reset all shortcuts": "Weka upya njia zote za mkato",
+  "Press the new keys, or Esc to stop": "Bonyeza vitufe vipya, au Esc kusimamisha",
+  "Those keys already do {name}": "Vitufe hivyo tayari vinafanya {name}",
+  "Hold Ctrl, Alt or Command with a key, or use a function key": "Shikilia Ctrl, Alt au Command pamoja na kitufe, au tumia kitufe cha kazi",
+  "Shortcut changed": "Njia ya mkato imebadilishwa",
+  "The shortcut could not be saved on this computer": "Njia ya mkato haikuweza kuhifadhiwa kwenye kompyuta hii"
 }

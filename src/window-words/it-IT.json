@@ -1452,5 +1452,12 @@
   "{name} is already in this group": "{name} è già in questo gruppo",
   "Add commands to this tab under File, Options, Customise the ribbon.": "Aggiungi comandi a questa scheda in File, Opzioni, Personalizza la barra multifunzione.",
   "The ribbon could not be saved on this computer": "Impossibile salvare la barra multifunzione su questo computer",
-  "Write a name": "Scrivi un nome"
+  "Write a name": "Scrivi un nome",
+  "Reset": "Ripristina",
+  "Reset all shortcuts": "Ripristina tutte le scorciatoie",
+  "Press the new keys, or Esc to stop": "Premi i nuovi tasti, o Esc per annullare",
+  "Those keys already do {name}": "Quei tasti fanno già {name}",
+  "Hold Ctrl, Alt or Command with a key, or use a function key": "Tieni premuto Ctrl, Alt o Comando insieme a un tasto, oppure usa un tasto funzione",
+  "Shortcut changed": "Scorciatoia modificata",
+  "The shortcut could not be saved on this computer": "Impossibile salvare la scorciatoia su questo computer"
 }

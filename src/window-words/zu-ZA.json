@@ -1452,5 +1452,12 @@
   "{name} is already in this group": "{name} kakade kuseqenjini",
   "Add commands to this tab under File, Options, Customise the ribbon.": "Engeza imiyalo kule thebhu ngaphansi kokuthi Ifayela, Okukhethwa kukho, Hlela iribhoni ngokwakho.",
   "The ribbon could not be saved on this computer": "Iribhoni ayikwazanga ukulondolozwa kule khompyutha",
-  "Write a name": "Bhala igama"
+  "Write a name": "Bhala igama",
+  "Reset": "Setha kabusha",
+  "Reset all shortcuts": "Setha kabusha zonke izinqamuleli",
+  "Press the new keys, or Esc to stop": "Cindezela okhiye abasha, noma u-Esc ukuze uyeke",
+  "Those keys already do {name}": "Labo khiye sebenza {name} kakade",
+  "Hold Ctrl, Alt or Command with a key, or use a function key": "Bamba u-Ctrl, u-Alt noma u-Command kanye nokhiye, noma usebenzise ukhiye womsebenzi",
+  "Shortcut changed": "Isinqamuleli sishintshiwe",
+  "The shortcut could not be saved on this computer": "Isinqamuleli asikwazanga ukulondolozwa kule khompyutha"
 }

@@ -1452,5 +1452,12 @@
   "{name} is already in this group": "{name} はすでにこのグループにあります",
   "Add commands to this tab under File, Options, Customise the ribbon.": "このタブには［ファイル］、［オプション］、［リボンのユーザー設定］でコマンドを追加してください。",
   "The ribbon could not be saved on this computer": "このコンピューターにリボンを保存できませんでした",
-  "Write a name": "名前を入力してください"
+  "Write a name": "名前を入力してください",
+  "Reset": "リセット",
+  "Reset all shortcuts": "すべてのショートカットをリセット",
+  "Press the new keys, or Esc to stop": "新しいキーを押してください。やめるには Esc",
+  "Those keys already do {name}": "そのキーはすでに「{name}」に使われています",
+  "Hold Ctrl, Alt or Command with a key, or use a function key": "Ctrl、Alt、Command のいずれかを押しながらキーを押すか、ファンクションキーを使ってください",
+  "Shortcut changed": "ショートカットを変更しました",
+  "The shortcut could not be saved on this computer": "このコンピューターにショートカットを保存できませんでした"
 }

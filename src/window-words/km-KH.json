@@ -1452,5 +1452,12 @@
   "{name} is already in this group": "{name} មាននៅក្នុងក្រុមនេះរួចហើយ",
   "Add commands to this tab under File, Options, Customise the ribbon.": "បន្ថែមពាក្យបញ្ជាទៅផ្ទាំងនេះនៅក្នុង ឯកសារ ជម្រើស ប្ដូររបារមុខងារតាមចិត្ត។",
   "The ribbon could not be saved on this computer": "មិនអាចរក្សាទុករបារមុខងារនៅលើកុំព្យូទ័រនេះបានទេ",
-  "Write a name": "សរសេរឈ្មោះ"
+  "Write a name": "សរសេរឈ្មោះ",
+  "Reset": "កំណត់ឡើងវិញ",
+  "Reset all shortcuts": "កំណត់ផ្លូវកាត់ទាំងអស់ឡើងវិញ",
+  "Press the new keys, or Esc to stop": "ចុចគ្រាប់ចុចថ្មី ឬ Esc ដើម្បីបញ្ឈប់",
+  "Those keys already do {name}": "គ្រាប់ចុចទាំងនោះធ្វើ {name} រួចហើយ",
+  "Hold Ctrl, Alt or Command with a key, or use a function key": "សង្កត់ Ctrl, Alt ឬ Command ជាមួយគ្រាប់ចុចមួយ ឬប្រើគ្រាប់ចុចមុខងារ",
+  "Shortcut changed": "បានប្ដូរផ្លូវកាត់",
+  "The shortcut could not be saved on this computer": "មិនអាចរក្សាទុកផ្លូវកាត់នៅលើកុំព្យូទ័រនេះបានទេ"
 }

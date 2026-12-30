@@ -1452,5 +1452,12 @@
   "{name} is already in this group": "{name} อยู่ในกลุ่มนี้แล้ว",
   "Add commands to this tab under File, Options, Customise the ribbon.": "เพิ่มคำสั่งลงในแท็บนี้ได้ที่ ไฟล์ ตัวเลือก กำหนดริบบอนเอง",
   "The ribbon could not be saved on this computer": "ไม่สามารถบันทึกริบบอนในคอมพิวเตอร์เครื่องนี้ได้",
-  "Write a name": "เขียนชื่อ"
+  "Write a name": "เขียนชื่อ",
+  "Reset": "รีเซ็ต",
+  "Reset all shortcuts": "รีเซ็ตทางลัดทั้งหมด",
+  "Press the new keys, or Esc to stop": "กดแป้นใหม่ หรือกด Esc เพื่อหยุด",
+  "Those keys already do {name}": "แป้นเหล่านี้ใช้สำหรับ {name} อยู่แล้ว",
+  "Hold Ctrl, Alt or Command with a key, or use a function key": "กด Ctrl, Alt หรือ Command ค้างไว้พร้อมกับแป้นหนึ่ง หรือใช้แป้นฟังก์ชัน",
+  "Shortcut changed": "เปลี่ยนทางลัดแล้ว",
+  "The shortcut could not be saved on this computer": "ไม่สามารถบันทึกทางลัดในคอมพิวเตอร์เครื่องนี้ได้"
 }

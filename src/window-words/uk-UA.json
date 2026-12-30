@@ -1452,5 +1452,12 @@
   "{name} is already in this group": "«{name}» уже є в цій групі",
   "Add commands to this tab under File, Options, Customise the ribbon.": "Додайте команди на цю вкладку в розділі «Файл», «Параметри», «Налаштувати стрічку».",
   "The ribbon could not be saved on this computer": "Не вдалося зберегти стрічку на цьому комп’ютері",
-  "Write a name": "Введіть назву"
+  "Write a name": "Введіть назву",
+  "Reset": "Скинути",
+  "Reset all shortcuts": "Скинути всі сполучення клавіш",
+  "Press the new keys, or Esc to stop": "Натисніть нові клавіші або Esc, щоб скасувати",
+  "Those keys already do {name}": "Ці клавіші вже виконують «{name}»",
+  "Hold Ctrl, Alt or Command with a key, or use a function key": "Утримуйте Ctrl, Alt або Command разом із клавішею або скористайтеся функціональною клавішею",
+  "Shortcut changed": "Сполучення клавіш змінено",
+  "The shortcut could not be saved on this computer": "Не вдалося зберегти сполучення клавіш на цьому комп’ютері"
 }

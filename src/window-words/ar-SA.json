@@ -1452,5 +1452,12 @@
   "{name} is already in this group": "{name} موجود بالفعل في هذه المجموعة",
   "Add commands to this tab under File, Options, Customise the ribbon.": "أضف أوامر إلى علامة التبويب هذه من ملف، خيارات، تخصيص الشريط.",
   "The ribbon could not be saved on this computer": "تعذّر حفظ الشريط على هذا الكمبيوتر",
-  "Write a name": "اكتب اسمًا"
+  "Write a name": "اكتب اسمًا",
+  "Reset": "إعادة تعيين",
+  "Reset all shortcuts": "إعادة تعيين كل الاختصارات",
+  "Press the new keys, or Esc to stop": "اضغط المفاتيح الجديدة، أو Esc للإيقاف",
+  "Those keys already do {name}": "هذه المفاتيح تؤدي بالفعل {name}",
+  "Hold Ctrl, Alt or Command with a key, or use a function key": "اضغط مع مفتاح على Ctrl أو Alt أو Command، أو استخدم مفتاح وظائف",
+  "Shortcut changed": "تم تغيير الاختصار",
+  "The shortcut could not be saved on this computer": "تعذّر حفظ الاختصار على هذا الكمبيوتر"
 }

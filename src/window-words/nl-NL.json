@@ -1452,5 +1452,12 @@
   "{name} is already in this group": "{name} staat al in deze groep",
   "Add commands to this tab under File, Options, Customise the ribbon.": "Voeg opdrachten aan dit tabblad toe via Bestand, Opties, Lint aanpassen.",
   "The ribbon could not be saved on this computer": "Het lint kon niet op deze computer worden bewaard",
-  "Write a name": "Typ een naam"
+  "Write a name": "Typ een naam",
+  "Reset": "Herstellen",
+  "Reset all shortcuts": "Alle sneltoetsen herstellen",
+  "Press the new keys, or Esc to stop": "Druk op de nieuwe toetsen, of Esc om te stoppen",
+  "Those keys already do {name}": "Die toetsen doen al {name}",
+  "Hold Ctrl, Alt or Command with a key, or use a function key": "Houd Ctrl, Alt of Command ingedrukt met een toets, of gebruik een functietoets",
+  "Shortcut changed": "Sneltoets gewijzigd",
+  "The shortcut could not be saved on this computer": "De sneltoets kon niet op deze computer worden bewaard"
 }

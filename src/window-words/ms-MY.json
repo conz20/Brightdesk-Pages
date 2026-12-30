@@ -1452,5 +1452,12 @@
   "{name} is already in this group": "{name} sudah ada dalam kumpulan ini",
   "Add commands to this tab under File, Options, Customise the ribbon.": "Tambahkan arahan pada tab ini di bawah Fail, Pilihan, Suaikan reben.",
   "The ribbon could not be saved on this computer": "Reben tidak dapat disimpan pada komputer ini",
-  "Write a name": "Tulis nama"
+  "Write a name": "Tulis nama",
+  "Reset": "Set semula",
+  "Reset all shortcuts": "Set semula semua pintasan",
+  "Press the new keys, or Esc to stop": "Tekan kekunci baharu, atau Esc untuk berhenti",
+  "Those keys already do {name}": "Kekunci itu sudah melakukan {name}",
+  "Hold Ctrl, Alt or Command with a key, or use a function key": "Tahan Ctrl, Alt atau Command bersama satu kekunci, atau gunakan kekunci fungsi",
+  "Shortcut changed": "Pintasan ditukar",
+  "The shortcut could not be saved on this computer": "Pintasan tidak dapat disimpan pada komputer ini"
 }

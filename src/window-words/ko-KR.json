@@ -1452,5 +1452,12 @@
   "{name} is already in this group": "{name}은(는) 이미 이 그룹에 있습니다",
   "Add commands to this tab under File, Options, Customise the ribbon.": "파일, 옵션, 리본 사용자 지정에서 이 탭에 명령을 추가하세요.",
   "The ribbon could not be saved on this computer": "이 컴퓨터에 리본을 저장할 수 없습니다",
-  "Write a name": "이름을 입력하세요"
+  "Write a name": "이름을 입력하세요",
+  "Reset": "재설정",
+  "Reset all shortcuts": "모든 바로 가기 재설정",
+  "Press the new keys, or Esc to stop": "새 키를 누르거나 중지하려면 Esc를 누르세요",
+  "Those keys already do {name}": "이 키는 이미 {name}에 사용됩니다",
+  "Hold Ctrl, Alt or Command with a key, or use a function key": "Ctrl, Alt 또는 Command를 누른 채 키를 누르거나 기능 키를 사용하세요",
+  "Shortcut changed": "바로 가기가 변경됨",
+  "The shortcut could not be saved on this computer": "이 컴퓨터에 바로 가기를 저장할 수 없습니다"
 }

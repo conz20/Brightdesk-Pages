@@ -1452,5 +1452,12 @@
   "{name} is already in this group": "{name} finns redan i den här gruppen",
   "Add commands to this tab under File, Options, Customise the ribbon.": "Lägg till kommandon på den här fliken under Arkiv, Alternativ, Anpassa menyfliksområdet.",
   "The ribbon could not be saved on this computer": "Menyfliksområdet kunde inte sparas på den här datorn",
-  "Write a name": "Skriv ett namn"
+  "Write a name": "Skriv ett namn",
+  "Reset": "Återställ",
+  "Reset all shortcuts": "Återställ alla kortkommandon",
+  "Press the new keys, or Esc to stop": "Tryck på de nya tangenterna, eller Esc för att avbryta",
+  "Those keys already do {name}": "De tangenterna används redan för {name}",
+  "Hold Ctrl, Alt or Command with a key, or use a function key": "Håll ned Ctrl, Alt eller Command tillsammans med en tangent, eller använd en funktionstangent",
+  "Shortcut changed": "Kortkommando ändrat",
+  "The shortcut could not be saved on this computer": "Kortkommandot kunde inte sparas på den här datorn"
 }

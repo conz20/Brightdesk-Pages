@@ -1452,5 +1452,12 @@
   "{name} is already in this group": "{name} zaten bu grupta",
   "Add commands to this tab under File, Options, Customise the ribbon.": "Bu sekmeye Dosya, Seçenekler, Şeridi özelleştir bölümünden komut ekleyin.",
   "The ribbon could not be saved on this computer": "Şerit bu bilgisayara kaydedilemedi",
-  "Write a name": "Bir ad yazın"
+  "Write a name": "Bir ad yazın",
+  "Reset": "Sıfırla",
+  "Reset all shortcuts": "Tüm kısayolları sıfırla",
+  "Press the new keys, or Esc to stop": "Yeni tuşlara basın veya durdurmak için Esc",
+  "Those keys already do {name}": "Bu tuşlar zaten {name} için kullanılıyor",
+  "Hold Ctrl, Alt or Command with a key, or use a function key": "Bir tuşla birlikte Ctrl, Alt veya Command basılı tutun ya da bir işlev tuşu kullanın",
+  "Shortcut changed": "Kısayol değiştirildi",
+  "The shortcut could not be saved on this computer": "Kısayol bu bilgisayara kaydedilemedi"
 }

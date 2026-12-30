@@ -1452,5 +1452,12 @@
   "{name} is already in this group": "«{name}» уже есть в этой группе",
   "Add commands to this tab under File, Options, Customise the ribbon.": "Добавьте команды на эту вкладку в разделе «Файл», «Параметры», «Настроить ленту».",
   "The ribbon could not be saved on this computer": "Не удалось сохранить ленту на этом компьютере",
-  "Write a name": "Введите имя"
+  "Write a name": "Введите имя",
+  "Reset": "Сбросить",
+  "Reset all shortcuts": "Сбросить все сочетания клавиш",
+  "Press the new keys, or Esc to stop": "Нажмите новые клавиши или Esc для отмены",
+  "Those keys already do {name}": "Эти клавиши уже выполняют «{name}»",
+  "Hold Ctrl, Alt or Command with a key, or use a function key": "Удерживайте Ctrl, Alt или Command вместе с клавишей или используйте функциональную клавишу",
+  "Shortcut changed": "Сочетание клавиш изменено",
+  "The shortcut could not be saved on this computer": "Не удалось сохранить сочетание клавиш на этом компьютере"
 }

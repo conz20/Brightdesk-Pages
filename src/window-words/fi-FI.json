@@ -1452,5 +1452,12 @@
   "{name} is already in this group": "{name} on jo tässä ryhmässä",
   "Add commands to this tab under File, Options, Customise the ribbon.": "Lisää komentoja tälle välilehdelle kohdassa Tiedosto, Asetukset, Mukauta valintanauhaa.",
   "The ribbon could not be saved on this computer": "Valintanauhaa ei voitu tallentaa tälle tietokoneelle",
-  "Write a name": "Kirjoita nimi"
+  "Write a name": "Kirjoita nimi",
+  "Reset": "Palauta",
+  "Reset all shortcuts": "Palauta kaikki pikanäppäimet",
+  "Press the new keys, or Esc to stop": "Paina uusia näppäimiä tai lopeta painamalla Esc",
+  "Those keys already do {name}": "Nämä näppäimet tekevät jo toiminnon {name}",
+  "Hold Ctrl, Alt or Command with a key, or use a function key": "Pidä Ctrl, Alt tai Command painettuna näppäimen kanssa, tai käytä toimintonäppäintä",
+  "Shortcut changed": "Pikanäppäin vaihdettu",
+  "The shortcut could not be saved on this computer": "Pikanäppäintä ei voitu tallentaa tälle tietokoneelle"
 }

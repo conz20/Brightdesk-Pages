@@ -1452,5 +1452,12 @@
   "{name} is already in this group": "{name} už v této skupině je",
   "Add commands to this tab under File, Options, Customise the ribbon.": "Přidejte příkazy na tuto kartu v nabídce Soubor, Možnosti, Přizpůsobit pás karet.",
   "The ribbon could not be saved on this computer": "Pás karet nelze v tomto počítači uložit",
-  "Write a name": "Napište název"
+  "Write a name": "Napište název",
+  "Reset": "Obnovit",
+  "Reset all shortcuts": "Obnovit všechny zkratky",
+  "Press the new keys, or Esc to stop": "Stiskněte nové klávesy, nebo Esc pro zrušení",
+  "Those keys already do {name}": "Tyto klávesy už slouží pro {name}",
+  "Hold Ctrl, Alt or Command with a key, or use a function key": "Držte Ctrl, Alt nebo Command spolu s klávesou, nebo použijte funkční klávesu",
+  "Shortcut changed": "Zkratka změněna",
+  "The shortcut could not be saved on this computer": "Zkratku nelze v tomto počítači uložit"
 }

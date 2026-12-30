@@ -1452,5 +1452,12 @@
   "{name} is already in this group": "{name} از قبل در این گروه هست",
   "Add commands to this tab under File, Options, Customise the ribbon.": "از پرونده، گزینه‌ها، سفارشی‌سازی نوار به این زبانه فرمان اضافه کنید.",
   "The ribbon could not be saved on this computer": "نوار در این رایانه ذخیره نشد",
-  "Write a name": "نامی بنویسید"
+  "Write a name": "نامی بنویسید",
+  "Reset": "بازنشانی",
+  "Reset all shortcuts": "بازنشانی همهٔ میان‌برها",
+  "Press the new keys, or Esc to stop": "کلیدهای جدید را فشار دهید، یا برای توقف Esc",
+  "Those keys already do {name}": "این کلیدها از قبل {name} را انجام می‌دهند",
+  "Hold Ctrl, Alt or Command with a key, or use a function key": "Ctrl، Alt یا Command را همراه یک کلید نگه دارید، یا از یک کلید تابعی استفاده کنید",
+  "Shortcut changed": "میان‌بر تغییر کرد",
+  "The shortcut could not be saved on this computer": "میان‌بر در این رایانه ذخیره نشد"
 }

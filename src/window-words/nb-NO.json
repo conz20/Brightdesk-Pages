@@ -1452,5 +1452,12 @@
   "{name} is already in this group": "{name} er allerede i denne gruppen",
   "Add commands to this tab under File, Options, Customise the ribbon.": "Legg til kommandoer i denne fanen under Fil, Alternativer, Tilpass båndet.",
   "The ribbon could not be saved on this computer": "Båndet kunne ikke lagres på denne datamaskinen",
-  "Write a name": "Skriv et navn"
+  "Write a name": "Skriv et navn",
+  "Reset": "Tilbakestill",
+  "Reset all shortcuts": "Tilbakestill alle hurtigtaster",
+  "Press the new keys, or Esc to stop": "Trykk på de nye tastene, eller Esc for å avbryte",
+  "Those keys already do {name}": "De tastene brukes allerede til {name}",
+  "Hold Ctrl, Alt or Command with a key, or use a function key": "Hold inne Ctrl, Alt eller Command sammen med en tast, eller bruk en funksjonstast",
+  "Shortcut changed": "Hurtigtast endret",
+  "The shortcut could not be saved on this computer": "Hurtigtasten kunne ikke lagres på denne datamaskinen"
 }

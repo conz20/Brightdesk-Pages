@@ -1452,5 +1452,12 @@
   "{name} is already in this group": "{name} သည် ဤအုပ်စုတွင် ရှိပြီးဖြစ်သည်",
   "Add commands to this tab under File, Options, Customise the ribbon.": "ဖိုင်၊ ရွေးချယ်စရာများ၊ ဖဲကြိုးကို စိတ်ကြိုက်ပြင်ရန် အောက်တွင် ဤတဘ်သို့ အမိန့်များ ထည့်ပါ။",
   "The ribbon could not be saved on this computer": "ဤကွန်ပျူတာတွင် ဖဲကြိုးကို သိမ်းမရပါ",
-  "Write a name": "အမည်တစ်ခု ရေးပါ"
+  "Write a name": "အမည်တစ်ခု ရေးပါ",
+  "Reset": "ပြန်လည်သတ်မှတ်ရန်",
+  "Reset all shortcuts": "ဖြတ်လမ်းအားလုံး ပြန်လည်သတ်မှတ်ရန်",
+  "Press the new keys, or Esc to stop": "ကီးအသစ်များကို နှိပ်ပါ၊ သို့မဟုတ် ရပ်ရန် Esc",
+  "Those keys already do {name}": "ထိုကီးများသည် {name} ကို လုပ်ပြီးဖြစ်သည်",
+  "Hold Ctrl, Alt or Command with a key, or use a function key": "ကီးတစ်ခုနှင့်အတူ Ctrl၊ Alt သို့မဟုတ် Command ကို ဖိထားပါ၊ သို့မဟုတ် function ကီးကို သုံးပါ",
+  "Shortcut changed": "ဖြတ်လမ်း ပြောင်းပြီး",
+  "The shortcut could not be saved on this computer": "ဤကွန်ပျူတာတွင် ဖြတ်လမ်းကို သိမ်းမရပါ"
 }

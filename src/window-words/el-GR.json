@@ -1452,5 +1452,12 @@
   "{name} is already in this group": "Το {name} υπάρχει ήδη σε αυτή την ομάδα",
   "Add commands to this tab under File, Options, Customise the ribbon.": "Προσθέστε εντολές σε αυτή την καρτέλα από Αρχείο, Επιλογές, Προσαρμογή κορδέλας.",
   "The ribbon could not be saved on this computer": "Δεν ήταν δυνατή η αποθήκευση της κορδέλας σε αυτόν τον υπολογιστή",
-  "Write a name": "Γράψτε ένα όνομα"
+  "Write a name": "Γράψτε ένα όνομα",
+  "Reset": "Επαναφορά",
+  "Reset all shortcuts": "Επαναφορά όλων των συντομεύσεων",
+  "Press the new keys, or Esc to stop": "Πατήστε τα νέα πλήκτρα ή Esc για διακοπή",
+  "Those keys already do {name}": "Αυτά τα πλήκτρα ήδη κάνουν {name}",
+  "Hold Ctrl, Alt or Command with a key, or use a function key": "Κρατήστε πατημένο Ctrl, Alt ή Command μαζί με ένα πλήκτρο, ή χρησιμοποιήστε πλήκτρο λειτουργίας",
+  "Shortcut changed": "Η συντόμευση άλλαξε",
+  "The shortcut could not be saved on this computer": "Δεν ήταν δυνατή η αποθήκευση της συντόμευσης σε αυτόν τον υπολογιστή"
 }

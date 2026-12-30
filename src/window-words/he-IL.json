@@ -1452,5 +1452,12 @@
   "{name} is already in this group": "{name} כבר נמצאת בקבוצה הזו",
   "Add commands to this tab under File, Options, Customise the ribbon.": "הוסיפו פקודות לכרטיסייה הזו דרך קובץ, אפשרויות, התאמה אישית של רצועת הכלים.",
   "The ribbon could not be saved on this computer": "לא ניתן היה לשמור את רצועת הכלים במחשב הזה",
-  "Write a name": "כתבו שם"
+  "Write a name": "כתבו שם",
+  "Reset": "איפוס",
+  "Reset all shortcuts": "איפוס כל קיצורי המקשים",
+  "Press the new keys, or Esc to stop": "הקישו את המקשים החדשים, או Esc כדי לעצור",
+  "Those keys already do {name}": "המקשים האלה כבר מבצעים {name}",
+  "Hold Ctrl, Alt or Command with a key, or use a function key": "החזיקו Ctrl, Alt או Command יחד עם מקש, או השתמשו במקש פונקציה",
+  "Shortcut changed": "קיצור המקשים שונה",
+  "The shortcut could not be saved on this computer": "לא ניתן היה לשמור את קיצור המקשים במחשב הזה"
 }

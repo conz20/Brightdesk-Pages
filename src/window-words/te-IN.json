@@ -1452,5 +1452,12 @@
   "{name} is already in this group": "{name} ఇప్పటికే ఈ సమూహంలో ఉంది",
   "Add commands to this tab under File, Options, Customise the ribbon.": "ఫైల్, ఎంపికలు, రిబ్బన్‌ను అనుకూలీకరించు కింద ఈ ట్యాబ్‌కు కమాండ్‌లను జోడించండి.",
   "The ribbon could not be saved on this computer": "ఈ కంప్యూటర్‌లో రిబ్బన్‌ను సేవ్ చేయలేకపోయాం",
-  "Write a name": "ఒక పేరు రాయండి"
+  "Write a name": "ఒక పేరు రాయండి",
+  "Reset": "రీసెట్ చేయి",
+  "Reset all shortcuts": "అన్ని షార్ట్‌కట్‌లను రీసెట్ చేయి",
+  "Press the new keys, or Esc to stop": "కొత్త కీలను నొక్కండి, లేదా ఆపడానికి Esc",
+  "Those keys already do {name}": "ఈ కీలు ఇప్పటికే {name} చేస్తాయి",
+  "Hold Ctrl, Alt or Command with a key, or use a function key": "ఒక కీతో పాటు Ctrl, Alt లేదా Command నొక్కి పట్టుకోండి, లేదా ఫంక్షన్ కీని వాడండి",
+  "Shortcut changed": "షార్ట్‌కట్ మార్చబడింది",
+  "The shortcut could not be saved on this computer": "ఈ కంప్యూటర్‌లో షార్ట్‌కట్‌ను సేవ్ చేయలేకపోయాం"
 }

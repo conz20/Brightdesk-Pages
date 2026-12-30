@@ -1452,5 +1452,12 @@
   "{name} is already in this group": "{name} đã có trong nhóm này",
   "Add commands to this tab under File, Options, Customise the ribbon.": "Thêm lệnh vào tab này trong Tệp, Tùy chọn, Tùy chỉnh dải băng.",
   "The ribbon could not be saved on this computer": "Không thể lưu dải băng trên máy tính này",
-  "Write a name": "Viết một tên"
+  "Write a name": "Viết một tên",
+  "Reset": "Đặt lại",
+  "Reset all shortcuts": "Đặt lại tất cả phím tắt",
+  "Press the new keys, or Esc to stop": "Nhấn các phím mới, hoặc Esc để dừng",
+  "Those keys already do {name}": "Các phím đó đã dùng cho {name}",
+  "Hold Ctrl, Alt or Command with a key, or use a function key": "Giữ Ctrl, Alt hoặc Command cùng với một phím, hoặc dùng phím chức năng",
+  "Shortcut changed": "Đã đổi phím tắt",
+  "The shortcut could not be saved on this computer": "Không thể lưu phím tắt trên máy tính này"
 }
