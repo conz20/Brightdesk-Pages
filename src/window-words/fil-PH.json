@@ -1432,5 +1432,12 @@
   "Menus, spelling, dictation and the typing font are set from this computer’s language and region. Change any of them and your choice is kept.": "Itinatakda ang mga menu, spelling, pagdidikta at font sa pag-type ayon sa wika at rehiyon ng computer na ito. Kapag binago mo ang alinman sa mga ito, mananatili ang pinili mo.",
   "Menus are shown in English because there is no translation for {name} yet.": "Nasa Ingles ang mga menu dahil wala pang salin para sa {name}.",
   "Dictation in {name} is not available offline yet. Dictation still types English.": "Hindi pa available offline ang pagdidikta sa {name}. Ingles pa rin ang tina-type ng pagdidikta.",
-  "Free fonts for {name} are in the font list, for example {name2}. A font is downloaded only when you choose it.": "May mga libreng font para sa {name} sa listahan ng font, halimbawa {name2}. Dina-download lang ang font kapag pinili mo ito."
+  "Free fonts for {name} are in the font list, for example {name2}. A font is downloaded only when you choose it.": "May mga libreng font para sa {name} sa listahan ng font, halimbawa {name2}. Dina-download lang ang font kapag pinili mo ito.",
+  "Reset": "I-reset",
+  "Reset all shortcuts": "I-reset ang lahat ng shortcut",
+  "Press the new keys, or Esc to stop": "Pindutin ang mga bagong key, o Esc para huminto",
+  "Those keys already do {name}": "Ginagawa na ng mga key na iyan ang {name}",
+  "Hold Ctrl, Alt or Command with a key, or use a function key": "Pindutin nang matagal ang Ctrl, Alt o Command kasama ang isang key, o gumamit ng function key",
+  "Shortcut changed": "Napalitan ang shortcut",
+  "The shortcut could not be saved on this computer": "Hindi ma-save ang shortcut sa computer na ito"
 }

@@ -1432,5 +1432,12 @@
   "Menus, spelling, dictation and the typing font are set from this computer’s language and region. Change any of them and your choice is kept.": "ម៉ឺនុយ អក្ខរាវិរុទ្ធ ការនិយាយសរសេរ និងពុម្ពអក្សរសម្រាប់សរសេរ ត្រូវបានកំណត់តាមភាសា និងតំបន់របស់កុំព្យូទ័រនេះ។ ប្រសិនបើអ្នកប្ដូរអ្វីមួយក្នុងចំណោមទាំងនេះ ជម្រើសរបស់អ្នកនឹងត្រូវបានរក្សាទុក។",
   "Menus are shown in English because there is no translation for {name} yet.": "ម៉ឺនុយត្រូវបានបង្ហាញជាភាសាអង់គ្លេស ព្រោះមិនទាន់មានការបកប្រែសម្រាប់ {name} នៅឡើយ។",
   "Dictation in {name} is not available offline yet. Dictation still types English.": "ការនិយាយសរសេរជា {name} មិនទាន់អាចប្រើដោយគ្មានអ៊ីនធឺណិតនៅឡើយទេ។ ការនិយាយសរសេរនៅតែវាយជាភាសាអង់គ្លេស។",
-  "Free fonts for {name} are in the font list, for example {name2}. A font is downloaded only when you choose it.": "ពុម្ពអក្សរឥតគិតថ្លៃសម្រាប់ {name} មាននៅក្នុងបញ្ជីពុម្ពអក្សរ ឧទាហរណ៍ {name2}។ ពុម្ពអក្សរត្រូវបានទាញយកតែនៅពេលអ្នកជ្រើសរើសវាប៉ុណ្ណោះ។"
+  "Free fonts for {name} are in the font list, for example {name2}. A font is downloaded only when you choose it.": "ពុម្ពអក្សរឥតគិតថ្លៃសម្រាប់ {name} មាននៅក្នុងបញ្ជីពុម្ពអក្សរ ឧទាហរណ៍ {name2}។ ពុម្ពអក្សរត្រូវបានទាញយកតែនៅពេលអ្នកជ្រើសរើសវាប៉ុណ្ណោះ។",
+  "Reset": "កំណត់ឡើងវិញ",
+  "Reset all shortcuts": "កំណត់ផ្លូវកាត់ទាំងអស់ឡើងវិញ",
+  "Press the new keys, or Esc to stop": "ចុចគ្រាប់ចុចថ្មី ឬ Esc ដើម្បីបញ្ឈប់",
+  "Those keys already do {name}": "គ្រាប់ចុចទាំងនោះធ្វើ {name} រួចហើយ",
+  "Hold Ctrl, Alt or Command with a key, or use a function key": "សង្កត់ Ctrl, Alt ឬ Command ជាមួយគ្រាប់ចុចមួយ ឬប្រើគ្រាប់ចុចមុខងារ",
+  "Shortcut changed": "បានប្ដូរផ្លូវកាត់",
+  "The shortcut could not be saved on this computer": "មិនអាចរក្សាទុកផ្លូវកាត់នៅលើកុំព្យូទ័រនេះបានទេ"
 }

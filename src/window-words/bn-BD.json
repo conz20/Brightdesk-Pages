@@ -1432,5 +1432,12 @@
   "Menus, spelling, dictation and the typing font are set from this computer’s language and region. Change any of them and your choice is kept.": "মেনু, বানান, শ্রুতিলিখন ও টাইপের ফন্ট এই কম্পিউটারের ভাষা ও অঞ্চল অনুযায়ী ঠিক হয়। এগুলোর কোনোটি বদলালে আপনার পছন্দ রাখা হয়।",
   "Menus are shown in English because there is no translation for {name} yet.": "{name}-এর অনুবাদ এখনও নেই বলে মেনু ইংরেজিতে দেখানো হচ্ছে।",
   "Dictation in {name} is not available offline yet. Dictation still types English.": "{name}-এ শ্রুতিলিখন এখনও অফলাইনে পাওয়া যায় না। শ্রুতিলিখন এখনও ইংরেজিতে লেখে।",
-  "Free fonts for {name} are in the font list, for example {name2}. A font is downloaded only when you choose it.": "{name}-এর জন্য বিনামূল্যের ফন্ট ফন্ট তালিকায় আছে, যেমন {name2}। আপনি বেছে নিলেই কেবল ফন্ট ডাউনলোড হয়।"
+  "Free fonts for {name} are in the font list, for example {name2}. A font is downloaded only when you choose it.": "{name}-এর জন্য বিনামূল্যের ফন্ট ফন্ট তালিকায় আছে, যেমন {name2}। আপনি বেছে নিলেই কেবল ফন্ট ডাউনলোড হয়।",
+  "Reset": "রিসেট",
+  "Reset all shortcuts": "সব শর্টকাট রিসেট করুন",
+  "Press the new keys, or Esc to stop": "নতুন কী চাপুন, অথবা থামাতে Esc চাপুন",
+  "Those keys already do {name}": "এই কীগুলো আগে থেকেই {name} করে",
+  "Hold Ctrl, Alt or Command with a key, or use a function key": "একটি কী-এর সাথে Ctrl, Alt বা Command ধরে রাখুন, অথবা একটি ফাংশন কী ব্যবহার করুন",
+  "Shortcut changed": "শর্টকাট বদলানো হয়েছে",
+  "The shortcut could not be saved on this computer": "শর্টকাটটি এই কম্পিউটারে সংরক্ষণ করা যায়নি"
 }
