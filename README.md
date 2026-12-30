@@ -441,3 +441,7 @@ The installer builds the pinned local RVC CPU host and matching oneDNN THREADPOO
 ## When the Mac checks run
 
 Windows and Linux checks run on every change to Brightdesk Pages. The Mac checks run once a day, early in the morning Sydney time, and in every run started by hand, which includes every release. The free GitHub plan has few Mac machines, and running them on every change held all work up for more than a day. A fault that affects only Mac can therefore reach `main` and be found the next morning. The project owner approved this on 28 December 2026.
+
+### macOS sudden-stop acceptance
+
+The packaged-app offline acceptance helper places the typing cursor at the end of the actual Pages document editor before entering its marker text, then verifies the text is visible before checking that it is saved and survives an unexpected process stop/reopen. The named `fix/pages-macos-offline-recovery-acceptance-2026-12-31` pull request temporarily includes the macOS installer runner to verify this exact path on the installed app; ordinary pull requests retain the Windows/Linux matrix, and scheduled or manually started runs retain all three desktop platforms.
