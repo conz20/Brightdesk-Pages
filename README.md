@@ -415,6 +415,10 @@ Pages used to refuse the language file on the computer when it differed from its
 
 The English wording says "products" instead of "apps", like the other Brightdesk products. Translations have not changed.
 
+### Readable style previews
+
+The sample words in the document style previews on the Design tab are dark enough to read on every preview background. `tests/readable-design-previews.test.js` checks this.
+
 ### Mac microphone permission
 
 A signed Mac build blocks the microphone unless the installer declares it. `installer/entitlements.mac.plist` now does, so dictation and local voice conversion can ask for permission once the installers are signed. This has not been tested in a signed build, because signing credentials are not set up yet.
