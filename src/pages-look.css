@@ -376,3 +376,10 @@ html.pages-window .pages-ribbon-fold-mark {
 }
 html.pages-window .pages-ribbon-fold[aria-expanded="true"] { background: var(--pl-tint); border-color: var(--pl-accent); }
 html.pages-window #toolbar .ribbon-group.is-open .is-squeezed { display: flex; }
+
+/* A collapsed ribbon opened for a moment by clicking a tab floats over the page, under the tabs. */
+html.pages-window .workspace.pages-ribbon-collapsed.pages-ribbon-peek { position: relative; }
+html.pages-window .workspace.pages-ribbon-collapsed.pages-ribbon-peek #toolbar {
+  position: absolute; z-index: 55; right: 0; left: 0;
+  border-bottom: 1px solid var(--pages-rule, rgba(0, 0, 0, .12)); box-shadow: 0 8px 18px rgba(0, 0, 0, .18);
+}

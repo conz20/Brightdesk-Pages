@@ -109,7 +109,7 @@ These are configured build targets, not confirmation that a package has passed i
 - Pages has one window. Starting it again shows that window, so two copies can no longer save over each other's work.
 - Search commands from the title bar and run the one you choose.
 - Move around with the Navigation pane's Headings, Pages and Results views.
-- Collapse or expand the ribbon with its control or Ctrl+F1; the display preference is stored locally on this device.
+- Collapse or expand the ribbon with its control, Ctrl+F1 or by double-clicking a tab; the display preference is stored locally on this device. While it is collapsed, clicking a tab opens its commands over the page, just under the tabs, until a command is used, you click elsewhere or press Escape.
 - Move between ribbon tabs with the Left/Right Arrow keys, or jump to the first/last tab with Home and End.
 - The ribbon always fits the window: when it is narrow, galleries show fewer samples, small buttons keep only their icons (their names stay as tips), then whole groups fold into one button that opens them.
 - Write and format documents with headings, lists, tables and the existing document editor.
