@@ -1431,5 +1431,12 @@
   "Menus, spelling, dictation and the typing font are set from this computer’s language and region. Change any of them and your choice is kept.": "Los menús, la ortografía, el dictado y la fuente de escritura se ajustan según el idioma y la región de este equipo. Si cambias alguno, se mantiene tu elección.",
   "Menus are shown in English because there is no translation for {name} yet.": "Los menús se muestran en inglés porque aún no hay traducción para {name}.",
   "Dictation in {name} is not available offline yet. Dictation still types English.": "El dictado en {name} aún no está disponible sin conexión. El dictado sigue escribiendo en inglés.",
-  "Free fonts for {name} are in the font list, for example {name2}. A font is downloaded only when you choose it.": "En la lista de fuentes hay fuentes gratuitas para {name}, por ejemplo {name2}. Una fuente solo se descarga cuando la eliges."
+  "Free fonts for {name} are in the font list, for example {name2}. A font is downloaded only when you choose it.": "En la lista de fuentes hay fuentes gratuitas para {name}, por ejemplo {name2}. Una fuente solo se descarga cuando la eliges.",
+  "Reset": "Restablecer",
+  "Reset all shortcuts": "Restablecer todos los atajos",
+  "Press the new keys, or Esc to stop": "Pulsa las nuevas teclas, o Esc para cancelar",
+  "Those keys already do {name}": "Esas teclas ya hacen {name}",
+  "Hold Ctrl, Alt or Command with a key, or use a function key": "Mantén pulsado Ctrl, Alt o Comando con una tecla, o usa una tecla de función",
+  "Shortcut changed": "Atajo cambiado",
+  "The shortcut could not be saved on this computer": "No se pudo guardar el atajo en este equipo"
 }
