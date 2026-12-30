@@ -1433,5 +1433,12 @@
   "Menus are shown in English because there is no translation for {name} yet.": "เมนูแสดงเป็นภาษาอังกฤษเพราะยังไม่มีคำแปลสำหรับ{name}",
   "Dictation in {name} is not available offline yet. Dictation still types English.": "การพิมพ์ด้วยเสียงเป็น{name}ยังใช้แบบออฟไลน์ไม่ได้ การพิมพ์ด้วยเสียงยังคงพิมพ์เป็นภาษาอังกฤษ",
   "Free fonts for {name} are in the font list, for example {name2}. A font is downloaded only when you choose it.": "มีแบบอักษรฟรีสำหรับ{name}ในรายการแบบอักษร เช่น {name2} แบบอักษรจะดาวน์โหลดเมื่อคุณเลือกเท่านั้น",
+  "Reset": "รีเซ็ต",
+  "Reset all shortcuts": "รีเซ็ตทางลัดทั้งหมด",
+  "Press the new keys, or Esc to stop": "กดแป้นใหม่ หรือกด Esc เพื่อหยุด",
+  "Those keys already do {name}": "แป้นเหล่านี้ใช้สำหรับ {name} อยู่แล้ว",
+  "Hold Ctrl, Alt or Command with a key, or use a function key": "กด Ctrl, Alt หรือ Command ค้างไว้พร้อมกับแป้นหนึ่ง หรือใช้แป้นฟังก์ชัน",
+  "Shortcut changed": "เปลี่ยนทางลัดแล้ว",
+  "The shortcut could not be saved on this computer": "ไม่สามารถบันทึกทางลัดในคอมพิวเตอร์เครื่องนี้ได้",
   "Formatting for the selected text": "การจัดรูปแบบสำหรับข้อความที่เลือก"
 }

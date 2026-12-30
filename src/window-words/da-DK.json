@@ -1433,5 +1433,12 @@
   "Menus are shown in English because there is no translation for {name} yet.": "Menuerne vises på engelsk, fordi der endnu ikke er en oversættelse til {name}.",
   "Dictation in {name} is not available offline yet. Dictation still types English.": "Diktering på {name} er endnu ikke tilgængelig offline. Diktering skriver stadig engelsk.",
   "Free fonts for {name} are in the font list, for example {name2}. A font is downloaded only when you choose it.": "Gratis skrifttyper til {name} findes i skrifttypelisten, for eksempel {name2}. En skrifttype hentes kun, når du vælger den.",
+  "Reset": "Nulstil",
+  "Reset all shortcuts": "Nulstil alle genveje",
+  "Press the new keys, or Esc to stop": "Tryk på de nye taster, eller Esc for at stoppe",
+  "Those keys already do {name}": "De taster bruges allerede til {name}",
+  "Hold Ctrl, Alt or Command with a key, or use a function key": "Hold Ctrl, Alt eller Command nede sammen med en tast, eller brug en funktionstast",
+  "Shortcut changed": "Genvej ændret",
+  "The shortcut could not be saved on this computer": "Genvejen kunne ikke gemmes på denne computer",
   "Formatting for the selected text": "Formatering af den markerede tekst"
 }

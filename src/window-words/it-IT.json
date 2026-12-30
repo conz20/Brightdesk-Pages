@@ -1433,5 +1433,12 @@
   "Menus are shown in English because there is no translation for {name} yet.": "I menu sono in inglese perché non esiste ancora una traduzione in {name}.",
   "Dictation in {name} is not available offline yet. Dictation still types English.": "La dettatura in {name} non è ancora disponibile offline. La dettatura continua a scrivere in inglese.",
   "Free fonts for {name} are in the font list, for example {name2}. A font is downloaded only when you choose it.": "Nell’elenco dei caratteri ci sono caratteri gratuiti per {name}, per esempio {name2}. Un carattere viene scaricato solo quando lo scegli.",
+  "Reset": "Ripristina",
+  "Reset all shortcuts": "Ripristina tutte le scorciatoie",
+  "Press the new keys, or Esc to stop": "Premi i nuovi tasti, o Esc per annullare",
+  "Those keys already do {name}": "Quei tasti fanno già {name}",
+  "Hold Ctrl, Alt or Command with a key, or use a function key": "Tieni premuto Ctrl, Alt o Comando insieme a un tasto, oppure usa un tasto funzione",
+  "Shortcut changed": "Scorciatoia modificata",
+  "The shortcut could not be saved on this computer": "Impossibile salvare la scorciatoia su questo computer",
   "Formatting for the selected text": "Formattazione del testo selezionato"
 }

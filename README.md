@@ -142,6 +142,7 @@ These are configured build targets, not confirmation that a package has passed i
 - **Keyboard shortcuts** for text, paragraphs, notes, signs, finding, reviewing and views, with the whole list under F1 and the keys shown on each button. **Endnotes** that number themselves.
 - Each button's tip shows its keyboard shortcut once. Tips that already named their keys used to show them twice (`tests/shortcut-tips-once.test.js`).
 - **More keyboard shortcuts**: Alt and a letter opens a tab, strikethrough, page numbers, read aloud and letters to many people, F12 for Save as or export, Ctrl+W to close, and Alt+` to start dictation.
+- **Your own keyboard shortcuts**: in the F1 list, Change gives a command new keys, and Pages says if those keys already do something else. Your choice is kept on this computer, with Reset for one command and Reset all shortcuts (`tests/frame-own-shortcuts.test.js`, `tests/pages-own-shortcuts.e2e.test.js`).
 - **Corrections while you type**: curly quotes, common English slips such as "teh", capitals at the start of a sentence, dashes and signs such as ©. Type - , 1. or # and a space to start a list or a heading. Undo takes back only the correction. Each kind can be turned off in File, Options. Nothing is corrected while changes are being tracked.
 - **More formats**: save a copy as OpenDocument text (.odt), Rich Text (.rtf), Markdown (.md) or plain text (.txt) from File, Export. These copies hold the finished text, with tracked changes accepted and without comments. Rich Text holds PNG and JPEG pictures only.
 - **Headers and footers**: words on the left, in the middle and on the right of every page, with the page number, number of pages, today's date and document name filled in by themselves. The first page can be left empty. Use Insert, Header or Footer, or double-click the top or bottom of a page.
@@ -244,7 +245,7 @@ Use `win` on Windows or `linux` on Linux instead of `mac`.
 
 `scripts/build-app.js` starts electron-builder's own CLI with the running Node.js binary rather than `npx` through a shell, so installer builds on Windows also work from folders whose paths contain spaces or shell characters. `tests/build-app-invocation.test.js` covers this.
 
-The installer builder uses `tar` 8.1.6, the first version with fixes for the high-severity `tar` notices of December 2026. `tar` is a build tool only and is not part of the installed app.
+The installer builder uses `tar` 8.2.3, which fixes the high-severity `tar` notices of December 2026, including those published late in the month. `tar` is a build tool only and is not part of the installed app.
 
 ## Portfolio backup controller (maintainer operation)
 
@@ -425,7 +426,7 @@ The English wording says "products" instead of "apps", like the other Brightdesk
 
 ### Readable style previews
 
-The sample words in the document style previews on the Design tab are dark enough to read on every preview background. `tests/readable-design-previews.test.js` checks this.
+The sample words in the document style previews on the Design tab are dark enough to read on every preview background. So is the "Start typing here…" hint on an empty page, on every page colour, in light and dark mode. `tests/readable-design-previews.test.js` checks both.
 
 ### Mac microphone permission
 

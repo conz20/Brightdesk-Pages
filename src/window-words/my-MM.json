@@ -1433,5 +1433,12 @@
   "Menus are shown in English because there is no translation for {name} yet.": "{name} အတွက် ဘာသာပြန်ချက် မရှိသေးသောကြောင့် မီနူးများကို အင်္ဂလိပ်ဘာသာဖြင့် ပြထားသည်။",
   "Dictation in {name} is not available offline yet. Dictation still types English.": "{name} ဖြင့် အသံဖြင့် ရေးခြင်းကို အင်တာနက်မပါဘဲ မသုံးနိုင်သေးပါ။ အသံဖြင့် ရေးခြင်းသည် အင်္ဂလိပ်ဘာသာကိုသာ ဆက်ရိုက်ပါသည်။",
   "Free fonts for {name} are in the font list, for example {name2}. A font is downloaded only when you choose it.": "{name} အတွက် အခမဲ့ ဖောင့်များသည် ဖောင့်စာရင်းတွင် ရှိသည်၊ ဥပမာ {name2}။ ဖောင့်ကို သင်ရွေးချယ်မှသာ ဒေါင်းလုဒ်လုပ်သည်။",
+  "Reset": "ပြန်လည်သတ်မှတ်ရန်",
+  "Reset all shortcuts": "ဖြတ်လမ်းအားလုံး ပြန်လည်သတ်မှတ်ရန်",
+  "Press the new keys, or Esc to stop": "ကီးအသစ်များကို နှိပ်ပါ၊ သို့မဟုတ် ရပ်ရန် Esc",
+  "Those keys already do {name}": "ထိုကီးများသည် {name} ကို လုပ်ပြီးဖြစ်သည်",
+  "Hold Ctrl, Alt or Command with a key, or use a function key": "ကီးတစ်ခုနှင့်အတူ Ctrl၊ Alt သို့မဟုတ် Command ကို ဖိထားပါ၊ သို့မဟုတ် function ကီးကို သုံးပါ",
+  "Shortcut changed": "ဖြတ်လမ်း ပြောင်းပြီး",
+  "The shortcut could not be saved on this computer": "ဤကွန်ပျူတာတွင် ဖြတ်လမ်းကို သိမ်းမရပါ",
   "Formatting for the selected text": "ရွေးထားသော စာသားအတွက် ပုံစံချခြင်း"
 }

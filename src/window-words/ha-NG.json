@@ -1433,5 +1433,12 @@
   "Menus are shown in English because there is no translation for {name} yet.": "Ana nuna menu da Turanci saboda babu fassarar {name} tukuna.",
   "Dictation in {name} is not available offline yet. Dictation still types English.": "Rubutu da murya a {name} bai samu ba tare da intanet ba tukuna. Rubutu da murya yana ci gaba da rubuta Turanci.",
   "Free fonts for {name} are in the font list, for example {name2}. A font is downloaded only when you choose it.": "Akwai rubutun kyauta na {name} a jerin rubutun, misali {name2}. Ana sauke rubutu ne kawai idan ka zaɓe shi.",
+  "Reset": "Sake saitawa",
+  "Reset all shortcuts": "Sake saita duk gajerun hanyoyi",
+  "Press the new keys, or Esc to stop": "Danna sabbin maɓallai, ko Esc don tsayawa",
+  "Those keys already do {name}": "Waɗannan maɓallai sun riga sun yi {name}",
+  "Hold Ctrl, Alt or Command with a key, or use a function key": "Riƙe Ctrl, Alt ko Command tare da maɓalli, ko yi amfani da maɓallin aiki",
+  "Shortcut changed": "An canza gajeriyar hanya",
+  "The shortcut could not be saved on this computer": "Ba a iya ajiye gajeriyar hanyar a wannan kwamfuta ba",
   "Formatting for the selected text": "Tsarin rubutun da aka zaɓa"
 }
