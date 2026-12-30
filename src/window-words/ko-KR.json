@@ -649,6 +649,7 @@
   "Printing now": "인쇄 중",
   "Paused": "일시 중지됨",
   "Offline": "오프라인",
+  "Not found": "찾을 수 없음",
   "Add a printer…": "프린터 추가…",
   "Opens the printer settings of this computer": "이 컴퓨터의 프린터 설정을 엽니다",
   "Custom margins": "사용자 지정 여백",
@@ -1431,5 +1432,12 @@
   "Menus, spelling, dictation and the typing font are set from this computer’s language and region. Change any of them and your choice is kept.": "메뉴, 맞춤법 검사, 받아쓰기, 입력 글꼴은 이 컴퓨터의 언어와 지역에 맞춰 설정됩니다. 이 중 하나를 바꾸면 선택한 내용이 유지됩니다.",
   "Menus are shown in English because there is no translation for {name} yet.": "{name} 번역이 아직 없어 메뉴가 영어로 표시됩니다.",
   "Dictation in {name} is not available offline yet. Dictation still types English.": "{name} 받아쓰기는 아직 오프라인에서 사용할 수 없습니다. 받아쓰기는 계속 영어로 입력합니다.",
-  "Free fonts for {name} are in the font list, for example {name2}. A font is downloaded only when you choose it.": "{name}용 무료 글꼴은 글꼴 목록에 있습니다(예: {name2}). 글꼴은 선택할 때만 다운로드됩니다."
+  "Free fonts for {name} are in the font list, for example {name2}. A font is downloaded only when you choose it.": "{name}용 무료 글꼴은 글꼴 목록에 있습니다(예: {name2}). 글꼴은 선택할 때만 다운로드됩니다.",
+  "Reset": "재설정",
+  "Reset all shortcuts": "모든 바로 가기 재설정",
+  "Press the new keys, or Esc to stop": "새 키를 누르거나 중지하려면 Esc를 누르세요",
+  "Those keys already do {name}": "이 키는 이미 {name}에 사용됩니다",
+  "Hold Ctrl, Alt or Command with a key, or use a function key": "Ctrl, Alt 또는 Command를 누른 채 키를 누르거나 기능 키를 사용하세요",
+  "Shortcut changed": "바로 가기가 변경됨",
+  "The shortcut could not be saved on this computer": "이 컴퓨터에 바로 가기를 저장할 수 없습니다"
 }

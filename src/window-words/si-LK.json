@@ -649,6 +649,7 @@
   "Printing now": "දැන් මුද්‍රණය කරමින්",
   "Paused": "විරාම කර ඇත",
   "Offline": "නොබැඳි",
+  "Not found": "හමු නොවීය",
   "Add a printer…": "මුද්‍රකයක් එක් කරන්න…",
   "Opens the printer settings of this computer": "මෙම පරිගණකයේ මුද්‍රක සැකසීම් විවෘත කරයි",
   "Custom margins": "අභිරුචි මායිම්",
@@ -1431,5 +1432,12 @@
   "Menus, spelling, dictation and the typing font are set from this computer’s language and region. Change any of them and your choice is kept.": "මෙනු, අක්ෂර වින්‍යාසය, කියවා ලිවීම සහ ලිවීමේ අකුරු මෙම පරිගණකයේ භාෂාව සහ කලාපය අනුව සකසනු ලැබේ. ඒවායින් කිසිවක් වෙනස් කළහොත් ඔබේ තේරීම තබා ගනී.",
   "Menus are shown in English because there is no translation for {name} yet.": "{name} සඳහා තවමත් පරිවර්තනයක් නොමැති නිසා මෙනු ඉංග්‍රීසියෙන් පෙන්වයි.",
   "Dictation in {name} is not available offline yet. Dictation still types English.": "{name} භාෂාවෙන් කියවා ලිවීම තවමත් නොබැඳි ලෙස ලබා ගත නොහැක. කියවා ලිවීම තවමත් ඉංග්‍රීසි ටයිප් කරයි.",
-  "Free fonts for {name} are in the font list, for example {name2}. A font is downloaded only when you choose it.": "{name} සඳහා නොමිලේ අකුරු අකුරු ලැයිස්තුවේ ඇත, උදාහරණයක් ලෙස {name2}. අකුරු බාගත වන්නේ ඔබ එය තෝරා ගත් විට පමණි."
+  "Free fonts for {name} are in the font list, for example {name2}. A font is downloaded only when you choose it.": "{name} සඳහා නොමිලේ අකුරු අකුරු ලැයිස්තුවේ ඇත, උදාහරණයක් ලෙස {name2}. අකුරු බාගත වන්නේ ඔබ එය තෝරා ගත් විට පමණි.",
+  "Reset": "යළි සකසන්න",
+  "Reset all shortcuts": "සියලු කෙටිමං යළි සකසන්න",
+  "Press the new keys, or Esc to stop": "නව යතුරු ඔබන්න, නැතහොත් නැවැත්වීමට Esc",
+  "Those keys already do {name}": "එම යතුරු දැනටමත් {name} කරයි",
+  "Hold Ctrl, Alt or Command with a key, or use a function key": "යතුරක් සමඟ Ctrl, Alt හෝ Command අල්ලාගෙන සිටින්න, නැතහොත් ශ්‍රිත යතුරක් භාවිත කරන්න",
+  "Shortcut changed": "කෙටිමඟ වෙනස් විය",
+  "The shortcut could not be saved on this computer": "මෙම පරිගණකයේ කෙටිමඟ සුරැකිය නොහැකි විය"
 }

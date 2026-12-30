@@ -355,7 +355,7 @@ html.pages-window[dir="rtl"] :is(.bd-file-row, .bd-print-box, .bd-print-menu but
   html.pages-window.pages-dark-mode .editor .pages-document-page[data-page-color="mist"] { background: #242a2f !important; }
   html.pages-window.pages-dark-mode .editor .pages-document-page[data-page-border="subtle"] { border-color: #3a3a41 !important; }
   html.pages-window.pages-dark-mode .pages-document-page::after { color: #8f8f9a; }
-  html.pages-window.pages-dark-mode .pages-document-page.is-blank > p::before { color: #7c7c87; }
+  html.pages-window.pages-dark-mode .pages-document-page.is-blank > p::before { color: #a3a3ae; }
   /* The automatic gridlines of a table with no borders of its own: at least 3:1 against every dark page colour. */
   html.pages-window.pages-dark-mode .editor :is(td, th):not([data-pages-dressed]) { border-color: #72737f; }
 }

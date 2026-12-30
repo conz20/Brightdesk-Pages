@@ -649,6 +649,7 @@
   "Printing now": "Ń tẹ̀ jáde báyìí",
   "Paused": "A dá a dúró fún ìgbà díẹ̀",
   "Offline": "Láìsí íńtánẹ́ẹ̀tì",
+  "Not found": "A kò rí i",
   "Add a printer…": "Ṣàfikún ẹ̀rọ ìtẹ̀wé…",
   "Opens the printer settings of this computer": "Ó ń ṣí ètò ẹ̀rọ ìtẹ̀wé kọ̀ǹpútà yìí",
   "Custom margins": "Etí ojú-ewé tìrẹ",
@@ -1431,5 +1432,12 @@
   "Menus, spelling, dictation and the typing font are set from this computer’s language and region. Change any of them and your choice is kept.": "A ṣètò àwọn àkójọ àṣàyàn, àyẹ̀wò sípẹ́lì, kíkọ pẹ̀lú ohùn àti fọ́ǹtì títẹ̀ láti èdè àti agbègbè kọ̀ǹpútà yìí. Bí o bá yí èyíkéyìí padà, a ó pa àṣàyàn rẹ mọ́.",
   "Menus are shown in English because there is no translation for {name} yet.": "Àwọn àkójọ àṣàyàn wà ní Gẹ̀ẹ́sì nítorí kò tíì sí ìtumọ̀ fún {name}.",
   "Dictation in {name} is not available offline yet. Dictation still types English.": "Kíkọ pẹ̀lú ohùn ní {name} kò tíì wà láìsí íntánẹ́ẹ̀tì. Kíkọ pẹ̀lú ohùn ṣì ń kọ Gẹ̀ẹ́sì.",
-  "Free fonts for {name} are in the font list, for example {name2}. A font is downloaded only when you choose it.": "Àwọn fọ́ǹtì ọ̀fẹ́ fún {name} wà nínú àkójọ fọ́ǹtì, fún àpẹẹrẹ {name2}. A máa ń ṣe ìgbàsílẹ̀ fọ́ǹtì nígbà tí o bá yàn án nìkan."
+  "Free fonts for {name} are in the font list, for example {name2}. A font is downloaded only when you choose it.": "Àwọn fọ́ǹtì ọ̀fẹ́ fún {name} wà nínú àkójọ fọ́ǹtì, fún àpẹẹrẹ {name2}. A máa ń ṣe ìgbàsílẹ̀ fọ́ǹtì nígbà tí o bá yàn án nìkan.",
+  "Reset": "Tún ṣètò",
+  "Reset all shortcuts": "Tún gbogbo ọ̀nà àbùjá ṣètò",
+  "Press the new keys, or Esc to stop": "Tẹ àwọn bọ́tìnnì tuntun, tàbí Esc láti dúró",
+  "Those keys already do {name}": "Àwọn bọ́tìnnì yẹn ti ń ṣe {name} tẹ́lẹ̀",
+  "Hold Ctrl, Alt or Command with a key, or use a function key": "Di Ctrl, Alt tàbí Command mú pẹ̀lú bọ́tìnnì kan, tàbí lo bọ́tìnnì iṣẹ́",
+  "Shortcut changed": "A ti yí ọ̀nà àbùjá padà",
+  "The shortcut could not be saved on this computer": "Kò ṣeé ṣe láti fi ọ̀nà àbùjá pamọ́ sórí kọ̀ǹpútà yìí"
 }

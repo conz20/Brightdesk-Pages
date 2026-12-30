@@ -649,6 +649,7 @@
   "Printing now": "Tulostetaan",
   "Paused": "Keskeytetty",
   "Offline": "Offline-tila",
+  "Not found": "Ei löytynyt",
   "Add a printer…": "Lisää tulostin…",
   "Opens the printer settings of this computer": "Avaa tämän tietokoneen tulostinasetukset",
   "Custom margins": "Mukautetut reunukset",
@@ -1431,5 +1432,12 @@
   "Menus, spelling, dictation and the typing font are set from this computer’s language and region. Change any of them and your choice is kept.": "Valikot, oikeinkirjoitus, sanelu ja kirjoitusfontti asetetaan tämän tietokoneen kielen ja alueen mukaan. Jos muutat jotakin niistä, valintasi säilyy.",
   "Menus are shown in English because there is no translation for {name} yet.": "Valikot näytetään englanniksi, koska kielelle {name} ei ole vielä käännöstä.",
   "Dictation in {name} is not available offline yet. Dictation still types English.": "Sanelu kielellä {name} ei ole vielä käytettävissä ilman yhteyttä. Sanelu kirjoittaa edelleen englantia.",
-  "Free fonts for {name} are in the font list, for example {name2}. A font is downloaded only when you choose it.": "Ilmaisia fontteja kielelle {name} on fonttiluettelossa, esimerkiksi {name2}. Fontti ladataan vain, kun valitset sen."
+  "Free fonts for {name} are in the font list, for example {name2}. A font is downloaded only when you choose it.": "Ilmaisia fontteja kielelle {name} on fonttiluettelossa, esimerkiksi {name2}. Fontti ladataan vain, kun valitset sen.",
+  "Reset": "Palauta",
+  "Reset all shortcuts": "Palauta kaikki pikanäppäimet",
+  "Press the new keys, or Esc to stop": "Paina uusia näppäimiä tai lopeta painamalla Esc",
+  "Those keys already do {name}": "Nämä näppäimet tekevät jo toiminnon {name}",
+  "Hold Ctrl, Alt or Command with a key, or use a function key": "Pidä Ctrl, Alt tai Command painettuna näppäimen kanssa, tai käytä toimintonäppäintä",
+  "Shortcut changed": "Pikanäppäin vaihdettu",
+  "The shortcut could not be saved on this computer": "Pikanäppäintä ei voitu tallentaa tälle tietokoneelle"
 }
