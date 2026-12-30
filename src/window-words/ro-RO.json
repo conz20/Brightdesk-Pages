@@ -1433,5 +1433,12 @@
   "Menus are shown in English because there is no translation for {name} yet.": "Meniurile sunt afișate în engleză, deoarece încă nu există o traducere pentru {name}.",
   "Dictation in {name} is not available offline yet. Dictation still types English.": "Dictarea în {name} nu este încă disponibilă offline. Dictarea scrie în continuare în engleză.",
   "Free fonts for {name} are in the font list, for example {name2}. A font is downloaded only when you choose it.": "Fonturi gratuite pentru {name} se află în lista de fonturi, de exemplu {name2}. Un font se descarcă doar atunci când îl alegeți.",
+  "Reset": "Resetează",
+  "Reset all shortcuts": "Resetează toate comenzile rapide",
+  "Press the new keys, or Esc to stop": "Apăsați tastele noi sau Esc pentru a opri",
+  "Those keys already do {name}": "Aceste taste fac deja {name}",
+  "Hold Ctrl, Alt or Command with a key, or use a function key": "Țineți apăsat Ctrl, Alt sau Command împreună cu o tastă, sau folosiți o tastă funcțională",
+  "Shortcut changed": "Comandă rapidă schimbată",
+  "The shortcut could not be saved on this computer": "Comanda rapidă nu a putut fi salvată pe acest computer",
   "Formatting for the selected text": "Formatarea textului selectat"
 }

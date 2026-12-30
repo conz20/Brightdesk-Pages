@@ -1433,5 +1433,12 @@
   "Menus are shown in English because there is no translation for {name} yet.": "Àwọn àkójọ àṣàyàn wà ní Gẹ̀ẹ́sì nítorí kò tíì sí ìtumọ̀ fún {name}.",
   "Dictation in {name} is not available offline yet. Dictation still types English.": "Kíkọ pẹ̀lú ohùn ní {name} kò tíì wà láìsí íntánẹ́ẹ̀tì. Kíkọ pẹ̀lú ohùn ṣì ń kọ Gẹ̀ẹ́sì.",
   "Free fonts for {name} are in the font list, for example {name2}. A font is downloaded only when you choose it.": "Àwọn fọ́ǹtì ọ̀fẹ́ fún {name} wà nínú àkójọ fọ́ǹtì, fún àpẹẹrẹ {name2}. A máa ń ṣe ìgbàsílẹ̀ fọ́ǹtì nígbà tí o bá yàn án nìkan.",
+  "Reset": "Tún ṣètò",
+  "Reset all shortcuts": "Tún gbogbo ọ̀nà àbùjá ṣètò",
+  "Press the new keys, or Esc to stop": "Tẹ àwọn bọ́tìnnì tuntun, tàbí Esc láti dúró",
+  "Those keys already do {name}": "Àwọn bọ́tìnnì yẹn ti ń ṣe {name} tẹ́lẹ̀",
+  "Hold Ctrl, Alt or Command with a key, or use a function key": "Di Ctrl, Alt tàbí Command mú pẹ̀lú bọ́tìnnì kan, tàbí lo bọ́tìnnì iṣẹ́",
+  "Shortcut changed": "A ti yí ọ̀nà àbùjá padà",
+  "The shortcut could not be saved on this computer": "Kò ṣeé ṣe láti fi ọ̀nà àbùjá pamọ́ sórí kọ̀ǹpútà yìí",
   "Formatting for the selected text": "Ìṣètò fún ọ̀rọ̀ tí a yàn"
 }

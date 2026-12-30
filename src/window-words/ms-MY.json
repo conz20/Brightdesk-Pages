@@ -1433,5 +1433,12 @@
   "Menus are shown in English because there is no translation for {name} yet.": "Menu dipaparkan dalam bahasa Inggeris kerana belum ada terjemahan untuk {name}.",
   "Dictation in {name} is not available offline yet. Dictation still types English.": "Imlak dalam {name} belum tersedia di luar talian. Imlak masih menaip bahasa Inggeris.",
   "Free fonts for {name} are in the font list, for example {name2}. A font is downloaded only when you choose it.": "Fon percuma untuk {name} ada dalam senarai fon, contohnya {name2}. Fon hanya dimuat turun apabila anda memilihnya.",
+  "Reset": "Set semula",
+  "Reset all shortcuts": "Set semula semua pintasan",
+  "Press the new keys, or Esc to stop": "Tekan kekunci baharu, atau Esc untuk berhenti",
+  "Those keys already do {name}": "Kekunci itu sudah melakukan {name}",
+  "Hold Ctrl, Alt or Command with a key, or use a function key": "Tahan Ctrl, Alt atau Command bersama satu kekunci, atau gunakan kekunci fungsi",
+  "Shortcut changed": "Pintasan ditukar",
+  "The shortcut could not be saved on this computer": "Pintasan tidak dapat disimpan pada komputer ini",
   "Formatting for the selected text": "Pemformatan untuk teks yang dipilih"
 }

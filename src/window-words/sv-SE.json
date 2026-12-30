@@ -1433,5 +1433,12 @@
   "Menus are shown in English because there is no translation for {name} yet.": "Menyerna visas på engelska eftersom det ännu inte finns någon översättning till {name}.",
   "Dictation in {name} is not available offline yet. Dictation still types English.": "Diktering på {name} är ännu inte tillgänglig offline. Dikteringen skriver fortfarande engelska.",
   "Free fonts for {name} are in the font list, for example {name2}. A font is downloaded only when you choose it.": "Kostnadsfria teckensnitt för {name} finns i teckensnittslistan, till exempel {name2}. Ett teckensnitt laddas bara ned när du väljer det.",
+  "Reset": "Återställ",
+  "Reset all shortcuts": "Återställ alla kortkommandon",
+  "Press the new keys, or Esc to stop": "Tryck på de nya tangenterna, eller Esc för att avbryta",
+  "Those keys already do {name}": "De tangenterna används redan för {name}",
+  "Hold Ctrl, Alt or Command with a key, or use a function key": "Håll ned Ctrl, Alt eller Command tillsammans med en tangent, eller använd en funktionstangent",
+  "Shortcut changed": "Kortkommando ändrat",
+  "The shortcut could not be saved on this computer": "Kortkommandot kunde inte sparas på den här datorn",
   "Formatting for the selected text": "Formatering för den markerade texten"
 }

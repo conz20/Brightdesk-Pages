@@ -1433,5 +1433,12 @@
   "Menus are shown in English because there is no translation for {name} yet.": "{name} の翻訳がまだないため、メニューは英語で表示されます。",
   "Dictation in {name} is not available offline yet. Dictation still types English.": "{name} の音声入力はまだオフラインで利用できません。音声入力は引き続き英語で入力します。",
   "Free fonts for {name} are in the font list, for example {name2}. A font is downloaded only when you choose it.": "{name} 用の無料フォントはフォント一覧にあります（例: {name2}）。フォントは選んだときだけダウンロードされます。",
+  "Reset": "リセット",
+  "Reset all shortcuts": "すべてのショートカットをリセット",
+  "Press the new keys, or Esc to stop": "新しいキーを押してください。やめるには Esc",
+  "Those keys already do {name}": "そのキーはすでに「{name}」に使われています",
+  "Hold Ctrl, Alt or Command with a key, or use a function key": "Ctrl、Alt、Command のいずれかを押しながらキーを押すか、ファンクションキーを使ってください",
+  "Shortcut changed": "ショートカットを変更しました",
+  "The shortcut could not be saved on this computer": "このコンピューターにショートカットを保存できませんでした",
   "Formatting for the selected text": "選択したテキストの書式"
 }
