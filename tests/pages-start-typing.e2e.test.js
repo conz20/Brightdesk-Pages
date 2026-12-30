@@ -70,6 +70,12 @@ test(
   },
 );
 
+test('the last drawing of the start-up does not move the cursor of someone who is typing', options, () => {
+  const { error, midWord } = runPages();
+  assert.equal(error, undefined, error);
+  assert.match(midWord, /Second words and more/);
+});
+
 test(
   "the Save button on Save as has its own look before the Print page was ever opened",
   options,

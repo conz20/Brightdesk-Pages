@@ -43,7 +43,8 @@ async function work(window) {
         type: "keyUp",
         key,
       });
-      await wait(20);
+      // As slow as a person, so typing goes on through the last drawing of the start-up.
+      await wait(130);
     }
   };
   const until = async (code, what) => {
@@ -106,6 +107,12 @@ async function work(window) {
   await wait(800);
   await typeKeys("Second words");
   result.fromFile = await words();
+
+  // The start-up draws the window once more at its end. Here that comes in the middle of a word.
+  await typeKeys(" and mo");
+  await run("drawKeepingTypingPlace(render); 1");
+  await typeKeys("re");
+  result.midWord = await words();
   contents.debugger.detach();
   return result;
 }

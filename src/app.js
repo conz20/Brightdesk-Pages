@@ -3246,6 +3246,19 @@ async function changeProofingLanguage(code, byPerson = true) {
   } catch (error) { $('proofing-status').textContent = error.message; }
 }
 
+// Draws the window again without moving the cursor, for a person who is already typing while Pages is still starting.
+function drawKeepingTypingPlace(draw) {
+  const selection = window.getSelection();
+  if (document.activeElement !== editor || !editor.contains(selection.focusNode)) return draw();
+  const place = [selection.focusOffset];
+  for (let node = selection.focusNode; node !== editor; node = node.parentNode) place.unshift([...node.parentNode.childNodes].indexOf(node));
+  draw();
+  const offset = place.pop();
+  let node = editor;
+  for (const at of place) node = node.childNodes[Math.min(at, node.childNodes.length - 1)] || node;
+  editor.focus();
+  selection.collapse(node, Math.min(offset, node.nodeType === Node.TEXT_NODE ? node.length : node.childNodes.length));
+}
 function render() {
   applyPagesTheme();
   window.BrightdeskI18n.localizeStaticElements();
@@ -3883,7 +3896,7 @@ loadLocal();startAutosave();arrangePagesWindow();showPagesSaveState({ enabled: p
   applyTypingFont();
   try { await followComputerLanguage(); } catch (error) { console.warn('The language of this computer could not be used.', error); }
   try { await refreshRecoveryCandidate(); } catch(error) { console.error('Recovery copies could not be checked.',error); }
-  render();
+  drawKeepingTypingPlace(render);
   if (launchAppId === 'pages') {
     window.brightdesk.onFileWaiting(openWaitingPagesFile);
     await openWaitingPagesFile();
