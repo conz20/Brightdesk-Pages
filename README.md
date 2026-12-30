@@ -423,7 +423,7 @@ The English wording says "products" instead of "apps", like the other Brightdesk
 
 ### Readable style previews
 
-The sample words in the document style previews on the Design tab are dark enough to read on every preview background. `tests/readable-design-previews.test.js` checks this.
+The sample words in the document style previews on the Design tab are dark enough to read on every preview background. So is the "Start typing here…" hint on an empty page, on every page colour, in light and dark mode. `tests/readable-design-previews.test.js` checks both.
 
 ### Mac microphone permission
 
