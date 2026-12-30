@@ -445,3 +445,7 @@ Windows and Linux checks run on every change to Brightdesk Pages. The Mac checks
 ### macOS sudden-stop acceptance
 
 The packaged-app offline acceptance helper places the typing cursor at the end of the actual Pages document editor before entering its marker text, then verifies the text is visible before checking that it is saved and survives an unexpected process stop/reopen. The named `fix/pages-macos-offline-recovery-acceptance-2026-12-31` pull request temporarily includes the macOS installer runner to verify this exact path on the installed app; ordinary pull requests retain the Windows/Linux matrix, and scheduled or manually started runs retain all three desktop platforms.
+
+### Dependency security note
+
+The build-time `js-yaml` dependency is locked to patched version `4.3.3` to address GHSA-2xrw-5p2q-h55j. Electron Builder remains pinned at `26.18.1`. This is a dependency and lockfile security update only; it does not change the product UI, customer data formats or application workflows.
