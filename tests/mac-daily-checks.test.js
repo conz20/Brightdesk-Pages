@@ -43,7 +43,7 @@ for (const name of files) {
 }
 
 test('Intel Mac verification uses the approved trigger policy', () => {
-  const workflow = read('product-installers.yml');
+  const workflow = read('desktop-installers.yml');
   const expected = "if: github.event_name != 'pull_request'";
   assert.ok(workflow.includes(expected), 'Intel Mac verification is restricted to its approved triggers');
 });
