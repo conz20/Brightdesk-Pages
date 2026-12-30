@@ -498,9 +498,58 @@ function ribbonGroup(toolbar, label) {
   const caption = document.createElement('span'); caption.className = 'ribbon-group-label'; caption.textContent = label;
   group.append(commands, caption); toolbar.append(group); return commands;
 }
+// The person's own ribbon: the usual tabs they keep, in their order, and tabs of their own.
+const pagesOwnRibbon = launchAppId === 'pages' ? window.BrightdeskPagesOwnRibbon : null;
+let pagesOwnRibbonModel = null;
+function pagesRibbonModel() {
+  if (!pagesOwnRibbonModel) pagesOwnRibbonModel = pagesOwnRibbon.load(localStorage, ribbonTabs.pages);
+  return pagesOwnRibbonModel;
+}
+function shownPagesRibbonTabs() {
+  if (!pagesOwnRibbon || state.app !== 'pages') return ribbonTabs[state.app] || ['home'];
+  return pagesOwnRibbon.shown(pagesRibbonModel(), ribbonTabs.pages);
+}
+// A hidden tab can still be opened for a moment, so a shortcut or a button of your own can press its buttons.
+function canOpenPagesRibbonTab(tabKey) {
+  return (ribbonTabs[state.app] || ['home']).includes(tabKey) || shownPagesRibbonTabs().includes(tabKey);
+}
+function pagesRibbonCaption(tabKey) {
+  return pagesOwnRibbon?.tabOf(pagesRibbonModel(), tabKey)?.name ?? t(`ribbon.${tabKey}`);
+}
+// Every command on the usual tabs, by the English name a button is found by in every language.
+function pagesRibbonCommands() {
+  const before = state.ribbonTab;
+  const found = new Map();
+  for (const tabKey of ribbonTabs.pages) {
+    state.ribbonTab = tabKey;
+    renderToolbar();
+    for (const button of $('toolbar').querySelectorAll('button')) {
+      if (button.classList.contains('bd-own-command') || button.closest('.pages-style-gallery-items, [role="listbox"]')) continue;
+      const caption = window.BrightdeskShortcuts.captionOf(button);
+      if (caption && caption.length > 1 && caption.length <= 60 && /\p{L}/u.test(caption) && !found.has(caption)) found.set(caption, tabKey);
+    }
+  }
+  state.ribbonTab = before;
+  renderToolbar();
+  return [...found].map(([caption, tab]) => ({ caption, tab })).sort((a, b) => a.caption.localeCompare(b.caption));
+}
+function customisePagesRibbon() {
+  pagesOwnRibbon.edit({
+    builtIns: ribbonTabs.pages,
+    nameOf: tabKey => t(`ribbon.${tabKey}`),
+    commands: pagesRibbonCommands,
+    model: pagesRibbonModel,
+    changed: model => {
+      pagesOwnRibbonModel = model;
+      const kept = pagesOwnRibbon.save(localStorage, model);
+      if (!shownPagesRibbonTabs().includes(state.ribbonTab)) state.ribbonTab = 'home';
+      renderToolbar();
+      return kept;
+    }
+  });
+}
 function selectPagesRibbonTab(tabKey, focus = false) {
-  const availableTabs = ribbonTabs[state.app] || ['home'];
-  if (!availableTabs.includes(tabKey)) return;
+  if (!canOpenPagesRibbonTab(tabKey)) return;
   state.ribbonTab = tabKey;
   renderToolbar();
   if (focus) document.querySelector(`#ribbon-tabs [data-ribbon-tab="${tabKey}"]`)?.focus();
@@ -535,16 +584,18 @@ function renderRibbonTabs() {
   const toolbar = $('toolbar');
   toolbar.setAttribute('role', 'tabpanel');
   toolbar.setAttribute('aria-label', 'Ribbon commands');
-  const availableTabs = ribbonTabs[state.app] || ['home'];
-  if (!availableTabs.includes(state.ribbonTab)) state.ribbonTab = availableTabs[0] || 'home';
+  const availableTabs = shownPagesRibbonTabs();
+  if (!canOpenPagesRibbonTab(state.ribbonTab)) state.ribbonTab = availableTabs[0] || 'home';
   availableTabs.forEach(tabKey => {
-    const tab = t(`ribbon.${tabKey}`);
+    const tab = pagesRibbonCaption(tabKey);
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'ribbon-tab';
     button.id = `ribbon-tab-${state.app}-${tabKey}`;
     button.textContent = tab;
     button.dataset.ribbonTab = tabKey;
+    // A name the person wrote is shown as they wrote it, in every language.
+    if (pagesOwnRibbon?.isOwnKey(tabKey)) button.dataset.ownWords = '';
     button.tabIndex = state.ribbonTab === tabKey ? 0 : -1;
     button.setAttribute('role', 'tab');
     button.setAttribute('aria-controls', 'toolbar');
@@ -2014,7 +2065,32 @@ function renderToolbar() {
   };
   const app = state.app, tab = state.ribbonTab;
   if (app === 'pages') {
-    if (tab === 'home' && launchAppId === 'pages') addPagesHomeRibbon(toolbar);
+    if (pagesOwnRibbon?.isOwnKey(tab)) {
+      pagesOwnRibbon.draw(pagesRibbonModel(), tab, {
+        group: name => {
+          const commands = ribbonGroup(toolbar, name);
+          commands.parentElement.querySelector('.ribbon-group-label').dataset.ownWords = '';
+          return commands;
+        },
+        button: (place, caption) => {
+          const button = addButton(place, caption, () => window.BrightdeskShortcuts.pressButton(caption));
+          button.classList.add('bd-own-command');
+          // Every command on your own tab shows its picture and its name, so the tab reads the same all the way along.
+          const entry = findToolIcon(caption);
+          if (entry && entry.layout !== 'large') {
+            button.classList.remove(`tool-${entry.layout}`);
+            button.removeAttribute('aria-label');
+            pagesRibbonIcons.decorateTool(button, caption, { ...entry, layout: 'large' });
+          }
+        },
+        note: words => {
+          const note = document.createElement('p');
+          note.className = 'pages-own-ribbon-note';
+          note.textContent = words;
+          ribbonGroup(toolbar, '').append(note);
+        }
+      });
+    } else if (tab === 'home' && launchAppId === 'pages') addPagesHomeRibbon(toolbar);
     else if (tab === 'help') addPagesHelpRibbon(toolbar);
     else if (tab === 'mailings') addPagesMailingsRibbon(toolbar);
     else if (launchAppId === 'pages' && tab === 'insert') addPagesInsertRibbon(toolbar);
