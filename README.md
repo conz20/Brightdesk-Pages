@@ -373,6 +373,8 @@ It runs Pages from source.
 
 ## Local dependency folder
 
+The archive library used by the build tools, tar, is pinned to 8.2.3. That release fixes three tar advisories that `npm audit` reports as high.
+
 The `.gitignore` file keeps the locally installed `node_modules/` folder out of the repository, so dependency installs never show up as untracked changes.
 
 ## Document engine integration
