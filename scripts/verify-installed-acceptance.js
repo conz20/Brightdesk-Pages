@@ -8,7 +8,9 @@
 // Cases (see docs/architecture/OFFLINE_FIRST_TEST_EXECUTION_MATRIX.md in Brightdesk-suite):
 //   OF-003 create, edit, format (bold, a bundled font, a size), save, put aside with New, find, reopen from Recent
 //   OF-003 close and reopen: the document and its formatting come back after the window is closed
-//   OF-004 a Word document opened the way "Open with" does it (the file named when Pages starts), found by Find
+//   OF-004 a Word document opened the way "Open with" does it (the file named when Pages starts), found by Find;
+//          the document saved as a Word file and as OpenDocument text through File > Export and the system's Save
+//          window, and the Word file opened again through File > Open > This computer and the system's Open window
 //   OF-005 a recovery copy stopped half way (the temporary file its writer leaves) is ignored, and the last
 //          complete copy brings back words that AutoSave had not saved before a sudden stop
 //   OF-007 the update check and an optional font download fail cleanly while typing carries on and saves
@@ -83,10 +85,76 @@ class Cases {
   }
 }
 
+// Answers the system's Open and Save windows inside the program's main process, as a person would, with the files this
+// check chose. It runs there through Node's inspector (--inspect), so nothing in Brightdesk Pages is changed for the
+// test. Each chosen file answers one window, in order; any other window is cancelled. Every window asked for is noted,
+// so the check sees which windows Pages really opened.
+function answerSystemWindows(electron, chosen) {
+  const { dialog } = electron;
+  const store = (globalThis.brightdeskTestWindows ||= { own: { save: dialog.showSaveDialog, open: dialog.showOpenDialog } });
+  store.asked = [];
+  const queue = { save: [...(chosen?.save || [])], open: [...(chosen?.open || [])] };
+  const reply = kind => async (...given) => {
+    const options = given.length > 1 ? given[given.length - 1] || {} : given[0] || {};
+    const file = queue[kind].shift() || null;
+    store.asked.push({
+      kind,
+      title: String(options.title || ''),
+      defaultPath: String(options.defaultPath || ''),
+      extensions: (options.filters || []).flatMap(filter => filter.extensions || []),
+      answered: file
+    });
+    if (!file) return kind === 'save' ? { canceled: true } : { canceled: true, filePaths: [] };
+    return kind === 'save' ? { canceled: false, filePath: file } : { canceled: false, filePaths: [file] };
+  };
+  dialog.showSaveDialog = reply('save');
+  dialog.showOpenDialog = reply('open');
+  return true;
+}
+
+// Puts the program's own Open and Save windows back.
+function restoreSystemWindows(electron) {
+  const store = globalThis.brightdeskTestWindows;
+  if (!store) return false;
+  electron.dialog.showSaveDialog = store.own.save;
+  electron.dialog.showOpenDialog = store.own.open;
+  return true;
+}
+
+const inMain = action => `value => (${action})(process.mainModule.require('electron'), value)`;
+
+// The order of the windows asked for, as "save:file, open:file".
+const windowOrder = asked => asked.map(item => `${item.kind}:${item.answered && path.basename(item.answered)}`).join(', ');
+
+// File > the page of the left rail, as a person clicks it. Pages' File button is #pages-file-button.
+async function openFilePage(page, id) {
+  await page.click('#pages-file-button');
+  await until(`the File ${id} page`, () =>
+    page.run(`id => {
+      const rail = document.querySelector('.bd-file-area:not([hidden]) .bd-file-rail button[data-page="' + id + '"]');
+      if (!rail) return false;
+      rail.click();
+      return rail.getAttribute('aria-current') === 'page';
+    }`, id)
+  );
+}
+
+// Clicks a visible button whose words contain the text, inside the given part of the window.
+const pressContaining = (page, within, words) =>
+  until(`a button with "${words}"`, () =>
+    page.run(`(within, words) => {
+      const button = [...document.querySelectorAll(within + ' button')].find(item => item.getClientRects().length && !item.disabled && item.textContent.includes(words));
+      if (!button) return false;
+      button.click();
+      return true;
+    }`, within, words)
+  );
+
 // Accepts the Terms when the program asks for them (Linux packages do on first launch) and opens the work window.
 async function openProduct(program, profile, internet, more = []) {
   const port = await freePort();
-  const child = start(program, profile, port, internet.port, more);
+  const mainPort = await freePort();
+  const child = start(program, profile, port, internet.port, [`--inspect=127.0.0.1:${mainPort}`, ...more]);
   const first = await Page.open(port, /(terms|index)\.html/i);
   if (/terms\.html/i.test(first.url)) {
     await until('the Terms', () =>
@@ -109,6 +177,7 @@ async function openProduct(program, profile, internet, more = []) {
   await closeHome(page);
   // A question from the window would stop it until a person answered, so they are answered and written down.
   await page.run("() => { window.acceptanceSaid = []; window.alert = message => { window.acceptanceSaid.push(String(message)); }; window.confirm = message => { window.acceptanceSaid.push(String(message)); return true; }; }");
+  page.mainPort = mainPort;
   return { child, page, port };
 }
 
@@ -531,7 +600,78 @@ async function main() {
         return all.find(item => item.data.includes(words.bodyA) && item.data.includes(words.unsaved)) || JSON.stringify(all.map(item => ({ name: item.name, first: item.data.includes(words.bodyA), recovered: item.data.includes(words.unsaved) }))) + ' ' + (await page.run('() => JSON.stringify(window.acceptanceSaid)'));
       }, 15);
       if (typeof aside === 'string') throw new Error(`The document that was open is not in Recent: ${aside}`);
-      return `the Word document opened with its heading and bold words, Find reported ${found} match(es), and the document that was open went to Recent ("${aside.name}"). Saving as Word or another format opens the system's Save window, which an unattended test cannot answer, so no export file was written here (tests/offline-acceptance.e2e.test.js covers that from the source code).`;
+      return `the Word document opened with its heading and bold words, Find reported ${found} match(es), and the document that was open went to Recent ("${aside.name}"). Saving to a file and opening it are in "OF-004 Save and Open windows".`;
+    });
+
+    await cases.check('OF-004 Save and Open windows', "Save the document as a Word file and as OpenDocument text through File > Export and the system's Save window, then open the Word file again through File > Open", async () => {
+      let main;
+      try {
+        main = await Page.open(page.mainPort, /./, 'node');
+      } catch (error) {
+        return { notRun: `The program's main process could not be reached with --inspect (${error.message}), so the system's Save and Open windows could not be answered.` };
+      }
+      const { openOfficeFile } = require('../src/file-service');
+      const folder = path.join(work, `Saved ${M}`);
+      fs.mkdirSync(folder, { recursive: true });
+      const docx = path.join(folder, `Copy ${M}.docx`);
+      const odt = path.join(folder, `Copy ${M}.odt`);
+      const asked = [];
+      const readBack = file => until(`the saved ${path.extname(file)} file to be complete`, async () => {
+        try {
+          const opened = await openOfficeFile(file, {});
+          return opened && JSON.stringify(opened).includes(words.imported) && opened;
+        } catch {
+          return false;
+        }
+      }, 30);
+      const saveThrough = async (choice, file) => {
+        await main.run(inMain(answerSystemWindows), { save: [file] });
+        await openFilePage(page, 'export');
+        await pressContaining(page, '.bd-file-area:not([hidden]) .bd-file-export', choice);
+        await until('the Save button', () => page.run(`() => {
+          const go = document.querySelector('.bd-file-area:not([hidden]) .bd-file-export .bd-print-go');
+          if (!go) return false;
+          go.click();
+          return true;
+        }`), 10);
+        await until(`the system's Save window for "${choice}"`, async () => (await main.run('() => globalThis.brightdeskTestWindows.asked.length')) > 0, 20);
+        asked.push(...(await main.run('() => globalThis.brightdeskTestWindows.asked')));
+      };
+      try {
+        // A Word file, written by Pages through the Save window and read back by Pages' own reader.
+        await saveThrough('Word document', docx);
+        const word = await readBack(docx);
+        // OpenDocument text, written by Pages through the Save window. Pages opens no OpenDocument files, so the check
+        // unpacks it and reads its words itself.
+        await saveThrough('OpenDocument text', odt);
+        const open = await until('the saved .odt file to be complete', async () => {
+          try {
+            const zip = await require('jszip').loadAsync(fs.readFileSync(odt));
+            const kind = await zip.file('mimetype')?.async('string');
+            const content = await zip.file('content.xml')?.async('string');
+            return kind === 'application/vnd.oasis.opendocument.text' && content?.includes(words.imported) && { kind };
+          } catch {
+            return false;
+          }
+        }, 30);
+        const left = fs.readdirSync(folder).filter(name => name !== path.basename(docx) && name !== path.basename(odt));
+        if (left.length) throw new Error(`Saving left other files behind: ${left.join(', ')}`);
+        // The Word file opened again through File > Open > This computer and the Open window.
+        await main.run(inMain(answerSystemWindows), { open: [docx] });
+        await page.run("() => { document.getElementById('editor').innerHTML = '<p>Before opening</p>'; document.getElementById('editor').dispatchEvent(new Event('input', { bubbles: true })); }");
+        await openFilePage(page, 'open');
+        await pressContaining(page, '.bd-file-area:not([hidden])', 'This computer');
+        await until('the Word file to open', () => onScreen(page, words.imported), 30);
+        asked.push(...(await main.run('() => globalThis.brightdeskTestWindows.asked')));
+        const found = await find(page, `${M}-docx`);
+        if (!found) throw new Error('Find did not locate the words of the opened Word file.');
+        if (windowOrder(asked) !== `save:${path.basename(docx)}, save:${path.basename(odt)}, open:${path.basename(docx)}`) throw new Error(`Pages asked for other windows than expected: ${windowOrder(asked)}`);
+        if (!asked[0].extensions.includes('docx') || !asked[1].extensions.includes('odt') || !asked[2].extensions.includes('docx')) throw new Error(`The windows offered other file types: ${JSON.stringify(asked)}`);
+        return `in the installed program, File > Export > Word document > Save opened the system's Save window (file types: ${asked[0].extensions.join(', ')}; suggested "${asked[0].defaultPath}"); answered with "${path.basename(docx)}" in a folder of its own, Pages wrote a Word file (${fs.statSync(docx).size} bytes) that Pages' reader opened with the document's words. File > Export > OpenDocument text wrote "${path.basename(odt)}" (${fs.statSync(odt).size} bytes) the same way: a complete OpenDocument package (${open.kind}) whose content holds the document's words. No other file was left in the folder. File > Open > This computer opened the system's Open window; answered with the saved Word file, Pages showed its words and Find reported ${found} match(es). Word: ${word.kind || 'document'}. The windows were answered inside the program's main process, reached with --inspect, because an unattended test cannot click them.`;
+      } finally {
+        await main.run(inMain(restoreSystemWindows)).catch(() => {});
+        main.close();
+      }
     });
     page.close();
     await cutPower(child);
@@ -571,7 +711,7 @@ async function main() {
     });
 
     report.notRun = [
-      { id: 'OF-004 export file', reason: 'Saving as Word, OpenDocument, Rich Text, LaTeX, Markdown, plain text, PDF or a Brightdesk project opens the system Save window, which an unattended test cannot answer.' },
+      { id: 'OF-004 other export formats', reason: 'Saving as Rich Text, LaTeX, Markdown, plain text, PDF or a Brightdesk project was not run in the installed program. Saving as Word and OpenDocument text, and opening a Word file, through the system\'s Save and Open windows are covered by "OF-004 Save and Open windows".' },
       { id: 'OF-007 language-resource download', reason: 'Brightdesk Pages offers no online language-resource download; its language packs, grammar rules and thesaurus are bundled.' },
       { id: 'OF-011 dictation with a microphone', reason: 'The test computers have no microphone; only generated sound was given to the bundled speech model, so speech recognition itself was not verified.' },
       { id: 'OF-012 interrupted migration', reason: 'The earlier storage format is read in memory and written by the next save; there is no separate migration write to interrupt.' }
@@ -599,7 +739,7 @@ async function main() {
   console.log(`No offline acceptance case failed on ${label} (${report.platform}).${open.length ? ` Not passed and recorded as such: ${open.join(', ')}.` : ''}`);
 }
 
-module.exports = { findWords, documentFacts, openProduct };
+module.exports = { answerSystemWindows, findWords, documentFacts, openProduct, restoreSystemWindows };
 
 if (require.main === module)
   main().then(
