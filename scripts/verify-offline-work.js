@@ -227,7 +227,25 @@ async function leaveHome(page) {
 const WORK = {
   'brightdesk-pages': {
     make: async page => {
-      await page.type('[contenteditable="true"],[contenteditable=""]', MARKER);
+      // Pages is a rich-text editor. Put the caret at the end of its real editor
+      // before inserting text; a broad contenteditable selector can focus an
+      // unrelated editor surface on macOS and leave the document unchanged.
+      const ready = await page.run(`() => {
+        const editor = document.getElementById('editor');
+        if (!editor || !editor.getClientRects().length) return false;
+        editor.focus();
+        const range = document.createRange();
+        range.selectNodeContents(editor);
+        range.collapse(false);
+        const selection = window.getSelection();
+        selection.removeAllRanges();
+        selection.addRange(range);
+        return document.activeElement === editor;
+      }`);
+      if (!ready) throw new Error('The Pages document editor could not receive keyboard input.');
+      await page.send('Input.insertText', { text: MARKER });
+      await until('Pages to show the newly typed document text', () =>
+        page.run(`text => document.getElementById('editor')?.innerText.includes(text)`, MARKER), 10);
     }
   },
   'brightdesk-decks': {
