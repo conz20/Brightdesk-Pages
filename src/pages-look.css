@@ -376,3 +376,7 @@ html.pages-window .pages-ribbon-fold-mark {
 }
 html.pages-window .pages-ribbon-fold[aria-expanded="true"] { background: var(--pl-tint); border-color: var(--pl-accent); }
 html.pages-window #toolbar .ribbon-group.is-open .is-squeezed { display: flex; }
+
+/* Selected text on the dark page: the shared pale highlight made light text unreadable, so dark mode
+   uses a deep highlight from the Pages accent with white text (about 8 to 1 contrast). */
+html.pages-window.pages-dark-mode ::selection { color: #fff; background: color-mix(in srgb, var(--pl-accent) 38%, #1b1b1f); }
