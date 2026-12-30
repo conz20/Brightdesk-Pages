@@ -37,6 +37,7 @@ Brightdesk Pages is its own separate program. It opens, works and closes without
 
 The window of Pages, its menus and its File area can be shown in 52 languages: English (Australia), Amharic, Arabic, Bengali, Burmese, Chinese (Simplified and Traditional), Czech, Danish, Dutch, Filipino, Finnish, French, German, Greek, Gujarati, Hausa, Hebrew, Hindi, Hungarian, Igbo, Indonesian, Italian, Japanese, Kannada, Khmer, Korean, Malay, Malayalam, Marathi, Nepali, Norwegian (Bokmål), Persian, Polish, Portuguese (Brazil), Punjabi, Romanian, Russian, Sinhala, Slovak, Spanish, Swahili, Swedish, Tamil, Telugu, Thai, Turkish, Ukrainian, Urdu, Vietnamese, Yoruba and Zulu. Arabic, Hebrew, Persian and Urdu are shown right to left.
 
+- **Words typed while a Word document is opening are saved**: Pages now compares a Word document with how it opened. Before, words typed in the first moment could be left out when saving to Word, without a warning. The offline check types at that exact moment, in a letter with a table and in a plain letter.
 - **Installer security fix (plist)**: the installer maker now uses plist 6.0.0, which fixes the binary parser problem GHSA-rwwr-mcmf-whxp. `tests/plist-security.test.js` keeps it that way until electron-builder ships the fix itself.
 - **Follows this computer the first time it opens.** Pages reads the computer's own language and region (never the internet, an address or any online service) and sets four things: the menu language, the spelling language, the dictation language and a typing font for that language's writing system. Each can be changed under Help, Languages, and a choice the person makes is kept: detection never changes it again. **Use this computer's language** on the same page follows the computer once more. Somebody who already used Pages before keeps their settings.
 - When the computer's language has no menus yet, the menus are in English and the language page says so. Spelling, dictation and the font are still set where this copy has them. Dictate in this product has offline speech files for 19 languages (English, Bahasa Indonesia, Bahasa Melayu, Deutsch, Español, Français, Italiano, Nederlands, Polski, Português, Svenska, Tiếng Việt, Türkçe, Русский, Українська, ไทย, 中文, 日本語, 한국어). For any other language, dictation types English and the language page says dictation in that language is not available offline yet; the rest keeps working.
@@ -241,6 +242,8 @@ Use `win` on Windows or `linux` on Linux instead of `mac`.
 
 `scripts/build-app.js` starts electron-builder's own CLI with the running Node.js binary rather than `npx` through a shell, so installer builds on Windows also work from folders whose paths contain spaces or shell characters. `tests/build-app-invocation.test.js` covers this.
 
+The installer builder uses `tar` 8.1.6, the first version with fixes for the high-severity `tar` notices of December 2026. `tar` is a build tool only and is not part of the installed app.
+
 ## Portfolio backup controller (maintainer operation)
 
 The private [Brightdesk-Archives](https://github.com/conz20/Brightdesk-Archives) repository is the recovery destination for the 28 working Brightdesk repositories; it is excluded from its own source list. The primary mirror controller is maintained here and is designed to run once daily at 08:37 Australia/Sydney on a standard GitHub-hosted Ubuntu runner. It reads the one private working repository with the existing Brightdesk GitHub App using Contents: Read only. A separate SSH deploy key, attached only to Brightdesk-Archives, is used for Archive writes. The Pages workflow does not receive this key during pull-request validation. The other 27 working repositories are public and are cloned through GitHub's public read path. Brightdesk-Developer-Tools is included in that public source set; it remains internal engineering tooling and is not a customer product.
@@ -366,6 +369,7 @@ It runs Pages from source.
 - OF-002/OF-003 reopen: after a sudden stop, every saved word, the formatting and the second document are still there, and Find finds them;
 - OF-004: a Word document named when Pages starts (the way "Open with" gives it a file) opens with its heading and bold words, Find finds it, and the open document goes to Recent. Saving as Word or another format opens the system's Save window, which an unattended test cannot answer, so that part is **not run** here (`npm run test:offline` covers it from the source code);
 - OF-005: with AutoSave off, words that were only in the recovery copy come back with "Recover copy" after a sudden stop, and a recovery copy stopped half way (the temporary file its writer leaves before renaming) is not offered. The open document itself lives in Chromium's local storage, whose journal cannot be stopped at a chosen byte from outside;
+- OF-005 saving to a file: every Pages save and export to a file (Brightdesk, Word, OpenDocument, RTF, LaTeX, web page, text and PDF) writes a new file beside the old one, flushes it to the disk and only then gives it the old file's name. `tests/interrupted-save.test.js` stops a save when the file is opened, half way through writing, at the flush and at the rename, and checks each time that the last saved file is unchanged and no unfinished copy is left. Before this, a web page, CSV, text or PDF export wrote straight over the old file, and the other saves renamed a file that had not been flushed;
 - OF-007 and OF-008: an optional font download and the update check fail cleanly offline while typing still saves; after reconnecting, nothing is repeated by itself and asking for new fonts works again without a restart. Pages offers no online language download, so that part is **not run**;
 - OF-010: unique marker words in documents, titles, the Word file name and folders appear in no request, and only the update and Brightdesk-Fonts addresses are asked for;
 - OF-011: bundled fonts, language packs, the grammar checker and the thesaurus work offline, and a language that is not provided gives only its own message. A wrong word is found and a correction offered, with the checker that comes with Pages. Dictation: the bundled speech model is started, given one second of generated sound and stopped, with no request; the test computers have no microphone, so speech recognition itself is **not verified**;
@@ -416,6 +420,10 @@ Linux builds are named `…-x86_64.AppImage` and `…-amd64.deb`. The installer 
 Pages used to refuse the language file on the computer when it differed from its own, which every update with new wording would have caused. `src/language-pack-store.js` now replaces that file with the copy inside the program. A changed file is never used.
 
 The English wording says "products" instead of "apps", like the other Brightdesk products. Translations have not changed.
+
+### Readable style previews
+
+The sample words in the document style previews on the Design tab are dark enough to read on every preview background. `tests/readable-design-previews.test.js` checks this.
 
 ### Mac microphone permission
 
