@@ -238,6 +238,8 @@ Use `win` on Windows or `linux` on Linux instead of `mac`.
 
 `scripts/build-app.js` starts electron-builder's own CLI with the running Node.js binary rather than `npx` through a shell, so installer builds on Windows also work from folders whose paths contain spaces or shell characters. `tests/build-app-invocation.test.js` covers this.
 
+The installer builder uses `tar` 8.1.6, the first version with fixes for the high-severity `tar` notices of December 2026. `tar` is a build tool only and is not part of the installed app.
+
 ## Portfolio backup controller (maintainer operation)
 
 The private [Brightdesk-Archives](https://github.com/conz20/Brightdesk-Archives) repository is the recovery destination for the 28 working Brightdesk repositories; it is excluded from its own source list. The primary mirror controller is maintained here and is designed to run once daily at 08:37 Australia/Sydney on a standard GitHub-hosted Ubuntu runner. It reads the one private working repository with the existing Brightdesk GitHub App using Contents: Read only. A separate SSH deploy key, attached only to Brightdesk-Archives, is used for Archive writes. The Pages workflow does not receive this key during pull-request validation. The other 27 working repositories are public and are cloned through GitHub's public read path. Brightdesk-Developer-Tools is included in that public source set; it remains internal engineering tooling and is not a customer product.
