@@ -1094,6 +1094,20 @@ function addPagesWatermarkControl(toolbar) {
 
 let pagesSavedEditorRange = null;
 
+// The small formatting bar over text selected with the mouse, in the Pages window only.
+function startPagesMiniToolbar() {
+  if (launchAppId !== 'pages' || !window.BrightdeskPagesMiniToolbar) return;
+  window.BrightdeskPagesMiniToolbar.start({
+    editor,
+    word: key => t(`common.${key}`),
+    say: text => window.BrightdeskWindowWords?.say(text) ?? text,
+    // The bar never covers the ribbon: it goes below the selection when there is no room above.
+    ceiling: () => Math.max(0, ...['ribbon-tabs', 'toolbar'].map(id => {
+      const box = $(id)?.getBoundingClientRect();
+      return box && box.height ? box.bottom : 0;
+    }))
+  });
+}
 function rememberPagesEditorSelection(clearIfInvalid = false) {
   const selection = window.getSelection();
   if (!selection?.rangeCount || !selection.anchorNode || !selection.focusNode) {
@@ -3871,7 +3885,7 @@ window.addEventListener('beforeunload', () => stopPagesReadAloud(false));
 window.addEventListener('blur', () => { void flushPageRecovery(); });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') void flushPageRecovery(); });
 
-loadLocal();startAutosave();arrangePagesWindow();showPagesSaveState({ enabled: pagesAutosave.isEnabled(), unsaved: false, failed: false });window.brightdesk.onFinishClose?.(finishPagesClose);$('platform').textContent=`Brightdesk desktop · ${window.brightdesk.platform}`;
+loadLocal();startAutosave();arrangePagesWindow();startPagesMiniToolbar();showPagesSaveState({ enabled: pagesAutosave.isEnabled(), unsaved: false, failed: false });window.brightdesk.onFinishClose?.(finishPagesClose);$('platform').textContent=`Brightdesk desktop · ${window.brightdesk.platform}`;
 (async()=>{
   try {
     const version = await window.brightdesk.getVersion();
