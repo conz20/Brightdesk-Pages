@@ -39,6 +39,7 @@ const { createDocxSourceParagraphBindings, buildDocxTextEditsFromProjection } = 
 const { buildDocxTextEdits } = require('./docx-text-map');
 const { DOCUMENT_ENGINE_PROTOCOL_VERSION } = require('./document-engine-contract');
 const { DocumentEngineProcess, resolveDocumentEnginePath } = require('./document-engine-process');
+const { readDocxAsHtml } = require('./docx-document-engine');
 const { createSingleFlight } = require('./single-flight');
 let mainWindow;
 let voiceManagerHost;
@@ -777,6 +778,11 @@ async function openFromDisk(filePath, password) {
   const opened = await openOfficeFile(filePath, {
     product: selectedProductId,
     password,
+    readDocxAnotherWay: (bytes, title) => {
+      const engine = getDocumentEngineProcess();
+      if (!engine) throw new Error('The document engine is not part of this build.');
+      return runDocxImport(() => readDocxAsHtml(engine, bytes, title));
+    },
     retainDocxPackage: bytes => {
       if (!docxPackageStore) throw new Error('Local DOCX package storage is not ready.');
       return docxPackageStore.store(bytes);
