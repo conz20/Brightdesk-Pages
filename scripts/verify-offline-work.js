@@ -380,7 +380,12 @@ async function main() {
       await pause(1500);
       await leaveHome(page);
       await work.make(page);
-      await until('the new work on screen', () => page.shows(MARKER), 10);
+      // When the typed work never shows, say what was on screen, so a failure on one system can be read.
+      await until('the new work on screen', () => page.shows(MARKER), 10).catch(async error => {
+        const seen = await page.describe().catch(problem => `(could not read the screen: ${problem.message})`);
+        const words = await page.run('() => ({ language: document.documentElement.lang, title: document.title, text: document.body.innerText.slice(0, 600) })').catch(() => null);
+        throw new Error(`${error.message}\nOn screen: ${seen}\nPage: ${JSON.stringify(words)}`);
+      });
       await until('the new work to be kept on this computer', () => page.stored(MARKER), 10);
       // Chromium writes local storage to disk a few seconds after a change.
       await pause(8000);
