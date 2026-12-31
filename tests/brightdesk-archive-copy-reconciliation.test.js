@@ -409,7 +409,8 @@ test('production workflow verifies with the Archives Rust engine and scopes writ
   assert.match(workflow, /Brightdesk-Archives-Copy/);
   assert.match(workflow, /BRIGHTDESK_ARCHIVE_DEPLOY_KEY/);
   assert.match(workflow, /brightdesk-archive-copy-reconciliation/);
-  assert.match(workflow, /group: brightdesk-archive-self-recovery/);
+  assert.ok(workflow.includes("group: ${{ github.ref == 'refs/heads/main' && 'brightdesk-archive-self-recovery' || 'brightdesk-archive-recovery-branch-check' }}"),
+    'runs on main share the backup lock; a branch check must never push a waiting backup out of that queue');
   assert.match(syncWorkflow, /brightdesk-archive-self-recovery/);
   assert.doesNotMatch(workflow, /AI-Feature-Hider/);
 });
