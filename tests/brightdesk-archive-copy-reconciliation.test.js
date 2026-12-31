@@ -60,10 +60,22 @@ function setUp() {
   );
 
   git(['init', '-q', '--initial-branch=main', stateWork], dir);
+  const repositories = [
+    'Brightdesk-suite', 'Brightdesk-Pages', 'Brightdesk-Sheets', 'Brightdesk-Decks',
+    'Brightdesk-Notes', 'Brightdesk-Database', 'Brightdesk-Forms', 'Brightdesk-AI',
+    'Brightdesk-Lists', 'Brightdesk-Planner', 'Brightdesk-To-Do', 'Brightdesk-Workspace',
+    'Brightdesk-Fonts', 'Brightdesk-Localization', 'Brightdesk-Engine',
+    'Brightdesk-Design-System', 'Brightdesk-Common-Libs', 'Brightdesk-Common-Actions',
+    'Brightdesk-Developer-Tools', 'Brightdesk-Extensions', 'Brightdesk-Wiki',
+    'Brightdesk-Release-Tools', 'Brightdesk-Services', 'Brightdesk-Type-Preview',
+    'Brightdesk-Assets', 'Brightdesk-Printing', 'Brightdesk-Voice',
+    'Brightdesk-Archives', 'Brightdesk-Resource-Delivery',
+  ].map((name) => ({ name, full_name: 'conz20/' + name }));
   const manifest = {
     schema_version: 1,
     repository_count: 29,
     archive_repository: 'conz20/Brightdesk-Archives',
+    repositories,
     archive_self_recovery: { status: 'verified' },
   };
   const stateSha = commit(stateWork, 'primary state', {
@@ -197,9 +209,11 @@ test('rejects a damaged recovery bundle before changing primary Archives', () =>
     fs.appendFileSync(path.join(t.packageDir, 'Brightdesk-Archives.bundle'), 'damaged');
     const result = run(t);
     assert.notEqual(result.status, 0, result.stdout + result.stderr);
-    assert.equal(
-      git(['--git-dir=' + t.primary, 'for-each-ref', '--format=%(refname)'], t.dir),
-      'refs/heads/brightdesk-archive-state\nrefs/archive/Brightdesk-Notes/heads/main',
+    const refs = git(['--git-dir=' + t.primary, 'for-each-ref', '--format=%(refname)'], t.dir)
+      .split('\n').sort();
+    assert.deepEqual(
+      refs,
+      ['refs/heads/brightdesk-archive-state', 'refs/archive/Brightdesk-Notes/heads/main'].sort(),
       'no recovered refs may be pushed from a damaged package',
     );
     assert.match(result.stderr, /size|checksum|SHA-256/i);
