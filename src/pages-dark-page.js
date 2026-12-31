@@ -8,6 +8,10 @@
 
   const PREFIX = "bd-pages-dark-";
   const MINIMUM = 4.5;
+  // Lines and edges only need to stand out, like other shapes: 3 to 1.
+  const BORDER_MINIMUM = 3;
+  const SIDES = ["Top", "Right", "Bottom", "Left"];
+  const TABLE_PARTS = "table, thead, tbody, tfoot, tr, th, td, caption";
 
   // "rgb(1, 2, 3)" or "rgba(1, 2, 3, 0.5)" as { r, g, b, a } with r, g, b from 0 to 255.
   function parseColour(text) {
@@ -163,25 +167,123 @@
     return [...groups].map(([colour, nodes]) => ({ colour, nodes }));
   }
 
+  // A CSS selector for exactly this element, counted from the nearest part with its own id (or the top of the
+  // window). The screen-only style sheet reaches it this way, so nothing is ever written into the document.
+  function selectorFor(element) {
+    const steps = [];
+    for (let node = element; node; node = node.parentElement) {
+      const id = node.id;
+      if (
+        id &&
+        /^[A-Za-z][\w-]*$/.test(id) &&
+        node.ownerDocument?.getElementById?.(id) === node
+      ) {
+        steps.unshift(`#${id}`);
+        break;
+      }
+      if (!node.parentElement) {
+        steps.unshift(":root");
+        break;
+      }
+      steps.unshift(
+        `:nth-child(${[...node.parentElement.children].indexOf(node) + 1})`,
+      );
+    }
+    return steps.join(" > ");
+  }
+
+  // Whether the document chose this table border itself (a table style, or a colour written on the table),
+  // rather than the window's own automatic gridlines, which are already made for the dark page.
+  const chosenBorder = (element) =>
+    element.hasAttribute("data-pages-dressed") ||
+    element.hasAttribute("bordercolor") ||
+    /border/i.test(element.getAttribute("style") || "");
+
+  // Table borders and list bullets or numbers that would be hard to see, and the colour to show them in:
+  // { borders: [{ element, colours: { Top: '#rrggbb', ... } }], markers: [{ element, colour: '#rrggbb' }] }.
+  function planEdges(
+    roots,
+    styleOf = (element) => getComputedStyle(element),
+    markerOf = (element) => getComputedStyle(element, "::marker"),
+  ) {
+    const backgrounds = new Map();
+    const borders = [];
+    const markers = [];
+    for (const root of roots) {
+      for (const element of root.querySelectorAll(TABLE_PARTS)) {
+        if (element.closest("svg, math") || !chosenBorder(element)) continue;
+        const style = styleOf(element);
+        const page = element.closest(".pages-document-page") || root;
+        const colours = {};
+        for (const side of SIDES) {
+          if (
+            ["none", "hidden"].includes(style[`border${side}Style`]) ||
+            !(parseFloat(style[`border${side}Width`]) > 0)
+          )
+            continue;
+          const colour = parseColour(style[`border${side}Color`]);
+          if (!colour || colour.a === 0) continue;
+          const shown = readableColour(
+            colour,
+            backgroundOf(element, page, styleOf, backgrounds),
+            BORDER_MINIMUM,
+          );
+          if (shown) colours[side] = shown;
+        }
+        if (Object.keys(colours).length) borders.push({ element, colours });
+      }
+      for (const element of root.querySelectorAll("li")) {
+        if (element.closest("svg, math")) continue;
+        const style = styleOf(element);
+        if (
+          !/list-item/.test(style.display) ||
+          (style.listStyleType === "none" &&
+            (!style.listStyleImage || style.listStyleImage === "none"))
+        )
+          continue;
+        const page = element.closest(".pages-document-page") || root;
+        const colour = readableColour(
+          parseColour(markerOf(element).color),
+          backgroundOf(element, page, styleOf, backgrounds),
+        );
+        if (colour) markers.push({ element, colour });
+      }
+    }
+    return { borders, markers };
+  }
+
   // Keeps the dark page readable while dark mode is on.
   function createDarkPage({ editors, document: doc = window.document }) {
     const sheet = new CSSStyleSheet();
     doc.adoptedStyleSheets = [...doc.adoptedStyleSheets, sheet];
     let names = [];
+    let edges = 0;
     let active = false;
     let timer = 0;
+    let watched = [];
     const watcher = new MutationObserver(() => schedule());
+    // A split view (or any other view of the page) opened while dark mode is on is watched from the start.
+    const layout = new MutationObserver(() => {
+      const now = editors().filter(Boolean);
+      if (
+        now.length !== watched.length ||
+        now.some((editor, index) => editor !== watched[index])
+      )
+        setActive(true);
+    });
 
     function clear() {
       for (const name of names) CSS.highlights.delete(name);
       names = [];
+      edges = 0;
       sheet.replaceSync("");
     }
     function paint() {
       timer = 0;
       clear();
       if (!active || !globalThis.CSS?.highlights) return;
-      const groups = plan(editors().filter(Boolean));
+      const roots = editors().filter(Boolean);
+      const groups = plan(roots);
       const rules = [];
       groups.forEach(({ colour, nodes }, index) => {
         const name = `${PREFIX}${index}`;
@@ -194,6 +296,23 @@
         names.push(name);
         rules.push(`::highlight(${name}) { color: ${colour}; }`);
       });
+      // Table borders and list bullets have no highlight, so they get a rule of their own. Their colour is read
+      // above with these rules cleared, so a shade shown on screen is never taken for the document's own.
+      const { borders, markers } = planEdges(roots);
+      for (const { element, colours } of borders)
+        rules.push(
+          `${selectorFor(element)} { ${Object.entries(colours)
+            .map(
+              ([side, colour]) =>
+                `border-${side.toLowerCase()}-color: ${colour} !important;`,
+            )
+            .join(" ")} }`,
+        );
+      for (const { element, colour } of markers)
+        rules.push(
+          `${selectorFor(element)}::marker { color: ${colour} !important; }`,
+        );
+      edges = borders.length + markers.length;
       // Only the screen: printing and PDFs keep the document's own colours.
       sheet.replaceSync(`@media screen { ${rules.join(" ")} }`);
     }
@@ -204,17 +323,31 @@
     function setActive(on) {
       active = Boolean(on);
       watcher.disconnect();
+      layout.disconnect();
+      watched = [];
       clearTimeout(timer);
       timer = 0;
       if (!active) return clear();
-      for (const editor of editors().filter(Boolean))
+      watched = editors().filter(Boolean);
+      for (const editor of watched)
         watcher.observe(editor, {
           subtree: true,
           childList: true,
           characterData: true,
           attributes: true,
-          attributeFilter: ["style", "class", "color", "bgcolor"],
+          attributeFilter: [
+            "style",
+            "class",
+            "color",
+            "bgcolor",
+            "bordercolor",
+            "data-pages-dressed",
+          ],
         });
+      layout.observe(doc.body || doc.documentElement, {
+        childList: true,
+        subtree: true,
+      });
       paint();
     }
     return {
@@ -226,16 +359,22 @@
       get colours() {
         return names.length;
       },
+      get edges() {
+        return edges;
+      },
     };
   }
 
   const api = {
     PREFIX,
     MINIMUM,
+    BORDER_MINIMUM,
     parseColour,
     contrast,
     readableColour,
     plan,
+    planEdges,
+    selectorFor,
     createDarkPage,
   };
   if (typeof module !== "undefined" && module.exports) module.exports = api;

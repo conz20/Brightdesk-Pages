@@ -34,9 +34,19 @@ contextBridge.exposeInMainWorld('brightdesk', {
     return ipcRenderer.invoke('speech:arm-microphone');
   },
   disarmSpeechMicrophone: () => ipcRenderer.invoke('speech:disarm-microphone'),
-  startSpeech: () => ipcRenderer.invoke('speech:start'),
+  startSpeech: language => ipcRenderer.invoke('speech:start', language),
   recogniseSpeech: samples => ipcRenderer.invoke('speech:recognise', samples),
   stopSpeech: () => ipcRenderer.invoke('speech:stop'),
+  speechBackup: {
+    available: () => ipcRenderer.invoke('speech:backup-available'),
+    start: () => ipcRenderer.invoke('brightdesk:dictation:v1:start', { languageTag: 'en', device: { kind: 'system-default' } }),
+    stop: sessionId => ipcRenderer.invoke('brightdesk:dictation:v1:stop', { sessionId }),
+    onEvent: listener => {
+      const forward = (_event, value) => listener(value);
+      ipcRenderer.on('brightdesk:dictation:v1:event', forward);
+      return () => ipcRenderer.removeListener('brightdesk:dictation:v1:event', forward);
+    }
+  },
   composeEmail: message => ipcRenderer.invoke('email:compose', message),
   useClipboard: command => ipcRenderer.invoke('window:clipboard', command),
   listPrinters: () => ipcRenderer.invoke('print:printers'),
@@ -85,6 +95,9 @@ contextBridge.exposeInMainWorld('brightdesk', {
   setProofingLanguage: (code) => ipcRenderer.invoke('languages:set-proofing', code),
   listDictionaries: () => ipcRenderer.invoke('dictionaries:list'),
   listDictionaryCatalogue: () => ipcRenderer.invoke('dictionaries:catalog'),
+  // The words that are wrong, with corrections, worked out on this computer.
+  checkWords: payload => ipcRenderer.invoke('words:spelling', payload),
+  onSpellingMenu: callback => ipcRenderer.on('spelling:menu', (_event, place) => callback(place)),
   checkGrammar: payload => ipcRenderer.invoke('words:grammar', payload),
   findSynonyms: word => ipcRenderer.invoke('words:synonyms', word),
   checkSpelling: (payload) => ipcRenderer.invoke('dictionaries:check', payload),

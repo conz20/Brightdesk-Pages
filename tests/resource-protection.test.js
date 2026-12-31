@@ -61,6 +61,7 @@ test('desktop installer workflow verifies native products and keeps release publ
   assert.ok(workflow.includes('node-version: 26.14.0'));
   assert.ok(workflow.includes('run: npm ci --no-audit --no-fund'));
   assert.ok(workflow.includes('run: npm test'));
+  assert.ok(workflow.includes('run: npm run release:preflight'), 'the legal files and release settings are checked on every run');
   assert.ok(workflow.includes('npm run dist:desktop:'));
   assert.ok(workflow.includes('npm run verify:desktop:'));
   assert.ok(workflow.includes("github.event_name == 'workflow_dispatch'"));

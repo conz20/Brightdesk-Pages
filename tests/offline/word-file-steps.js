@@ -152,4 +152,56 @@ module.exports = async function wordFiles(
     await open(name, `${marker}-word and changed offline`);
     result.reopened[name] = await look();
   }
+
+  // Someone can type the moment a Word document appears, before Pages has finished looking at it.
+  // Those words have to be in the saved Word file.
+  result.typedAtOnce = {};
+  for (const name of ["from-word.docx", "plain.docx"]) {
+    await run(
+      product,
+      `
+      const editor = document.getElementById('editor');
+      editor.innerHTML = '<p>Something else</p>';
+      editor.dispatchEvent(new Event('input', { bubbles: true }));
+      await wait(1000);
+      window.offlineTyped = false;
+      const watcher = new MutationObserver(() => {
+        const walker = document.createTreeWalker(editor, NodeFilter.SHOW_TEXT);
+        let node = null;
+        while ((node = walker.nextNode()) && !node.data.includes(${text(`${marker}-word`)}));
+        if (!node) return;
+        watcher.disconnect();
+        node.data = node.data + ' typed at once';
+        editor.dispatchEvent(new Event('input', { bubbles: true }));
+        window.offlineTyped = true;
+      });
+      watcher.observe(editor, { childList: true, subtree: true });`,
+    );
+    await open(name, `${marker}-word typed at once`);
+    if (!(await run(product, "await wait(3000); return window.offlineTyped;")))
+      throw new Error(`Nothing was typed into ${name}.`);
+    const saved = `at-once-${name}`;
+    await save(saved, () => click("export-button"));
+    await run(
+      product,
+      `
+      const editor = document.getElementById('editor');
+      editor.innerHTML = '<p>Something else</p>';
+      editor.dispatchEvent(new Event('input', { bubbles: true }));
+      await wait(1000);`,
+    );
+    await open(saved, `${marker}-word`);
+    result.typedAtOnce[name] = await shows(`${marker}-word typed at once`);
+  }
+
+  // Without such typing, a plain letter is matched to its Word file paragraph by paragraph.
+  await open("plain.docx", `${marker}-word`);
+  result.plainMatched = await until(
+    () =>
+      run(
+        product,
+        "return Boolean(state.docs.pages.docxSourceFingerprint && state.docs.pages.docxSourceLayoutFingerprint);",
+      ),
+    "the plain letter to be matched to its Word file",
+  );
 };
