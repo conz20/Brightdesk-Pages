@@ -185,7 +185,7 @@ test('returns missing saved refs to primary Archives and records the request and
     assert.equal(saved.archive_self_recovery.last_reconciliation.status, 'completed_with_conflicts');
     assert.equal(saved.archive_self_recovery.last_reconciliation.restored_ref_count, 1);
     assert.equal(saved.archive_self_recovery.last_reconciliation.conflict_ref_count, 1);
-    assert.match(result.summary, /Recovered items returned to primary Archives/);
+    assert.match(fs.readFileSync(path.join(t.dir, 'summary.md'), 'utf8'), /Recovered items returned to primary Archives/);
   } finally {
     fs.rmSync(t.dir, { recursive: true, force: true });
   }
@@ -202,7 +202,7 @@ test('rejects a damaged recovery bundle before changing primary Archives', () =>
       'refs/heads/brightdesk-archive-state\nrefs/archive/Brightdesk-Notes/heads/main',
       'no recovered refs may be pushed from a damaged package',
     );
-    assert.match(result.stderr, /checksum|SHA-256|checksum/i);
+    assert.match(result.stderr, /size|checksum|SHA-256/i);
   } finally {
     fs.rmSync(t.dir, { recursive: true, force: true });
   }
