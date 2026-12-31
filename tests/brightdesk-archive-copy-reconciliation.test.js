@@ -217,6 +217,23 @@ test('returns missing saved refs to primary Archives and records the request and
   }
 });
 
+test('read-only live verification exits before reading or changing primary Archives', () => {
+  const t = setUp();
+  try {
+    const before = git(['--git-dir=' + t.primary, 'for-each-ref', '--format=%(objectname) %(refname)'], t.dir)
+      .split('\n').sort();
+    const result = run(t, { RECOVERY_VERIFY_ONLY: 'true' });
+    assert.equal(result.status, 0, result.stdout + result.stderr);
+    const after = git(['--git-dir=' + t.primary, 'for-each-ref', '--format=%(objectname) %(refname)'], t.dir)
+      .split('\n').sort();
+    assert.deepEqual(after, before, 'read-only verification must not change any primary ref');
+    assert.match(fs.readFileSync(path.join(t.dir, 'summary.md'), 'utf8'), /read-only/);
+    assert.match(result.stdout, /No primary data was changed/);
+  } finally {
+    fs.rmSync(t.dir, { recursive: true, force: true });
+  }
+});
+
 test('rejects a damaged recovery bundle before changing primary Archives', () => {
   const t = setUp();
   try {
@@ -237,11 +254,15 @@ test('rejects a damaged recovery bundle before changing primary Archives', () =>
 });
 
 test('production workflow verifies with the Archives Rust engine and scopes writes to the two backup repositories', () => {
-  assert.match(workflow, /github\.ref == 'refs\/heads\/main' && github\.actor == 'conz20'/);
+  assert.match(workflow, /github\.actor == 'conz20'/);
+  assert.match(workflow, /github\.event_name == 'push'/);
+  assert.match(workflow, /feat\/archives-copy-return-reconciliation-20261231/);
   assert.match(workflow, /vars\.BRIGHTDESK_ARCHIVE_SELF_RECOVERY_ENABLED == 'true'/);
   assert.match(workflow, /permission-contents: read/);
   assert.match(workflow, /repositories: Brightdesk-Archives-Copy/);
-  assert.match(workflow, /permission-contents: write/);
+  assert.match(workflow, /permission-contents:.*'write'.*'read'/);
+  assert.match(workflow, /RECOVERY_VERIFY_ONLY/);
+  assert.match(workflow, /if: github\.ref == 'refs\/heads\/main'/);
   assert.match(workflow, /REQUIRE_RECOVERY_ENGINE: 'true'/);
   assert.match(workflow, /cargo build --release --locked/);
   assert.match(workflow, /brightdesk-recovery-engine/);
