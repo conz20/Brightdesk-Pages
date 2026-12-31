@@ -343,6 +343,7 @@ test('reconciliation never force-pushes and only restores missing refs', () => {
   assert.match(source, /refs\/brightdesk-recovery/);
   assert.match(source, /last_retrieval_request/);
   assert.match(source, /last_reconciliation/);
+  assert.ok(source.includes('[[ "$ref" == "refs/heads/$STATE_BRANCH" ]] && continue'));
   assert.ok(source.includes('conflict_snapshot_index'));
   assert.ok(source.includes('git lfs push --all primary'));
   assert.ok(source.indexOf('git lfs push --all primary') < source.indexOf('if (( preflight_missing == 0'));
