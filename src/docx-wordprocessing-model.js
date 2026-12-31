@@ -135,7 +135,7 @@ function assertXmlDepth(xml, label) {
 
 function parseXml(xml, label) {
   if (typeof xml !== 'string' || /<!\s*(?:DOCTYPE|ENTITY)\b/i.test(xml)) {
-    throw new Error(`The Word document ${label} must not contain a DOCTYPE or DTD entity declaration.`);
+    throw Object.assign(new Error(`The Word document ${label} must not contain a DOCTYPE or DTD entity declaration.`), { code: 'DOCX_UNSAFE_XML' });
   }
   assertXmlDepth(xml, label);
   if (XMLValidator.validate(xml) !== true) {
