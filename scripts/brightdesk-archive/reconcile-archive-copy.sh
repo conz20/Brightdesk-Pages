@@ -198,17 +198,19 @@ while IFS=$'\t' read -r sha ref; do
     printf '%s:%s\n' "$sha" "$ref" >> "$missing"
     restored_count=$((restored_count + 1))
   elif [[ "${primary_sha[$ref]}" != "$sha" ]]; then
-    # The request itself advances this mutable status branch. That expected
-    # difference is not a lost snapshot and must not create another copy.
-    [[ "$ref" == "refs/heads/$STATE_BRANCH" ]] && continue
-
-    conflict_count=$((conflict_count + 1))
+    # The request itself advances this mutable status branch. Its older
+    # snapshot is still worth preserving, but it is not treated as a conflict.
+    if [[ "$ref" != "refs/heads/$STATE_BRANCH" ]]; then
+      conflict_count=$((conflict_count + 1))
+    fi
     # Preserve the emergency-copy version under a new, immutable reference.
     # The original ref remains exactly as it was in primary Archives.
     source_path="$(sed 's#^refs/##' <<< "$ref")"
     recovery_ref="refs/brightdesk-recovery/from-copy/$source_path/$sha"
     if [[ -z "${primary_sha[$recovery_ref]+present}" ]]; then
       printf '%s:%s\n' "$sha" "$recovery_ref" >> "$preserve"
+      preserved_conflict_count=$((preserved_conflict_count + 1))
+    elif [[ "${primary_sha[$recovery_ref]}" == "$sha" ]]; then
       preserved_conflict_count=$((preserved_conflict_count + 1))
     fi
   fi
