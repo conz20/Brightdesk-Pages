@@ -205,45 +205,46 @@ function createLfsMock(t) {
   const bin = path.join(t.dir, 'mock-bin');
   fs.mkdirSync(bin, { recursive: true });
   const executable = path.join(bin, 'git-lfs');
-  const source = String.raw`#!/usr/bin/env bash
-set -Eeuo pipefail
-oid="${'${'}MOCK_LFS_OID:?}"
-object="$GIT_DIR/lfs/objects/${'${'}oid:0:2}/${'${'}oid:2:2}/$oid"
-case "$1" in
-  version)
-    echo "git-lfs/3.7.0 (Brightdesk test helper)"
-    ;;
-  push)
-    [[ "${'${'}2:-}" == "--all" && "${'${'}3:-}" == "primary" ]]
-    [[ -f "$object" ]]
-    [[ "$(sha256sum "$object" | awk '{print $1}')" == "$oid" ]]
-    printf '%s\\n' push >> "$MOCK_LFS_TRACE"
-    ;;
-  ls-files)
-    [[ "${'${'}2:-}" == "--all" && "${'${'}3:-}" == "--long" ]]
-    printf '%s * assets/recovery-test.bin\\n' "$oid"
-    printf '%s\\n' list >> "$MOCK_LFS_TRACE"
-    ;;
-  fetch)
-    [[ "${'${'}2:-}" == "--all" && "${'${'}3:-}" == "primary" ]]
-    git --git-dir="$MOCK_PRIMARY_DIR" show-ref --verify --quiet "$MOCK_EXPECT_PRIMARY_REF" ||
-      { echo "Primary ref is not present before LFS read-back." >&2; exit 91; }
-    mkdir -p "$(dirname "$object")"
-    printf '%s' "$MOCK_LFS_CONTENT_BASE64" | base64 --decode > "$object"
-    printf '%s\\n' fetch >> "$MOCK_LFS_TRACE"
-    ;;
-  fsck)
-    [[ "${'${'}2:-}" == "--objects" ]]
-    [[ -f "$object" ]]
-    [[ "$(sha256sum "$object" | awk '{print $1}')" == "$oid" ]]
-    printf '%s\\n' fsck >> "$MOCK_LFS_TRACE"
-    ;;
-  *)
-    echo "Unexpected mocked git-lfs command: $*" >&2
-    exit 98
-    ;;
-esac
-`;
+  const source = [
+    "#!/usr/bin/env bash",
+    "set -Eeuo pipefail",
+    "oid=\"${MOCK_LFS_OID:?}\"",
+    "object=\"$GIT_DIR/lfs/objects/${oid:0:2}/${oid:2:2}/$oid\"",
+    "case \"$1\" in",
+    "  version)",
+    "    echo \"git-lfs/3.7.0 (Brightdesk test helper)\"",
+    "    ;;",
+    "  push)",
+    "    [[ \"${2:-}\" == \"--all\" && \"${3:-}\" == \"primary\" ]]",
+    "    [[ -f \"$object\" ]]",
+    "    [[ \"$(sha256sum \"$object\" | awk '{print $1}')\" == \"$oid\" ]]",
+    "    printf \"%s\\n\" push >> \"$MOCK_LFS_TRACE\"",
+    "    ;;",
+    "  ls-files)",
+    "    [[ \"${2:-}\" == \"--all\" && \"${3:-}\" == \"--long\" ]]",
+    "    printf \"%s * assets/recovery-test.bin\\n\" \"$oid\"",
+    "    printf \"%s\\n\" list >> \"$MOCK_LFS_TRACE\"",
+    "    ;;",
+    "  fetch)",
+    "    [[ \"${2:-}\" == \"--all\" && \"${3:-}\" == \"primary\" ]]",
+    "    git --git-dir=\"$MOCK_PRIMARY_DIR\" show-ref --verify --quiet \"$MOCK_EXPECT_PRIMARY_REF\" ||",
+    "      { echo \"Primary ref is not present before LFS read-back.\" >&2; exit 91; }",
+    "    mkdir -p \"$(dirname \"$object\")\"",
+    "    printf \"%s\" \"$MOCK_LFS_CONTENT_BASE64\" | base64 --decode > \"$object\"",
+    "    printf \"%s\\n\" fetch >> \"$MOCK_LFS_TRACE\"",
+    "    ;;",
+    "  fsck)",
+    "    [[ \"${2:-}\" == \"--objects\" ]]",
+    "    [[ -f \"$object\" ]]",
+    "    [[ \"$(sha256sum \"$object\" | awk '{print $1}')\" == \"$oid\" ]]",
+    "    printf \"%s\\n\" fsck >> \"$MOCK_LFS_TRACE\"",
+    "    ;;",
+    "  *)",
+    "    echo \"Unexpected mocked git-lfs command: $*\" >&2",
+    "    exit 98",
+    "    ;;",
+    "esac"
+  ].join('\n') + '\n';
   fs.writeFileSync(executable, source, { mode: 0o755 });
   fs.chmodSync(executable, 0o755);
   return {
