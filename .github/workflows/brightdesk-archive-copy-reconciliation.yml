@@ -13,6 +13,7 @@ on:
   push:
     branches:
       - feat/archives-copy-return-reconciliation-20261231-main
+      - feat/archives-older-recovery-points-20261231
 
 permissions:
   contents: read
@@ -26,7 +27,7 @@ concurrency:
 jobs:
   reconcile:
     name: Return verified missing material to primary Archives
-    if: github.actor == 'conz20' && ((github.ref == 'refs/heads/main' && vars.BRIGHTDESK_ARCHIVE_SELF_RECOVERY_ENABLED == 'true') || (github.event_name == 'push' && github.ref == 'refs/heads/feat/archives-copy-return-reconciliation-20261231-main'))
+    if: github.actor == 'conz20' && ((github.ref == 'refs/heads/main' && vars.BRIGHTDESK_ARCHIVE_SELF_RECOVERY_ENABLED == 'true') || (github.event_name == 'push' && (github.ref == 'refs/heads/feat/archives-copy-return-reconciliation-20261231-main' || github.ref == 'refs/heads/feat/archives-older-recovery-points-20261231')))
     runs-on: ubuntu-latest
     timeout-minutes: 55
     steps:
