@@ -12,7 +12,7 @@ This controller runs from the Brightdesk Pages repository and uses GitHub-hosted
 
 The workflow expects these two repository-level settings in **Brightdesk-Pages**:
 
-- **Actions variable:** `BRIGHTDESK_APP_ID` — the numeric App ID for the dedicated Brightdesk read-only GitHub App.
+- **Actions variable:** `BRIGHTDESK_APP_ID` — the Client ID of the dedicated Brightdesk read-only GitHub App (it starts with `Iv`). The workflows pass it as `client-id`; the variable keeps its old name so nothing has to be set up again.
 - **Actions secret:** `BRIGHTDESK_APP_PRIVATE_KEY` — the private key PEM for that same GitHub App.
 
 Before adding them, confirm the GitHub App is installed for the `conz20` account and can access these ten private repositories:
@@ -35,7 +35,7 @@ The App must have **Contents: Read-only** permission for those repositories. Do 
 To configure the repository settings:
 
 1. Open [Brightdesk-Pages Actions secrets and variables](https://github.com/conz20/Brightdesk-Pages/settings/secrets/actions).
-2. Under **Variables**, create `BRIGHTDESK_APP_ID` and enter the App ID.
+2. Under **Variables**, create `BRIGHTDESK_APP_ID` and enter the app's Client ID, shown near the top of the app's settings page.
 3. Under **Secrets**, create `BRIGHTDESK_APP_PRIVATE_KEY` and paste the PEM private key for that App.
 4. Save both settings. Do not paste the private key into chat, workflow files, commits, or issue comments.
 
