@@ -2,7 +2,12 @@
 'use strict';
 
 const path = require('node:path');
+const fs = require('node:fs/promises');
+const os = require('node:os');
 const { DocumentEngineProcess } = require('../src/document-engine-process');
+const { readDocxAsHtml } = require('../src/docx-document-engine');
+const { openOfficeFile } = require('../src/file-service');
+const { makeNestedTableDocx } = require('./nested-table-docx');
 const { verifyPackagedDocumentEngine } = require('./verify-packaged-document-engine');
 
 const REQUIRED_OPERATIONS = [
@@ -11,6 +16,22 @@ const REQUIRED_OPERATIONS = [
   'document.layout',
   'document.close'
 ];
+
+// A Word file that the JavaScript readers cannot open must open through the packaged engine.
+async function openComplicatedWordFile(engine) {
+  const folder = await fs.mkdtemp(path.join(os.tmpdir(), 'brightdesk-pages-engine-check-'));
+  try {
+    const filePath = path.join(folder, 'nested-tables.docx');
+    await fs.writeFile(filePath, await makeNestedTableDocx());
+    const opened = await openOfficeFile(filePath, {
+      product: 'pages',
+      readDocxAnotherWay: (bytes, title) => readDocxAsHtml(engine, bytes, title)
+    });
+    if (!opened.html.includes('Innermost text')) throw new Error('The packaged document engine lost text from a complicated Word file.');
+  } finally {
+    await fs.rm(folder, { recursive: true, force: true });
+  }
+}
 
 async function smokePackagedDocumentEngine({ platform, directory }) {
   const verification = verifyPackagedDocumentEngine({ platform, directory });
@@ -55,6 +76,8 @@ async function smokePackagedDocumentEngine({ platform, directory }) {
       throw new Error('The packaged document engine did not close the local smoke-test document.');
     }
     documentId = null;
+
+    await openComplicatedWordFile(engine);
 
     return {
       platform,
