@@ -182,8 +182,8 @@ primary_before="$work/primary-before.tsv"
 git ls-remote --refs "$ARCHIVE_SSH_URL" > "$primary_before" ||
   { echo "::error::Could not read primary Archives. Nothing was restored."; exit 1; }
 
-# Git refs can be complete while a referenced LFS payload is missing. Reconcile
-# the verified payload store independently before the refs-only no-op decision.
+# Git refs can be complete while a referenced LFS payload is missing. Upload
+# payloads independently, then read them back after the missing refs are returned.
 git --git-dir="$copy_git" remote add primary "$ARCHIVE_SSH_URL"
 lfs_transfer_status="not_present"
 if (( lfs_count > 0 )); then
@@ -193,9 +193,9 @@ if (( lfs_count > 0 )); then
   # Read every referenced LFS payload back from primary using a clean local
   # store. This proves the primary serves the uploaded bytes, not merely that
   # the push endpoint accepted the upload.
-  lfs_pointer_list="$work/primary-lfs-readback-files.txt"
+  lfs_pointer_list="$work/copy-lfs-pointer-inventory.txt"
   GIT_DIR="$copy_git" git lfs ls-files --all --long > "$lfs_pointer_list" ||
-    { echo "::error::Could not enumerate LFS pointers for primary read-back."; exit 1; }
+    { echo "::error::Could not enumerate the emergency-copy LFS pointer inventory."; exit 1; }
   readback_lfs_count="$(awk 'length($1) == 64 && $1 ~ /^[[:xdigit:]]+$/ { print tolower($1) }' "$lfs_pointer_list" | LC_ALL=C sort -u | wc -l | tr -d '[:space:]')"
   [[ "$readback_lfs_count" == "$lfs_count" ]] ||
     { echo "::error::The private recovery package LFS count differs from the Archive's LFS pointer inventory."; exit 1; }
