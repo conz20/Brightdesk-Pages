@@ -168,6 +168,27 @@ lfs_transfer_status="not_present"
 if (( lfs_count > 0 )); then
   GIT_DIR="$copy_git" git lfs push --all primary ||
     { echo "::error::Primary Archives refused Git LFS payload reconciliation. No saved refs were pushed."; exit 1; }
+
+  # Read every referenced LFS payload back from primary using a clean local
+  # store. This proves the primary serves the uploaded bytes, not merely that
+  # the push endpoint accepted the upload.
+  lfs_pointer_list="$work/primary-lfs-readback-files.txt"
+  GIT_DIR="$copy_git" git lfs ls-files --all --long > "$lfs_pointer_list" ||
+    { echo "::error::Could not enumerate LFS pointers for primary read-back."; exit 1; }
+  readback_lfs_count="$(awk 'length($1) == 64 && $1 ~ /^[[:xdigit:]]+$/ { print tolower($1) }' "$lfs_pointer_list" | LC_ALL=C sort -u | wc -l | tr -d '[:space:]')"
+  [[ "$readback_lfs_count" == "$lfs_count" ]] ||
+    { echo "::error::The private recovery package LFS count differs from the Archive's LFS pointer inventory."; exit 1; }
+  lfs_objects="$(git --git-dir="$copy_git" rev-parse --git-path lfs/objects)"
+  rm -rf "$lfs_objects"
+  mkdir -p "$lfs_objects"
+  if ! GIT_DIR="$copy_git" git lfs fetch --all primary > "$work/primary-lfs-fetch.log" 2>&1; then
+    echo "::error::Could not read back all Git LFS payloads from primary Archives."
+    exit 1
+  fi
+  if ! GIT_DIR="$copy_git" git lfs fsck --objects > "$work/primary-lfs-fsck.log" 2>&1; then
+    echo "::error::A Git LFS payload read back from primary Archives failed its object integrity check."
+    exit 1
+  fi
   lfs_transfer_status="passed"
 fi
 
