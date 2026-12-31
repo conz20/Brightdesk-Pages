@@ -18,12 +18,13 @@ const { canGrantSpeechMediaPermission, canCheckSpeechMediaPermission } = require
 const path = require('node:path');
 const crypto = require('node:crypto');
 const fs = require('node:fs/promises');
-const { findSynonyms } = require('./words-service');
+const { findSynonyms, spellingLanguageFor, SPELLING_LANGUAGES } = require('./words-service');
 const { createGrammarService } = require('./grammar-service');
 const { pageSizeOf } = require('./vendor/brightdesk-printing/desktop/print-settings');
 const { PAGES_FILE_TYPES, findFile, createWaitingFile } = require('./open-from-computer');
-const { openOfficeFile, exportOfficeFile, cleanFileName, ensureExtension, writeWordCraftDocxFromChunks } = require('./file-service');
+const { openOfficeFile, exportOfficeFile, cleanFileName, ensureExtension, writeWordCraftDocxFromChunks, writeFileSafely } = require('./file-service');
 const { BUILTIN_LANGUAGES, validateLanguagePack, validateWindowWords, getBuiltinLanguage } = require('./language-service');
+const { readComputerLanguages, languageCatalogue } = require('./computer-language');
 const { DictionaryService } = require('./dictionary-service');
 const { PRODUCT_SLUGS } = require('./desktop-downloads');
 const { createDesktopDownload } = require('./desktop-downloads');
@@ -121,6 +122,9 @@ function createWindow() {
   mainWindow.loadFile(path.join(__dirname, 'index.html'));
   mainWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   mainWindow.webContents.on('will-navigate', event => event.preventDefault());
+  mainWindow.webContents.on('context-menu', (_event, { isEditable, x, y, misspelledWord, dictionarySuggestions }) => {
+    if (isEditable) mainWindow.webContents.send('spelling:menu', { x, y, word: misspelledWord || '', fixes: (dictionarySuggestions || []).slice(0, 5) });
+  });
   installSpeechPermissionHandlers();
   const ownerId = mainWindow.webContents.id;
   mainWindow.on('closed', () => { speechMicrophoneArmedUntil = 0; speechService.stop(); void backupDictation.ownerDestroyed(ownerId); });
@@ -567,12 +571,14 @@ ipcMain.handle('languages:list', async event => {
   const packs = await readInstalledLanguagePacks();
   const installed = await Promise.all(packs.map(async pack => ({ ...pack, windowWords: await readWindowWords(pack.code) })));
   const builtIn = BUILTIN_LANGUAGES.map(({ code, name, nativeName, proofingCode, isDefault }) => ({ code, name, nativeName, proofingCode, isDefault }));
-  const session = mainWindow.webContents.session;
   return {
     available: builtIn,
     installed,
-    spellCheckerLanguages: process.platform === 'darwin' ? [] : (session.availableSpellCheckerLanguages || []),
-    usesNativeMacSpellChecker: process.platform === 'darwin'
+    spellCheckerLanguages: process.platform === 'darwin' ? [] : [...SPELLING_LANGUAGES],
+    usesNativeMacSpellChecker: process.platform === 'darwin',
+    // Read from this computer's own settings, so the first start can follow its language and region.
+    computer: readComputerLanguages(app),
+    catalogue: languageCatalogue()
   };
 });
 
@@ -602,13 +608,16 @@ ipcMain.handle('languages:set-proofing', async (event, code) => {
   const packs = await readInstalledLanguagePacks();
   const pack = packs.find(item => item.code === code || (item.proofingCode && item.proofingCode === code));
   if (!pack) throw new Error('Install this language pack before selecting it for proofing.');
-  if (process.platform === 'darwin') return { ok: true, usesNativeMacSpellChecker: true, supported: true };
+  // Pages checks English itself, the same way on every computer. Other languages are left to the computer.
+  const spelling = spellingLanguageFor(pack.proofingCode || pack.code, app.getPreferredSystemLanguages());
+  if (process.platform === 'darwin') return { ok: true, usesNativeMacSpellChecker: true, supported: true, spelling };
   const session = mainWindow.webContents.session;
-  const proofingCode = pack.proofingCode || pack.code;
-  const available = session.availableSpellCheckerLanguages || [];
-  if (!available.includes(proofingCode)) return { ok: false, supported: false, available };
-  session.setSpellCheckerLanguages([proofingCode]);
-  return { ok: true, supported: true, code: proofingCode };
+  const language = spelling || pack.proofingCode || pack.code;
+  // Windows has word lists of its own. Linux has none, and downloading them is blocked.
+  const known = process.platform === 'win32' && (session.availableSpellCheckerLanguages || []).includes(language);
+  session.setSpellCheckerLanguages(known ? [language] : []);
+  if (!spelling && !known) return { ok: false, supported: false, spelling, available: [...SPELLING_LANGUAGES] };
+  return { ok: true, supported: true, code: language, spelling };
 });
 
 ipcMain.handle('dictionaries:list', async event => {
@@ -631,6 +640,10 @@ const grammarService = createGrammarService({
 ipcMain.handle('words:grammar', async (event, payload) => {
   if (!senderIsMain(event)) throw new Error('Invalid sender.');
   return grammarService.check(payload?.paragraphs, String(payload?.locale || 'en-AU'));
+});
+ipcMain.handle('words:spelling', async (event, payload) => {
+  if (!senderIsMain(event)) throw new Error('Invalid sender.');
+  return grammarService.checkWords(payload?.words, String(payload?.locale || ''));
 });
 ipcMain.handle('words:synonyms', async (event, word) => {
   if (!senderIsMain(event)) throw new Error('Invalid sender.');
@@ -938,7 +951,7 @@ ipcMain.handle('file:pdf', async (event, payload) => {
     // A document with both upright and turned pages tells the size of each page itself.
     preferCSSPageSize: payload?.mixedPages === true
   });
-  await fs.writeFile(filePath, pdf); lastPdfPath = filePath; return { canceled: false, filePath };
+  await writeFileSafely(filePath, pdf); lastPdfPath = filePath; return { canceled: false, filePath };
 });
 ipcMain.handle('recovery:list', async event => {
   if (!senderIsMain(event)) throw new Error('Invalid sender.');
