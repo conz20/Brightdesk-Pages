@@ -56,7 +56,8 @@ const LOOK = `(() => {
     pictures: all('img').length,
     links: all('a[href]').length,
     notes: all('.pages-footnote').length,
-    comments: all('[data-pages-comment]').length,
+    comments: [...new Set(all('[data-pages-comment]').map(mark => mark.getAttribute('data-pages-comment')))]
+      .reduce((total, words) => total + 1 + JSON.parse(words).replies.length, 0),
     bold: letters('b, strong'),
     italic: letters('i, em'),
     underline: letters('u'),
@@ -143,7 +144,15 @@ async function work(window) {
       }
 
       await open(file.path);
-      await save(saved, "exportPagesAs('docx')");
+      // Without its link to the original file, the document is written anew, as after a larger change.
+      await save(
+        saved,
+        `(() => {
+          for (const name of ['docxSourceId', 'docxSourceFingerprint', 'docxSourceLayoutFingerprint'])
+            delete state.docs.pages[name];
+          return exportCurrent();
+        })()`,
+      );
       result.rewritten = {
         differences: differences(before, await open(saved)),
       };

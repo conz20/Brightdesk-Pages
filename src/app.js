@@ -3481,9 +3481,10 @@ function collectDocxBlocks() {
   };
   editor.childNodes.forEach(n=>walk(n));return blocks;
 }
-// The text-only Word path has no place for comments, tracked changes, sections or boxes, so it must not be used for them.
+// The text-only Word path has no place for tracked changes, sections or boxes, so it must not be used for them.
+const pagesHasComments = () => Boolean(editor.querySelector('[data-pages-comment]'));
 function pagesHasMoreThanDocxWords() {
-  return Boolean(editor.querySelector('ins, del, [data-pages-comment], .pages-footnote, hr[data-pages-section], hr[data-pages-column-break], [data-pages-wrap], [class^="pages-own-"], .pages-index-mark, .pages-bookmark, .pages-field, .pages-tab, [data-pages-levels], .pages-ref'));
+  return Boolean(editor.querySelector('ins, del, .pages-footnote, hr[data-pages-section], hr[data-pages-column-break], [data-pages-wrap], [class^="pages-own-"], .pages-index-mark, .pages-bookmark, .pages-field, .pages-tab, [data-pages-levels], .pages-ref'));
 }
 // Word files with tables, lists or mixed looks. With the changed words put back, the document must be exactly
 // the one that was opened. Then only words were changed, and they can be written into the original file.
@@ -3511,7 +3512,8 @@ async function exportPayload(){
     if(doc.docxSourceId && doc.docxSourceLayoutFingerprint){
       try {
         docxSourceLayoutUnchanged=await fingerprintPagesDocxLayoutState(doc)===doc.docxSourceLayoutFingerprint;
-        if(pagesHasMoreThanDocxWords()) docxSourceLayoutUnchanged=docxSourceUnchanged;
+        // Comments that came with the file are compared with the rest of the document, when its words are.
+        if(pagesHasMoreThanDocxWords() || pagesHasComments()) docxSourceLayoutUnchanged=docxSourceUnchanged;
         if(docxSourceLayoutUnchanged && !docxSourceUnchanged) docxProjection=sourceProjection;
       } catch { docxSourceLayoutUnchanged=false; }
     }

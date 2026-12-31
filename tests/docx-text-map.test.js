@@ -84,6 +84,13 @@ test('words that Word split into runs of one look are changed together', async (
   assert.match(after, /bookmarkStart/);
 });
 
+test('words with a comment are changed in place, and the comment keeps its marks', async () => {
+  const note = '<w:r><w:commentReference w:id="0"/></w:r>';
+  const file = await wordFile(p(run('Costs '), '<w:commentRangeStart w:id="0"/>', run('rose'), '<w:commentRangeEnd w:id="0"/>', note, run(' in May')));
+  const xml = await documentOf(file);
+  assert.equal(await save(file, ['Costs |fell| in May'], ['Costs |rose| in May']), xml.replace('>rose<', '>fell<'));
+});
+
 test('a change between looks that Pages does not show is refused', async () => {
   const hidden = p(run('One', '<w:lang w:val="fr-FR"/>'), run(' two'));
   await refuses(hidden, ['Ones two']);

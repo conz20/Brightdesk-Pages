@@ -5,9 +5,10 @@ const { TextDecoder } = require('node:util');
 const appCatalog = require('./app-catalog');
 const { writeWord } = require('./pages-word-writer');
 const { createWordFontCarrier } = require('./word-fonts');
+const { createWordComments } = require('./word-comments');
 const { createWordPictures } = require('./word-pictures');
 const { notesFromWord, notesForWeb, runningFromWord } = require('./pages-running');
-const { inspectDocxPackage } = require('./docx-package-inspection');
+const { inspectDocxPackage, WARNING_MESSAGES } = require('./docx-package-inspection');
 const { inspectDocxOpcPackage } = require('./docx-opc-inventory');
 const { assertSafeDocxRelationships } = require('./docx-relationship-safety');
 const { readWordprocessingDocument, validateWordprocessingModel } = require('./docx-wordprocessing-model');
@@ -383,9 +384,17 @@ async function openOfficeFile(filePath, options = {}) {
       try {
         const mammoth = require('mammoth');
         const fonts = createWordFontCarrier(docxSourceModel);
-        const wordPictures = createWordPictures(await zip.file('word/document.xml').async('string'));
+        const documentXml = await zip.file('word/document.xml').async('string');
+        const wordPictures = createWordPictures(documentXml);
+        const wordComments = await createWordComments(async name => (await zip.file(name)?.async('string')) ?? null, documentXml);
+        let source = buffer;
+        if (wordComments) {
+          const marked = await JSZip.loadAsync(buffer);
+          marked.file('word/document.xml', wordComments.documentXml);
+          source = await marked.generateAsync({ type: 'nodebuffer', compression: 'STORE' });
+        }
         const result = await mammoth.convertToHtml(
-          { buffer },
+          { buffer: source },
           {
             includeEmbeddedStyleMap: false,
             ...fonts.options,
@@ -399,6 +408,12 @@ async function openOfficeFile(filePath, options = {}) {
           }
         );
         html = fonts.finish(notesFromWord(result.value), MAX_DOCUMENT_TEXT_BYTES);
+        if (wordComments) {
+          const commented = wordComments.finish(html, MAX_DOCUMENT_TEXT_BYTES);
+          html = commented.html;
+          const notShown = importWarnings.indexOf(WARNING_MESSAGES.comments);
+          if (commented.complete && notShown >= 0) importWarnings.splice(notShown, 1);
+        }
         pictures = wordPictures.large;
         if (result.messages.some(item => /^Unrecognised (?:paragraph|run|table) style/.test(item.message)))
           conversionMessages = ['Some Word styles look different in Pages.'];

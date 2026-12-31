@@ -287,6 +287,7 @@ test(
         "tiny-picture",
         "underline",
         "footnotes",
+        "comments",
       ];
       for (const name of names)
         fs.copyFileSync(
@@ -307,6 +308,10 @@ test(
       assert.equal(photo.opened.pictures, 1);
       assert.equal(photo.untouched.sameBytes, true);
       assert.equal(photo.edited.originalKept, true);
+      // Changing a word keeps the original file, comments and all.
+      const notes = results.find((file) => file.name === "comments.docx");
+      assert.equal(notes.opened.comments, 2);
+      assert.equal(notes.edited.originalKept, true);
     }),
 );
 
