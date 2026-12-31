@@ -799,6 +799,46 @@ async function main() {
         main.close();
       }
     });
+
+    await cases.check('OF-004 project file', "Save the document as a Brightdesk project through the system's Save window, and read the project file back with Pages' own reader", async () => {
+      let main;
+      try {
+        main = await Page.open(page.mainPort, /./, 'node');
+      } catch (error) {
+        return { notRun: `The program's main process could not be reached with --inspect (${error.message}), so the system's Save window could not be answered.` };
+      }
+      const { openOfficeFile } = require('../src/file-service');
+      const folder = path.join(work, `Project ${M}`);
+      fs.mkdirSync(folder, { recursive: true });
+      const file = path.join(folder, `Copy ${M}.bdesk`);
+      const asked = internet.asked.length;
+      try {
+        await main.run(inMain(answerSystemWindows), { save: [file] });
+        // Save project is the command Pages' File page and keyboard shortcut run.
+        await page.run('() => { saveProject(); return true; }');
+        const windows = await until("the system's Save window", async () => {
+          const list = await main.run('() => globalThis.brightdeskTestWindows.asked');
+          return list.length && list;
+        }, 20);
+        const back = await until('the project file to be complete', async () => {
+          try {
+            const opened = await openOfficeFile(file, {});
+            return opened && JSON.stringify(opened).includes(words.imported) && opened;
+          } catch {
+            return false;
+          }
+        }, 30);
+        await until('Pages to say the project was saved', () => page.run("() => document.body.textContent.includes('Project saved')"), 15);
+        if (windows.length !== 1 || windows[0].kind !== 'save' || !windows[0].extensions.includes('bdesk')) throw new Error(`Pages asked for these windows: ${JSON.stringify(windows)}`);
+        const left = fs.readdirSync(folder).filter(name => name !== path.basename(file));
+        if (left.length) throw new Error(`Saving left other files behind: ${left.join(', ')}`);
+        if (internet.asked.length !== asked) throw new Error(`Saving asked the internet for: ${JSON.stringify(internet.asked.slice(asked))}`);
+        return `in the installed program, Save project opened the system's Save window (file types: ${windows[0].extensions.join(', ')}); answered with "${path.basename(file)}" in a folder of its own, Pages wrote a project file of ${fs.statSync(file).size} bytes that Pages' own reader opened with the document's words (${back.kind || 'project'}), said "Project saved", left no other file and asked nothing of the internet. The window was answered inside the program's main process, reached with --inspect, because an unattended test cannot click it.`;
+      } finally {
+        await main.run(inMain(restoreSystemWindows)).catch(() => {});
+        main.close();
+      }
+    });
     page.close();
     await cutPower(child);
 
@@ -837,7 +877,6 @@ async function main() {
     });
 
     report.notRun = [
-      { id: 'OF-004 other export formats', reason: 'The Word file ("OF-004 export file"), OpenDocument text ("OF-004 OpenDocument file and the Open window") Rich Text, LaTeX, Markdown and plain text ("OF-004 text formats") and PDF ("OF-004 PDF") were written through the system Save window here; Brightdesk project files were not.' },
       { id: 'OF-007 language-resource download', reason: 'Brightdesk Pages offers no online language-resource download; its language packs, grammar rules and thesaurus are bundled.' },
       { id: 'OF-011 dictation with a microphone', reason: 'The test computers have no microphone; only generated sound was given to the bundled speech model, so speech recognition itself was not verified.' },
       { id: 'OF-012 interrupted migration', reason: 'The earlier storage format is read in memory and written by the next save; there is no separate migration write to interrupt.' }
