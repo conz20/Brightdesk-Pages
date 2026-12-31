@@ -11,6 +11,7 @@ const { keepOfficialLanguageCopy } = require('./language-pack-store');
 const { keepSavedWorkOnDisk } = require('./storage-durability');
 const { guardUnsavedClose } = require('./unsaved-close-guard');
 const { recoverStoppedWindow, readWords } = require('./window-recovery');
+const { tellDamagedWork } = require('./damaged-work-message');
 
 blockSpellCheckDownloads(app);
 keepSavedWorkOnDisk(app);
@@ -250,14 +251,24 @@ ipcMain.handle('terms:decline', event => {
   app.quit();
   return { ok: true };
 });
-ipcMain.handle('window:unsaved', (event, unsaved) => {
+ipcMain.handle('window:unsaved', (event, unsaved, failed) => {
   if (!senderIsMainFrame(event)) throw new Error('Invalid sender.');
   unsavedChanges = unsaved === true;
-  closeGuard?.setUnsaved(unsavedChanges);
+  closeGuard?.setUnsaved(unsavedChanges, failed);
 });
 ipcMain.handle('window:language', (event, code) => {
   if (!senderIsMainFrame(event)) throw new Error('Invalid sender.');
   windowLanguage = code;
+});
+ipcMain.handle('work:damaged', (event, texts, language) => {
+  if (!senderIsMainFrame(event)) throw new Error('Invalid sender.');
+  return tellDamagedWork({
+    texts,
+    productName: 'Brightdesk Pages',
+    showMessageBox: options => dialog.showMessageBox(mainWindow, options),
+    showSaveDialog: options => dialog.showSaveDialog(mainWindow, options),
+    words: readWords(path.join(__dirname, 'window-words'), language)
+  });
 });
 ipcMain.handle('window:close-ready', (event, ready) => {
   if (!senderIsMainFrame(event)) throw new Error('Invalid sender.');

@@ -58,7 +58,8 @@ contextBridge.exposeInMainWorld('brightdesk', {
   savePrintedPdf: (choices, pages, count, title) => ipcRenderer.invoke('print:save-pdf', choices, pages, count, title),
   setTitleBarDark: dark => ipcRenderer.invoke('window:title-bar-dark', dark === true),
   setWindowLanguage: code => ipcRenderer.invoke('window:language', String(code)),
-  setUnsavedChanges: unsaved => ipcRenderer.invoke('window:unsaved', unsaved === true),
+  tellDamagedWork: (texts, language) => ipcRenderer.invoke('work:damaged', texts, language),
+  setUnsavedChanges: (unsaved, failed) => ipcRenderer.invoke('window:unsaved', unsaved === true, failed === true),
   onFinishClose: finish => ipcRenderer.on('window:finish-close', async (_event, choice) => {
     let ready = false;
     try { ready = await finish(choice) === true; } catch (error) { console.error('The document could not be saved before closing.', error); }

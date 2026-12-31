@@ -425,6 +425,10 @@ If the Pages window stops working, `src/window-recovery.js` says so and offers *
 
 `tests/window-recovery.e2e.test.js` stops the real window by force and looks for the saved work afterwards. It runs with the offline acceptance tests.
 
+When a save fails, closing the window says so and keeps it open until the work is saved or the person chooses otherwise.
+
+Saved work that cannot be read is never written over. Brightdesk Pages keeps the damaged copy on this computer, starts without it, says so in the chosen language and offers to save the copy as a file. The next damaged copy takes its place.
+
 ### Language files after an update
 
 Pages used to refuse the language file on the computer when it differed from its own, which every update with new wording would have caused. `src/language-pack-store.js` now replaces that file with the copy inside the program. A changed file is never used.
