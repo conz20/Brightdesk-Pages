@@ -35,7 +35,7 @@ Brightdesk Pages is its own separate program. It opens, works and closes without
 
 ## Languages
 
-The window of Pages, its menus and its File area can be shown in 52 languages: English (Australia), Amharic, Arabic, Bengali, Burmese, Chinese (Simplified and Traditional), Czech, Danish, Dutch, Filipino, Finnish, French, German, Greek, Gujarati, Hausa, Hebrew, Hindi, Hungarian, Igbo, Indonesian, Italian, Japanese, Kannada, Khmer, Korean, Malay, Malayalam, Marathi, Nepali, Norwegian (Bokmål), Persian, Polish, Portuguese (Brazil), Punjabi, Romanian, Russian, Sinhala, Slovak, Spanish, Swahili, Swedish, Tamil, Telugu, Thai, Turkish, Ukrainian, Urdu, Vietnamese, Yoruba and Zulu. Arabic, Hebrew, Persian and Urdu are shown right to left.
+The window of Pages, its menus and its File area can be shown in 59 languages: English (Australia), English for the United States, the United Kingdom, Canada, New Zealand, Ireland, South Africa and India (the same words, with each country's spelling, such as color and organize in American English), Amharic, Arabic, Bengali, Burmese, Chinese (Simplified and Traditional), Czech, Danish, Dutch, Filipino, Finnish, French, German, Greek, Gujarati, Hausa, Hebrew, Hindi, Hungarian, Igbo, Indonesian, Italian, Japanese, Kannada, Khmer, Korean, Malay, Malayalam, Marathi, Nepali, Norwegian (Bokmål), Persian, Polish, Portuguese (Brazil), Punjabi, Romanian, Russian, Sinhala, Slovak, Spanish, Swahili, Swedish, Tamil, Telugu, Thai, Turkish, Ukrainian, Urdu, Vietnamese, Yoruba and Zulu. Arabic, Hebrew, Persian and Urdu are shown right to left.
 
 - **Words typed while a Word document is opening are saved**: Pages now compares a Word document with how it opened. Before, words typed in the first moment could be left out when saving to Word, without a warning. The offline check types at that exact moment, in a letter with a table and in a plain letter.
 - **Installer security fix (plist)**: the installer maker now uses plist 6.0.0, which fixes the binary parser problem GHSA-rwwr-mcmf-whxp. `tests/plist-security.test.js` keeps it that way until electron-builder ships the fix itself.
@@ -456,3 +456,7 @@ Windows and Linux checks run on every change to Brightdesk Pages. The Mac checks
 ### Dependency security note
 
 The build-time `js-yaml` dependency is locked to patched version `4.3.3` to address GHSA-2xrw-5p2q-h55j, as in the other nine Brightdesk apps. This is a dependency and lockfile security update only; it does not change the product, customer data formats or how Pages works.
+
+## Repository maintenance
+
+Brightdesk Pages includes automated repository maintenance checks and supporting scripts. These run outside the Pages application and are not bundled into the desktop app, do not add customer-facing screens or features, and do not change the app's offline-first behaviour. Changes to internal maintenance tooling are validated separately from the Pages product.
