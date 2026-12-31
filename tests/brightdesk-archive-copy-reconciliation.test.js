@@ -1,0 +1,233 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { spawnSync } = require('node:child_process');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { createHash } = require('node:crypto');
+
+const root = path.join(__dirname, '..');
+const script = path.join(root, 'scripts', 'brightdesk-archive', 'reconcile-archive-copy.sh');
+const workflow = fs.readFileSync(
+  path.join(root, '.github', 'workflows', 'brightdesk-archive-copy-reconciliation.yml'),
+  'utf8',
+);
+const cleanEnv = Object.fromEntries(
+  Object.entries(process.env).filter(([key]) => !key.startsWith('GIT_')),
+);
+
+function git(args, cwd, env = cleanEnv) {
+  const result = spawnSync('git', args, { cwd, env, encoding: 'utf8' });
+  assert.equal(result.status, 0, 'git ' + args.join(' ') + ' failed: ' + result.stderr);
+  return result.stdout.trim();
+}
+
+function commit(work, message, files) {
+  for (const [name, value] of Object.entries(files)) {
+    const file = path.join(work, name);
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, value);
+  }
+  git(['add', '-A'], work);
+  git(
+    ['-c', 'user.name=Recovery test', '-c', 'user.email=recovery-test@example.invalid', 'commit', '-q', '-m', message],
+    work,
+  );
+  return git(['rev-parse', 'HEAD'], work);
+}
+
+function setUp() {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'brightdesk-copy-return-'));
+  const primary = path.join(dir, 'primary.git');
+  const copy = path.join(dir, 'copy.git');
+  const work = path.join(dir, 'work');
+  const stateWork = path.join(dir, 'state-work');
+  const packageDir = path.join(dir, 'package');
+  fs.mkdirSync(packageDir);
+  git(['init', '--quiet', '--bare', primary], dir);
+  git(['init', '--quiet', '--bare', copy], dir);
+  git(['init', '--quiet', '--initial-branch=main', work], dir);
+  const pagesSha = commit(work, 'saved Pages version', { 'pages.txt': 'recover me\n' });
+  git(
+    ['push', '-q', copy, 'HEAD:refs/archive/Brightdesk-Pages/heads/main'],
+    work,
+  );
+
+  const notesCopySha = commit(work, 'saved Notes version', { 'notes.txt': 'copy version\n' });
+  git(
+    ['push', '-q', copy, 'HEAD:refs/archive/Brightdesk-Notes/heads/main'],
+    work,
+  );
+
+  git(['init', '-q', '--initial-branch=main', stateWork], dir);
+  const manifest = {
+    schema_version: 1,
+    repository_count: 29,
+    archive_repository: 'conz20/Brightdesk-Archives',
+    archive_self_recovery: { status: 'verified' },
+  };
+  const stateSha = commit(stateWork, 'primary state', {
+    'ARCHIVE-MANIFEST.json': JSON.stringify(manifest, null, 2) + '\n',
+    'VERSION-REGISTER.json': JSON.stringify({ schema_version: 2, repositories: [] }, null, 2) + '\n',
+  });
+  git(
+    ['push', '-q', copy, 'HEAD:refs/heads/brightdesk-archive-state'],
+    stateWork,
+  );
+  git(
+    ['push', '-q', primary, 'HEAD:refs/heads/brightdesk-archive-state'],
+    stateWork,
+  );
+
+  // The primary already has a different Notes ref. Recovery must never replace it.
+  const notesPrimarySha = commit(work, 'primary Notes version', { 'notes.txt': 'primary version\n' });
+  git(
+    ['push', '-q', primary, notesPrimarySha + ':refs/archive/Brightdesk-Notes/heads/main'],
+    work,
+  );
+
+  const bundle = path.join(packageDir, 'Brightdesk-Archives.bundle');
+  git(['--git-dir=' + copy, 'bundle', 'create', bundle, '--all'], dir);
+  git(['bundle', 'verify', bundle], dir);
+  const bundleBytes = fs.statSync(bundle).size;
+  const bundleSha = createHash('sha256').update(fs.readFileSync(bundle)).digest('hex');
+  const refCount = git(
+    ['--git-dir=' + copy, 'for-each-ref', '--format=%(refname)'],
+    dir,
+  ).split('\n').filter(Boolean).length;
+  const recoveryManifest = {
+    schema_version: 2,
+    source_repository: 'conz20/Brightdesk-Archives',
+    private_recovery_repository: 'conz20/Brightdesk-Archives-Copy',
+    created_at_utc: '2026-12-31T00:00:00Z',
+    archive_head: stateSha,
+    git_ref_count: refCount,
+    bundle_file: 'Brightdesk-Archives.bundle',
+    bundle_bytes: bundleBytes,
+    bundle_sha256: bundleSha,
+    git_lfs: {
+      object_count: 0,
+      payload_bytes: 0,
+      archive_file: null,
+      archive_bytes: 0,
+      archive_sha256: null,
+      chunk_bytes: 1900000000,
+      chunks: [],
+    },
+    verification: {
+      source_git_fsck: 'passed',
+      bundle_verify: 'passed',
+      local_restore_git_fsck: 'passed',
+    },
+  };
+  fs.writeFileSync(
+    path.join(packageDir, 'Brightdesk-Archives.recovery.json'),
+    JSON.stringify(recoveryManifest, null, 2) + '\n',
+  );
+  fs.writeFileSync(
+    path.join(packageDir, 'Brightdesk-Archives.bundle.sha256'),
+    bundleSha + '  Brightdesk-Archives.bundle\n',
+  );
+
+  return {
+    dir,
+    primary,
+    copy,
+    packageDir,
+    pagesSha,
+    notesCopySha,
+    notesPrimarySha,
+    stateSha,
+  };
+}
+
+function run(t, overrides = {}) {
+  return spawnSync('bash', [script], {
+    encoding: 'utf8',
+    cwd: root,
+    timeout: 120000,
+    env: {
+      ...cleanEnv,
+      RUNNER_TEMP: path.join(t.dir, 'runner'),
+      GITHUB_STEP_SUMMARY: path.join(t.dir, 'summary.md'),
+      GITHUB_RUN_ID: 'test-42',
+      GITHUB_RUN_ATTEMPT: '1',
+      RECOVERY_PACKAGE_DIR: t.packageDir,
+      ARCHIVE_URL: t.primary,
+      ARCHIVE_SSH_URL: t.primary,
+      RECOVERY_RECEIPT_TOKEN: '',
+      ...overrides,
+    },
+  });
+}
+
+test('returns missing saved refs to primary Archives and records the request and result there', () => {
+  const t = setUp();
+  try {
+    const result = run(t);
+    assert.equal(result.status, 0, result.stdout + result.stderr);
+    assert.equal(
+      git(['--git-dir=' + t.primary, 'rev-parse', 'refs/archive/Brightdesk-Pages/heads/main'], t.dir),
+      t.pagesSha,
+      'the missing Pages save point must return to primary Archives',
+    );
+    assert.equal(
+      git(['--git-dir=' + t.primary, 'rev-parse', 'refs/archive/Brightdesk-Notes/heads/main'], t.dir),
+      t.notesPrimarySha,
+      'an existing, different primary ref must never be overwritten',
+    );
+    const stateDir = path.join(t.dir, 'state-check');
+    git(['clone', '-q', '--branch', 'brightdesk-archive-state', t.primary, stateDir], t.dir);
+    const saved = JSON.parse(
+      fs.readFileSync(path.join(stateDir, 'ARCHIVE-MANIFEST.json'), 'utf8'),
+    );
+    assert.equal(saved.archive_self_recovery.last_retrieval_request.repository, 'conz20/Brightdesk-Archives');
+    assert.equal(saved.archive_self_recovery.last_reconciliation.status, 'completed_with_conflicts');
+    assert.equal(saved.archive_self_recovery.last_reconciliation.restored_ref_count, 1);
+    assert.equal(saved.archive_self_recovery.last_reconciliation.conflict_ref_count, 1);
+    assert.match(result.summary, /Recovered items returned to primary Archives/);
+  } finally {
+    fs.rmSync(t.dir, { recursive: true, force: true });
+  }
+});
+
+test('rejects a damaged recovery bundle before changing primary Archives', () => {
+  const t = setUp();
+  try {
+    fs.appendFileSync(path.join(t.packageDir, 'Brightdesk-Archives.bundle'), 'damaged');
+    const result = run(t);
+    assert.notEqual(result.status, 0, result.stdout + result.stderr);
+    assert.equal(
+      git(['--git-dir=' + t.primary, 'for-each-ref', '--format=%(refname)'], t.dir),
+      'refs/heads/brightdesk-archive-state\nrefs/archive/Brightdesk-Notes/heads/main',
+      'no recovered refs may be pushed from a damaged package',
+    );
+    assert.match(result.stderr, /checksum|SHA-256|checksum/i);
+  } finally {
+    fs.rmSync(t.dir, { recursive: true, force: true });
+  }
+});
+
+test('production workflow verifies with the Archives Rust engine and scopes writes to the two backup repositories', () => {
+  assert.match(workflow, /github\.ref == 'refs\/heads\/main' && github\.actor == 'conz20'/);
+  assert.match(workflow, /vars\.BRIGHTDESK_ARCHIVE_SELF_RECOVERY_ENABLED == 'true'/);
+  assert.match(workflow, /permission-contents: read/);
+  assert.match(workflow, /repositories: Brightdesk-Archives-Copy/);
+  assert.match(workflow, /permission-contents: write/);
+  assert.match(workflow, /REQUIRE_RECOVERY_ENGINE: 'true'/);
+  assert.match(workflow, /cargo build --release --locked/);
+  assert.match(workflow, /brightdesk-recovery-engine/);
+  assert.match(workflow, /Brightdesk-Archives-Copy/);
+  assert.match(workflow, /BRIGHTDESK_ARCHIVE_DEPLOY_KEY/);
+  assert.match(workflow, /brightdesk-archive-copy-reconciliation/);
+  assert.doesNotMatch(workflow, /AI-Feature-Hider/);
+});
+
+test('reconciliation never force-pushes and only restores missing refs', () => {
+  const source = fs.readFileSync(script, 'utf8');
+  assert.doesNotMatch(source, /push[^\\n]*(--force|-f\\s|\\+refs)/);
+  assert.match(source, /primary_refs/);
+  assert.match(source, /refs\/archive/);
+  assert.match(source, /last_retrieval_request/);
+  assert.match(source, /last_reconciliation/);
+});
