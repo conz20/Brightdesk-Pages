@@ -210,6 +210,12 @@ The rules for hyphens come from hyphen 1.14.1 by Yevhen Tiurin (ISC licence). Th
 
 **Known boundaries:** This is not full Word feature parity. A long paragraph or table of contents is not split across pages; a Word file that is opened shows its tables without their colours and styles; recovery currently covers the active document only; local Read Aloud voice availability varies by operating system and installed voices. The style gallery is not a complete editable Styles manager. Footnotes, citations, bibliography, document comparison, Zotero, macros, collaboration and customer AI services are not included in this feature slice. DOCX conversion is not a guarantee of perfect round-trip fidelity. Track changes follows words only: new paragraphs, formatting, pictures and tables are not tracked, and text pasted while it is on arrives without formatting. Comments and tracked changes in a Word file are not read when it is opened.
 
+## Mac install window and Linux software centres
+
+The `.dmg` opens a window in the colours of the Brightdesk Pages icon, with the steps for opening it the first time. `scripts/make-mac-window.js` draws only the background, from `installer/mac-window/layout.js`; the icon in the window is the product's own. The window still needs to be looked at on a real Mac.
+
+`installer/linux/org.brightdesk.pages.metainfo.xml` is what Linux software centres show about Brightdesk Pages. The `.deb` puts it in place. Screenshots and the release date are added when the first version is published.
+
 ## Desktop installers
 
 Choose the installer for your computer:
