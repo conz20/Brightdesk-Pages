@@ -113,8 +113,8 @@ function plan({ primary, copy, required = null, superseded = new Set(), time }) 
     superseded: 0,
   };
 
-  const wanted = (ref, sha) =>
-    !required || required.some((item) => item.ref === ref && (!item.commit_sha || item.commit_sha === sha));
+  const asked = new Set((required || []).map((item) => item.ref + ' ' + (item.commit_sha || 'any')));
+  const wanted = (ref, sha) => !required || asked.has(ref + ' ' + sha) || asked.has(ref + ' any');
   const create = (ref, sha, savedAs, kind) => {
     result.items.push({ ref, commit_sha: sha, saved_as: savedAs, kind });
     taken.add(savedAs);
@@ -175,6 +175,30 @@ function requiredItems(register, manifest) {
   return { items: [...items.values()], invalid };
 }
 
+/**
+ * Add saved versions that no record mentions but an older recovery point lists and
+ * primary lacks. `lists` runs newest first. Branches and tags of Archives itself
+ * are left out: people delete those on purpose. A dated version never changes, so
+ * if copies disagree about one and no record settles it, it is disputed.
+ */
+function addOlderItems(required, primary, lists) {
+  const settled = new Set(required.map((item) => item.ref));
+  const found = new Map();
+  const disputed = new Set();
+  for (const list of lists) {
+    for (const [ref, sha] of list) {
+      if (primary.has(ref) || settled.has(ref) || !isInScope(ref) || /^refs\/(heads|tags)\//.test(ref)) continue;
+      const known = found.get(ref);
+      const isDated = Boolean(archiveParts(ref)?.time) || ref.startsWith('refs/brightdesk-recovery/');
+      if (!known) found.set(ref, sha);
+      else if (known !== sha && isDated) disputed.add(ref);
+    }
+  }
+  for (const ref of disputed) found.delete(ref);
+  const items = [...found].map(([ref, sha]) => ({ ref, commit_sha: sha }));
+  return { items: [...required, ...items], disputed: disputed.size };
+}
+
 /** The required items that primary still does not hold, under any safe name. */
 function unsatisfied(items, primary) {
   const held = new Held(primary);
@@ -199,6 +223,15 @@ function main([command, ...args]) {
     print(requiredItems(json(args[0]), json(args[1])));
   } else if (command === 'unsatisfied') {
     print(unsatisfied(json(args[0]), parseRefs(text(args[1]))));
+  } else if (command === 'older') {
+    const [primary, required, ...lists] = args;
+    print(
+      addOlderItems(
+        json(required),
+        parseRefs(text(primary)),
+        lists.map((file) => parseRefs(text(file))),
+      ),
+    );
   } else if (command === 'plan') {
     const [primary, copy, time, required, superseded] = args;
     print(
@@ -232,5 +265,6 @@ module.exports = {
   preservedName,
   plan,
   requiredItems,
+  addOlderItems,
   unsatisfied,
 };

@@ -205,3 +205,34 @@ test(
     git(['rev-parse', STATE_REF], world.primary);
   }),
 );
+
+test(
+  'the real backup, the rehearsal and the recovery work together, even after a later backup misses the item',
+  inWorld(async (world) => {
+    const viaFile = { ARCHIVE_SSH_URL: 'file://' + world.primary };
+    const same = { GITHUB_RUN_ID: '779' };
+    const sha = world.commit({ 'a.txt': 'real work\n' });
+    world.setState();
+    world.setPrimary({ 'refs/heads/main': sha, 'refs/archive/Brightdesk-Pages/heads/main': sha });
+    git(['symbolic-ref', 'HEAD', 'refs/heads/main'], world.primary);
+    const passed = (result) => assert.equal(result.status, 0, result.output);
+
+    passed(await rehearse(world, 'prepare', same));
+    passed(await world.backup('1'));
+    const holder = world.releases[0].tag_name;
+    passed(await rehearse(world, 'remove', same));
+    fs.rmSync(path.join(world.primary, 'lfs'), { recursive: true });
+    passed(await world.backup('2'));
+    assert.equal(world.releases.length, 2);
+
+    passed(await world.run(viaFile));
+
+    passed(await rehearse(world, 'confirm', same));
+    const outcome = world.recovery().last_reconciliation;
+    assert.deepEqual(
+      outcome.source_recovery_points.map((point) => point.release_tag),
+      [holder],
+    );
+    assert.equal(world.receipts().length, 1);
+  }),
+);

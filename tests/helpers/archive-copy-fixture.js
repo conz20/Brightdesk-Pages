@@ -320,6 +320,10 @@ class World {
       if (this.releases.some((item) => item.tag_name === wanted.tag_name)) return reply(422, {});
       return reply(201, shown(this.addRelease(wanted.tag_name)));
     }
+    if (request.method === 'PATCH' && url.pathname.startsWith(`${base}/releases/`)) {
+      const release = this.releases.find((item) => item.id === Number(last));
+      return reply(200, shown(Object.assign(release, JSON.parse(body))));
+    }
     const upload = url.pathname.match(/^\/upload\/(\d+)\/assets$/);
     if (request.method === 'POST' && upload) {
       const release = this.releases.find((item) => item.id === Number(upload[1]));
@@ -337,6 +341,35 @@ class World {
     });
     await new Promise((resolve) => this.server.listen(0, '127.0.0.1', resolve));
     this.base = `http://127.0.0.1:${this.server.address().port}`;
+  }
+
+  /**
+   * Run the real, unmodified backup script. Only its two addresses are changed:
+   * web requests go to the local server and Git goes to the local primary.
+   */
+  backup(runId) {
+    const bin = path.join(this.dir, 'bin');
+    fs.mkdirSync(bin, { recursive: true });
+    fs.mkdirSync(path.join(this.dir, 'runner'), { recursive: true });
+    const curl = spawnSync('bash', ['-c', 'command -v curl'], { encoding: 'utf8' }).stdout.trim();
+    fs.writeFileSync(
+      path.join(bin, 'curl'),
+      `#!/usr/bin/env bash\nexec ${curl} "\${@/#https:\\/\\/api.github.com/${this.base}}"\n`,
+      { mode: 0o755 },
+    );
+    return runScript(this, 'backup-archive-repository.sh', [], {
+      PATH: bin + path.delimiter + process.env.PATH,
+      GITHUB_RUN_ID: runId,
+      ARCHIVE_SSH_KEY_PATH: 'unused',
+      GIT_SSH_COMMAND: 'false',
+      ARCHIVE_READ_TOKEN: this.credential,
+      RECOVERY_WRITE_TOKEN: this.credential,
+      GIT_CONFIG_COUNT: '2',
+      GIT_CONFIG_KEY_0: `url.file://${this.primary}.insteadOf`,
+      GIT_CONFIG_VALUE_0: 'https://github.com/conz20/Brightdesk-Archives.git',
+      GIT_CONFIG_KEY_1: `url.${this.primary}.insteadOf`,
+      GIT_CONFIG_VALUE_1: 'git@github.com:conz20/Brightdesk-Archives.git',
+    });
   }
 
   /** Run the real controller. Each run gets its own run ID, as on GitHub. */

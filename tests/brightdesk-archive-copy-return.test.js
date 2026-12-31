@@ -91,7 +91,8 @@ test(
     succeeded(await world.run());
 
     assert.equal(world.dataRefs()[NOTES_MAIN], sha);
-    const ids = older.assets.map((asset) => `/assets/${asset.id}`);
+    // Only the contents list at the start of an older bundle is read.
+    const ids = older.assets.filter((asset) => asset.name !== FILE.bundle).map((asset) => `/assets/${asset.id}`);
     assert.ok(!world.requests.some((line) => ids.some((id) => line.endsWith(id))), 'the older copy was not needed');
   }),
 );
@@ -212,6 +213,59 @@ test(
     succeeded(await world.run());
 
     assert.equal(world.dataRefs()[NOTES_MAIN], sha);
+  }),
+);
+
+test(
+  'notices a lost version that Version History never listed, when only an older recovery point holds it',
+  inWorld(async (world) => {
+    const { refs } = healthy(world);
+    const branch = saved(PAGES, '22', 'heads/feat/side-branch');
+    const lost = world.commit({ 'a.txt': 'side branch\n' });
+    const records = 'refs/brightdesk-records/Brightdesk-Notes/latest';
+    const older = world.publish('24', { ...refs, [branch]: lost, [records]: lost, 'refs/heads/feat/old': lost });
+    world.publish('30', refs);
+
+    succeeded(await world.run());
+
+    assert.deepEqual(
+      world.dataRefs(),
+      { ...refs, [branch]: lost, [records]: lost },
+      'saved versions return; an old working branch of Archives itself does not',
+    );
+    assert.deepEqual(sources(world), [older.tag_name]);
+  }),
+);
+
+test(
+  'when copies disagree about a lost version and no record settles it, nothing is chosen and a person is told',
+  inWorld(async (world) => {
+    const { refs } = healthy(world);
+    world.publish('23', { [OLD]: world.commit({ 'a.txt': 'one answer\n' }) });
+    world.publish('24', { [OLD]: world.commit({ 'a.txt': 'another answer\n' }) });
+    world.publish('30', refs);
+
+    failed(await world.run());
+
+    assertUnchanged(world, refs);
+    assert.equal(world.recovery().last_reconciliation.status, 'incomplete');
+    assert.equal(world.recovery().last_reconciliation.disputed_item_count, 1);
+  }),
+);
+
+test(
+  'when copies disagree, Version History decides which one is right',
+  inWorld(async (world) => {
+    const { refs } = healthy(world);
+    const right = world.commit({ 'a.txt': 'right\n' });
+    world.setState({ history: { 'Brightdesk-Pages': [[OLD, right]] } });
+    world.publish('23', { [OLD]: right });
+    world.publish('24', { [OLD]: world.commit({ 'a.txt': 'wrong\n' }) });
+    world.publish('30', refs);
+
+    succeeded(await world.run());
+
+    assert.deepEqual(world.dataRefs(), { ...refs, [OLD]: right });
   }),
 );
 

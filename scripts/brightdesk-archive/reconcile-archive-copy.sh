@@ -6,8 +6,9 @@
 #   2. The newest recovery point is downloaded and fully verified.
 #   3. Git LFS files go to primary and are read back; only then are refs added.
 #   4. Refs are created, never moved: a ref that already exists is left alone.
-#   5. If primary's Version History, or a request the owner recorded, still names
-#      a version primary lacks, older recovery points are searched, newest first.
+#   5. The contents list of every older recovery point is compared with primary.
+#      Versions primary still lacks are returned from the newest sound point that
+#      holds them, including any its Version History or an owner request names.
 #   6. Primary records the result, and the copy receives a private receipt.
 #
 # Public logs show counts and reason codes only. Exact refs, commits and release
@@ -270,6 +271,27 @@ open_point() {
   check_git && check_lfs && check_engine
 }
 
+# A bundle starts with a plain list of what it holds, ending at an empty line. Read
+# just that from each older point. It only decides which points are worth opening;
+# nothing is returned before the whole package has been verified.
+read_older_lists() { # read_older_lists <first index>
+  local position id
+  for (( position = $1; position < points; position++ )); do
+    if (( SECONDS > search_seconds )); then
+      search_stopped=true
+      return
+    fi
+    id="$(jq -r --arg name "$BUNDLE" ".[$position].assets[] | select(.name == \$name) | .id" "$work/points.json")"
+    [[ "$id" =~ ^[0-9]+$ ]] || continue
+    copy_api octet-stream "$api/repos/$COPY_REPOSITORY/releases/assets/$id" 2> /dev/null |
+      LC_ALL=C sed '/^$/q' > "$work/list" || true # Stopping early is expected here.
+    if LC_ALL=C grep -qaE '^# v[23] git bundle$' <(head -n 1 "$work/list") && [[ -z "$(tail -n 1 "$work/list" | tr -d '\0')" ]]; then
+      mv "$work/list" "$work/list-$position"
+      lists+=("$work/list-$position")
+    fi
+  done
+}
+
 # --- Returning material ------------------------------------------------------
 
 read_primary() { git ls-remote --refs "$primary_url" > "$work/primary-refs" 2> "$work/git.log"; }
@@ -483,7 +505,7 @@ if [[ -z "$local_package" ]]; then
 fi
 
 restored=0 preserved=0 already=0 checked=0 lfs_count=0 lfs_status="not_present"
-newest_refused=false search_stopped=false first_tag="" first_id=0
+newest_refused=false search_stopped=false first_tag="" first_id=0 disputed=0 lists=()
 scope=- # Everything from the first sound point; after that, only what is still missing.
 for (( index = 0; index < points; index++ )); do
   if [[ "$scope" != "-" ]]; then
@@ -494,12 +516,24 @@ for (( index = 0; index < points; index++ )); do
     fi
   fi
   checked=$((checked + 1))
+  if [[ -f "$work/list-$index" ]]; then
+    : > "$work/superseded"
+    make_plan "$work/list-$index" "$scope" || fail plan_failed "An older recovery point could not be compared."
+    jq -e '.items | length > 0' "$work/plan.json" > /dev/null || continue
+  fi
   if open_point "$index" "$scope"; then
     if [[ "$scope" == "-" ]]; then
       first_tag="$(point_field tag_name)"
       first_id="$(point_field id)"
     fi
     return_from_point "$scope"
+    if [[ "$scope" == "-" ]]; then
+      read_older_lists "$((index + 1))"
+      node "$here/plan-copy-return.js" older "$work/primary-refs" "$work/required.json" "${lists[@]}" > "$work/older.json" ||
+        fail plan_failed "The older recovery points could not be compared."
+      jq '.items' "$work/older.json" > "$work/required.json"
+      disputed="$(jq '.disputed' "$work/older.json")"
+    fi
     scope="$work/remaining.json"
     node "$here/plan-copy-return.js" unsatisfied "$work/required.json" "$work/primary-refs" > "$work/remaining.next" ||
       fail plan_failed "The remaining items could not be worked out."
@@ -512,7 +546,7 @@ done
 [[ "$scope" != "-" ]] || fail no_usable_recovery_point "No recovery point passed verification."
 
 unresolved="$(jq length "$work/remaining.json")"
-if (( unresolved > 0 || invalid_requests > 0 )); then
+if (( unresolved > 0 || invalid_requests > 0 || disputed > 0 )) || [[ "$search_stopped" == "true" ]]; then
   status="incomplete"
 elif (( preserved > 0 )); then
   status="completed_with_conflicts"
@@ -534,12 +568,12 @@ update_state "recovery(archive): record emergency copy return result" '
       git_lfs_object_count:$lfs, git_lfs_transfer:$lfs_status, existing_primary_refs_overwritten:0,
       recovery_points_checked:$checked, rejected_recovery_points:$rejected[0], source_recovery_points:$sources[0],
       unresolved_item_count:($remaining[0] | length), unresolved_items:$remaining[0][:200],
-      invalid_request_count:$invalid, search_stopped_early:$stopped,
+      invalid_request_count:$invalid, disputed_item_count:$disputed, search_stopped_early:$stopped,
       verification:"all_returned_refs_read_back_at_exact_saved_sha", primary_remains_authoritative:true,
       acknowledgement:{status:$ack, receipt_tag:$receipt}}' \
   --arg id "$request_id" --arg at "$(now)" --arg copy "$COPY_REPOSITORY" --arg tag "$first_tag" --argjson rid "$first_id" \
   --arg status "$status" --argjson restored "$restored" --argjson preserved "$preserved" --argjson already "$already" \
-  --argjson lfs "$lfs_count" --arg lfs_status "$lfs_status" --argjson checked "$checked" --argjson invalid "$invalid_requests" \
+  --argjson lfs "$lfs_count" --arg lfs_status "$lfs_status" --argjson checked "$checked" --argjson invalid "$invalid_requests" --argjson disputed "$disputed" \
   --argjson stopped "$search_stopped" --arg ack "$acknowledgement" --arg receipt "$receipt_tag" \
   --slurpfile rejected "$work/rejected.json" --slurpfile sources "$work/sources.json" --slurpfile remaining "$work/remaining.json" ||
   fail state_update "Material was returned, but primary Archives could not record the result."
@@ -571,7 +605,7 @@ fi
 
 problem=false
 if [[ "$status" == "incomplete" ]]; then
-  echo "::error::Recovery is incomplete: $unresolved item(s) not found, $invalid_requests invalid request(s), search stopped early: $search_stopped."
+  echo "::error::Recovery is incomplete: $unresolved item(s) not found, $invalid_requests invalid request(s), $disputed item(s) on which copies disagree, search stopped early: $search_stopped."
   problem=true
 fi
 if [[ "$newest_refused" == "true" ]]; then
