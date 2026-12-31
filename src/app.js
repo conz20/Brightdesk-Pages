@@ -2527,7 +2527,7 @@ function paginatePagesDocument() {
   editor.style.gap = '24px';
   editor.style.overflow = 'visible';
 
-  pageGroups.forEach((indices, pageIndex) => {
+  const pages = pageGroups.map((indices, pageIndex) => {
     const page = settled ? existingPages[pageIndex] : document.createElement('div');
     const turn = flowPages?.[pageIndex]?.turn;
     const settings = turn ? { ...documentSettings, orientation: turn } : documentSettings;
@@ -2563,13 +2563,19 @@ function paginatePagesDocument() {
     }
     showPagesRunning(page, pageIndex + 1, pageGroups.length);
     page.classList.remove('is-overflowing');
+    return { page, height: dimensions.height, columns: flowPages?.[pageIndex]?.columns };
+  });
+  // Measured when every page is there. Measuring each one as it is added lays the whole document out every time.
+  for (const { page, height, columns } of pages) {
     // One long paragraph in columns: the page grows until the last column is inside it.
-    for (let more = 1; more < 40 && page.scrollWidth > page.clientWidth + 1 && flowPages?.[pageIndex]?.columns > 1; more++) page.style.height = `${dimensions.height + more * 100}px`;
-    if (page.scrollHeight > page.clientHeight + 1) {
-      page.classList.add('is-overflowing');
-      page.style.height = `${page.scrollHeight}px`;
-      page.style.minHeight = `${page.scrollHeight}px`;
-    }
+    for (let more = 1; more < 40 && columns > 1 && page.scrollWidth > page.clientWidth + 1; more++) page.style.height = `${height + more * 100}px`;
+  }
+  const heights = pages.map(({ page }) => (page.scrollHeight > page.clientHeight + 1 ? page.scrollHeight : 0));
+  pages.forEach(({ page }, at) => {
+    if (!heights[at]) return;
+    page.classList.add('is-overflowing');
+    page.style.height = `${heights[at]}px`;
+    page.style.minHeight = `${heights[at]}px`;
   });
 
   if (launchAppId === 'pages') { dressPagesTables(); if (settled) placePagesLineNumbers(); }

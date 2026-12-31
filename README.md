@@ -420,6 +420,10 @@ The macOS installer is universal: it runs on Apple-chip and Intel Macs. After th
 
 Linux builds are named `…-x86_64.AppImage` and `…-amd64.deb`. The installer check and the in-product download expected `x64`, which is never produced, so the check failed and the download address was wrong. Both now use the real names.
 
+### Long documents
+
+Pages lays a document out once when it opens, however many pages it has. `npm run test:offline` checks this in the real window with a document of about a hundred pages.
+
 ### Language files after an update
 
 Pages used to refuse the language file on the computer when it differed from its own, which every update with new wording would have caused. `src/language-pack-store.js` now replaces that file with the copy inside the program. A changed file is never used.
