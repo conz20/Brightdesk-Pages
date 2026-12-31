@@ -161,6 +161,508 @@ primary_before="$work/primary-before.tsv"
 git ls-remote --refs "$ARCHIVE_SSH_URL" > "$primary_before" ||
   { echo "::error::Could not read primary Archives. Nothing was restored."; exit 1; }
 
+# Do not create a new request/manifest commit on a healthy daily run. The
+# canonical state branch is administrative and is intentionally excluded from
+# the preflight difference count; its commit history remains in primary.
+declare -A preflight_primary_sha=()
+while IFS=
+if grep -q $'\trefs/heads/'"$STATE_BRANCH"'$' "$primary_before"; then
+  state_request="$work/request-state"
+  git clone --quiet --single-branch --branch "$STATE_BRANCH" "$ARCHIVE_SSH_URL" "$state_request" ||
+    { echo "::error::Could not open primary Archives status branch."; exit 1; }
+  state_manifest="$state_request/ARCHIVE-MANIFEST.json"
+  jq -e '.repository_count == 29 and (.repositories | length == 29) and (.archive_self_recovery | type == "object")' "$state_manifest" >/dev/null ||
+    { echo "::error::Primary Archives status file is invalid."; exit 1; }
+  jq --arg id "$request_id" --arg time "$requested_at" --arg tag "$release_tag" --argjson rid "$release_id" '
+    .archive_self_recovery.last_retrieval_request = {
+      request_id:$id, requested_at_utc:$time,
+      repository:"conz20/Brightdesk-Archives", source_repository:"conz20/Brightdesk-Archives",
+      recovery_repository:"conz20/Brightdesk-Archives-Copy",
+      recovery_release_tag:$tag, recovery_release_id:$rid,
+      intent:"restore_missing_refs_and_lfs_objects_only",
+      overwrite_existing_primary_data:false
+    }' "$state_manifest" > "$work/request-manifest.json"
+  cp "$work/request-manifest.json" "$state_manifest"
+  git -C "$state_request" config user.name "Brightdesk Archive Automation"
+  git -C "$state_request" config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+  git -C "$state_request" add -- ARCHIVE-MANIFEST.json
+  git -C "$state_request" commit --quiet -m "recovery(archive): request missing material from emergency copy"
+  git -C "$state_request" push --quiet origin "HEAD:refs/heads/$STATE_BRANCH" ||
+    { echo "::error::Primary Archives could not record its recovery request."; exit 1; }
+fi
+
+# Refresh primary refs after the request. A concurrent primary write is therefore
+# visible to the comparison and is not overwritten.
+primary_refs="$work/primary-refs.tsv"
+git ls-remote --refs "$ARCHIVE_SSH_URL" > "$primary_refs" ||
+  { echo "::error::Could not re-read primary Archives."; exit 1; }
+declare -A primary_sha=()
+while IFS=$'\t' read -r sha ref; do
+  [[ -n "$sha" && -n "$ref" ]] && primary_sha["$ref"]="$sha"
+done < "$primary_refs"
+
+copy_refs="$work/copy-refs.tsv"
+git --git-dir="$copy_git" for-each-ref --format='%(objectname)%09%(refname)' > "$copy_refs"
+missing="$work/missing-refspecs.txt"
+preserve="$work/preserve-conflicts.txt"
+return_specs="$work/return-refspecs.txt"
+: > "$missing"
+: > "$preserve"
+restored_count=0
+conflict_count=0
+preserved_conflict_count=0
+
+while IFS=$'\t' read -r sha ref; do
+  case "$ref" in
+    refs/heads/*|refs/tags/*|refs/archive/*|refs/brightdesk-records/*|refs/brightdesk-recovery/*) ;;
+    *) continue ;;
+  esac
+  if [[ -z "${primary_sha[$ref]+present}" ]]; then
+    printf '%s:%s\n' "$sha" "$ref" >> "$missing"
+    restored_count=$((restored_count + 1))
+  elif [[ "${primary_sha[$ref]}" != "$sha" ]]; then
+    # The request itself advances this mutable status branch. Its older
+    # snapshot is still worth preserving, but it is not treated as a conflict.
+    if [[ "$ref" != "refs/heads/$STATE_BRANCH" ]]; then
+      conflict_count=$((conflict_count + 1))
+    fi
+    # Preserve emergency-copy versions in Archives' normal saved-version
+    # namespace when possible, so its existing version browser can find them.
+    # The original ref remains exactly as it was in primary Archives.
+    recovery_ref=""
+    if [[ "$ref" == refs/archive/* ]]; then
+      archive_path="${ref#refs/archive/}"
+      archive_repository="${archive_path%%/*}"
+      archive_relative="${archive_path#*/}"
+      case "$archive_relative" in
+        heads/*|tags/*)
+          snapshot_path="$archive_relative"
+          ;;
+        snapshots/*)
+          snapshot_tail="${archive_relative#snapshots/}"
+          snapshot_path="${snapshot_tail#*/}"
+          ;;
+        *)
+          snapshot_path=""
+          ;;
+      esac
+      if [[ "$snapshot_path" == heads/* || "$snapshot_path" == tags/* ]]; then
+        recovery_ref="refs/archive/$archive_repository/snapshots/$recovery_stamp/$snapshot_path"
+      fi
+    fi
+    if [[ -z "$recovery_ref" ]]; then
+      source_path="$(sed 's#^refs/##' <<< "$ref")"
+      recovery_ref="refs/brightdesk-recovery/from-copy/$source_path/$sha"
+    fi
+    if [[ -z "${primary_sha[$recovery_ref]+present}" ]]; then
+      printf '%s:%s\n' "$sha" "$recovery_ref" >> "$preserve"
+      preserved_conflict_count=$((preserved_conflict_count + 1))
+    elif [[ "${primary_sha[$recovery_ref]}" == "$sha" ]]; then
+      preserved_conflict_count=$((preserved_conflict_count + 1))
+    else
+      echo "::error::A recovery reference already exists with different content. No existing primary reference was changed."
+      exit 1
+    fi
+  fi
+done < "$copy_refs"
+
+cat "$missing" "$preserve" > "$return_specs"
+git --git-dir="$copy_git" remote add primary "$ARCHIVE_SSH_URL"
+if (( lfs_count > 0 )); then
+  GIT_DIR="$copy_git" git lfs push --all primary ||
+    { echo "::error::Primary Archives refused LFS objects. No saved refs were pushed."; exit 1; }
+fi
+
+# Missing refs and non-destructive preserved versions are atomically sent in
+# bounded batches. No existing primary ref is force-updated.
+batch_file="$work/current-batch.txt"
+: > "$batch_file"
+batch_count=0
+while IFS= read -r spec; do
+  [[ -n "$spec" ]] || continue
+  printf '%s\n' "$spec" >> "$batch_file"
+  batch_count=$((batch_count + 1))
+  if (( batch_count >= 100 )); then
+    mapfile -t batch < "$batch_file"
+    git --git-dir="$copy_git" push --quiet --atomic "$ARCHIVE_SSH_URL" "${batch[@]}" ||
+      { echo "::error::A return-ref batch was refused by primary Archives."; exit 1; }
+    : > "$batch_file"
+    batch_count=0
+  fi
+done < "$return_specs"
+if (( batch_count > 0 )); then
+  mapfile -t batch < "$batch_file"
+  git --git-dir="$copy_git" push --quiet --atomic "$ARCHIVE_SSH_URL" "${batch[@]}" ||
+    { echo "::error::The final return-ref batch was refused by primary Archives."; exit 1; }
+fi
+
+primary_after="$work/primary-after.tsv"
+git ls-remote --refs "$ARCHIVE_SSH_URL" > "$primary_after" ||
+  { echo "::error::Could not verify primary Archives after recovery."; exit 1; }
+declare -A final_sha=()
+while IFS=$'\t' read -r sha ref; do
+  [[ -n "$sha" && -n "$ref" ]] && final_sha["$ref"]="$sha"
+done < "$primary_after"
+while IFS= read -r spec; do
+  [[ -n "$spec" ]] || continue
+  expected="$(cut -d: -f1 <<< "$spec")"
+  ref="$(cut -d: -f2- <<< "$spec")"
+  [[ "${final_sha[$ref]:-}" == "$expected" ]] ||
+    { echo "::error::Returned version failed exact SHA read-back verification."; exit 1; }
+done < "$return_specs"
+
+status="completed"
+if (( conflict_count > 0 )); then
+  status="completed_with_conflicts"
+  echo "::warning::Some existing primary refs differed. Their emergency-copy versions were preserved under new recovery refs; originals were left untouched."
+fi
+completed_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+state_final="$work/final-state"
+git clone --quiet --single-branch --branch "$STATE_BRANCH" "$ARCHIVE_SSH_URL" "$state_final" ||
+  { echo "::error::Recovered data is present, but primary Archives status branch could not be reopened."; exit 1; }
+state_manifest="$state_final/ARCHIVE-MANIFEST.json"
+jq -e '.repository_count == 29 and (.repositories | length == 29) and (.archive_self_recovery | type == "object")' "$state_manifest" >/dev/null ||
+  { echo "::error::Primary Archives final status file is invalid."; exit 1; }
+jq --arg id "$request_id" --arg requested "$requested_at" --arg completed "$completed_at" \
+  --arg tag "$release_tag" --arg state "$status" --argjson rid "$release_id" \
+  --argjson restored "$restored_count" --argjson conflicts "$conflict_count" --argjson preserved "$preserved_conflict_count" '
+  .archive_self_recovery.last_retrieval_request //= {
+    request_id:$id, requested_at_utc:$requested,
+    repository:"conz20/Brightdesk-Archives", source_repository:"conz20/Brightdesk-Archives",
+    recovery_repository:"conz20/Brightdesk-Archives-Copy",
+    recovery_release_tag:$tag, recovery_release_id:$rid,
+    intent:"restore_missing_refs_and_lfs_objects_only",
+    overwrite_existing_primary_data:false
+  }
+  | .archive_self_recovery.last_reconciliation = {
+    request_id:$id, completed_at_utc:$completed,
+    recovery_repository:"conz20/Brightdesk-Archives-Copy",
+    recovery_release_tag:$tag, recovery_release_id:$rid,
+    status:$state, restored_ref_count:$restored,
+    conflict_ref_count:$conflicts, conflict_versions_returned:$preserved, recovery_ref_prefix:"refs/brightdesk-recovery/from-copy/", existing_primary_refs_overwritten:0,
+    verification:"all_returned_refs_read_back_at_exact_saved_sha",
+    primary_remains_authoritative:true
+  }' "$state_manifest" > "$work/final-manifest.json"
+cp "$work/final-manifest.json" "$state_manifest"
+git -C "$state_final" config user.name "Brightdesk Archive Automation"
+git -C "$state_final" config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+git -C "$state_final" add -- ARCHIVE-MANIFEST.json
+git -C "$state_final" commit --quiet -m "recovery(archive): record emergency copy return result"
+git -C "$state_final" push --quiet origin "HEAD:refs/heads/$STATE_BRANCH" ||
+  { echo "::error::Primary Archives was recovered, but the recovery result could not be recorded."; exit 1; }
+
+# Send a private acknowledgement to the emergency copy; the unique tag prefix
+# keeps receipts out of the emergency-backup release selector.
+receipt="$work/Brightdesk-Archives.recovery-receipt.json"
+jq -n --arg id "$request_id" --arg requested "$requested_at" --arg completed "$completed_at" \
+  --arg tag "$release_tag" --arg status "$status" --argjson rid "$release_id" \
+  --argjson restored "$restored_count" --argjson conflicts "$conflict_count" --argjson preserved "$preserved_conflict_count" '{
+    schema_version:1, request_id:$id,
+    primary_repository:"conz20/Brightdesk-Archives",
+    emergency_copy_repository:"conz20/Brightdesk-Archives-Copy",
+    recovery_release_tag:$tag, recovery_release_id:$rid,
+    requested_at_utc:$requested, completed_at_utc:$completed,
+    status:$status, restored_ref_count:$restored,
+    conflict_ref_count:$conflicts, conflict_versions_returned:$preserved, recovery_ref_prefix:"refs/brightdesk-recovery/from-copy/", existing_primary_refs_overwritten:0,
+    verification:"returned_refs_read_back_at_exact_saved_sha"
+  }' > "$receipt"
+if [[ -n "$RECOVERY_COPY_TOKEN" ]]; then
+  receipt_tag="brightdesk-archive-receipt-$(date -u +%Y%m%dT%H%M%SZ)-run$GITHUB_RUN_ID-attempt$GITHUB_RUN_ATTEMPT"
+  jq -n --arg tag "$receipt_tag" --arg name "Brightdesk Archive Recovery Receipt $request_id" \
+    --arg body "Private acknowledgement from primary Archives. Existing primary refs were not overwritten." \
+    '{tag_name:$tag,name:$name,body:$body,draft:false,prerelease:true,target_commitish:"main"}' > "$work/receipt-release.json"
+  curl --fail --silent --show-error --request POST "$RECOVERY_API_BASE/repos/$COPY_REPOSITORY/releases" \
+    -H "Authorization: Bearer $RECOVERY_COPY_TOKEN" -H "Accept: application/vnd.github+json" \
+    -H "Content-Type: application/json" --data-binary "@$work/receipt-release.json" > "$work/receipt-response.json" ||
+    { echo "::error::Primary Archives restored successfully, but private receipt release failed."; exit 1; }
+  upload_url="$(jq -er '.upload_url' "$work/receipt-response.json")"
+  upload_url="${upload_url%%\{*}"
+  curl --fail --silent --show-error --request POST "$upload_url?name=Brightdesk-Archives.recovery-receipt.json" \
+    -H "Authorization: Bearer $RECOVERY_COPY_TOKEN" -H "Accept: application/vnd.github+json" \
+    -H "Content-Type: application/octet-stream" --data-binary "@$receipt" >/dev/null ||
+    { echo "::error::Primary Archives restored successfully, but private receipt asset failed."; exit 1; }
+elif [[ "$REQUIRE_RECOVERY_ENGINE" == "true" ]]; then
+  echo "::error::Live recovery requires a private acknowledgement to the emergency copy."
+  exit 1
+fi
+
+{
+  echo "## Brightdesk primary Archives recovery"
+  echo
+  echo "- Emergency copy package verification: **passed**"
+  echo "- Recovery request recorded in primary Archives: **passed**"
+  echo "- Recovered items returned to primary Archives: **$restored_count**"
+  echo "- Existing primary refs overwritten: **0**"
+  echo "- Conflicting saved refs left untouched: **$conflict_count**"
+  echo "- Conflicting versions also returned under safe recovery refs: **$preserved_conflict_count**"
+  echo "- Primary Archives result recorded: **passed**"
+  echo "- Private emergency-copy receipt: **sent**"
+} >> "$GITHUB_STEP_SUMMARY"
+echo "Emergency copy reconciliation finished: $status."
+\t' read -r sha ref; do
+  [[ -n "$sha" && -n "$ref" ]] && preflight_primary_sha["$ref"]="$sha"
+done < "$primary_before"
+preflight_missing=0
+preflight_conflicts=0
+while IFS=
+if grep -q $'\trefs/heads/'"$STATE_BRANCH"'$' "$primary_before"; then
+  state_request="$work/request-state"
+  git clone --quiet --single-branch --branch "$STATE_BRANCH" "$ARCHIVE_SSH_URL" "$state_request" ||
+    { echo "::error::Could not open primary Archives status branch."; exit 1; }
+  state_manifest="$state_request/ARCHIVE-MANIFEST.json"
+  jq -e '.repository_count == 29 and (.repositories | length == 29) and (.archive_self_recovery | type == "object")' "$state_manifest" >/dev/null ||
+    { echo "::error::Primary Archives status file is invalid."; exit 1; }
+  jq --arg id "$request_id" --arg time "$requested_at" --arg tag "$release_tag" --argjson rid "$release_id" '
+    .archive_self_recovery.last_retrieval_request = {
+      request_id:$id, requested_at_utc:$time,
+      repository:"conz20/Brightdesk-Archives", source_repository:"conz20/Brightdesk-Archives",
+      recovery_repository:"conz20/Brightdesk-Archives-Copy",
+      recovery_release_tag:$tag, recovery_release_id:$rid,
+      intent:"restore_missing_refs_and_lfs_objects_only",
+      overwrite_existing_primary_data:false
+    }' "$state_manifest" > "$work/request-manifest.json"
+  cp "$work/request-manifest.json" "$state_manifest"
+  git -C "$state_request" config user.name "Brightdesk Archive Automation"
+  git -C "$state_request" config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+  git -C "$state_request" add -- ARCHIVE-MANIFEST.json
+  git -C "$state_request" commit --quiet -m "recovery(archive): request missing material from emergency copy"
+  git -C "$state_request" push --quiet origin "HEAD:refs/heads/$STATE_BRANCH" ||
+    { echo "::error::Primary Archives could not record its recovery request."; exit 1; }
+fi
+
+# Refresh primary refs after the request. A concurrent primary write is therefore
+# visible to the comparison and is not overwritten.
+primary_refs="$work/primary-refs.tsv"
+git ls-remote --refs "$ARCHIVE_SSH_URL" > "$primary_refs" ||
+  { echo "::error::Could not re-read primary Archives."; exit 1; }
+declare -A primary_sha=()
+while IFS=$'\t' read -r sha ref; do
+  [[ -n "$sha" && -n "$ref" ]] && primary_sha["$ref"]="$sha"
+done < "$primary_refs"
+
+copy_refs="$work/copy-refs.tsv"
+git --git-dir="$copy_git" for-each-ref --format='%(objectname)%09%(refname)' > "$copy_refs"
+missing="$work/missing-refspecs.txt"
+preserve="$work/preserve-conflicts.txt"
+return_specs="$work/return-refspecs.txt"
+: > "$missing"
+: > "$preserve"
+restored_count=0
+conflict_count=0
+preserved_conflict_count=0
+
+while IFS=$'\t' read -r sha ref; do
+  case "$ref" in
+    refs/heads/*|refs/tags/*|refs/archive/*|refs/brightdesk-records/*|refs/brightdesk-recovery/*) ;;
+    *) continue ;;
+  esac
+  if [[ -z "${primary_sha[$ref]+present}" ]]; then
+    printf '%s:%s\n' "$sha" "$ref" >> "$missing"
+    restored_count=$((restored_count + 1))
+  elif [[ "${primary_sha[$ref]}" != "$sha" ]]; then
+    # The request itself advances this mutable status branch. Its older
+    # snapshot is still worth preserving, but it is not treated as a conflict.
+    if [[ "$ref" != "refs/heads/$STATE_BRANCH" ]]; then
+      conflict_count=$((conflict_count + 1))
+    fi
+    # Preserve emergency-copy versions in Archives' normal saved-version
+    # namespace when possible, so its existing version browser can find them.
+    # The original ref remains exactly as it was in primary Archives.
+    recovery_ref=""
+    if [[ "$ref" == refs/archive/* ]]; then
+      archive_path="${ref#refs/archive/}"
+      archive_repository="${archive_path%%/*}"
+      archive_relative="${archive_path#*/}"
+      case "$archive_relative" in
+        heads/*|tags/*)
+          snapshot_path="$archive_relative"
+          ;;
+        snapshots/*)
+          snapshot_tail="${archive_relative#snapshots/}"
+          snapshot_path="${snapshot_tail#*/}"
+          ;;
+        *)
+          snapshot_path=""
+          ;;
+      esac
+      if [[ "$snapshot_path" == heads/* || "$snapshot_path" == tags/* ]]; then
+        recovery_ref="refs/archive/$archive_repository/snapshots/$recovery_stamp/$snapshot_path"
+      fi
+    fi
+    if [[ -z "$recovery_ref" ]]; then
+      source_path="$(sed 's#^refs/##' <<< "$ref")"
+      recovery_ref="refs/brightdesk-recovery/from-copy/$source_path/$sha"
+    fi
+    if [[ -z "${primary_sha[$recovery_ref]+present}" ]]; then
+      printf '%s:%s\n' "$sha" "$recovery_ref" >> "$preserve"
+      preserved_conflict_count=$((preserved_conflict_count + 1))
+    elif [[ "${primary_sha[$recovery_ref]}" == "$sha" ]]; then
+      preserved_conflict_count=$((preserved_conflict_count + 1))
+    else
+      echo "::error::A recovery reference already exists with different content. No existing primary reference was changed."
+      exit 1
+    fi
+  fi
+done < "$copy_refs"
+
+cat "$missing" "$preserve" > "$return_specs"
+git --git-dir="$copy_git" remote add primary "$ARCHIVE_SSH_URL"
+if (( lfs_count > 0 )); then
+  GIT_DIR="$copy_git" git lfs push --all primary ||
+    { echo "::error::Primary Archives refused LFS objects. No saved refs were pushed."; exit 1; }
+fi
+
+# Missing refs and non-destructive preserved versions are atomically sent in
+# bounded batches. No existing primary ref is force-updated.
+batch_file="$work/current-batch.txt"
+: > "$batch_file"
+batch_count=0
+while IFS= read -r spec; do
+  [[ -n "$spec" ]] || continue
+  printf '%s\n' "$spec" >> "$batch_file"
+  batch_count=$((batch_count + 1))
+  if (( batch_count >= 100 )); then
+    mapfile -t batch < "$batch_file"
+    git --git-dir="$copy_git" push --quiet --atomic "$ARCHIVE_SSH_URL" "${batch[@]}" ||
+      { echo "::error::A return-ref batch was refused by primary Archives."; exit 1; }
+    : > "$batch_file"
+    batch_count=0
+  fi
+done < "$return_specs"
+if (( batch_count > 0 )); then
+  mapfile -t batch < "$batch_file"
+  git --git-dir="$copy_git" push --quiet --atomic "$ARCHIVE_SSH_URL" "${batch[@]}" ||
+    { echo "::error::The final return-ref batch was refused by primary Archives."; exit 1; }
+fi
+
+primary_after="$work/primary-after.tsv"
+git ls-remote --refs "$ARCHIVE_SSH_URL" > "$primary_after" ||
+  { echo "::error::Could not verify primary Archives after recovery."; exit 1; }
+declare -A final_sha=()
+while IFS=$'\t' read -r sha ref; do
+  [[ -n "$sha" && -n "$ref" ]] && final_sha["$ref"]="$sha"
+done < "$primary_after"
+while IFS= read -r spec; do
+  [[ -n "$spec" ]] || continue
+  expected="$(cut -d: -f1 <<< "$spec")"
+  ref="$(cut -d: -f2- <<< "$spec")"
+  [[ "${final_sha[$ref]:-}" == "$expected" ]] ||
+    { echo "::error::Returned version failed exact SHA read-back verification."; exit 1; }
+done < "$return_specs"
+
+status="completed"
+if (( conflict_count > 0 )); then
+  status="completed_with_conflicts"
+  echo "::warning::Some existing primary refs differed. Their emergency-copy versions were preserved under new recovery refs; originals were left untouched."
+fi
+completed_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+state_final="$work/final-state"
+git clone --quiet --single-branch --branch "$STATE_BRANCH" "$ARCHIVE_SSH_URL" "$state_final" ||
+  { echo "::error::Recovered data is present, but primary Archives status branch could not be reopened."; exit 1; }
+state_manifest="$state_final/ARCHIVE-MANIFEST.json"
+jq -e '.repository_count == 29 and (.repositories | length == 29) and (.archive_self_recovery | type == "object")' "$state_manifest" >/dev/null ||
+  { echo "::error::Primary Archives final status file is invalid."; exit 1; }
+jq --arg id "$request_id" --arg requested "$requested_at" --arg completed "$completed_at" \
+  --arg tag "$release_tag" --arg state "$status" --argjson rid "$release_id" \
+  --argjson restored "$restored_count" --argjson conflicts "$conflict_count" --argjson preserved "$preserved_conflict_count" '
+  .archive_self_recovery.last_retrieval_request //= {
+    request_id:$id, requested_at_utc:$requested,
+    repository:"conz20/Brightdesk-Archives", source_repository:"conz20/Brightdesk-Archives",
+    recovery_repository:"conz20/Brightdesk-Archives-Copy",
+    recovery_release_tag:$tag, recovery_release_id:$rid,
+    intent:"restore_missing_refs_and_lfs_objects_only",
+    overwrite_existing_primary_data:false
+  }
+  | .archive_self_recovery.last_reconciliation = {
+    request_id:$id, completed_at_utc:$completed,
+    recovery_repository:"conz20/Brightdesk-Archives-Copy",
+    recovery_release_tag:$tag, recovery_release_id:$rid,
+    status:$state, restored_ref_count:$restored,
+    conflict_ref_count:$conflicts, conflict_versions_returned:$preserved, recovery_ref_prefix:"refs/brightdesk-recovery/from-copy/", existing_primary_refs_overwritten:0,
+    verification:"all_returned_refs_read_back_at_exact_saved_sha",
+    primary_remains_authoritative:true
+  }' "$state_manifest" > "$work/final-manifest.json"
+cp "$work/final-manifest.json" "$state_manifest"
+git -C "$state_final" config user.name "Brightdesk Archive Automation"
+git -C "$state_final" config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+git -C "$state_final" add -- ARCHIVE-MANIFEST.json
+git -C "$state_final" commit --quiet -m "recovery(archive): record emergency copy return result"
+git -C "$state_final" push --quiet origin "HEAD:refs/heads/$STATE_BRANCH" ||
+  { echo "::error::Primary Archives was recovered, but the recovery result could not be recorded."; exit 1; }
+
+# Send a private acknowledgement to the emergency copy; the unique tag prefix
+# keeps receipts out of the emergency-backup release selector.
+receipt="$work/Brightdesk-Archives.recovery-receipt.json"
+jq -n --arg id "$request_id" --arg requested "$requested_at" --arg completed "$completed_at" \
+  --arg tag "$release_tag" --arg status "$status" --argjson rid "$release_id" \
+  --argjson restored "$restored_count" --argjson conflicts "$conflict_count" --argjson preserved "$preserved_conflict_count" '{
+    schema_version:1, request_id:$id,
+    primary_repository:"conz20/Brightdesk-Archives",
+    emergency_copy_repository:"conz20/Brightdesk-Archives-Copy",
+    recovery_release_tag:$tag, recovery_release_id:$rid,
+    requested_at_utc:$requested, completed_at_utc:$completed,
+    status:$status, restored_ref_count:$restored,
+    conflict_ref_count:$conflicts, conflict_versions_returned:$preserved, recovery_ref_prefix:"refs/brightdesk-recovery/from-copy/", existing_primary_refs_overwritten:0,
+    verification:"returned_refs_read_back_at_exact_saved_sha"
+  }' > "$receipt"
+if [[ -n "$RECOVERY_COPY_TOKEN" ]]; then
+  receipt_tag="brightdesk-archive-receipt-$(date -u +%Y%m%dT%H%M%SZ)-run$GITHUB_RUN_ID-attempt$GITHUB_RUN_ATTEMPT"
+  jq -n --arg tag "$receipt_tag" --arg name "Brightdesk Archive Recovery Receipt $request_id" \
+    --arg body "Private acknowledgement from primary Archives. Existing primary refs were not overwritten." \
+    '{tag_name:$tag,name:$name,body:$body,draft:false,prerelease:true,target_commitish:"main"}' > "$work/receipt-release.json"
+  curl --fail --silent --show-error --request POST "$RECOVERY_API_BASE/repos/$COPY_REPOSITORY/releases" \
+    -H "Authorization: Bearer $RECOVERY_COPY_TOKEN" -H "Accept: application/vnd.github+json" \
+    -H "Content-Type: application/json" --data-binary "@$work/receipt-release.json" > "$work/receipt-response.json" ||
+    { echo "::error::Primary Archives restored successfully, but private receipt release failed."; exit 1; }
+  upload_url="$(jq -er '.upload_url' "$work/receipt-response.json")"
+  upload_url="${upload_url%%\{*}"
+  curl --fail --silent --show-error --request POST "$upload_url?name=Brightdesk-Archives.recovery-receipt.json" \
+    -H "Authorization: Bearer $RECOVERY_COPY_TOKEN" -H "Accept: application/vnd.github+json" \
+    -H "Content-Type: application/octet-stream" --data-binary "@$receipt" >/dev/null ||
+    { echo "::error::Primary Archives restored successfully, but private receipt asset failed."; exit 1; }
+elif [[ "$REQUIRE_RECOVERY_ENGINE" == "true" ]]; then
+  echo "::error::Live recovery requires a private acknowledgement to the emergency copy."
+  exit 1
+fi
+
+{
+  echo "## Brightdesk primary Archives recovery"
+  echo
+  echo "- Emergency copy package verification: **passed**"
+  echo "- Recovery request recorded in primary Archives: **passed**"
+  echo "- Recovered items returned to primary Archives: **$restored_count**"
+  echo "- Existing primary refs overwritten: **0**"
+  echo "- Conflicting saved refs left untouched: **$conflict_count**"
+  echo "- Conflicting versions also returned under safe recovery refs: **$preserved_conflict_count**"
+  echo "- Primary Archives result recorded: **passed**"
+  echo "- Private emergency-copy receipt: **sent**"
+} >> "$GITHUB_STEP_SUMMARY"
+echo "Emergency copy reconciliation finished: $status."
+\t' read -r sha ref; do
+  case "$ref" in
+    refs/heads/*|refs/tags/*|refs/archive/*|refs/brightdesk-records/*|refs/brightdesk-recovery/*) ;;
+    *) continue ;;
+  esac
+  if [[ -z "${preflight_primary_sha[$ref]+present}" ]]; then
+    preflight_missing=$((preflight_missing + 1))
+  elif [[ "${preflight_primary_sha[$ref]}" != "$sha" && "$ref" != "refs/heads/$STATE_BRANCH" ]]; then
+    preflight_conflicts=$((preflight_conflicts + 1))
+  fi
+done < <(git --git-dir="$copy_git" for-each-ref --format='%(objectname)%09%(refname)')
+
+if (( preflight_missing == 0 && preflight_conflicts == 0 )); then
+  {
+    echo "## Brightdesk primary Archives recovery"
+    echo
+    echo "- Emergency copy package verification: **passed**"
+    echo "- Primary refs requiring recovery: **0**"
+    echo "- Existing primary refs changed: **0**"
+    echo "- Recovery request or status commit created: **no**"
+  } >> "$GITHUB_STEP_SUMMARY"
+  echo "Primary Archives already has all verified emergency-copy refs. No recovery was needed."
+  exit 0
+fi
+
 # Archives itself issues the recovery request through its canonical status branch.
 if grep -q $'\trefs/heads/'"$STATE_BRANCH"'$' "$primary_before"; then
   state_request="$work/request-state"
