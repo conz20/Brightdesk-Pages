@@ -98,9 +98,12 @@ These are configured build targets, not confirmation that a package has passed i
 - Use New document to start a blank document; Pages asks to save non-empty work as a separate Brightdesk project first.
 - Turn AutoSave on or off in the title bar. When it is on, changes are kept on this device by themselves. When it is off, changes wait until you choose Save, and Pages asks before closing with unsaved changes. A recovery copy is still kept in case the program stops suddenly.
 - Save, Undo and Redo from the title bar without changing ribbon tabs.
+- Select text with the mouse and a small formatting bar appears just above it, as in Word: larger and smaller text, format painter, bold, italic, underline, highlight and text colour, bullets, numbering and clear formatting. It uses the same commands as the ribbon and goes away when you type, click elsewhere or scroll.
+- Right-click the document as in Word: the formatting bar shows above the menu, and the menu has spelling fixes, Cut, Copy and Paste, then Link and New comment.
 - Use Cut, Copy, Paste, text colour, highlight, strikethrough, subscript, superscript, indents and line spacing from the Home tab. Alignment, spacing, indents and colours are kept when a document is reopened.
 - When a file cannot be opened or saved, Pages says why in plain words and in the chosen language: it is damaged, too large, missing or in use, or the disk is full.
 - Word files with a leftover part from another program open. Some files made with Google Docs have one. They used to be refused as damaged.
+- Very complicated Word files, such as ones with more than 12 tables inside each other, open instead of being refused. When the usual readers cannot open a file, the document engine on this computer reads it, and Pages says that pictures and some layout may be missing. Damaged files, files with unsafe content and files with a password are not opened this way.
 - A heading is never left alone at the bottom of a page: it goes to the next page with the text under it, on the screen, on paper and in a PDF. Only when the two do not fit on one page together does it stay. Headings at the bottom of a column can still be alone.
 - When you only change words in a Word file you opened, saving it as Word writes just those words into the original file, without a warning. Bold words, lists, tables and everything Pages does not show stay as they were. Other changes, such as a new paragraph or a different look, still ask first.
 - Open plain text files (.txt). Each line is a paragraph and spaces keep their place. Text files used to open as one long paragraph.
@@ -140,6 +143,8 @@ These are configured build targets, not confirmation that a package has passed i
 - **Keyboard shortcuts** for text, paragraphs, notes, signs, finding, reviewing and views, with the whole list under F1 and the keys shown on each button. **Endnotes** that number themselves.
 - Each button's tip shows its keyboard shortcut once. Tips that already named their keys used to show them twice (`tests/shortcut-tips-once.test.js`).
 - **More keyboard shortcuts**: Alt and a letter opens a tab, strikethrough, page numbers, read aloud and letters to many people, F12 for Save as or export, Ctrl+W to close, and Alt+` to start dictation.
+- **Your own keyboard shortcuts**: in the F1 list, Change gives a command new keys, and Pages says if those keys already do something else. Your choice is kept on this computer, with Reset for one command and Reset all shortcuts (`tests/frame-own-shortcuts.test.js`, `tests/pages-own-shortcuts.e2e.test.js`).
+- **Your own ribbon**: under File, Options, Customise the ribbon you can hide or reorder the usual tabs (Home always stays) and make up to 10 tabs of your own from the buttons Pages already has. A button on your own tab presses the real one, even when its usual tab is hidden. Your ribbon is kept on this computer, with Reset the ribbon to go back (`tests/pages-own-ribbon.test.js`, `tests/pages-own-ribbon.e2e.test.js`).
 - **Corrections while you type**: curly quotes, common English slips such as "teh", capitals at the start of a sentence, dashes and signs such as ©. Type - , 1. or # and a space to start a list or a heading. Undo takes back only the correction. Each kind can be turned off in File, Options. Nothing is corrected while changes are being tracked.
 - **More formats**: save a copy as OpenDocument text (.odt), Rich Text (.rtf), Markdown (.md) or plain text (.txt) from File, Export. These copies hold the finished text, with tracked changes accepted and without comments. Rich Text holds PNG and JPEG pictures only.
 - **Headers and footers**: words on the left, in the middle and on the right of every page, with the page number, number of pages, today's date and document name filled in by themselves. The first page can be left empty. Use Insert, Header or Footer, or double-click the top or bottom of a page.
@@ -165,7 +170,7 @@ These are configured build targets, not confirmation that a package has passed i
 - **The empty file on top, with a real picture**: like Word, the empty file sits on its own "Start new" row above the templates on Home and New, as a large card with a picture of what opens, taken from the product itself in light and dark. `npm run templates:pictures blank` takes it again.
 - **Light pictures, templates that follow your mode**: the template pictures you click on are always the light version, in light and dark mode alike. Once opened, a template follows your mode, so in dark mode it shows dark. Every template also has a `-dark` picture of how it looks in dark mode, taken by `npm run templates:pictures`.
 - **Your own templates**: import a template downloaded from Microsoft, Google, Canva or any other site (.docx, .dotx, .docm or .dotm). It is checked first: the file must really be what its name says, nothing inside may try to escape the file or swell to a huge size, and files holding programs are refused. Macros, ActiveX controls and objects from other programs are removed, and links that would fetch something are dropped. The computer's own virus scanner checks it too where one can be used (Microsoft Defender on Windows, ClamAV on Linux; macOS has none a program can call). A file that fails is moved to a quarantine folder and never opened. Imported templates appear under **Your templates** on the New page with a preview, open as new work and can be removed. They are kept in this product's user-data folder (`Templates/Imported`), apart from the built-in templates, so updates and reinstalling leave them in place, and they work offline. **Find templates online** opens template websites in your web browser; Brightdesk downloads nothing itself. Every installer build checks that an imported template is still there after installing again, after uninstalling and after installing fresh, on Windows, macOS and Linux. The reasons for refusing or changing a template are shown in every language Brightdesk speaks.
-- **A dark page in dark mode, like Word.** In dark mode the document shows on a dark page and automatic text turns light. Colours you or a template chose keep their look: a navy cover stays navy, fills and photos keep their real colours, and only words that would be hard to read are shown in a lighter or darker shade of their own colour. The same goes for table borders with a colour of their own and for list bullets and numbers, and for a split view opened while dark mode is on. Printing, PDFs and saved files are never changed. `tests/pages-dark-page.test.js` and `tests/pages-dark-page.e2e.test.js` cover it.
+- **A dark page in dark mode, like Word.** In dark mode the document shows on a dark page and automatic text turns light. Colours you or a template chose keep their look: a navy cover stays navy, fills and photos keep their real colours, and only words that would be hard to read are shown in a lighter or darker shade of their own colour. The same goes for table borders with a colour of their own and for list bullets and numbers, and for a split view opened while dark mode is on. The faint automatic gridlines on a table with no borders of its own are shown lighter in dark mode too, at least 3:1 against the dark page, on screen only; light mode keeps its usual gridlines. Printing, PDFs and saved files are never changed. `tests/pages-dark-page.test.js`, `tests/pages-dark-gridlines.test.js` and `tests/pages-dark-page.e2e.test.js` cover it.
 - **Equations**: write maths the way you say it, such as x = (-b ± sqrt(b^2 - 4ac))/(2a), and see it at once. Alt+= opens it. In a Word file it is a real equation that can be changed there.
 - Pictures in a Word file are no longer cut off to the height of one line in LibreOffice.
 - **Draw by hand** with a pen, a marker and an eraser, using a mouse, a pen or a finger.
@@ -224,7 +229,7 @@ Brightdesk Pages can check for official Brightdesk updates when the update servi
 
 ## Run from source
 
-Use Node.js **26.14.0**. The exact-head support validation workflow uses the same version as its fallback when a checked-out source manifest does not declare an engine.
+Use Node.js **26.15.1**. The exact-head support validation workflow uses the same version as its fallback when a checked-out source manifest does not declare an engine.
 
 ```sh
 npm ci
@@ -242,7 +247,7 @@ Use `win` on Windows or `linux` on Linux instead of `mac`.
 
 `scripts/build-app.js` starts electron-builder's own CLI with the running Node.js binary rather than `npx` through a shell, so installer builds on Windows also work from folders whose paths contain spaces or shell characters. `tests/build-app-invocation.test.js` covers this.
 
-The installer builder uses `tar` 8.1.6, the first version with fixes for the high-severity `tar` notices of December 2026. `tar` is a build tool only and is not part of the installed app.
+The installer builder uses `tar` 8.2.3, which fixes the high-severity `tar` notices of December 2026, including those published late in the month. `tar` is a build tool only and is not part of the installed app.
 
 ## Portfolio backup controller (maintainer operation)
 
@@ -288,7 +293,7 @@ The [Brightdesk Pages maintainer operations guide](docs/MAINTAINER-OPERATIONS.md
 
 The controller builds the Rust engine of a product with the step that product has: `native:build` in Brightdesk Suite, `rust:build` in Brightdesk Sheets and Brightdesk Database. On Linux it first installs the packages that the shared voice helper is compiled with. Before 23 December 2026 it asked every product for `native:build` and installed nothing, so these three failed before their tests ran.
 
-The private-maintenance controller requires every private product manifest to declare exactly Node.js **26.14.0**, installs that value, and verifies that the active runtime matches before running tests or packaging. The daily private foundation checks accept any exact three-part `engines.node` value declared by the foundation project. The controller itself runs on Node.js 26.14.0.
+The private-maintenance controller requires every private product manifest to declare exactly Node.js **26.15.1**, installs that value, and verifies that the active runtime matches before running tests or packaging. The daily private foundation checks accept any exact three-part `engines.node` value declared by the foundation project. The controller itself runs on Node.js 26.15.1.
 
 The portfolio archive mirror is designed to cover **28 working repositories** (27 public and 1 private), excluding Brightdesk-Archives itself. This includes the [Brightdesk-Resource-Delivery repository](https://github.com/conz20/Brightdesk-Resource-Delivery), which provides shared secure resource downloading and installation infrastructure. The source-read token must have read access to the private source repository before an activated mirror can include them. Configuration and test coverage do not prove that a backup has run or completed.
 
@@ -320,7 +325,7 @@ The [offline speech engine evaluation](docs/PAGES_OFFLINE_SPEECH_ENGINE_EVALUATI
 
 ## Current desktop runtime
 
-Brightdesk Pages uses Electron **45.8.2** (stable) with electron-builder **26.18.1**. The development runtime is Node.js **26.14.0 LTS**. Electron bundles Node.js **24.24.0** internally; that embedded runtime is separate from the development runtime. Customers do not need Node.js installed to use the desktop application. Word import previews use Mammoth **1.13.1**. Word export uses the docx library **9.18.0**. Brightdesk Voice is installed from its pinned Git revision over HTTPS, so a fresh install does not need GitHub SSH keys.
+Brightdesk Pages uses Electron **45.8.2** (stable) with electron-builder **26.18.1**. The development runtime is Node.js **26.15.1 LTS**. Electron bundles Node.js **24.24.0** internally; that embedded runtime is separate from the development runtime. Customers do not need Node.js installed to use the desktop application. Word import previews use Mammoth **1.13.1**. Word export uses the docx library **9.18.0**. Brightdesk Voice is installed from its pinned Git revision over HTTPS, so a fresh install does not need GitHub SSH keys.
 
 ## Vendored document-engine source
 
@@ -369,7 +374,7 @@ It runs Pages from source.
 - OF-003: a document is typed, one word is made bold and given the bundled Source Serif 4 font at 18 pt from the Home ribbon, and Save keeps that formatting; New puts it aside and opens a blank document; a second document is typed; Find counts its words; the first document opens again from Recent with its formatting, and the second stays in Recent;
 - OF-003 close and reopen: after the window is closed and Pages is opened again, the document and its formatting are there;
 - OF-002/OF-003 reopen: after a sudden stop, every saved word, the formatting and the second document are still there, and Find finds them;
-- OF-004: a Word document named when Pages starts (the way "Open with" gives it a file) opens with its heading and bold words, Find finds it, and the open document goes to Recent. Saving as Word or another format opens the system's Save window, which an unattended test cannot answer, so that part is **not run** here (`npm run test:offline` covers it from the source code);
+- OF-004: a Word document named when Pages starts (the way "Open with" gives it a file) opens with its heading and bold words, Find finds it, and the open document goes to Recent. "OF-004 export file" then presses Export in the installed program, answers the system's Save window inside the program's main process (reached with `--inspect`, nothing in Pages changed for the test) and reads the Word file back from disk with a Word reader; if the main process cannot be reached, that case is recorded as **not run**. The other export formats are **not run** here (`npm run test:offline` covers them from the source code);
 - OF-005: with AutoSave off, words that were only in the recovery copy come back with "Recover copy" after a sudden stop, and a recovery copy stopped half way (the temporary file its writer leaves before renaming) is not offered. The open document itself lives in Chromium's local storage, whose journal cannot be stopped at a chosen byte from outside;
 - OF-005 saving to a file: every Pages save and export to a file (Brightdesk, Word, OpenDocument, RTF, LaTeX, web page, text and PDF) writes a new file beside the old one, flushes it to the disk and only then gives it the old file's name. `tests/interrupted-save.test.js` stops a save when the file is opened, half way through writing, at the flush and at the rename, and checks each time that the last saved file is unchanged and no unfinished copy is left. Before this, a web page, CSV, text or PDF export wrote straight over the old file, and the other saves renamed a file that had not been flushed;
 - OF-007 and OF-008: an optional font download and the update check fail cleanly offline while typing still saves; after reconnecting, nothing is repeated by itself and asking for new fonts works again without a restart. Pages offers no online language download, so that part is **not run**;
@@ -425,7 +430,7 @@ The English wording says "products" instead of "apps", like the other Brightdesk
 
 ### Readable style previews
 
-The sample words in the document style previews on the Design tab are dark enough to read on every preview background. `tests/readable-design-previews.test.js` checks this.
+The sample words in the document style previews on the Design tab are dark enough to read on every preview background. So is the "Start typing here…" hint on an empty page, on every page colour, in light and dark mode. `tests/readable-design-previews.test.js` checks both.
 
 ### Mac microphone permission
 
@@ -438,6 +443,10 @@ Brightdesk Pages opens the shared Brightdesk Voice conversion manager from its o
 The installer builds the pinned local RVC CPU host and matching oneDNN THREADPOOL runtime and packages them as native resources alongside the existing Pages document engine and speech model. No model weights or voice samples are bundled. Imported model assets have their own licences and consent requirements.
 
 **Rollout status:** part of the current source, not yet in a released installer. Automated checks build the installers with the Voice engine inside on Windows x64, macOS universal and Linux x64. Converting a real voice with a licensed model, microphone and speakers has not been tested yet.
+
+## README check
+
+Every pull request that changes code, tests, settings or build files must also update this README (`.github/workflows/readme-freshness.yml`). Dependabot pull requests that only change dependency and workflow files (`package.json`, `package-lock.json`, `Cargo.toml`, `Cargo.lock` and `.github/workflows`) are let through, because Dependabot cannot edit this README; anything else added to them still needs a README update.
 
 ## When the Mac checks run
 

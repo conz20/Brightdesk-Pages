@@ -173,7 +173,12 @@ function openPagesSpellingMenu({ x, y, word, fixes }) {
   }));
   for (const [caption, action] of [['Cut', 'cut'], ['Copy', 'copy'], ['Paste', 'paste']])
     choices.push({ caption, pick: () => usePagesClipboard(action) });
+  // As in Word: a link and a comment for the words, with the same actions as the ribbon and Ctrl+K and Ctrl+Alt+M.
+  rememberPagesEditorSelection(true);
+  choices.push({ divider: true }, { caption: 'Link', pick: insertPagesLink }, { caption: 'New comment', pick: startPagesComment });
   const menu = openPagesMenu({ getBoundingClientRect: () => ({ left: x, bottom: y }) }, 'Spelling check', choices, 'pages-spelling-menu');
+  // The formatting bar shows above the menu, as Word shows it.
+  if (typeof pagesMiniToolbar !== 'undefined') pagesMiniToolbar?.showAt({ x, y });
   menu.style.top = `${Math.max(6, Math.min(y + 4, window.innerHeight - menu.offsetHeight - 6))}px`;
 }
 
