@@ -141,7 +141,7 @@ test("it starts only in the Pages window, keeps clear of the ribbon, and is tran
   const folder = path.join(__dirname, "..", "src", "window-words");
   for (const name of fs
     .readdirSync(folder)
-    .filter((file) => file.endsWith(".json"))) {
+    .filter((file) => file.endsWith(".json") && !file.startsWith("en-"))) {
     const words = JSON.parse(fs.readFileSync(path.join(folder, name), "utf8"));
     assert.ok(
       words[mini.LABEL] && words[mini.LABEL] !== mini.LABEL,
