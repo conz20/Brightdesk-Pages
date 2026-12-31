@@ -318,7 +318,14 @@ html:is(.bd-dark, .pages-dark-mode) .bd-file-area { --fa-rail: #2b2b30; --fa-des
           ...(product.settings || []).flatMap(({ title, items }) => [
             make('h2', { text: title }),
             rows(
-              items.map(({ caption, current, pick }) => {
+              items.map(({ caption, current, pick, about }) => {
+                // A setting that opens its own window, rather than being turned on or off.
+                if (!current) {
+                  return row('line', caption, about || '', () => {
+                    close();
+                    pick();
+                  });
+                }
                 const button = row(current() ? 'check' : 'line', caption, current() ? 'On' : 'Off', () => {
                   pick();
                   show('options');
