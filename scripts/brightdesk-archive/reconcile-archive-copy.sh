@@ -195,7 +195,7 @@ if (( preflight_missing == 0 && preflight_conflicts == 0 )); then
   exit 0
 fi
 
-if grep -q "$STATE_BRANCH"'$' "$primary_before"; then
+if grep -q "refs/heads/$STATE_BRANCH$" "$primary_before"; then
   state_request="$work/request-state"
   git clone --quiet --single-branch --branch "$STATE_BRANCH" "$ARCHIVE_SSH_URL" "$state_request" ||
     { echo "::error::Could not open primary Archives status branch."; exit 1; }
