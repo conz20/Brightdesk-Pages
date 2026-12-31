@@ -243,6 +243,10 @@ const WORK = {
         return document.activeElement === editor;
       }`);
       if (!ready) throw new Error('The Pages document editor could not receive keyboard input.');
+      // On macOS a test machine can start the program behind other windows, and Chromium then
+      // drops committed text. Bring the window forward and let the page keep keyboard focus.
+      await page.send('Page.bringToFront');
+      await page.send('Emulation.setFocusEmulationEnabled', { enabled: true });
       await page.send('Input.insertText', { text: MARKER });
       await until('Pages to show the newly typed document text', () =>
         page.run(`text => document.getElementById('editor')?.innerText.includes(text)`, MARKER), 10);
