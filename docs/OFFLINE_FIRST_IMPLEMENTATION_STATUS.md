@@ -105,3 +105,13 @@ Branch `feat/rust-word-rescue-2026-12-30`, made from main at `51d8a15b7bd48ab43c
   - `node --test tests/docx-document-engine.test.js` — 9 of 9 passed, 2 of them with the real engine.
   - `npm test` — 1207 tests: 1190 passed, 0 failed, 17 skipped.
 - **Installers:** `scripts/smoke-packaged-document-engine.js` now opens such a file through the packaged engine on each system. Windows and macOS are outstanding until it has run there.
+
+## Typing before the fonts are listed, 1 January 2027
+
+Branch `fix/typing-after-start-redraw-2027-01-01`.
+
+- **What went wrong:** since 30 December 2026 the start-up asked for the list of fonts before it drew the page. Until the list arrived there was nothing to type in, so words typed early were lost. Work that was already saved was not changed.
+- **Where it showed:** the installed check on macOS (Apple silicon) stopped at its first typed words in runs 52840700518 and 52963487651. It passed on 29 December on the same Mac image.
+- **What changed:** the page is drawn first and the fonts are read afterwards. The page is not drawn a second time at the end of the start-up, so the cursor stays where it is.
+- **Test:** `tests/pages-slow-start.e2e.test.js` holds the list of fonts back and types meanwhile. Both checks fail without the change and pass with it (Linux x86_64 container, Node.js 26.15.1). `npm test`: 1229 tests, 1207 passed, 0 failed, 22 skipped. `npm run test:offline`: 18 of 18 passed.
+- **Windows and macOS:** outstanding until the installed checks have run there with this change.

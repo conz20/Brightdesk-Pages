@@ -3970,11 +3970,15 @@ loadLocal();startAutosave();arrangePagesWindow();startPagesMiniToolbar();showPag
   } catch (error) { console.warn('The desktop version could not be read.', error); }
   try { await refreshLanguageData(); } catch(error) { console.error('Language packs could not be loaded.',error); }
   try { await refreshDictionaries(); } catch(error) { console.error('Spelling dictionaries could not be loaded.',error); }
+  // Draw the work before asking for the fonts. Listing them can take many seconds, and until the page is drawn
+  // there is nothing to type in, so words typed early would be lost.
+  render();
   state.fontFamilies = await readFontFamilies();
   applyTypingFont();
   try { await followComputerLanguage(); } catch (error) { console.warn('The language of this computer could not be used.', error); }
   try { await refreshRecoveryCandidate(); } catch(error) { console.error('Recovery copies could not be checked.',error); }
-  render();
+  // The page is already on screen, and drawing it again would move the cursor of someone who is typing.
+  if (state.view !== 'workspace') render();
   if (launchAppId === 'pages') {
     window.brightdesk.onFileWaiting(openWaitingPagesFile);
     await openWaitingPagesFile();
