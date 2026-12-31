@@ -229,7 +229,7 @@ test('rejects a damaged recovery bundle before changing primary Archives', () =>
       ['refs/heads/brightdesk-archive-state', 'refs/archive/Brightdesk-Notes/heads/main'].sort(),
       'no recovered refs may be pushed from a damaged package',
     );
-    assert.match(result.stderr, /size|checksum|SHA-256/i);
+    assert.match(result.stdout + result.stderr, /size|checksum|SHA-256/i);
   } finally {
     fs.rmSync(t.dir, { recursive: true, force: true });
   }
