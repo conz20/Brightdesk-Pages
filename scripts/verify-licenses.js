@@ -64,6 +64,32 @@ const BUNDLED_SPEECH_NOTICE_LINES = [
   "OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE",
   "SOFTWARE.",
   "```",
+  "",
+  "Brightdesk also bundles the multilingual Whisper base speech model by OpenAI, converted to int8 ONNX by the sherpa-onnx project, for dictation in languages other than English. Its files are unmodified and are checked against pinned SHA-256 values when Brightdesk is packaged.",
+  "",
+  "```text",
+  "MIT License",
+  "",
+  "Copyright (c) 2022 OpenAI",
+  "",
+  "Permission is hereby granted, free of charge, to any person obtaining a copy",
+  "of this software and associated documentation files (the \"Software\"), to deal",
+  "in the Software without restriction, including without limitation the rights",
+  "to use, copy, modify, merge, publish, distribute, sublicense, and/or sell",
+  "copies of the Software, and to permit persons to whom the Software is",
+  "furnished to do so, subject to the following conditions:",
+  "",
+  "The above copyright notice and this permission notice shall be included in all",
+  "copies or substantial portions of the Software.",
+  "",
+  "THE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR",
+  "IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,",
+  "FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE",
+  "AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER",
+  "LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,",
+  "OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE",
+  "SOFTWARE.",
+  "```",
 ];
 
 const BUNDLED_FONT_NOTICE_LINES = [
@@ -189,7 +215,7 @@ function auditProject({ rootDir, nodeModulesDir, outputPath }) {
   }
 
   const voiceDependency = rootManifest.dependencies?.['@brightdesk/voice'];
-  const requiredVoiceDependency = 'git+https://github.com/conz20/Brightdesk-Voice.git#d4e58376eee41178a3e6e9a25a738945d897b46d';
+  const requiredVoiceDependency = 'git+https://github.com/conz20/Brightdesk-Voice.git#328c6205256a4d6c256624cfd071b21e8a8b868f';
   if (voiceDependency !== requiredVoiceDependency) {
     throw new Error('The exact reviewed Brightdesk Voice runtime revision must be pinned in package.json.');
   }

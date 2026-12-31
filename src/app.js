@@ -42,6 +42,7 @@ const state = {
   languageCatalog: [], installedLanguagePacks: [], spellCheckerLanguages: [], usesNativeMacSpellChecker: false,
   displayLanguage: 'en-AU', proofingLanguage: 'en-AU',
   installedDictionaries: [], dictionaryCatalogue: [], selectedDictionary: localStorage.getItem('brightdesk-selected-dictionary') || '',
+  languageCatalogue: [], computerLanguages: null, computerLanguage: null, fontFamilies: [], typingFont: localStorage.getItem('brightdesk-typing-font') || '',
   documentEngineCapabilities: null
 };
 if (launchAppId === 'pages' && pagesDocumentEngineClient) {
@@ -497,9 +498,58 @@ function ribbonGroup(toolbar, label) {
   const caption = document.createElement('span'); caption.className = 'ribbon-group-label'; caption.textContent = label;
   group.append(commands, caption); toolbar.append(group); return commands;
 }
+// The person's own ribbon: the usual tabs they keep, in their order, and tabs of their own.
+const pagesOwnRibbon = launchAppId === 'pages' ? window.BrightdeskPagesOwnRibbon : null;
+let pagesOwnRibbonModel = null;
+function pagesRibbonModel() {
+  if (!pagesOwnRibbonModel) pagesOwnRibbonModel = pagesOwnRibbon.load(localStorage, ribbonTabs.pages);
+  return pagesOwnRibbonModel;
+}
+function shownPagesRibbonTabs() {
+  if (!pagesOwnRibbon || state.app !== 'pages') return ribbonTabs[state.app] || ['home'];
+  return pagesOwnRibbon.shown(pagesRibbonModel(), ribbonTabs.pages);
+}
+// A hidden tab can still be opened for a moment, so a shortcut or a button of your own can press its buttons.
+function canOpenPagesRibbonTab(tabKey) {
+  return (ribbonTabs[state.app] || ['home']).includes(tabKey) || shownPagesRibbonTabs().includes(tabKey);
+}
+function pagesRibbonCaption(tabKey) {
+  return pagesOwnRibbon?.tabOf(pagesRibbonModel(), tabKey)?.name ?? t(`ribbon.${tabKey}`);
+}
+// Every command on the usual tabs, by the English name a button is found by in every language.
+function pagesRibbonCommands() {
+  const before = state.ribbonTab;
+  const found = new Map();
+  for (const tabKey of ribbonTabs.pages) {
+    state.ribbonTab = tabKey;
+    renderToolbar();
+    for (const button of $('toolbar').querySelectorAll('button')) {
+      if (button.classList.contains('bd-own-command') || button.closest('.pages-style-gallery-items, [role="listbox"]')) continue;
+      const caption = window.BrightdeskShortcuts.captionOf(button);
+      if (caption && caption.length > 1 && caption.length <= 60 && /\p{L}/u.test(caption) && !found.has(caption)) found.set(caption, tabKey);
+    }
+  }
+  state.ribbonTab = before;
+  renderToolbar();
+  return [...found].map(([caption, tab]) => ({ caption, tab })).sort((a, b) => a.caption.localeCompare(b.caption));
+}
+function customisePagesRibbon() {
+  pagesOwnRibbon.edit({
+    builtIns: ribbonTabs.pages,
+    nameOf: tabKey => t(`ribbon.${tabKey}`),
+    commands: pagesRibbonCommands,
+    model: pagesRibbonModel,
+    changed: model => {
+      pagesOwnRibbonModel = model;
+      const kept = pagesOwnRibbon.save(localStorage, model);
+      if (!shownPagesRibbonTabs().includes(state.ribbonTab)) state.ribbonTab = 'home';
+      renderToolbar();
+      return kept;
+    }
+  });
+}
 function selectPagesRibbonTab(tabKey, focus = false) {
-  const availableTabs = ribbonTabs[state.app] || ['home'];
-  if (!availableTabs.includes(tabKey)) return;
+  if (!canOpenPagesRibbonTab(tabKey)) return;
   state.ribbonTab = tabKey;
   renderToolbar();
   if (focus) document.querySelector(`#ribbon-tabs [data-ribbon-tab="${tabKey}"]`)?.focus();
@@ -534,16 +584,18 @@ function renderRibbonTabs() {
   const toolbar = $('toolbar');
   toolbar.setAttribute('role', 'tabpanel');
   toolbar.setAttribute('aria-label', 'Ribbon commands');
-  const availableTabs = ribbonTabs[state.app] || ['home'];
-  if (!availableTabs.includes(state.ribbonTab)) state.ribbonTab = availableTabs[0] || 'home';
+  const availableTabs = shownPagesRibbonTabs();
+  if (!canOpenPagesRibbonTab(state.ribbonTab)) state.ribbonTab = availableTabs[0] || 'home';
   availableTabs.forEach(tabKey => {
-    const tab = t(`ribbon.${tabKey}`);
+    const tab = pagesRibbonCaption(tabKey);
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'ribbon-tab';
     button.id = `ribbon-tab-${state.app}-${tabKey}`;
     button.textContent = tab;
     button.dataset.ribbonTab = tabKey;
+    // A name the person wrote is shown as they wrote it, in every language.
+    if (pagesOwnRibbon?.isOwnKey(tabKey)) button.dataset.ownWords = '';
     button.tabIndex = state.ribbonTab === tabKey ? 0 : -1;
     button.setAttribute('role', 'tab');
     button.setAttribute('aria-controls', 'toolbar');
@@ -1093,6 +1145,21 @@ function addPagesWatermarkControl(toolbar) {
 
 let pagesSavedEditorRange = null;
 
+// The small formatting bar over text selected with the mouse, in the Pages window only.
+let pagesMiniToolbar = null;
+function startPagesMiniToolbar() {
+  if (launchAppId !== 'pages' || !window.BrightdeskPagesMiniToolbar) return;
+  pagesMiniToolbar = window.BrightdeskPagesMiniToolbar.start({
+    editor,
+    word: key => t(`common.${key}`),
+    say: text => window.BrightdeskWindowWords?.say(text) ?? text,
+    // The bar never covers the ribbon: it goes below the selection when there is no room above.
+    ceiling: () => Math.max(0, ...['ribbon-tabs', 'toolbar'].map(id => {
+      const box = $(id)?.getBoundingClientRect();
+      return box && box.height ? box.bottom : 0;
+    }))
+  });
+}
 function rememberPagesEditorSelection(clearIfInvalid = false) {
   const selection = window.getSelection();
   if (!selection?.rangeCount || !selection.anchorNode || !selection.focusNode) {
@@ -2013,7 +2080,32 @@ function renderToolbar() {
   };
   const app = state.app, tab = state.ribbonTab;
   if (app === 'pages') {
-    if (tab === 'home' && launchAppId === 'pages') addPagesHomeRibbon(toolbar);
+    if (pagesOwnRibbon?.isOwnKey(tab)) {
+      pagesOwnRibbon.draw(pagesRibbonModel(), tab, {
+        group: name => {
+          const commands = ribbonGroup(toolbar, name);
+          commands.parentElement.querySelector('.ribbon-group-label').dataset.ownWords = '';
+          return commands;
+        },
+        button: (place, caption) => {
+          const button = addButton(place, caption, () => window.BrightdeskShortcuts.pressButton(caption));
+          button.classList.add('bd-own-command');
+          // Every command on your own tab shows its picture and its name, so the tab reads the same all the way along.
+          const entry = findToolIcon(caption);
+          if (entry && entry.layout !== 'large') {
+            button.classList.remove(`tool-${entry.layout}`);
+            button.removeAttribute('aria-label');
+            pagesRibbonIcons.decorateTool(button, caption, { ...entry, layout: 'large' });
+          }
+        },
+        note: words => {
+          const note = document.createElement('p');
+          note.className = 'pages-own-ribbon-note';
+          note.textContent = words;
+          ribbonGroup(toolbar, '').append(note);
+        }
+      });
+    } else if (tab === 'home' && launchAppId === 'pages') addPagesHomeRibbon(toolbar);
     else if (tab === 'help') addPagesHelpRibbon(toolbar);
     else if (tab === 'mailings') addPagesMailingsRibbon(toolbar);
     else if (launchAppId === 'pages' && tab === 'insert') addPagesInsertRibbon(toolbar);
@@ -2163,6 +2255,12 @@ function renderToolbar() {
   if (state.installedDictionaries.length) {
     const dictionaryTools = ribbonGroup(toolbar, 'Dictionary');
     addButton(dictionaryTools, 'Check spelling', checkCurrentDocumentSpelling, 'Check this document with the selected open-source dictionary');
+  }
+  // The ribbon gets smaller instead of scrolling when the window is narrow.
+  const ribbonFit = window.BrightdeskPagesRibbonFit;
+  if (launchAppId === 'pages' && ribbonFit) {
+    ribbonFit.watch(toolbar);
+    ribbonFit.fitToWidth(toolbar);
   }
 }
 function addSheetRow() { const cells = activeDoc().cells; cells.push(Array(cells[0]?.length || 12).fill('')); renderSheet(); persist(); }
@@ -2918,12 +3016,120 @@ function showDisplayLanguage() {
   const names = Object.entries(pack?.translations || {}).filter(([key]) => /^(?:common|ribbon)\./.test(key) && english[key]);
   window.BrightdeskWindowWords.setWords(pack?.windowWords, Object.fromEntries(names.map(([key, shown]) => [shown, english[key]])));
 }
-async function followComputerLanguage() {
-  if (launchAppId !== 'pages' || !firstLanguageChoice) return;
-  const code = window.BrightdeskI18n.pickLanguage(navigator.languages || [navigator.language], state.languageCatalog);
-  if (!code || code === state.displayLanguage) return;
-  await changeDisplayLanguage(code);
-  await changeProofingLanguage(code);
+// The language of this computer sets the menus, spelling, dictation and typing font the first time
+// Pages opens. Only this computer's own settings are read, and nothing is sent anywhere. A setting the
+// person changes themselves is remembered and never changed by this again.
+const DICTATION_LANGUAGE_KEY = 'brightdesk-dictation-language';
+const TYPING_FONT_KEY = 'brightdesk-typing-font';
+const languageDetection = () => window.BrightdeskLanguageDetection;
+function dictationLanguageCodes() {
+  // The list of dictation languages is there only in a copy whose Dictate offers more than English.
+  const listed = window['BrightdeskDictationLanguages']?.LANGUAGES;
+  return Array.isArray(listed) && listed.length ? listed.map(language => language.code) : ['en'];
+}
+function spellingLanguageCodes() {
+  // macOS checks spelling itself in the language of the text. Elsewhere only the dictionaries on this computer count.
+  if (state.usesNativeMacSpellChecker) return state.languageCatalog.map(pack => pack.code);
+  return state.installedDictionaries.map(item => item.locale);
+}
+async function readFontFamilies() {
+  if (!window.brightdeskFonts) return [];
+  try {
+    // The font list on this computer. Reading it never uses the network.
+    const { value } = await window.brightdeskFonts.call('getLibrary', {});
+    return Array.isArray(value?.families) ? value.families : [];
+  } catch { return []; }
+}
+function languageName(tag) {
+  if (!tag) return '';
+  // The language and its way of writing, without the place: "Welsh", not "Welsh (United Kingdom)".
+  try { const locale = new Intl.Locale(tag); tag = locale.script ? `${locale.language}-${locale.script}` : locale.language; } catch { /* Keep the tag as it is. */ }
+  try { return new Intl.DisplayNames([state.displayLanguage, 'en'], { type: 'language' }).of(tag) || tag; }
+  catch { return state.languageCatalogue?.find(item => item.tag === tag)?.name || tag; }
+}
+function applyTypingFont() {
+  document.getElementById('bd-typing-font-style')?.remove();
+  document.body.classList.remove('bd-typing-font');
+  // Only a font that is already on this computer. A font that needs a download is never loaded by this.
+  if (!state.typingFont || !state.fontFamilies.some(item => item.family === state.typingFont && item.status === 'ready')) return;
+  const usual = getComputedStyle(document.body).fontFamily;
+  const style = document.createElement('style'); style.id = 'bd-typing-font-style';
+  // Text the person types. Text that already has its own font keeps it.
+  style.textContent = `.bd-typing-font :is([contenteditable="true"], textarea, input[type="text"], input:not([type])) { font-family: "${state.typingFont.replace(/["\\<>{};]/g, '')}", ${usual}; }`;
+  document.head.append(style);
+  document.body.classList.add('bd-typing-font');
+}
+function changeTypingFont(family, byPerson = true) {
+  const ready = !family || state.fontFamilies.some(item => item.family === family && item.status === 'ready');
+  if (!ready) return;
+  state.typingFont = family || '';
+  if (state.typingFont) localStorage.setItem(TYPING_FONT_KEY, state.typingFont); else localStorage.removeItem(TYPING_FONT_KEY);
+  if (byPerson) languageDetection().markChosen(localStorage, 'font');
+  applyTypingFont();
+  renderLanguageManager();
+}
+async function useSpellingLanguage(code) {
+  const pack = languageDetection().matchTag([code], state.languageCatalog.map(item => item.code));
+  if (pack) {
+    if (!installedPack(pack)) await window.brightdesk.installLanguagePack(pack);
+    await refreshLanguageData();
+    await changeProofingLanguage(pack, false);
+  }
+  // The exact dictionary, such as British rather than American English, when it is on this computer.
+  if (state.installedDictionaries.some(item => item.locale === code)) {
+    state.selectedDictionary = code;
+    localStorage.setItem('brightdesk-selected-dictionary', code);
+  }
+}
+async function followComputerLanguage({ again = false } = {}) {
+  if (launchAppId !== 'pages') return;
+  const detection = languageDetection();
+  if (again) { detection.followComputerAgain(localStorage); localStorage.removeItem(DICTATION_LANGUAGE_KEY); localStorage.removeItem(TYPING_FONT_KEY); state.typingFont = ''; }
+  if (!detection.needsDetection(localStorage)) return;
+  // Somebody who used Pages before this change already has the languages they want. Keep them.
+  if (!firstLanguageChoice && !again) {
+    for (const setting of detection.SETTINGS) detection.markChosen(localStorage, setting);
+  }
+  const chosen = detection.readChosen(localStorage);
+  if (localStorage.getItem(DICTATION_LANGUAGE_KEY)) chosen.dictation = true;
+  const computer = state.computerLanguages || { languages: [...(navigator.languages || [navigator.language])], region: '' };
+  const result = detection.detectLanguageChoices({
+    systemLanguages: computer.languages, region: computer.region, catalogue: state.languageCatalogue,
+    menuLanguages: state.languageCatalog.map(pack => pack.code), spellingLanguages: spellingLanguageCodes(),
+    dictationLanguages: dictationLanguageCodes(), fontFamilies: state.fontFamilies
+  });
+  state.computerLanguage = result;
+  const changes = detection.applyDetected(result, chosen);
+  if (changes.menu && changes.menu !== state.displayLanguage) await changeDisplayLanguage(changes.menu, false);
+  // Without a dictionary here, the text is still marked as written in the computer's language, as before.
+  const textLanguage = changes.spelling || (!chosen.spelling && !result.menu.fallback ? result.menu.code : null);
+  if (textLanguage) await useSpellingLanguage(textLanguage);
+  if (changes.dictation) localStorage.setItem(DICTATION_LANGUAGE_KEY, changes.dictation);
+  if (changes.font) changeTypingFont(changes.font, false);
+  detection.markDetected(localStorage, result);
+}
+function renderComputerLanguageStatus() {
+  const result = state.computerLanguage;
+  const notes = [];
+  if (result) {
+    const name = languageName(result.language || result.detected);
+    if (result.menu.fallback) notes.push(t('language.menuFallback').replace('{name}', name));
+    if (!result.dictation.available) notes.push(t('language.dictationUnavailable').replace('{name}', name));
+  }
+  $('computer-language-status').textContent = notes.join(' ');
+}
+function renderTypingFontSetting() {
+  const select = $('typing-font'); if (!select) return;
+  select.innerHTML = '';
+  select.append(new Option(t('language.typingFontUsual'), ''));
+  const language = languageDetection().matchTag([state.proofingLanguage, state.displayLanguage], (state.languageCatalogue || []).map(item => item.tag));
+  const writingSystems = state.languageCatalogue?.find(item => item.tag === language)?.writingSystems || ['Latin'];
+  const suits = family => family.status === 'ready' && Array.isArray(family.scripts) && writingSystems.every(system => family.scripts.includes(system));
+  const families = state.fontFamilies.filter(family => suits(family) || family.family === state.typingFont);
+  for (const family of families) select.append(new Option(family.family, family.family));
+  select.value = state.typingFont || '';
+  const { suggestion } = languageDetection().fontFor(writingSystems, state.fontFamilies, language);
+  $('typing-font-status').textContent = suggestion ? t('language.fontSuggestion').replace('{name}', languageName(language)).replace('{name2}', suggestion) : '';
 }
 async function refreshLanguageData() {
   const data = await window.brightdesk.listLanguagePacks();
@@ -2931,11 +3137,13 @@ async function refreshLanguageData() {
   state.installedLanguagePacks = data.installed || [];
   state.spellCheckerLanguages = data.spellCheckerLanguages || [];
   state.usesNativeMacSpellChecker = data.usesNativeMacSpellChecker === true;
+  state.languageCatalogue = Array.isArray(data.catalogue) ? data.catalogue : [];
+  if (data.computer) state.computerLanguages = data.computer;
   if (!installedPack(state.displayLanguage)) state.displayLanguage = 'en-AU';
   if (!installedPack(state.proofingLanguage)) state.proofingLanguage = state.displayLanguage;
   showDisplayLanguage();
   updateDocumentLanguage();
-  try { await window.brightdesk.setProofingLanguage(state.proofingLanguage); } catch (error) { console.warn('Could not configure the proofing dictionary.', error); }
+  try { setPagesSpellingLanguage((await window.brightdesk.setProofingLanguage(state.proofingLanguage))?.spelling); } catch (error) { console.warn('Could not configure the proofing dictionary.', error); }
   localStorage.setItem('brightdesk-display-language', state.displayLanguage);
   localStorage.setItem('brightdesk-proofing-language', state.proofingLanguage);
 }
@@ -2981,6 +3189,8 @@ function renderLanguageManager() {
     const empty = document.createElement('p'); empty.className = 'language-empty'; empty.textContent = t('language.allInstalled'); availableGrid.append(empty);
   }
   $('proofing-status').textContent = state.usesNativeMacSpellChecker ? t('language.proofingNative') : (state.spellCheckerLanguages.includes(proofingPack()?.proofingCode || state.proofingLanguage) ? t('language.proofingSupported') : t('language.proofingUnavailable'));
+  renderTypingFontSetting();
+  renderComputerLanguageStatus();
   window.BrightdeskI18n.localizeStaticElements($('language-manager'));
   renderDictionaryManager();
 }
@@ -3098,8 +3308,9 @@ async function installLanguagePack(code) {
     await refreshLanguageData(); render(); $('language-status').textContent = t('language.packInstalled');
   } catch (error) { $('language-status').textContent = error.message; }
 }
-async function changeDisplayLanguage(code) {
+async function changeDisplayLanguage(code, byPerson = true) {
   if (!state.languageCatalog.some(pack => pack.code === code)) return;
+  if (byPerson) window.BrightdeskLanguageDetection.markChosen(localStorage, 'menu');
   if (!installedPack(code)) {
     try { await window.brightdesk.installLanguagePack(code); }
     catch (error) { renderLanguageManager(); $('language-status').textContent = error.message; return; }
@@ -3108,8 +3319,9 @@ async function changeDisplayLanguage(code) {
   await refreshLanguageData();
   render();
 }
-async function changeProofingLanguage(code) {
+async function changeProofingLanguage(code, byPerson = true) {
   if (!installedPack(code)) return;
+  if (byPerson) window.BrightdeskLanguageDetection.markChosen(localStorage, 'spelling');
   state.proofingLanguage = code; localStorage.setItem('brightdesk-proofing-language', code); updateDocumentLanguage();
   const languageBase = code.split('-')[0].toLowerCase();
   const matchingDictionary = state.installedDictionaries.find(item => item.locale.toLowerCase() === code.toLowerCase()) ||
@@ -3120,6 +3332,7 @@ async function changeProofingLanguage(code) {
   if (dictionarySelect) dictionarySelect.value = state.selectedDictionary;
   try {
     const result = await window.brightdesk.setProofingLanguage(code);
+    setPagesSpellingLanguage(result?.spelling);
     $('proofing-status').textContent = state.usesNativeMacSpellChecker ? t('language.proofingNative') : (result?.supported ? t('language.proofingSupported') : t('language.proofingUnavailable'));
   } catch (error) { $('proofing-status').textContent = error.message; }
 }
@@ -3222,7 +3435,11 @@ function projectDocxSourceNodes(nodes) {
 function collectDocxSourceProjection() {
   return projectDocxSourceNodes(getPagesSourceNodes());
 }
-async function bindPagesDocxSourceParagraphs(doc) {
+// The document in the window, as one text, to see whether anything was changed since it was read.
+function readPagesDocxInput(doc) {
+  return JSON.stringify(pagesDocxFingerprintInput({ ...doc, html: serializePagesDocument() }));
+}
+async function bindPagesDocxSourceParagraphs(doc, opened) {
   const layoutFingerprint = await fingerprintPagesDocxLayoutState(doc);
   if (!layoutFingerprint || !window.brightdesk.bindDocxSourceParagraphs) return false;
   const nodes = getPagesSourceNodes();
@@ -3237,6 +3454,8 @@ async function bindPagesDocxSourceParagraphs(doc) {
   if (!bindingsAreValid) {
     return false;
   }
+  // Someone may have started typing while the file was being looked at.
+  if (state.docs.pages !== doc || readPagesDocxInput(doc) !== opened) return false;
   nodes.forEach((node, index) => node.setAttribute('data-bd-docx-source-paragraph', String(index)));
   const boundHtml = serializePagesDocument();
   if (new TextEncoder().encode(boundHtml).byteLength > 10 * 1024 * 1024) {
@@ -3358,20 +3577,27 @@ async function openFile(choose = () => window.brightdesk.openFile()){
     stopPagesReadAloud(false);
     importProject(data);
     render();
-    if(freshDocxImport && state.app==='pages' && state.docs.pages.docxSourceId && !state.docs.pages.docxSourceFingerprint){
-      try { await bindPagesDocxSourceParagraphs(state.docs.pages); }
+    const doc = state.docs.pages;
+    if(freshDocxImport && state.app==='pages' && doc.docxSourceId && !doc.docxSourceFingerprint){
+      // Read before anything waits. Words typed from here on are changes, and must not count as the opened file.
+      doc.html=serializePagesDocument();
+      const opened=readPagesDocxInput(doc);
+      const openedFingerprint=fingerprintPagesDocxState(doc).catch(() => null);
+      let bound=false;
+      try { bound=await bindPagesDocxSourceParagraphs(doc, opened); }
       catch (error) {
         console.warn('The DOCX source paragraph map could not be established.', error);
       }
-      state.docs.pages.html=serializePagesDocument();
       let fingerprint=null;
-      try { fingerprint=await fingerprintPagesDocxState(state.docs.pages); } catch {}
-      if(fingerprint) state.docs.pages.docxSourceFingerprint=fingerprint;
+      try { fingerprint=await (bound ? fingerprintPagesDocxState(doc) : openedFingerprint); } catch {}
+      if(fingerprint) doc.docxSourceFingerprint=fingerprint;
       else {
-        delete state.docs.pages.docxSourceId;
-        delete state.docs.pages.docxSourceLayoutFingerprint;
-        state.docs.pages.importWarnings.push('The original Word file could not be kept with this document.');
+        delete doc.docxSourceId;
+        delete doc.docxSourceLayoutFingerprint;
+        doc.importWarnings.push('The original Word file could not be kept with this document.');
       }
+      if(state.docs.pages!==doc) return true;
+      doc.html=serializePagesDocument();
     }
     savePagesNow();
     setStatus('File opened');
@@ -3492,6 +3718,11 @@ $('manage-voice-conversion').addEventListener('click', async () => {
 });
 $('display-language').addEventListener('change',event=>changeDisplayLanguage(event.target.value));
 $('proofing-language').addEventListener('change',event=>changeProofingLanguage(event.target.value));
+$('typing-font').addEventListener('change',event=>changeTypingFont(event.target.value));
+$('follow-computer-language').addEventListener('click',async()=>{
+  try { await followComputerLanguage({ again: true }); } catch (error) { console.warn('The language of this computer could not be used.', error); }
+  render();
+});
 $('dictionary-search').addEventListener('input',renderAvailableDictionaryCatalogue);
 $('proofing-dictionary').addEventListener('change',event=>{state.selectedDictionary=event.target.value;localStorage.setItem('brightdesk-selected-dictionary',state.selectedDictionary);renderToolbar();});
 $('check-current-document').addEventListener('click',checkCurrentDocumentSpelling);
@@ -3731,15 +3962,17 @@ window.addEventListener('beforeunload', () => stopPagesReadAloud(false));
 window.addEventListener('blur', () => { void flushPageRecovery(); });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') void flushPageRecovery(); });
 
-loadLocal();startAutosave();arrangePagesWindow();showPagesSaveState({ enabled: pagesAutosave.isEnabled(), unsaved: false, failed: false });window.brightdesk.onFinishClose?.(finishPagesClose);$('platform').textContent=`Brightdesk desktop · ${window.brightdesk.platform}`;
+loadLocal();startAutosave();arrangePagesWindow();startPagesMiniToolbar();showPagesSaveState({ enabled: pagesAutosave.isEnabled(), unsaved: false, failed: false });window.brightdesk.onFinishClose?.(finishPagesClose);$('platform').textContent=`Brightdesk desktop · ${window.brightdesk.platform}`;
 (async()=>{
   try {
     const version = await window.brightdesk.getVersion();
     if (version) { $('version-label').textContent = `Version ${version}`; $('footer-version').textContent = `Brightdesk ${version}`; }
   } catch (error) { console.warn('The desktop version could not be read.', error); }
   try { await refreshLanguageData(); } catch(error) { console.error('Language packs could not be loaded.',error); }
-  try { await followComputerLanguage(); } catch (error) { console.warn('The language of this computer could not be used.', error); }
   try { await refreshDictionaries(); } catch(error) { console.error('Spelling dictionaries could not be loaded.',error); }
+  state.fontFamilies = await readFontFamilies();
+  applyTypingFont();
+  try { await followComputerLanguage(); } catch (error) { console.warn('The language of this computer could not be used.', error); }
   try { await refreshRecoveryCandidate(); } catch(error) { console.error('Recovery copies could not be checked.',error); }
   render();
   if (launchAppId === 'pages') {
