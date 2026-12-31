@@ -268,17 +268,39 @@ class Fixture {
         const id = this.nextId++;
         const body = Buffer.concat(chunks);
         if (url.pathname === `${COPY}/releases`) {
-          json(201, {
+          const release = {
+            ...JSON.parse(body),
             id,
-            tag_name: JSON.parse(body).tag_name,
+            created_at: new Date().toISOString(),
+            assets: [],
             upload_url: `${this.base}/upload/${id}{?name,label}`,
-          });
+          };
+          this.releases.push(release);
+          json(201, release);
         } else {
-          this.receipts.push(JSON.parse(body));
-          this.assets.set(id, { data: body, tag: "receipt", name: "receipt" });
+          const release = this.releases.find(
+            (item) => item.id === Number(url.pathname.split("/").pop()),
+          );
+          const name = url.searchParams.get("name");
+          if (name === "Brightdesk-Archives.recovery-receipt.json")
+            this.receipts.push(JSON.parse(body));
+          this.assets.set(id, { data: body, tag: release.tag_name, name });
+          release.assets.push({ id, name, size: body.length });
           json(201, { id });
         }
       });
+      return;
+    }
+    if (request.method === "PATCH") {
+      const release = this.releases.find(
+        (item) => item.id === Number(url.pathname.split("/").pop()),
+      );
+      Object.assign(release, {
+        draft: false,
+        published_at: new Date().toISOString(),
+      });
+      request.resume();
+      json(200, release);
       return;
     }
     if (url.pathname === COPY) {
@@ -328,6 +350,59 @@ class Fixture {
       response.end();
     };
     send();
+  }
+
+  /** Run the real backup script; only the addresses lead to this computer. */
+  backup(runId) {
+    const bin = path.join(this.dir, "bin");
+    fs.mkdirSync(bin, { recursive: true });
+    const realCurl = run("bash", ["-c", "command -v curl"], this.dir);
+    fs.writeFileSync(
+      path.join(bin, "curl"),
+      `#!/usr/bin/env bash\nexec ${realCurl} "\${@/#https:\\/\\/api.github.com/${this.base}}"\n`,
+      { mode: 0o755 },
+    );
+    // Git LFS keeps one address per target, so each needs its own spelling.
+    const github = {
+      [`file://${this.primary}`]:
+        "https://github.com/conz20/Brightdesk-Archives.git",
+      [this.primary]: "git@github.com:conz20/Brightdesk-Archives.git",
+    };
+    const env = {
+      ...cleanEnv,
+      PATH: `${bin}${path.delimiter}${process.env.PATH}`,
+      RUNNER_TEMP: path.join(this.dir, "runner"),
+      GITHUB_STEP_SUMMARY: path.join(this.dir, "summary.md"),
+      GITHUB_RUN_ID: String(runId),
+      GITHUB_RUN_ATTEMPT: "1",
+      ARCHIVE_SSH_KEY_PATH: "unused",
+      GIT_SSH_COMMAND: "false",
+      GIT_CONFIG_COUNT: "2",
+      NO_PROXY: "127.0.0.1",
+      no_proxy: "127.0.0.1",
+    };
+    Object.entries(github).forEach(([target, address], index) => {
+      env[`GIT_CONFIG_KEY_${index}`] = `url.${target}.insteadOf`;
+      env[`GIT_CONFIG_VALUE_${index}`] = address;
+    });
+    env.ARCHIVE_READ_TOKEN = accepted;
+    env.RECOVERY_WRITE_TOKEN = accepted;
+    fs.mkdirSync(env.RUNNER_TEMP, { recursive: true });
+    return this.start(path.join(scripts, "backup-archive-repository.sh"), env);
+  }
+
+  start(script, env) {
+    return new Promise((resolve) => {
+      const child = spawn("bash", [script], { cwd: root, env });
+      let output = "";
+      child.stdout.on("data", (chunk) => {
+        output += chunk;
+      });
+      child.stderr.on("data", (chunk) => {
+        output += chunk;
+      });
+      child.on("close", (status) => resolve({ status, output }));
+    });
   }
 
   recover(extra = {}, credential = accepted) {
@@ -722,4 +797,60 @@ test("the watchdog watches the return path as well", () => {
     watchdog,
     /latest_successful_run "brightdesk-archive-copy-reconciliation\.yml" "recovery reconciliation"/,
   );
+});
+
+recoveryTest("full rehearsal: real backup, loss, another backup, automatic return and confirmation", async (f) => {
+  const payload = randomBytes(4096);
+  const oid = sha256(payload);
+  const stored = path.join(
+    f.primary,
+    "lfs",
+    "objects",
+    oid.slice(0, 2),
+    oid.slice(2, 4),
+    oid,
+  );
+  // Made first, so that only the save point uses the large file.
+  const main = f.commit("Archives itself", { "README.md": "Archives" });
+  const sha = f.commit("save point with a large file", {
+    "media.bin": `version https://git-lfs.github.com/spec/v1\noid sha256:${oid}\nsize ${payload.length}\n`,
+  });
+  const item = snapshot("Brightdesk-Voice", 20);
+  fs.mkdirSync(path.dirname(stored), { recursive: true });
+  fs.writeFileSync(stored, payload);
+  f.setPrimary({ "refs/heads/main": main, [item]: sha });
+  run("git", ["symbolic-ref", "HEAD", "refs/heads/main"], f.primary);
+
+  // 1. Primary is backed up, and the Copy proves it can be read and restored.
+  const first = await f.backup(1);
+  assert.equal(first.status, 0, first.output);
+  const goodCopy = f.releases[0].tag_name;
+  assert.equal(f.state().last_verified_recovery.release_tag, goodCopy);
+
+  // 2. The item and its large file are lost, and the next backup misses them.
+  run("git", ["update-ref", "-d", item], f.primary);
+  fs.rmSync(stored);
+  const second = await f.backup(2);
+  assert.equal(second.status, 0, second.output);
+  assert.equal(f.releases.length, 2);
+
+  // 3. Archives notices, asks, checks and takes the item back from the Copy.
+  const before = f.primaryRefs();
+  const result = await f.recover();
+  assert.equal(result.status, 0, result.output);
+  assert.equal(f.primaryRefs()[item], sha);
+  assert.deepEqual(fs.readFileSync(stored), payload);
+  for (const [ref, value] of Object.entries(before)) {
+    if (ref !== STATE) assert.equal(f.primaryRefs()[ref], value);
+  }
+
+  // 4. Both sides hold the same record of what happened.
+  const { last_retrieval_request: asked, last_reconciliation: done } =
+    f.state();
+  assert.equal(asked.recovery_release_tag, goodCopy);
+  assert.equal(done.request_id, asked.request_id);
+  assert.equal(done.restored_ref_count, 1);
+  assert.equal(done.git_lfs_transfer, "passed");
+  assert.equal(f.receipts.length, 1);
+  assert.equal(f.receipts[0].request_id, asked.request_id);
 });
