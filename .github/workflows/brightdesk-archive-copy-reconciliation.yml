@@ -1,0 +1,119 @@
+name: Brightdesk archive emergency-copy reconciliation
+run-name: Brightdesk archive recovery reconciliation
+
+on:
+  # Run after the backup/self-recovery window. Both workflows share a lock,
+  # so they cannot change the canonical Archives state branch simultaneously.
+  schedule:
+    - cron: "47 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: brightdesk-archive-self-recovery
+  cancel-in-progress: false
+
+jobs:
+  reconcile:
+    name: Return verified missing material to primary Archives
+    if: github.ref == 'refs/heads/main' && github.actor == 'conz20' && vars.BRIGHTDESK_ARCHIVE_SELF_RECOVERY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - name: Check out Brightdesk Pages recovery controller
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Create a short-lived read-only token for primary Archives source
+        id: archive-read-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.BRIGHTDESK_APP_ID }}
+          private-key: ${{ secrets.BRIGHTDESK_APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: Brightdesk-Archives
+          permission-contents: read
+
+      - name: Check out the existing Brightdesk Archives Rust recovery engine
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: conz20/Brightdesk-Archives
+          ref: main
+          path: brightdesk-archives-source
+          token: ${{ steps.archive-read-token.outputs.token }}
+          persist-credentials: false
+
+      - name: Create a short-lived token for the private emergency copy and its receipt
+        id: recovery-copy-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.BRIGHTDESK_APP_ID }}
+          private-key: ${{ secrets.BRIGHTDESK_APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: Brightdesk-Archives-Copy
+          permission-contents: write
+
+      - name: Set up the approved Brightdesk Rust toolchain
+        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # Rust 1.100.1
+        with:
+          toolchain: 1.100.1
+          components: clippy, rustfmt
+
+      - name: Verify and build the existing Archives recovery engine
+        working-directory: brightdesk-archives-source/recovery-engine
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          cargo fmt --check
+          cargo clippy --all-targets --locked
+          cargo test --locked
+          cargo build --release --locked
+
+      - name: Check Git LFS support
+        run: git lfs version
+
+      - name: Configure the approved Archive-only SSH key
+        shell: bash
+        env:
+          ARCHIVE_DEPLOY_KEY: ${{ secrets.BRIGHTDESK_ARCHIVE_DEPLOY_KEY }}
+        run: |
+          set -Eeuo pipefail
+          if [[ -z "$ARCHIVE_DEPLOY_KEY" ]]; then
+            echo "::error::BRIGHTDESK_ARCHIVE_DEPLOY_KEY is not configured."
+            exit 1
+          fi
+          ssh_dir="$RUNNER_TEMP/brightdesk-archive-ssh"
+          mkdir -p "$ssh_dir"
+          chmod 700 "$ssh_dir"
+          key_path="$ssh_dir/deploy-key"
+          known_hosts="$ssh_dir/known_hosts"
+          printf '%s\n' "$ARCHIVE_DEPLOY_KEY" > "$key_path"
+          chmod 600 "$key_path"
+          fingerprint="$(ssh-keygen -y -P '' -f "$key_path" | ssh-keygen -lf - -E sha256 | awk '{print $2}')"
+          expected_fingerprint="SHA256:owWXeS5hlzSZFCK0uvZBShTxCvp5uzj6U/Gt62Jn2ic"
+          if [[ "$fingerprint" != "$expected_fingerprint" ]]; then
+            rm -f "$key_path"
+            echo "::error::Archive deploy-key fingerprint does not match the approved key."
+            exit 1
+          fi
+          cat > "$known_hosts" <<'KNOWN_HOSTS'
+          github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl
+          KNOWN_HOSTS
+          chmod 600 "$known_hosts"
+          {
+            echo "ARCHIVE_SSH_KEY_PATH=$key_path"
+            echo "GIT_SSH_COMMAND=ssh -i $key_path -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$known_hosts"
+          } >> "$GITHUB_ENV"
+
+      - name: Retrieve, validate, return and acknowledge emergency-copy material
+        shell: bash
+        env:
+          RECOVERY_API_BASE: https://api.github.com
+          RECOVERY_COPY_TOKEN: ${{ steps.recovery-copy-token.outputs.token }}
+          REQUIRE_RECOVERY_ENGINE: "true"
+          RECOVERY_ENGINE_BIN: ${{ github.workspace }}/brightdesk-archives-source/recovery-engine/target/release/brightdesk-recovery-engine
+          ARCHIVE_SSH_URL: git@github.com:conz20/Brightdesk-Archives.git
+        run: bash scripts/brightdesk-archive/reconcile-archive-copy.sh
