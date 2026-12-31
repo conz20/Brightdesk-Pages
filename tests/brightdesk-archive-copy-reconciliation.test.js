@@ -238,8 +238,15 @@ test('returns missing saved refs to primary Archives and records the request and
 test('healthy reconciliation is a no-op and does not churn the primary state branch', () => {
   const t = setUp();
   try {
-    git(['push', '-q', t.primary, t.pagesSha + ':refs/archive/Brightdesk-Pages/heads/main'], t.dir);
-    git(['push', '-q', t.primary, t.notesCopySha + ':refs/archive/Brightdesk-Notes/heads/main'], t.dir);
+    const healthyRefs = [
+      [t.pagesSha, 'refs/archive/Brightdesk-Pages/heads/main'],
+      [t.notesCopySha, 'refs/archive/Brightdesk-Notes/heads/main'],
+      [t.pagesSha, 'refs/archive/Brightdesk-Notes/snapshots/20261229T000000Z-run10-attempt1/heads/main'],
+      [t.notesCopySha, 'refs/archive/Brightdesk-Notes/snapshots/20261230T000000Z-run11-attempt1/heads/main'],
+    ];
+    for (const [sha, ref] of healthyRefs) {
+      git(['--git-dir=' + t.primary, 'update-ref', ref, sha], t.dir);
+    }
     const beforeRefs = git(['--git-dir=' + t.primary, 'for-each-ref', '--format=%(objectname) %(refname)'], t.dir)
       .split('\n').sort();
     const beforeState = git(['--git-dir=' + t.primary, 'rev-parse', 'refs/heads/brightdesk-archive-state'], t.dir);
@@ -283,7 +290,12 @@ test('rejects a damaged recovery bundle before changing primary Archives', () =>
       .split('\n').sort();
     assert.deepEqual(
       refs,
-      ['refs/heads/brightdesk-archive-state', 'refs/archive/Brightdesk-Notes/heads/main'].sort(),
+      [
+        'refs/heads/brightdesk-archive-state',
+        'refs/archive/Brightdesk-Notes/heads/main',
+        'refs/archive/Brightdesk-Notes/snapshots/20261229T000000Z-run10-attempt1/heads/main',
+        'refs/archive/Brightdesk-Notes/snapshots/20261230T000000Z-run11-attempt1/heads/main',
+      ].sort(),
       'no recovered refs may be pushed from a damaged package',
     );
     assert.match(result.stdout + result.stderr, /size|checksum|SHA-256/i);
