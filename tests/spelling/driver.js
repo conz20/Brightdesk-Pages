@@ -126,7 +126,27 @@ async function work(window) {
   await run(`[...${menu}.querySelectorAll('button')].find(button => button.textContent === 'receive')?.click(); 1`);
   await wait(400);
   result.trackedHtml = await run('serializePagesDocument()');
-  result.french = await run(`window.brightdesk.installLanguagePack('fr-FR').then(() => window.brightdesk.setProofingLanguage('fr-FR'))`);
+  const choose = code => run(`window.brightdesk.installLanguagePack('${code}').then(() => window.brightdesk.setProofingLanguage('${code}')).then(chosen => { setPagesSpellingLanguage(chosen.spelling); return chosen; })`);
+  // A wrong word in every other language that has a list. A Mac uses its own lists, which may not be there.
+  result.more = [];
+  const cases = [
+    ['fr-FR', 'bonjuor', 'bonjour'],
+    ['it-IT', 'scuolla', 'scuola'],
+    ['ru-RU', 'превет', 'привет'],
+    ['nl-NL', 'boeck', 'boek'],
+    ['sv-SE', 'dokumment', 'dokument'],
+    ['fa-IR', 'کتابب', 'کتاب'],
+    ['ro-RO', 'documment', 'document']
+  ];
+  for (const [code, wrong, want] of process.platform === 'darwin' ? [] : cases) {
+    const chosen = await choose(code);
+    await run(`setPagesTracking(false); showPagesDocument(clone(defaults.pages)); editor.focus(); 1`);
+    await wait(500);
+    await typeKeys(`OK ${wrong} `); // Not first: Pages gives a first word a capital.
+    result.more.push({ code, want, supported: chosen.supported, choices: await rightClickWrong(wrong) });
+    await run(`${menu}?.hidePopover(); 1`);
+  }
+  result.german = await choose('de-DE');
   result.asked = asked;
   contents.debugger.detach();
   return result;

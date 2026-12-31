@@ -7,6 +7,7 @@ const { registerBackupDictation } = require('@brightdesk/voice/electron/dictatio
 const { buildEmailLink } = require('./pages-document-rules');
 const { createPrintService } = require('./vendor/brightdesk-printing/desktop/print-service');
 const { blockSpellCheckDownloads } = require('./spellcheck-network');
+const { MORE_SPELLING_LANGUAGES, placeSpellingList } = require('./more-spelling');
 const { keepOfficialLanguageCopy } = require('./language-pack-store');
 const { keepSavedWorkOnDisk } = require('./storage-durability');
 const { guardUnsavedClose } = require('./unsaved-close-guard');
@@ -575,7 +576,7 @@ ipcMain.handle('languages:list', async event => {
   return {
     available: builtIn,
     installed,
-    spellCheckerLanguages: process.platform === 'darwin' ? [] : [...SPELLING_LANGUAGES],
+    spellCheckerLanguages: process.platform === 'darwin' ? [] : [...SPELLING_LANGUAGES, ...MORE_SPELLING_LANGUAGES],
     usesNativeMacSpellChecker: process.platform === 'darwin',
     // Read from this computer's own settings, so the first start can follow its language and region.
     computer: readComputerLanguages(app),
@@ -614,10 +615,11 @@ ipcMain.handle('languages:set-proofing', async (event, code) => {
   if (process.platform === 'darwin') return { ok: true, usesNativeMacSpellChecker: true, supported: true, spelling };
   const session = mainWindow.webContents.session;
   const language = spelling || pack.proofingCode || pack.code;
-  // Windows has word lists of its own. Linux has none, and downloading them is blocked.
-  const known = process.platform === 'win32' && (session.availableSpellCheckerLanguages || []).includes(language);
+  // Some languages have a word list in Pages. Windows also has lists of its own. Downloading them is blocked.
+  const known = placeSpellingList(app.getPath('userData'), language) ||
+    (process.platform === 'win32' && (session.availableSpellCheckerLanguages || []).includes(language));
   session.setSpellCheckerLanguages(known ? [language] : []);
-  if (!spelling && !known) return { ok: false, supported: false, spelling, available: [...SPELLING_LANGUAGES] };
+  if (!spelling && !known) return { ok: false, supported: false, spelling, available: [...SPELLING_LANGUAGES, ...MORE_SPELLING_LANGUAGES] };
   return { ok: true, supported: true, code: language, spelling };
 });
 
