@@ -197,12 +197,18 @@ test('returns missing saved refs to primary Archives and records the request and
     assert.equal(saved.archive_self_recovery.last_reconciliation.status, 'completed_with_conflicts');
     assert.equal(saved.archive_self_recovery.last_reconciliation.restored_ref_count, 1);
     assert.equal(saved.archive_self_recovery.last_reconciliation.conflict_ref_count, 1);
-    assert.equal(saved.archive_self_recovery.last_reconciliation.conflict_versions_returned, 1);
+    assert.equal(saved.archive_self_recovery.last_reconciliation.conflict_versions_returned, 2);
     const returnedOldVersion = 'refs/brightdesk-recovery/from-copy/archive/Brightdesk-Notes/heads/main/' + t.notesCopySha;
     assert.equal(
       git(['--git-dir=' + t.primary, 'rev-parse', returnedOldVersion], t.dir),
       t.notesCopySha,
       'the old saved version must also be returned to primary without replacing its current ref',
+    );
+    const returnedStateVersion = 'refs/brightdesk-recovery/from-copy/heads/brightdesk-archive-state/' + t.stateSha;
+    assert.equal(
+      git(['--git-dir=' + t.primary, 'rev-parse', returnedStateVersion], t.dir),
+      t.stateSha,
+      'the pre-request primary state snapshot must be preserved as an immutable recovery ref',
     );
     assert.match(fs.readFileSync(path.join(t.dir, 'summary.md'), 'utf8'), /Recovered items returned to primary Archives/);
   } finally {
