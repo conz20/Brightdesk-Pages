@@ -167,6 +167,12 @@ class Page {
         ),
       15
     );
+    // A test computer does not always make the installed window the active one, and then the system's text input
+    // never reaches the page. A person clicks the window first; this does the same for the page.
+    for (const [method, params] of [['Page.bringToFront', {}], ['Emulation.setFocusEmulationEnabled', { enabled: true }]]) {
+      const answer = await this.send(method, params);
+      if (answer?.error) throw new Error(`${method} failed: ${answer.error.message}`);
+    }
     await this.send('Input.insertText', { text });
   }
 
