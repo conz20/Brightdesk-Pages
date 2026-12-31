@@ -115,7 +115,13 @@ function arrangePagesFileArea() {
         ['md', 'Markdown', 'Plain words with simple marks for headings, lists, links and tables.'],
         ['txt', 'Plain text', 'Only the words.']
       ].map(([format, caption, about]) => ({ caption, about, drawing: 'file', pick: () => void exportPagesAs(format) })),
-      settings: [window.BrightdeskPagesTypingWindow.settings()],
+      settings: [
+        window.BrightdeskPagesTypingWindow.settings(),
+        {
+          title: 'Ribbon',
+          items: [{ caption: 'Customise the ribbon', about: 'Change the tabs and make your own', pick: () => customisePagesRibbon() }]
+        }
+      ],
       facts: () => {
         const words = readPagesFinalText(() => editor.innerText).match(/\S+/g) || [];
         return [
