@@ -23,7 +23,7 @@ test('private maintenance workflow still enforces the portfolio Node.js 26.15.1 
     'utf8'
   );
   assert.match(workflow, /\^26\\\.14\\\.0\$/);
-  assert.match(workflow, /The product must declare Node\.js 26\.14\.0 exactly/);
+  assert.match(workflow, /The product must declare Node\.js 26\.15\.1 exactly/);
 });
 
 test('private foundation checks respect each repository exact Node.js manifest pin', () => {
