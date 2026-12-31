@@ -10,6 +10,7 @@ const { blockSpellCheckDownloads } = require('./spellcheck-network');
 const { keepOfficialLanguageCopy } = require('./language-pack-store');
 const { keepSavedWorkOnDisk } = require('./storage-durability');
 const { guardUnsavedClose } = require('./unsaved-close-guard');
+const { recoverStoppedWindow } = require('./window-recovery');
 
 blockSpellCheckDownloads(app);
 keepSavedWorkOnDisk(app);
@@ -88,6 +89,7 @@ const TITLE_BAR_HEIGHT = 40;
 const TITLE_BAR_COLOURS = { light: { color: '#4650d0', symbolColor: '#ffffff' }, dark: { color: '#1f1f22', symbolColor: '#f1f1f4' } };
 let closeGuard = null;
 let closeReady = null;
+let unsavedChanges = false;
 let quitting = false;
 // Pages draws its own title bar. Each system still supplies its own window buttons.
 function pagesTitleBar() {
@@ -117,7 +119,14 @@ function createWindow() {
       onCancelled: () => { quitting = false; },
       onFinished: () => { if (quitting) app.quit(); }
     });
-    mainWindow.webContents.on('render-process-gone', () => closeGuard.setUnsaved(false));
+    const window = mainWindow;
+    recoverStoppedWindow({
+      window,
+      productName: 'Brightdesk Pages',
+      showMessageBox: options => dialog.showMessageBox(window, options),
+      hadUnsavedChanges: () => unsavedChanges
+    });
+    window.webContents.on('render-process-gone', () => { unsavedChanges = false; closeGuard.setUnsaved(false); });
   }
   mainWindow.loadFile(path.join(__dirname, 'index.html'));
   mainWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
@@ -241,7 +250,8 @@ ipcMain.handle('terms:decline', event => {
 });
 ipcMain.handle('window:unsaved', (event, unsaved) => {
   if (!senderIsMainFrame(event)) throw new Error('Invalid sender.');
-  closeGuard?.setUnsaved(unsaved === true);
+  unsavedChanges = unsaved === true;
+  closeGuard?.setUnsaved(unsavedChanges);
 });
 ipcMain.handle('window:close-ready', (event, ready) => {
   if (!senderIsMainFrame(event)) throw new Error('Invalid sender.');
