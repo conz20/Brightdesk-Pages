@@ -199,18 +199,6 @@ if (( lfs_count > 0 )); then
   readback_lfs_count="$(awk 'length($1) == 64 && $1 ~ /^[[:xdigit:]]+$/ { print tolower($1) }' "$lfs_pointer_list" | LC_ALL=C sort -u | wc -l | tr -d '[:space:]')"
   [[ "$readback_lfs_count" == "$lfs_count" ]] ||
     { echo "::error::The private recovery package LFS count differs from the Archive's LFS pointer inventory."; exit 1; }
-  lfs_objects="$(git --git-dir="$copy_git" rev-parse --git-path lfs/objects)"
-  rm -rf "$lfs_objects"
-  mkdir -p "$lfs_objects"
-  if ! GIT_DIR="$copy_git" git lfs fetch --all primary > "$work/primary-lfs-fetch.log" 2>&1; then
-    echo "::error::Could not read back all Git LFS payloads from primary Archives."
-    exit 1
-  fi
-  if ! GIT_DIR="$copy_git" git lfs fsck --objects > "$work/primary-lfs-fsck.log" 2>&1; then
-    echo "::error::A Git LFS payload read back from primary Archives failed its object integrity check."
-    exit 1
-  fi
-  lfs_transfer_status="passed"
 fi
 
 if grep -q "refs/heads/$STATE_BRANCH$" "$primary_before"; then
@@ -341,6 +329,24 @@ if (( batch_count > 0 )); then
   mapfile -t batch < "$batch_file"
   git --git-dir="$copy_git" push --quiet --atomic "$ARCHIVE_SSH_URL" "${batch[@]}" ||
     { echo "::error::The final return-ref batch was refused by primary Archives."; exit 1; }
+fi
+
+# Once the missing Git refs are present in primary, fetch the complete primary
+# LFS inventory into an empty object store and verify every payload. This also
+# covers LFS objects used only by refs just returned from the emergency copy.
+if (( lfs_count > 0 )); then
+  lfs_objects="$(git --git-dir="$copy_git" rev-parse --git-path lfs/objects)"
+  rm -rf "$lfs_objects"
+  mkdir -p "$lfs_objects"
+  if ! GIT_DIR="$copy_git" git lfs fetch --all primary > "$work/primary-lfs-fetch.log" 2>&1; then
+    echo "::error::Could not read back all Git LFS payloads from primary Archives."
+    exit 1
+  fi
+  if ! GIT_DIR="$copy_git" git lfs fsck --objects > "$work/primary-lfs-fsck.log" 2>&1; then
+    echo "::error::A Git LFS payload read back from primary Archives failed its object integrity check."
+    exit 1
+  fi
+  lfs_transfer_status="passed"
 fi
 
 primary_after="$work/primary-after.tsv"
