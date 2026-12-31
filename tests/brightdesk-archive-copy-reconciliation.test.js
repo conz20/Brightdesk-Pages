@@ -40,7 +40,7 @@ function commit(work, message, files) {
   return git(['rev-parse', 'HEAD'], work);
 }
 
-function setUp() {
+function setUp({ withLfs = false } = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'brightdesk-copy-return-'));
   const primary = path.join(dir, 'primary.git');
   const copy = path.join(dir, 'copy.git');
@@ -51,7 +51,17 @@ function setUp() {
   git(['init', '--quiet', '--bare', primary], dir);
   git(['init', '--quiet', '--bare', copy], dir);
   git(['init', '--quiet', '--initial-branch=main', work], dir);
-  const pagesSha = commit(work, 'saved Pages version', { 'pages.txt': 'recover me\n' });
+  const lfsContent = Buffer.from('Brightdesk recovery LFS test payload\\n', 'utf8');
+  const lfsOid = createHash('sha256').update(lfsContent).digest('hex');
+  const lfsPointer = [
+    'version https://git-lfs.github.com/spec/v1',
+    'oid sha256:' + lfsOid,
+    'size ' + lfsContent.byteLength,
+    '',
+  ].join('\\n');
+  const pagesFiles = { 'pages.txt': 'recover me\\n' };
+  if (withLfs) pagesFiles['assets/recovery-test.bin'] = lfsPointer;
+  const pagesSha = commit(work, 'saved Pages version', pagesFiles);
   git(
     ['push', '-q', copy, 'HEAD:refs/archive/Brightdesk-Pages/heads/main'],
     work,
@@ -142,6 +152,32 @@ function setUp() {
       local_restore_git_fsck: 'passed',
     },
   };
+  if (withLfs) {
+    const objectRelativePath = path.join(lfsOid.slice(0, 2), lfsOid.slice(2, 4), lfsOid);
+    const lfsRoot = path.join(dir, 'lfs-source');
+    const sourceObject = path.join(lfsRoot, objectRelativePath);
+    fs.mkdirSync(path.dirname(sourceObject), { recursive: true });
+    fs.writeFileSync(sourceObject, lfsContent);
+    const lfsTar = path.join(packageDir, 'Brightdesk-Archives-LFS.tar');
+    const tar = spawnSync('tar', ['-cf', lfsTar, '-C', lfsRoot, objectRelativePath], { encoding: 'utf8' });
+    assert.equal(tar.status, 0, tar.stderr || 'Could not create the LFS fixture archive.');
+    const partName = 'Brightdesk-Archives-LFS.part.0000';
+    const partPath = path.join(packageDir, partName);
+    fs.copyFileSync(lfsTar, partPath);
+    recoveryManifest.git_lfs = {
+      object_count: 1,
+      payload_bytes: lfsContent.byteLength,
+      archive_file: 'Brightdesk-Archives-LFS.tar',
+      archive_bytes: fs.statSync(lfsTar).size,
+      archive_sha256: createHash('sha256').update(fs.readFileSync(lfsTar)).digest('hex'),
+      chunk_bytes: 1900000000,
+      chunks: [{
+        name: partName,
+        bytes: fs.statSync(partPath).size,
+        sha256: createHash('sha256').update(fs.readFileSync(partPath)).digest('hex'),
+      }],
+    };
+  }
   fs.writeFileSync(
     path.join(packageDir, 'Brightdesk-Archives.recovery.json'),
     JSON.stringify(recoveryManifest, null, 2) + '\n',
@@ -160,6 +196,63 @@ function setUp() {
     notesCopySha,
     notesPrimarySha,
     stateSha,
+    lfsOid,
+    lfsContent,
+  };
+}
+
+function createLfsMock(t) {
+  const bin = path.join(t.dir, 'mock-bin');
+  fs.mkdirSync(bin, { recursive: true });
+  const executable = path.join(bin, 'git-lfs');
+  const source = String.raw`#!/usr/bin/env bash
+set -Eeuo pipefail
+oid="${MOCK_LFS_OID:?}"
+object="$GIT_DIR/lfs/objects/${oid:0:2}/${oid:2:2}/$oid"
+case "$1" in
+  version)
+    echo "git-lfs/3.7.0 (Brightdesk test helper)"
+    ;;
+  push)
+    [[ "${2:-}" == "--all" && "${3:-}" == "primary" ]]
+    [[ -f "$object" ]]
+    [[ "$(sha256sum "$object" | awk '{print $1}')" == "$oid" ]]
+    printf '%s\\n' push >> "$MOCK_LFS_TRACE"
+    ;;
+  ls-files)
+    [[ "${2:-}" == "--all" && "${3:-}" == "--long" ]]
+    printf '%s * assets/recovery-test.bin\\n' "$oid"
+    printf '%s\\n' list >> "$MOCK_LFS_TRACE"
+    ;;
+  fetch)
+    [[ "${2:-}" == "--all" && "${3:-}" == "primary" ]]
+    git --git-dir="$MOCK_PRIMARY_DIR" show-ref --verify --quiet "$MOCK_EXPECT_PRIMARY_REF" ||
+      { echo "Primary ref is not present before LFS read-back." >&2; exit 91; }
+    mkdir -p "$(dirname "$object")"
+    printf '%s' "$MOCK_LFS_CONTENT_BASE64" | base64 --decode > "$object"
+    printf '%s\\n' fetch >> "$MOCK_LFS_TRACE"
+    ;;
+  fsck)
+    [[ "${2:-}" == "--objects" ]]
+    [[ -f "$object" ]]
+    [[ "$(sha256sum "$object" | awk '{print $1}')" == "$oid" ]]
+    printf '%s\\n' fsck >> "$MOCK_LFS_TRACE"
+    ;;
+  *)
+    echo "Unexpected mocked git-lfs command: $*" >&2
+    exit 98
+    ;;
+esac
+`;
+  fs.writeFileSync(executable, source, { mode: 0o755 });
+  fs.chmodSync(executable, 0o755);
+  return {
+    PATH: bin + path.delimiter + process.env.PATH,
+    MOCK_LFS_OID: t.lfsOid,
+    MOCK_LFS_CONTENT_BASE64: t.lfsContent.toString('base64'),
+    MOCK_PRIMARY_DIR: t.primary,
+    MOCK_EXPECT_PRIMARY_REF: 'refs/archive/Brightdesk-Pages/heads/main',
+    MOCK_LFS_TRACE: path.join(t.dir, 'lfs-trace.txt'),
   };
 }
 
@@ -278,6 +371,30 @@ test('healthy reconciliation records an in-sync status and returns a private ack
     assert.equal(saved.archive_self_recovery.last_reconciliation.restored_ref_count, 0);
     assert.equal(saved.archive_self_recovery.last_reconciliation.existing_primary_refs_overwritten, 0);
     assert.equal(saved.archive_self_recovery.last_retrieval_request.recovery_repository, 'conz20/Brightdesk-Archives-Copy');
+  } finally {
+    fs.rmSync(t.dir, { recursive: true, force: true });
+  }
+});
+
+test('returns LFS payloads before refs and reads them back from primary after the refs exist', () => {
+  const t = setUp({ withLfs: true });
+  try {
+    const mock = createLfsMock(t);
+    const result = run(t, mock);
+    assert.equal(result.status, 0, result.stdout + result.stderr);
+    assert.equal(
+      git(['--git-dir=' + t.primary, 'rev-parse', 'refs/archive/Brightdesk-Pages/heads/main'], t.dir),
+      t.pagesSha,
+    );
+    const savedDir = path.join(t.dir, 'state-check-lfs');
+    git(['clone', '-q', '--branch', 'brightdesk-archive-state', t.primary, savedDir], t.dir);
+    const saved = JSON.parse(fs.readFileSync(path.join(savedDir, 'ARCHIVE-MANIFEST.json'), 'utf8'));
+    assert.equal(saved.archive_self_recovery.last_reconciliation.git_lfs_object_count, 1);
+    assert.equal(saved.archive_self_recovery.last_reconciliation.git_lfs_transfer, 'passed');
+    assert.deepEqual(
+      fs.readFileSync(mock.MOCK_LFS_TRACE, 'utf8').trim().split('\\n'),
+      ['push', 'list', 'fetch', 'fsck'],
+    );
   } finally {
     fs.rmSync(t.dir, { recursive: true, force: true });
   }
