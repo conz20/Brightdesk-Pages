@@ -1146,9 +1146,10 @@ function addPagesWatermarkControl(toolbar) {
 let pagesSavedEditorRange = null;
 
 // The small formatting bar over text selected with the mouse, in the Pages window only.
+let pagesMiniToolbar = null;
 function startPagesMiniToolbar() {
   if (launchAppId !== 'pages' || !window.BrightdeskPagesMiniToolbar) return;
-  window.BrightdeskPagesMiniToolbar.start({
+  pagesMiniToolbar = window.BrightdeskPagesMiniToolbar.start({
     editor,
     word: key => t(`common.${key}`),
     say: text => window.BrightdeskWindowWords?.say(text) ?? text,
