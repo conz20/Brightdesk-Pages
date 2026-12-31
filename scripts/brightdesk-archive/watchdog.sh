@@ -62,6 +62,8 @@ if [[ "${SCHEDULE_CHECK:-false}" == "true" ]]; then
   if [[ "${SELF_RECOVERY_ENABLED:-false}" == "true" ]]; then
     latest_self="$(latest_successful_run "brightdesk-archive-self-recovery.yml" "self-recovery")"
     check_age "The private Archive self-recovery" "$latest_self" "$SELF_RECOVERY_MAX_AGE_SECONDS"
+    latest_return="$(latest_successful_run "brightdesk-archive-copy-reconciliation.yml" "recovery reconciliation")"
+    check_age "The return check from the emergency copy" "$latest_return" "$SELF_RECOVERY_MAX_AGE_SECONDS"
   else
     add_alert "The private Archive self-recovery schedule is disabled."
   fi

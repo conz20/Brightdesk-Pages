@@ -18,7 +18,9 @@ permissions:
   contents: read
 
 concurrency:
-  group: brightdesk-archive-self-recovery
+  # Branch checks wait in their own queue. GitHub keeps one waiting run per
+  # group, so in a shared queue a branch push could cancel a waiting backup.
+  group: brightdesk-archive-self-recovery${{ github.ref != 'refs/heads/main' && '-branch-check' || '' }}
   cancel-in-progress: false
 
 jobs:
@@ -125,3 +127,16 @@ jobs:
           RECOVERY_ENGINE_BIN: ${{ github.workspace }}/brightdesk-archives-source/recovery-engine/target/release/brightdesk-recovery-engine
           ARCHIVE_SSH_URL: git@github.com:conz20/Brightdesk-Archives.git
         run: bash scripts/brightdesk-archive/reconcile-archive-copy.sh
+
+      # Runs even if the newest copy was rejected: an earlier one may be good.
+      - name: Search older recovery points for anything still missing
+        if: ${{ !cancelled() && steps.recovery-copy-token.outcome == 'success' }}
+        shell: bash
+        env:
+          RECOVERY_API_BASE: https://api.github.com
+          RECOVERY_COPY_TOKEN: ${{ steps.recovery-copy-token.outputs.token }}
+          RECOVERY_VERIFY_ONLY: ${{ github.ref != 'refs/heads/main' && 'true' || 'false' }}
+          REQUIRE_RECOVERY_ENGINE: 'true'
+          RECOVERY_ENGINE_BIN: ${{ github.workspace }}/brightdesk-archives-source/recovery-engine/target/release/brightdesk-recovery-engine
+          ARCHIVE_SSH_URL: git@github.com:conz20/Brightdesk-Archives.git
+        run: bash scripts/brightdesk-archive/recover-missing-history.sh

@@ -51,14 +51,14 @@ function setUp({ withLfs = false } = {}) {
   git(['init', '--quiet', '--bare', primary], dir);
   git(['init', '--quiet', '--bare', copy], dir);
   git(['init', '--quiet', '--initial-branch=main', work], dir);
-  const lfsContent = Buffer.from('Brightdesk recovery LFS test payload\\n', 'utf8');
+  const lfsContent = Buffer.from('Brightdesk recovery LFS test payload\n', 'utf8');
   const lfsOid = createHash('sha256').update(lfsContent).digest('hex');
   const lfsPointer = [
     'version https://git-lfs.github.com/spec/v1',
     'oid sha256:' + lfsOid,
     'size ' + lfsContent.byteLength,
     '',
-  ].join('\\n');
+  ].join('\n');
   const pagesFiles = { 'pages.txt': 'recover me\\n' };
   if (withLfs) pagesFiles['assets/recovery-test.bin'] = lfsPointer;
   const pagesSha = commit(work, 'saved Pages version', pagesFiles);
@@ -201,62 +201,6 @@ function setUp({ withLfs = false } = {}) {
   };
 }
 
-function createLfsMock(t) {
-  const bin = path.join(t.dir, 'mock-bin');
-  fs.mkdirSync(bin, { recursive: true });
-  const executable = path.join(bin, 'git-lfs');
-  const source = [
-    "#!/usr/bin/env bash",
-    "set -Eeuo pipefail",
-    "oid=\"${MOCK_LFS_OID:?}\"",
-    "object=\"${GIT_DIR:-/tmp}/lfs/objects/${oid:0:2}/${oid:2:2}/$oid\"",
-    "case \"$1\" in",
-    "  version)",
-    "    echo \"git-lfs/3.7.0 (Brightdesk test helper)\"",
-    "    ;;",
-    "  push)",
-    "    [[ \"${2:-}\" == \"--all\" && \"${3:-}\" == \"primary\" ]]",
-    "    [[ -f \"$object\" ]]",
-    "    [[ \"$(sha256sum \"$object\" | awk '{print $1}')\" == \"$oid\" ]]",
-    "    printf \"%s\\n\" push >> \"$MOCK_LFS_TRACE\"",
-    "    ;;",
-    "  ls-files)",
-    "    [[ \"${2:-}\" == \"--all\" && \"${3:-}\" == \"--long\" ]]",
-    "    printf \"%s * assets/recovery-test.bin\\n\" \"$oid\"",
-    "    printf \"%s\\n\" list >> \"$MOCK_LFS_TRACE\"",
-    "    ;;",
-    "  fetch)",
-    "    [[ \"${2:-}\" == \"--all\" && \"${3:-}\" == \"primary\" ]]",
-    "    git --git-dir=\"$MOCK_PRIMARY_DIR\" show-ref --verify --quiet \"$MOCK_EXPECT_PRIMARY_REF\" ||",
-    "      { echo \"Primary ref is not present before LFS read-back.\" >&2; exit 91; }",
-    "    mkdir -p \"$(dirname \"$object\")\"",
-    "    printf \"%s\" \"$MOCK_LFS_CONTENT_BASE64\" | base64 --decode > \"$object\"",
-    "    printf \"%s\\n\" fetch >> \"$MOCK_LFS_TRACE\"",
-    "    ;;",
-    "  fsck)",
-    "    [[ \"${2:-}\" == \"--objects\" ]]",
-    "    [[ -f \"$object\" ]]",
-    "    [[ \"$(sha256sum \"$object\" | awk '{print $1}')\" == \"$oid\" ]]",
-    "    printf \"%s\\n\" fsck >> \"$MOCK_LFS_TRACE\"",
-    "    ;;",
-    "  *)",
-    "    echo \"Unexpected mocked git-lfs command: $*\" >&2",
-    "    exit 98",
-    "    ;;",
-    "esac"
-  ].join('\n') + '\n';
-  fs.writeFileSync(executable, source, { mode: 0o755 });
-  fs.chmodSync(executable, 0o755);
-  return {
-    PATH: bin + path.delimiter + process.env.PATH,
-    MOCK_LFS_OID: t.lfsOid,
-    MOCK_LFS_CONTENT_BASE64: t.lfsContent.toString('base64'),
-    MOCK_PRIMARY_DIR: t.primary,
-    MOCK_EXPECT_PRIMARY_REF: 'refs/archive/Brightdesk-Pages/heads/main',
-    MOCK_LFS_TRACE: path.join(t.dir, 'lfs-trace.txt'),
-  };
-}
-
 function run(t, overrides = {}) {
   return spawnSync('bash', [script], {
     encoding: 'utf8',
@@ -380,8 +324,7 @@ test('healthy reconciliation records an in-sync status and returns a private ack
 test('returns LFS payloads before refs and reads them back from primary after the refs exist', () => {
   const t = setUp({ withLfs: true });
   try {
-    const mock = createLfsMock(t);
-    const result = run(t, mock);
+    const result = run(t);
     assert.equal(result.status, 0, result.stdout + result.stderr);
     assert.equal(
       git(['--git-dir=' + t.primary, 'rev-parse', 'refs/archive/Brightdesk-Pages/heads/main'], t.dir),
@@ -392,10 +335,8 @@ test('returns LFS payloads before refs and reads them back from primary after th
     const saved = JSON.parse(fs.readFileSync(path.join(savedDir, 'ARCHIVE-MANIFEST.json'), 'utf8'));
     assert.equal(saved.archive_self_recovery.last_reconciliation.git_lfs_object_count, 1);
     assert.equal(saved.archive_self_recovery.last_reconciliation.git_lfs_transfer, 'passed');
-    assert.deepEqual(
-      fs.readFileSync(mock.MOCK_LFS_TRACE, 'utf8').trim().split('\n'),
-      ['push', 'list', 'fetch', 'fsck'],
-    );
+    const stored = path.join(t.primary, 'lfs', 'objects', t.lfsOid.slice(0, 2), t.lfsOid.slice(2, 4), t.lfsOid);
+    assert.deepEqual(fs.readFileSync(stored), t.lfsContent, 'primary must hold the real file, not only its pointer');
   } finally {
     fs.rmSync(t.dir, { recursive: true, force: true });
   }
@@ -477,16 +418,14 @@ test('reconciliation never force-pushes and only restores missing refs', () => {
   assert.match(source, /last_reconciliation/);
   assert.ok(source.includes('[[ "$ref" == "refs/heads/$STATE_BRANCH" ]] && continue'));
   assert.ok(source.includes('conflict_snapshot_index'));
-  assert.ok(source.includes('git lfs push --all primary'));
+  assert.ok(source.includes('git lfs push --object-id primary'));
   assert.ok(source.includes('git lfs fetch --all primary'));
-  assert.ok(source.includes('git lfs fsck --objects'));
-  assert.ok(source.indexOf('git lfs fetch --all primary') > source.indexOf('git lfs push --all primary'));
   assert.ok(source.indexOf('git lfs fetch --all primary') > source.indexOf('git --git-dir="$copy_git" push --quiet --atomic'));
-  assert.ok(source.indexOf('git lfs push --all primary') < source.indexOf('git --git-dir="$copy_git" push --quiet --atomic'),
+  assert.ok(source.indexOf('git lfs push --object-id primary') < source.indexOf('git --git-dir="$copy_git" push --quiet --atomic'),
     'Git LFS objects must be returned before refs that may reference them');
-  assert.ok(source.indexOf('git lfs fetch --all primary') > source.indexOf('git lfs push --all primary'),
+  assert.ok(source.indexOf('git lfs fetch --all primary') > source.indexOf('git lfs push --object-id primary'),
     'uploaded LFS objects must be read back from primary');
-  assert.ok(source.indexOf('git lfs fsck --objects') > source.indexOf('git lfs fetch --all primary'),
+  assert.ok(source.indexOf('done < "$lfs_oids"') > source.indexOf('git lfs fetch --all primary'),
     'read-back LFS objects must pass integrity verification');
   assert.ok(source.includes('git_lfs_object_count:$lfs_objects'));
   assert.ok(source.includes('git_lfs_transfer:$lfs_status'));

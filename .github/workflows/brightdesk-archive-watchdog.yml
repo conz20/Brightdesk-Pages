@@ -8,6 +8,7 @@ on:
     workflows:
       - Brightdesk portfolio archive sync
       - Brightdesk archive self-recovery
+      - Brightdesk archive emergency-copy reconciliation
     types: [completed]
     branches: [main]
   workflow_dispatch:

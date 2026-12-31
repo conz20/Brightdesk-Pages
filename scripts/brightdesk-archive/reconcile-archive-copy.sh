@@ -11,6 +11,12 @@ RECOVERY_COPY_TOKEN="$(printenv RECOVERY_COPY_TOKEN || true)"
 REQUIRE_RECOVERY_ENGINE="$(printenv REQUIRE_RECOVERY_ENGINE || printf '%s' 'false')"
 RECOVERY_ENGINE_BIN="$(printenv RECOVERY_ENGINE_BIN || true)"
 : "$ARCHIVE_SSH_URL"
+# Set together by recover-missing-history.sh: use one earlier recovery point and
+# return only the listed "<sha><TAB><ref>" items from it.
+RECOVERY_RELEASE_TAG="$(printenv RECOVERY_RELEASE_TAG || true)"
+RECOVERY_ONLY_REFS_FILE="$(printenv RECOVERY_ONLY_REFS_FILE || true)"
+[[ -z "$RECOVERY_RELEASE_TAG" || -s "$RECOVERY_ONLY_REFS_FILE" ]] ||
+  { echo "::error::An earlier recovery point needs a list of the missing items."; exit 1; }
 
 COPY_REPOSITORY="conz20/Brightdesk-Archives-Copy"
 STATE_BRANCH="brightdesk-archive-state"
@@ -34,10 +40,13 @@ else
     { echo "::error::Could not confirm private emergency-copy visibility."; exit 1; }
   [[ "$visibility" == "private" ]] || { echo "::error::Emergency copy is not confirmed private."; exit 1; }
 
+  releases_url="$RECOVERY_API_BASE/repos/$COPY_REPOSITORY/releases?per_page=100"
+  [[ -z "$RECOVERY_RELEASE_TAG" ]] ||
+    releases_url="$RECOVERY_API_BASE/repos/$COPY_REPOSITORY/releases/tags/$RECOVERY_RELEASE_TAG"
   curl --fail --silent --show-error \
     -H "Authorization: Bearer $RECOVERY_COPY_TOKEN" \
     -H "Accept: application/vnd.github+json" \
-    "$RECOVERY_API_BASE/repos/$COPY_REPOSITORY/releases?per_page=100" > "$work/releases.json" ||
+    "$releases_url" | jq -c 'if type == "array" then . else [.] end' > "$work/releases.json" ||
     { echo "::error::Could not list emergency-copy releases."; exit 1; }
   jq -cer '[.[] | select(.draft == false and .prerelease == true)
     | select(.tag_name | test("^brightdesk-archive-recovery-[0-9]{8}T[0-9]{6}Z-run[0-9]+-attempt[0-9]+$"))]
@@ -175,6 +184,7 @@ if (( lfs_count > 0 )); then
 fi
 
 request_id="copy-return-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+[[ -z "$RECOVERY_RELEASE_TAG" ]] || request_id="$request_id-from-$release_id"
 recovery_stamp="${RECOVERY_SNAPSHOT_STAMP:-$(date -u +%Y%m%dT%H%M%SZ)-run${GITHUB_RUN_ID}-attempt${GITHUB_RUN_ATTEMPT}}"
 [[ "$recovery_stamp" =~ ^[0-9]{8}T[0-9]{6}Z-run[0-9]+-attempt[0-9]+$ ]] || { echo "::error::The recovery snapshot name is invalid."; exit 1; }
 requested_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
@@ -187,18 +197,19 @@ git ls-remote --refs "$ARCHIVE_SSH_URL" > "$primary_before" ||
 git --git-dir="$copy_git" remote add primary "$ARCHIVE_SSH_URL"
 lfs_transfer_status="not_present"
 if (( lfs_count > 0 )); then
-  GIT_DIR="$copy_git" git lfs push --all primary ||
-    { echo "::error::Primary Archives refused Git LFS payload reconciliation. No saved refs were pushed."; exit 1; }
-
-  # Read every referenced LFS payload back from primary using a clean local
-  # store. This proves the primary serves the uploaded bytes, not merely that
-  # the push endpoint accepted the upload.
   lfs_pointer_list="$work/copy-lfs-pointer-inventory.txt"
   GIT_DIR="$copy_git" git lfs ls-files --all --long > "$lfs_pointer_list" ||
     { echo "::error::Could not enumerate the emergency-copy LFS pointer inventory."; exit 1; }
   readback_lfs_count="$(awk 'length($1) == 64 && $1 ~ /^[[:xdigit:]]+$/ { print tolower($1) }' "$lfs_pointer_list" | LC_ALL=C sort -u | wc -l | tr -d '[:space:]')"
   [[ "$readback_lfs_count" == "$lfs_count" ]] ||
     { echo "::error::The private recovery package LFS count differs from the Archive's LFS pointer inventory."; exit 1; }
+
+  # Name every payload. "git lfs push --all" only follows branches and tags, so
+  # it silently skips payloads that only refs/archive/ save points use.
+  lfs_oids="$work/lfs-oids.txt"
+  awk 'length($1) == 64 && $1 ~ /^[[:xdigit:]]+$/ { print tolower($1) }' "$lfs_pointer_list" | LC_ALL=C sort -u > "$lfs_oids"
+  GIT_DIR="$copy_git" xargs -r -n 100 git lfs push --object-id primary < "$lfs_oids" ||
+    { echo "::error::Primary Archives refused Git LFS payload reconciliation. No saved refs were pushed."; exit 1; }
 fi
 
 if grep -q "refs/heads/$STATE_BRANCH$" "$primary_before"; then
@@ -238,6 +249,14 @@ done < "$primary_refs"
 
 copy_refs="$work/copy-refs.tsv"
 git --git-dir="$copy_git" for-each-ref --format='%(objectname)%09%(refname)' > "$copy_refs"
+if [[ -n "$RECOVERY_ONLY_REFS_FILE" ]]; then
+  # Every requested item must be in the verified copy at the exact saved SHA.
+  LC_ALL=C sort -u "$RECOVERY_ONLY_REFS_FILE" > "$work/requested-refs.tsv"
+  LC_ALL=C comm -12 <(LC_ALL=C sort "$copy_refs") "$work/requested-refs.tsv" > "$work/found-refs.tsv"
+  cmp -s "$work/requested-refs.tsv" "$work/found-refs.tsv" ||
+    { echo "::error::The earlier recovery point does not hold every requested item."; exit 1; }
+  copy_refs="$work/found-refs.tsv"
+fi
 missing="$work/missing-refspecs.txt"
 preserve="$work/preserve-conflicts.txt"
 return_specs="$work/return-refspecs.txt"
@@ -342,10 +361,13 @@ if (( lfs_count > 0 )); then
     echo "::error::Could not read back all Git LFS payloads from primary Archives."
     exit 1
   fi
-  if ! GIT_DIR="$copy_git" git lfs fsck --objects > "$work/primary-lfs-fsck.log" 2>&1; then
-    echo "::error::A Git LFS payload read back from primary Archives failed its object integrity check."
-    exit 1
-  fi
+  # Hash each payload here: "git lfs fsck" only looks at the main branch, not at
+  # the returned save points.
+  while IFS= read -r oid; do
+    payload="$lfs_objects/${oid:0:2}/${oid:2:2}/$oid"
+    [[ -f "$payload" && "$(sha256sum "$payload" | awk '{print $1}')" == "$oid" ]] ||
+      { echo "::error::A Git LFS payload read back from primary Archives failed its object integrity check."; exit 1; }
+  done < "$lfs_oids"
   lfs_transfer_status="passed"
 fi
 
@@ -426,6 +448,7 @@ jq -n --arg id "$request_id" --arg requested "$requested_at" --arg completed "$c
   }' > "$receipt"
 if [[ -n "$RECOVERY_COPY_TOKEN" ]]; then
   receipt_tag="brightdesk-archive-receipt-$(date -u +%Y%m%dT%H%M%SZ)-run$GITHUB_RUN_ID-attempt$GITHUB_RUN_ATTEMPT"
+  [[ -z "$RECOVERY_RELEASE_TAG" ]] || receipt_tag="$receipt_tag-from-$release_id"
   jq -n --arg tag "$receipt_tag" --arg name "Brightdesk Archive Recovery Receipt $request_id" \
     --arg body "Private acknowledgement from primary Archives. Existing primary refs were not overwritten." \
     '{tag_name:$tag,name:$name,body:$body,draft:false,prerelease:true,target_commitish:"main"}' > "$work/receipt-release.json"
