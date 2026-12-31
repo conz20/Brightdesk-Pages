@@ -16,7 +16,7 @@ permissions:
 concurrency:
   # Pull-request validation gets its own group per PR, so it can never take the
   # single pending slot of the real mirror and cancel a scheduled or manual backup.
-  group: ${{ github.event_name == 'pull_request' && format('brightdesk-archive-sync-pr-{0}', github.event.pull_request.number) || 'brightdesk-archive-self-recovery' }}
+  group: ${{ github.event_name == 'pull_request' && format('brightdesk-archive-sync-pr-{0}', github.event.pull_request.number) || 'brightdesk-portfolio-archive-sync' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
