@@ -274,6 +274,8 @@ The mirror remains owner-gated. Before activation, the owner must add the deploy
 
 The automated dependency check runs on GitHub-hosted runners with read-only repository permissions. It verifies the committed package lock, installs the locked dependency tree and checks high-severity advisories; it does not rewrite or push dependency files.
 
+`js-yaml`, which the installer builder and the check for updates use, is locked to the patched version 4.3.3 (GHSA-2xrw-5p2q-h55j).
+
 ## Private maintenance workflow
 
 `.github/workflows/brightdesk-private-maintenance.yml` limits a manual run to one product inside the job's first gating step, because GitHub rejects a job-level condition that reads the build matrix. Before this, GitHub refused the whole workflow file and it reported a failure with no jobs on every push. `tests/brightdesk-private-runner.test.js` checks the condition stays valid.
