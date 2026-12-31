@@ -17,7 +17,7 @@ test('private runner accepts an exact product-pinned Node.js version instead of 
   assert.match(runner, /process\.versions\.node !== expected/);
 });
 
-test('private maintenance workflow still enforces the portfolio Node.js 26.14.0 pin before the runner', () => {
+test('private maintenance workflow still enforces the portfolio Node.js 26.15.1 pin before the runner', () => {
   const workflow = fs.readFileSync(
     path.join(root, '.github', 'workflows', 'brightdesk-private-maintenance.yml'),
     'utf8'
