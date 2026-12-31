@@ -167,6 +167,8 @@ test("the installed check writes the Word export file and lists only the other f
   assert.match(check, /cases\.check\('OF-004 OpenDocument file and the Open window'/);
   assert.match(check, /id: 'OF-004 other export formats'/);
   assert.doesNotMatch(check, /OpenDocument, Rich Text/);
+  assert.match(check, /cases\.check\('OF-004 text formats'/);
+  assert.match(check, /PDF and Brightdesk project files were not/);
 });
 
 // The Open-and-Save helper the "OF-004 OpenDocument file and the Open window" case sends to the main process.

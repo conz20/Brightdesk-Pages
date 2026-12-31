@@ -718,6 +718,51 @@ async function main() {
         main.close();
       }
     });
+
+    await cases.check('OF-004 text formats', "Save the document as Rich Text, LaTeX, Markdown and plain text through File > Export and the system's Save window, and read each file back from disk", async () => {
+      let main;
+      try {
+        main = await Page.open(page.mainPort, /./, 'node');
+      } catch (error) {
+        return { notRun: `The program's main process could not be reached with --inspect (${error.message}), so the system's Save window could not be answered.` };
+      }
+      const folder = path.join(work, `Formats ${M}`);
+      fs.mkdirSync(folder, { recursive: true });
+      const formats = [['Rich Text', 'rtf', text => text.startsWith('{\\rtf')], ['LaTeX document', 'tex', text => text.includes('\\begin{document}')], ['Markdown', 'md', () => true], ['Plain text', 'txt', () => true]];
+      const asked = internet.asked.length;
+      const written = [];
+      try {
+        // The document opened from the Word file is on screen; its words go into every file.
+        await until('the Word file on screen', () => onScreen(page, words.imported), 15);
+        for (const [choice, extension, looksRight] of formats) {
+          const file = path.join(folder, `Copy ${M}.${extension}`);
+          await main.run(inMain(answerSystemWindows), { save: [file] });
+          await openFilePage(page, 'export');
+          await pressContaining(page, '.bd-file-area:not([hidden]) .bd-file-export', choice);
+          await until('the Save button', () => page.run(`() => {
+            const go = document.querySelector('.bd-file-area:not([hidden]) .bd-file-export .bd-print-go');
+            if (!go) return false;
+            go.click();
+            return true;
+          }`), 10);
+          const windows = await until(`the system's Save window for "${choice}"`, async () => {
+            const list = await main.run('() => globalThis.brightdeskTestWindows.asked');
+            return list.length && list;
+          }, 20);
+          if (windows.length !== 1 || windows[0].kind !== 'save' || !windows[0].extensions.includes(extension)) throw new Error(`For "${choice}" Pages asked for these windows: ${JSON.stringify(windows)}`);
+          const text = await until(`the ${extension} file with the document's words`, () => fs.existsSync(file) && fs.readFileSync(file, 'utf8').includes(words.imported) && fs.readFileSync(file, 'utf8'), 30);
+          if (!looksRight(text)) throw new Error(`The ${extension} file does not look like ${choice}: ${text.slice(0, 120)}`);
+          written.push(`${choice} "${path.basename(file)}" ${Buffer.byteLength(text)} bytes`);
+        }
+        const left = fs.readdirSync(folder).filter(name => !formats.some(([, extension]) => name === `Copy ${M}.${extension}`));
+        if (left.length) throw new Error(`Saving left other files behind: ${left.join(', ')}`);
+        if (internet.asked.length !== asked) throw new Error(`Saving asked the internet for: ${JSON.stringify(internet.asked.slice(asked))}`);
+        return `in the installed program, File > Export > each format > Save opened the system's Save window with that format's file type; answered with a file in a folder of its own, Pages wrote ${written.join('; ')}, each holding the document's words and starting the way its format does, left no other file and asked nothing of the internet. The windows were answered inside the program's main process, reached with --inspect, because an unattended test cannot click them.`;
+      } finally {
+        await main.run(inMain(restoreSystemWindows)).catch(() => {});
+        main.close();
+      }
+    });
     page.close();
     await cutPower(child);
 
@@ -756,7 +801,7 @@ async function main() {
     });
 
     report.notRun = [
-      { id: 'OF-004 other export formats', reason: 'Only the Word file ("OF-004 export file") and OpenDocument text ("OF-004 OpenDocument file and the Open window") were written through the system Save window here; Rich Text, LaTeX, Markdown, plain text, PDF and Brightdesk project files were not.' },
+      { id: 'OF-004 other export formats', reason: 'The Word file ("OF-004 export file"), OpenDocument text ("OF-004 OpenDocument file and the Open window") and Rich Text, LaTeX, Markdown and plain text ("OF-004 text formats") were written through the system Save window here; PDF and Brightdesk project files were not.' },
       { id: 'OF-007 language-resource download', reason: 'Brightdesk Pages offers no online language-resource download; its language packs, grammar rules and thesaurus are bundled.' },
       { id: 'OF-011 dictation with a microphone', reason: 'The test computers have no microphone; only generated sound was given to the bundled speech model, so speech recognition itself was not verified.' },
       { id: 'OF-012 interrupted migration', reason: 'The earlier storage format is read in memory and written by the next save; there is no separate migration write to interrupt.' }
