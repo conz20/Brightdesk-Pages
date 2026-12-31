@@ -34,7 +34,7 @@ jobs:
       - name: Set up pinned Node.js for controller validation
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 26.14.0
+          node-version: 26.15.1
 
       - name: Check support validation script syntax and controller test
         shell: bash
@@ -157,12 +157,12 @@ jobs:
         run: |
           set -Eeuo pipefail
           if [[ "$PROJECT" == "Brightdesk-Engine" ]]; then
-            node_version="26.14.0"
+            node_version="26.15.1"
           else
             node_version="$(node -e "const p = require('./source/package.json'); process.stdout.write(p.engines?.node ?? '')")"
           fi
           if [[ ! "$node_version" =~ ^26\.14\.0$ ]]; then
-            echo "::error::The selected source repository must declare Node.js 26.14.0 exactly."
+            echo "::error::The selected source repository must declare Node.js 26.15.1 exactly."
             exit 1
           fi
           printf 'node_version=%s\n' "$node_version" >> "$GITHUB_OUTPUT"
