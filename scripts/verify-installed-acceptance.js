@@ -763,6 +763,42 @@ async function main() {
         main.close();
       }
     });
+
+    await cases.check('OF-004 PDF', "Save the document as a PDF with the Save as PDF command and the system's Save window, and check the file on disk", async () => {
+      let main;
+      try {
+        main = await Page.open(page.mainPort, /./, 'node');
+      } catch (error) {
+        return { notRun: `The program's main process could not be reached with --inspect (${error.message}), so the system's Save window could not be answered.` };
+      }
+      const folder = path.join(work, `PDF ${M}`);
+      fs.mkdirSync(folder, { recursive: true });
+      const file = path.join(folder, `Copy ${M}.pdf`);
+      const asked = internet.asked.length;
+      try {
+        await main.run(inMain(answerSystemWindows), { save: [file] });
+        // Save as PDF is the command the ribbon's Save as PDF button runs.
+        await page.run('() => { exportPdf(); return true; }');
+        const windows = await until("the system's Save window", async () => {
+          const list = await main.run('() => globalThis.brightdeskTestWindows.asked');
+          return list.length && list;
+        }, 20);
+        const bytes = await until('the PDF to be complete', () => {
+          if (!fs.existsSync(file)) return false;
+          const read = fs.readFileSync(file);
+          return read.length > 1000 && read.subarray(0, 5).toString('latin1') === '%PDF-' && read.subarray(-1024).toString('latin1').includes('%%EOF') && read;
+        }, 60);
+        await until('Pages to say the PDF was exported', () => page.run("() => document.body.textContent.includes('PDF exported')"), 15);
+        if (windows.length !== 1 || windows[0].kind !== 'save' || !windows[0].extensions.includes('pdf')) throw new Error(`Pages asked for these windows: ${JSON.stringify(windows)}`);
+        const left = fs.readdirSync(folder).filter(name => name !== path.basename(file));
+        if (left.length) throw new Error(`Saving left other files behind: ${left.join(', ')}`);
+        if (internet.asked.length !== asked) throw new Error(`Saving asked the internet for: ${JSON.stringify(internet.asked.slice(asked))}`);
+        return `in the installed program, Save as PDF opened the system's Save window (file types: ${windows[0].extensions.join(', ')}); answered with "${path.basename(file)}" in a folder of its own, Pages wrote a complete PDF of ${bytes.length} bytes (starts with %PDF-, ends with %%EOF), said "PDF exported", left no other file and asked nothing of the internet. The window was answered inside the program's main process, reached with --inspect, because an unattended test cannot click it.`;
+      } finally {
+        await main.run(inMain(restoreSystemWindows)).catch(() => {});
+        main.close();
+      }
+    });
     page.close();
     await cutPower(child);
 
@@ -801,7 +837,7 @@ async function main() {
     });
 
     report.notRun = [
-      { id: 'OF-004 other export formats', reason: 'The Word file ("OF-004 export file"), OpenDocument text ("OF-004 OpenDocument file and the Open window") and Rich Text, LaTeX, Markdown and plain text ("OF-004 text formats") were written through the system Save window here; PDF and Brightdesk project files were not.' },
+      { id: 'OF-004 other export formats', reason: 'The Word file ("OF-004 export file"), OpenDocument text ("OF-004 OpenDocument file and the Open window") Rich Text, LaTeX, Markdown and plain text ("OF-004 text formats") and PDF ("OF-004 PDF") were written through the system Save window here; Brightdesk project files were not.' },
       { id: 'OF-007 language-resource download', reason: 'Brightdesk Pages offers no online language-resource download; its language packs, grammar rules and thesaurus are bundled.' },
       { id: 'OF-011 dictation with a microphone', reason: 'The test computers have no microphone; only generated sound was given to the bundled speech model, so speech recognition itself was not verified.' },
       { id: 'OF-012 interrupted migration', reason: 'The earlier storage format is read in memory and written by the next save; there is no separate migration write to interrupt.' }
