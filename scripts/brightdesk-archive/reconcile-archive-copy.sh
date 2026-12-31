@@ -415,8 +415,16 @@ if [[ -n "$RECOVERY_COPY_TOKEN" ]]; then
   upload_url="${upload_url%%\{*}"
   curl --fail --silent --show-error --request POST "$upload_url?name=Brightdesk-Archives.recovery-receipt.json" \
     -H "Authorization: Bearer $RECOVERY_COPY_TOKEN" -H "Accept: application/vnd.github+json" \
-    -H "Content-Type: application/octet-stream" --data-binary "@$receipt" >/dev/null ||
+    -H "Content-Type: application/octet-stream" --data-binary "@$receipt" > "$work/receipt-upload.json" ||
     { echo "::error::Primary Archives restored successfully, but private receipt asset failed."; exit 1; }
+  receipt_asset_id="$(jq -er '.id' "$work/receipt-upload.json")"
+  curl --fail --silent --show-error --location \
+    -H "Authorization: Bearer $RECOVERY_COPY_TOKEN" -H "Accept: application/octet-stream" \
+    "$RECOVERY_API_BASE/repos/$COPY_REPOSITORY/releases/assets/$receipt_asset_id" \
+    --output "$work/receipt-readback.json" ||
+    { echo "::error::Primary Archives receipt could not be read back from the private emergency copy."; exit 1; }
+  cmp -s "$receipt" "$work/receipt-readback.json" ||
+    { echo "::error::Private emergency-copy receipt read-back did not match the original."; exit 1; }
 elif [[ "$REQUIRE_RECOVERY_ENGINE" == "true" ]]; then
   echo "::error::Live recovery requires a private acknowledgement to the emergency copy."
   exit 1
@@ -432,6 +440,10 @@ fi
   echo "- Conflicting saved refs left untouched: **$conflict_count**"
   echo "- Conflicting versions also returned under safe recovery refs: **$preserved_conflict_count**"
   echo "- Primary Archives result recorded: **passed**"
-  echo "- Private emergency-copy receipt: **sent**"
+  if [[ -n "$RECOVERY_COPY_TOKEN" ]]; then
+    echo "- Private emergency-copy receipt and exact read-back: **passed**"
+  else
+    echo "- Private emergency-copy receipt: **not sent (local test mode)**"
+  fi
 } >> "$GITHUB_STEP_SUMMARY"
 echo "Emergency copy reconciliation finished: $status."
