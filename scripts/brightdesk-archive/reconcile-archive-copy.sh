@@ -397,8 +397,10 @@ git -C "$state_final" push --quiet origin "HEAD:refs/heads/$STATE_BRANCH" ||
 # keeps receipts out of the emergency-backup release selector.
 receipt="$work/Brightdesk-Archives.recovery-receipt.json"
 jq -n --arg id "$request_id" --arg requested "$requested_at" --arg completed "$completed_at" \
-  --arg tag "$release_tag" --arg status "$status" --argjson rid "$release_id" \
-  --argjson restored "$restored_count" --argjson conflicts "$conflict_count" --argjson preserved "$preserved_conflict_count" '{
+  --arg tag "$release_tag" --arg status "$status" --arg lfs_status "$lfs_transfer_status" \
+  --argjson rid "$release_id" --argjson restored "$restored_count" \
+  --argjson conflicts "$conflict_count" --argjson preserved "$preserved_conflict_count" \
+  --argjson lfs_objects "$lfs_count" '{
     schema_version:1, request_id:$id,
     primary_repository:"conz20/Brightdesk-Archives",
     emergency_copy_repository:"conz20/Brightdesk-Archives-Copy",
