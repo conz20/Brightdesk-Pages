@@ -224,12 +224,21 @@ test('returns missing saved refs to primary Archives and records the request and
     const recoveredNoteRefs = recoveredNoteSnapshots.map(line => line.slice(41));
     assert.equal(new Set(recoveredNoteRefs).size, 3,
       'multiple conflicts from one repository and branch must not collide on one recovery ref');
-    const returnedStateVersion = 'refs/brightdesk-recovery/from-copy/heads/brightdesk-archive-state/' + t.stateSha;
-    assert.equal(
-      git(['--git-dir=' + t.primary, 'rev-parse', returnedStateVersion], t.dir),
-      t.stateSha,
-      'the pre-request primary state snapshot must be preserved as an immutable recovery ref',
+    const currentStateSha = git(
+      ['--git-dir=' + t.primary, 'rev-parse', 'refs/heads/brightdesk-archive-state'],
+      t.dir,
     );
+    git(
+      ['--git-dir=' + t.primary, 'merge-base', '--is-ancestor', t.stateSha, currentStateSha],
+      t.dir,
+    );
+    const staleCopyStateRefs = git(
+      ['--git-dir=' + t.primary, 'for-each-ref', '--format=%(refname)',
+        'refs/brightdesk-recovery/from-copy/heads/brightdesk-archive-state'],
+      t.dir,
+    );
+    assert.equal(staleCopyStateRefs, '',
+      'the primary state branch remains authoritative; stale Copy state pointers are not reintroduced');
     assert.match(fs.readFileSync(path.join(t.dir, 'summary.md'), 'utf8'), /Recovered items returned to primary Archives/);
   } finally {
     fs.rmSync(t.dir, { recursive: true, force: true });
