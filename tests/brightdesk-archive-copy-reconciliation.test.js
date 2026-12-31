@@ -214,7 +214,7 @@ test('returns missing saved refs to primary Archives and records the request and
       '--git-dir=' + t.primary,
       'for-each-ref',
       '--format=%(objectname) %(refname)',
-      'refs/archive/Brightdesk-Notes/snapshots/20261231T000000Z-run42'
+      'refs/archive/Brightdesk-Notes/snapshots/20261231T000000Z-run42*'
     ], t.dir).split('\n').filter(Boolean);
     assert.equal(recoveredNoteSnapshots.length, 3,
       'the three conflicting Notes refs must be preserved under distinct snapshots');
