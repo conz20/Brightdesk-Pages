@@ -78,10 +78,10 @@ async function freePort() {
 }
 
 class Page {
-  // A window is a "page"; the program's own main process, reached with --inspect, is a "node".
+  // type is 'page' for a window, or 'node' for the program's main process when it is started with --inspect.
   static async open(port, match, type = 'page') {
     const target = await until(
-      `a ${type === 'page' ? 'window' : type} matching ${match}`,
+      `a window matching ${match}`,
       async () => {
         const targets = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json();
         return targets.find(item => item.type === type && match.test(item.url));
