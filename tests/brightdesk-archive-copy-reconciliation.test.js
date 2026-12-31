@@ -341,6 +341,10 @@ test('reconciliation never force-pushes and only restores missing refs', () => {
   assert.match(source, /primary_refs/);
   assert.match(source, /refs\/archive/);
   assert.match(source, /refs\/brightdesk-recovery/);
+  assert.match(source, /restore-rehearsal\.git/);
+  assert.match(source, /push --quiet --mirror "\$rehearsal"/);
+  assert.match(source, /fsck --full --no-reflogs --no-progress/);
+  assert.match(source, /cmp -s "\$source_refs" "\$restored_refs"/);
   assert.match(source, /last_retrieval_request/);
   assert.match(source, /last_reconciliation/);
   assert.ok(source.includes('[[ "$ref" == "refs/heads/$STATE_BRANCH" ]] && continue'));
