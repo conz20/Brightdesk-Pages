@@ -393,7 +393,7 @@ test('returns LFS payloads before refs and reads them back from primary after th
     assert.equal(saved.archive_self_recovery.last_reconciliation.git_lfs_object_count, 1);
     assert.equal(saved.archive_self_recovery.last_reconciliation.git_lfs_transfer, 'passed');
     assert.deepEqual(
-      fs.readFileSync(mock.MOCK_LFS_TRACE, 'utf8').trim().split('\\n'),
+      fs.readFileSync(mock.MOCK_LFS_TRACE, 'utf8').trim().split('\n'),
       ['push', 'list', 'fetch', 'fsck'],
     );
   } finally {
