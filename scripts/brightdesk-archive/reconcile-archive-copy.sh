@@ -4,7 +4,13 @@
 set -Eeuo pipefail
 set +x
 : "$RUNNER_TEMP" "$GITHUB_STEP_SUMMARY" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT"
-: "$ARCHIVE_SSH_URL" "$RECOVERY_API_BASE"
+RECOVERY_API_BASE="$(printenv RECOVERY_API_BASE || printf '%s' 'https://api.github.com')"
+ARCHIVE_SSH_URL="$(printenv ARCHIVE_SSH_URL || printenv ARCHIVE_URL || true)"
+RECOVERY_PACKAGE_DIR="$(printenv RECOVERY_PACKAGE_DIR || true)"
+RECOVERY_COPY_TOKEN="$(printenv RECOVERY_COPY_TOKEN || true)"
+REQUIRE_RECOVERY_ENGINE="$(printenv REQUIRE_RECOVERY_ENGINE || printf '%s' 'false')"
+RECOVERY_ENGINE_BIN="$(printenv RECOVERY_ENGINE_BIN || true)"
+: "$ARCHIVE_SSH_URL"
 
 COPY_REPOSITORY="conz20/Brightdesk-Archives-Copy"
 STATE_BRANCH="brightdesk-archive-state"
@@ -101,7 +107,7 @@ git --git-dir="$copy_git" show-ref --verify --quiet "refs/heads/$STATE_BRANCH" |
 
 # The current Archives Rust verifier is mandatory in the live workflow.
 if [[ "$REQUIRE_RECOVERY_ENGINE" == "true" ]]; then
-  : "$RECOVERY_ENGINE_BIN"
+  [[ -x "$RECOVERY_ENGINE_BIN" ]] || { echo "::error::The Archives recovery engine binary is missing."; exit 1; }
   jq -cn --arg dir "$package_dir" '{
     protocol_version:1, request_id:"copy-return-verify",
     operation:"verify-package", timeout_seconds:3600, params:{package_dir:$dir}
@@ -147,7 +153,7 @@ if grep -q $'\trefs/heads/'"$STATE_BRANCH"'$' "$primary_before"; then
   jq --arg id "$request_id" --arg time "$requested_at" --arg tag "$release_tag" --argjson rid "$release_id" '
     .archive_self_recovery.last_retrieval_request = {
       request_id:$id, requested_at_utc:$time,
-      source_repository:"conz20/Brightdesk-Archives",
+      repository:"conz20/Brightdesk-Archives", source_repository:"conz20/Brightdesk-Archives",
       recovery_repository:"conz20/Brightdesk-Archives-Copy",
       recovery_release_tag:$tag, recovery_release_id:$rid,
       intent:"restore_missing_refs_and_lfs_objects_only",
@@ -250,7 +256,7 @@ jq --arg id "$request_id" --arg requested "$requested_at" --arg completed "$comp
   --argjson restored "$restored_count" --argjson conflicts "$conflict_count" '
   .archive_self_recovery.last_retrieval_request //= {
     request_id:$id, requested_at_utc:$requested,
-    source_repository:"conz20/Brightdesk-Archives",
+    repository:"conz20/Brightdesk-Archives", source_repository:"conz20/Brightdesk-Archives",
     recovery_repository:"conz20/Brightdesk-Archives-Copy",
     recovery_release_tag:$tag, recovery_release_id:$rid,
     intent:"restore_missing_refs_and_lfs_objects_only",
