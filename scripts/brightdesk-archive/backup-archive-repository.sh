@@ -8,7 +8,7 @@ set -Eeuo pipefail
 : "${ARCHIVE_READ_TOKEN:?The scoped Archive Contents: read App token is required}"
 : "${ARCHIVE_SSH_KEY_PATH:?The Archive-only SSH deploy key path is required}"
 : "${GIT_SSH_COMMAND:?Strict Archive SSH configuration is required}"
-: "${RECOVERY_WRITE_TOKEN:?The scoped Release-Tools Contents: write App token is required}"
+: "${RECOVERY_WRITE_TOKEN:?The scoped Brightdesk-Archives-Copy Contents: write App token is required}"
 
 readonly ARCHIVE_URL="https://github.com/conz20/Brightdesk-Archives.git"
 readonly ARCHIVE_SSH_URL="git@github.com:conz20/Brightdesk-Archives.git"
@@ -40,11 +40,11 @@ cleanup() {
         if ! curl --fail --silent --show-error --request DELETE \
           --header "Authorization: Bearer $RECOVERY_WRITE_TOKEN" \
           "$API_BASE/repos/$RECOVERY_REPOSITORY/git/refs/tags/$encoded_release_tag" >/dev/null; then
-          echo "::warning::The failed recovery draft was deleted, but its temporary tag could not be removed. Review the private Release-Tools repository."
+          echo "::warning::The failed recovery draft was deleted, but its temporary tag could not be removed. Review the private Brightdesk-Archives-Copy repository."
         fi
       fi
     else
-      echo "::warning::The incomplete private recovery draft could not be deleted automatically. Review the private Release-Tools repository."
+      echo "::warning::The incomplete private recovery draft could not be deleted automatically. Review the private Brightdesk-Archives-Copy repository."
     fi
   fi
 
@@ -273,7 +273,7 @@ echo "::endgroup::"
 
 release_tag="brightdesk-archive-recovery-$stamp"
 release_name="Brightdesk Archive Recovery $stamp"
-release_body="Private recovery point for conz20/Brightdesk-Archives. Contains the complete Git ref/object bundle and every referenced Git LFS payload in separately checksummed chunks. All uploaded assets are read back and checked, with fresh Git and LFS restores verified before publishing. This is GitHub-hosted recovery storage in the private Brightdesk-Release-Tools repository. GitHub metadata outside Git refs is tracked separately."
+release_body="Private recovery point for conz20/Brightdesk-Archives. Contains the complete Git ref/object bundle and every referenced Git LFS payload in separately checksummed chunks. All uploaded assets are read back and checked, with fresh Git and LFS restores verified before publishing. This is GitHub-hosted recovery storage in the private Brightdesk-Archives-Copy repository. GitHub metadata outside Git refs is tracked separately."
 
 release_payload="$(jq -n \
   --arg tag "$release_tag" \
