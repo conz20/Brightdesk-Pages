@@ -98,6 +98,7 @@ These are configured build targets, not confirmation that a package has passed i
 - Use New document to start a blank document; Pages asks to save non-empty work as a separate Brightdesk project first.
 - Turn AutoSave on or off in the title bar. When it is on, changes are kept on this device by themselves. When it is off, changes wait until you choose Save, and Pages asks before closing with unsaved changes. A recovery copy is still kept in case the program stops suddenly.
 - Save, Undo and Redo from the title bar without changing ribbon tabs.
+- Select text with the mouse and a small formatting bar appears just above it, as in Word: larger and smaller text, format painter, bold, italic, underline, highlight and text colour, bullets, numbering and clear formatting. It uses the same commands as the ribbon and goes away when you type, click elsewhere or scroll.
 - Use Cut, Copy, Paste, text colour, highlight, strikethrough, subscript, superscript, indents and line spacing from the Home tab. Alignment, spacing, indents and colours are kept when a document is reopened.
 - When a file cannot be opened or saved, Pages says why in plain words and in the chosen language: it is damaged, too large, missing or in use, or the disk is full.
 - Word files with a leftover part from another program open. Some files made with Google Docs have one. They used to be refused as damaged.
@@ -141,6 +142,7 @@ These are configured build targets, not confirmation that a package has passed i
 - Each button's tip shows its keyboard shortcut once. Tips that already named their keys used to show them twice (`tests/shortcut-tips-once.test.js`).
 - **More keyboard shortcuts**: Alt and a letter opens a tab, strikethrough, page numbers, read aloud and letters to many people, F12 for Save as or export, Ctrl+W to close, and Alt+` to start dictation.
 - **Your own keyboard shortcuts**: in the F1 list, Change gives a command new keys, and Pages says if those keys already do something else. Your choice is kept on this computer, with Reset for one command and Reset all shortcuts (`tests/frame-own-shortcuts.test.js`, `tests/pages-own-shortcuts.e2e.test.js`).
+- **Your own ribbon**: under File, Options, Customise the ribbon you can hide or reorder the usual tabs (Home always stays) and make up to 10 tabs of your own from the buttons Pages already has. A button on your own tab presses the real one, even when its usual tab is hidden. Your ribbon is kept on this computer, with Reset the ribbon to go back (`tests/pages-own-ribbon.test.js`, `tests/pages-own-ribbon.e2e.test.js`).
 - **Corrections while you type**: curly quotes, common English slips such as "teh", capitals at the start of a sentence, dashes and signs such as ©. Type - , 1. or # and a space to start a list or a heading. Undo takes back only the correction. Each kind can be turned off in File, Options. Nothing is corrected while changes are being tracked.
 - **More formats**: save a copy as OpenDocument text (.odt), Rich Text (.rtf), Markdown (.md) or plain text (.txt) from File, Export. These copies hold the finished text, with tracked changes accepted and without comments. Rich Text holds PNG and JPEG pictures only.
 - **Headers and footers**: words on the left, in the middle and on the right of every page, with the page number, number of pages, today's date and document name filled in by themselves. The first page can be left empty. Use Insert, Header or Footer, or double-click the top or bottom of a page.
@@ -437,6 +439,10 @@ Brightdesk Pages opens the shared Brightdesk Voice conversion manager from its o
 The installer builds the pinned local RVC CPU host and matching oneDNN THREADPOOL runtime and packages them as native resources alongside the existing Pages document engine and speech model. No model weights or voice samples are bundled. Imported model assets have their own licences and consent requirements.
 
 **Rollout status:** part of the current source, not yet in a released installer. Automated checks build the installers with the Voice engine inside on Windows x64, macOS universal and Linux x64. Converting a real voice with a licensed model, microphone and speakers has not been tested yet.
+
+## README check
+
+Every pull request that changes code, tests, settings or build files must also update this README (`.github/workflows/readme-freshness.yml`). Dependabot pull requests that only change dependency and workflow files (`package.json`, `package-lock.json`, `Cargo.toml`, `Cargo.lock` and `.github/workflows`) are let through, because Dependabot cannot edit this README; anything else added to them still needs a README update.
 
 ## When the Mac checks run
 
