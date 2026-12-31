@@ -229,11 +229,7 @@ while IFS=$'\t' read -r sha ref; do
     printf '%s:%s\n' "$sha" "$ref" >> "$missing"
     restored_count=$((restored_count + 1))
   elif [[ "${primary_sha[$ref]}" != "$sha" ]]; then
-    # The request itself advances this mutable status branch. Its older
-    # snapshot is still worth preserving, but it is not treated as a conflict.
-    if [[ "$ref" != "refs/heads/$STATE_BRANCH" ]]; then
-      conflict_count=$((conflict_count + 1))
-    fi
+    conflict_count=$((conflict_count + 1))
     # Preserve emergency-copy versions in Archives' normal saved-version
     # namespace when possible, so its existing version browser can find them.
     # The original ref remains exactly as it was in primary Archives.
