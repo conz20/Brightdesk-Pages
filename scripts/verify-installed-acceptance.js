@@ -8,7 +8,8 @@
 // Cases (see docs/architecture/OFFLINE_FIRST_TEST_EXECUTION_MATRIX.md in Brightdesk-suite):
 //   OF-003 create, edit, format (bold, a bundled font, a size), save, put aside with New, find, reopen from Recent
 //   OF-003 close and reopen: the document and its formatting come back after the window is closed
-//   OF-004 a Word document opened the way "Open with" does it (the file named when Pages starts), found by Find
+//   OF-004 a Word document opened the way "Open with" does it (the file named when Pages starts), found by Find;
+//          the document exported as a Word file through Export and the system's Save window, and read back from disk
 //   OF-005 a recovery copy stopped half way (the temporary file its writer leaves) is ignored, and the last
 //          complete copy brings back words that AutoSave had not saved before a sudden stop
 //   OF-007 the update check and an optional font download fail cleanly while typing carries on and saves
@@ -83,10 +84,39 @@ class Cases {
   }
 }
 
+// Answers the system's Save window inside the program's main process with the files this check chose, in order;
+// any other Save window is cancelled. Every window asked for is noted, so the check sees which ones Pages opened.
+function answerSaveWindows(electron, chosen) {
+  const { dialog } = electron;
+  const store = (globalThis.brightdeskTestSave ||= { own: dialog.showSaveDialog });
+  store.asked = [];
+  const queue = [...(chosen?.save || [])];
+  dialog.showSaveDialog = async (...given) => {
+    const options = given.length > 1 ? given[given.length - 1] || {} : given[0] || {};
+    const file = queue.shift() || null;
+    store.asked.push({ suggested: String(options.defaultPath || ''), extensions: (options.filters || []).flatMap(filter => filter.extensions || []), answered: file });
+    return file ? { canceled: false, filePath: file } : { canceled: true, filePath: undefined };
+  };
+  return true;
+}
+
+// Puts the program's own Save window back.
+function restoreSaveWindows(electron) {
+  const store = globalThis.brightdeskTestSave;
+  if (!store) return false;
+  electron.dialog.showSaveDialog = store.own;
+  return true;
+}
+
+// Runs one of the helpers above in the program's main process, with Electron as the main process sees it.
+const inMain = action => `value => (${action})(process.mainModule.require('electron'), value)`;
+
 // Accepts the Terms when the program asks for them (Linux packages do on first launch) and opens the work window.
+// The main process is opened for inspection too, so the check can answer the system's Save window there.
 async function openProduct(program, profile, internet, more = []) {
   const port = await freePort();
-  const child = start(program, profile, port, internet.port, more);
+  const mainPort = await freePort();
+  const child = start(program, profile, port, internet.port, [`--inspect=127.0.0.1:${mainPort}`, ...more]);
   const first = await Page.open(port, /(terms|index)\.html/i);
   if (/terms\.html/i.test(first.url)) {
     await until('the Terms', () =>
@@ -109,6 +139,7 @@ async function openProduct(program, profile, internet, more = []) {
   await closeHome(page);
   // A question from the window would stop it until a person answered, so they are answered and written down.
   await page.run("() => { window.acceptanceSaid = []; window.alert = message => { window.acceptanceSaid.push(String(message)); }; window.confirm = message => { window.acceptanceSaid.push(String(message)); return true; }; }");
+  page.mainPort = mainPort;
   return { child, page, port };
 }
 
@@ -380,19 +411,13 @@ async function main() {
       return `${fonts.bundled} bundled font families, ${fonts.family} read (${fonts.bytes} bytes); language pack ${languages.code} of ${languages.offered} installed and chosen for proofing (${JSON.stringify(languages.proofing)}); a language that is not provided gave only its own message ("${languages.missing.slice(0, 120)}"); the bundled grammar checker found ${words.grammar} problem(s) in "This are a sentence." and the bundled thesaurus gave ${JSON.stringify(words.synonyms)} for "happy"`;
     });
 
-    await cases.check('OF-011 spelling', 'Spelling with an installed dictionary works offline', async () => {
-      const proofing = await page.run(`async () => {
-        const dictionaries = await window.brightdesk.listDictionaries();
-        const locale = (dictionaries.find(item => /^en/i.test(item.locale)) || dictionaries[0])?.locale;
-        const checked = locale ? await window.brightdesk.checkSpelling({ locale, text: 'This sentense has a mistake' }) : null;
-        return { dictionaries: dictionaries.length, locale, checked: JSON.stringify(checked).slice(0, 300) };
+    await cases.check('OF-011 spelling', 'English spelling works offline with the checker that comes with Pages', async () => {
+      const spelling = await page.run(`async () => {
+        const { spelling: locale } = await window.brightdesk.setProofingLanguage('en-AU');
+        return { locale, wrong: await window.brightdesk.checkWords({ words: ['sentense', 'sentence'], locale }) };
       }`);
-      if (!proofing.dictionaries) {
-        if (process.platform === 'darwin') return { notRun: 'macOS uses its own spell checker, which this check cannot read; no Brightdesk dictionary is installed.' };
-        return { gap: 'No spelling dictionary comes with this build, and the built-in checker cannot download one (that download is blocked on purpose), so misspelt words are not marked on this system. Known gap, see README "Spelling dictionaries and the network".' };
-      }
-      if (!/sentense/.test(proofing.checked)) throw new Error(`Spelling: ${JSON.stringify(proofing)}`);
-      return `${proofing.dictionaries} dictionaries; ${proofing.locale} marked the misspelt word`;
+      if (spelling.wrong.map(item => item.word).join() !== 'sentense' || !spelling.wrong[0].fixes.includes('sentence')) throw new Error(`Spelling: ${JSON.stringify(spelling)}`);
+      return `"sentense" was found wrong and "sentence" was offered (${spelling.locale})`;
     });
 
     await cases.check('OF-011 dictation', 'Dictation with the bundled speech model and no internet', async () => {
@@ -537,7 +562,38 @@ async function main() {
         return all.find(item => item.data.includes(words.bodyA) && item.data.includes(words.unsaved)) || JSON.stringify(all.map(item => ({ name: item.name, first: item.data.includes(words.bodyA), recovered: item.data.includes(words.unsaved) }))) + ' ' + (await page.run('() => JSON.stringify(window.acceptanceSaid)'));
       }, 15);
       if (typeof aside === 'string') throw new Error(`The document that was open is not in Recent: ${aside}`);
-      return `the Word document opened with its heading and bold words, Find reported ${found} match(es), and the document that was open went to Recent ("${aside.name}"). Saving as Word or another format opens the system's Save window, which an unattended test cannot answer, so no export file was written here (tests/offline-acceptance.e2e.test.js covers that from the source code).`;
+      return `the Word document opened with its heading and bold words, Find reported ${found} match(es), and the document that was open went to Recent ("${aside.name}"). Writing the Word file is checked next, in "OF-004 export file".`;
+    });
+
+    await cases.check('OF-004 export file', 'Export the document as a Word file through Export and the system\u2019s Save window, and read the file back from disk', async () => {
+      let main;
+      try {
+        main = await Page.open(page.mainPort, /./, 'node');
+      } catch (error) {
+        return { notRun: `The program's main process could not be reached with --inspect (${error.message}), so the system's Save window could not be answered.` };
+      }
+      const file = path.join(work, `Exported ${M}`, `Letter ${M}.docx`);
+      fs.mkdirSync(path.dirname(file), { recursive: true });
+      const asked = internet.asked.length;
+      try {
+        await main.run(inMain(answerSaveWindows), { save: [file] });
+        // Export is the button the File page's Export entry uses.
+        await page.run("() => document.getElementById('export-button').click()");
+        const windows = await until("the system's Save window", async () => {
+          const list = await main.run('() => globalThis.brightdeskTestSave.asked');
+          return list.length && list;
+        }, 20);
+        await until('the Word file on disk', () => fs.existsSync(file) && fs.statSync(file).size > 0, 60);
+        await pause(1000);
+        const { value: text } = await require('mammoth').extractRawText({ path: file });
+        if (windows.length !== 1 || !windows[0].extensions.includes('docx')) throw new Error(`Pages asked for these Save windows: ${JSON.stringify(windows)}`);
+        if (!text.includes(words.imported) || !text.includes('Imported letter')) throw new Error(`The Word file lost the words: ${text.slice(0, 200)}`);
+        if (internet.asked.length !== asked) throw new Error(`Exporting asked the internet for: ${JSON.stringify(internet.asked.slice(asked))}`);
+        return `in the installed program, Export opened the system's Save window (suggested "${windows[0].suggested}", file types: ${windows[0].extensions.join(', ')}); the test answered it with "${path.basename(file)}", and the Word file Pages wrote opens with a Word reader and holds the heading and the imported words (${fs.statSync(file).size} bytes), with nothing asked of the internet. The window was answered inside the program's main process, reached with --inspect, because an unattended test cannot click it.`;
+      } finally {
+        await main.run(inMain(restoreSaveWindows)).catch(() => {});
+        main.close();
+      }
     });
     page.close();
     await cutPower(child);
@@ -577,7 +633,7 @@ async function main() {
     });
 
     report.notRun = [
-      { id: 'OF-004 export file', reason: 'Saving as Word, OpenDocument, Rich Text, LaTeX, Markdown, plain text, PDF or a Brightdesk project opens the system Save window, which an unattended test cannot answer.' },
+      { id: 'OF-004 other export formats', reason: 'Only the Word file was written through the system Save window here ("OF-004 export file"); OpenDocument, Rich Text, LaTeX, Markdown, plain text, PDF and Brightdesk project files were not.' },
       { id: 'OF-007 language-resource download', reason: 'Brightdesk Pages offers no online language-resource download; its language packs, grammar rules and thesaurus are bundled.' },
       { id: 'OF-011 dictation with a microphone', reason: 'The test computers have no microphone; only generated sound was given to the bundled speech model, so speech recognition itself was not verified.' },
       { id: 'OF-012 interrupted migration', reason: 'The earlier storage format is read in memory and written by the next save; there is no separate migration write to interrupt.' }
@@ -605,7 +661,7 @@ async function main() {
   console.log(`No offline acceptance case failed on ${label} (${report.platform}).${open.length ? ` Not passed and recorded as such: ${open.join(', ')}.` : ''}`);
 }
 
-module.exports = { findWords, documentFacts, openProduct };
+module.exports = { findWords, documentFacts, openProduct, answerSaveWindows, restoreSaveWindows };
 
 if (require.main === module)
   main().then(

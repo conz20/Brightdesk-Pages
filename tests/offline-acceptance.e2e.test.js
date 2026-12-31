@@ -195,6 +195,20 @@ test(
     fs.mkdirSync(files);
     await writeWordFile(path.join(files, "from-word.docx"), marker);
     fs.writeFileSync(path.join(files, "damaged.docx"), "not a Word document");
+    const plainLetter = new docx.Document({
+      sections: [
+        {
+          children: [
+            new docx.Paragraph("A plain letter"),
+            new docx.Paragraph(`${marker}-word`),
+          ],
+        },
+      ],
+    });
+    fs.writeFileSync(
+      path.join(files, "plain.docx"),
+      await docx.Packer.toBuffer(plainLetter),
+    );
     const word = launch("word-files", folder, marker);
     const look = {
       heading: "Quarterly letter",
@@ -207,6 +221,12 @@ test(
       { "saved.docx": look, "saved.bdesk": look },
       "Saved files should open again with the same look.",
     );
+    assert.deepEqual(
+      word.typedAtOnce,
+      { "from-word.docx": true, "plain.docx": true },
+      "Words typed the moment a Word document opens should be in the saved file.",
+    );
+    assert.equal(word.plainMatched, true);
     assert.deepEqual(
       word.questions,
       [],
