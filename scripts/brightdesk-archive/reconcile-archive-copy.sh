@@ -161,6 +161,16 @@ primary_before="$work/primary-before.tsv"
 git ls-remote --refs "$ARCHIVE_SSH_URL" > "$primary_before" ||
   { echo "::error::Could not read primary Archives. Nothing was restored."; exit 1; }
 
+# Git refs can be complete while a referenced LFS payload is missing. Reconcile
+# the verified payload store independently before the refs-only no-op decision.
+git --git-dir="$copy_git" remote add primary "$ARCHIVE_SSH_URL"
+lfs_transfer_status="not_present"
+if (( lfs_count > 0 )); then
+  GIT_DIR="$copy_git" git lfs push --all primary ||
+    { echo "::error::Primary Archives refused Git LFS payload reconciliation. No saved refs were pushed."; exit 1; }
+  lfs_transfer_status="passed"
+fi
+
 # Do not create a new request/manifest commit on a healthy daily run. The
 # canonical state branch is administrative and is intentionally excluded from
 # the preflight difference count; its commit history remains in primary.
@@ -189,6 +199,7 @@ if (( preflight_missing == 0 && preflight_conflicts == 0 )); then
     echo "- Emergency copy package verification: **passed**"
     echo "- Primary refs requiring recovery: **0**"
     echo "- Existing primary refs changed: **0**"
+    echo "- Git LFS payload reconciliation: **$lfs_transfer_status ($lfs_count source objects)**"
     echo "- Recovery request or status commit created: **no**"
   } >> "$GITHUB_STEP_SUMMARY"
   echo "Primary Archives already has all verified emergency-copy refs. No recovery was needed."
@@ -303,11 +314,6 @@ while IFS=$'\t' read -r sha ref; do
 done < "$copy_refs"
 
 cat "$missing" "$preserve" > "$return_specs"
-git --git-dir="$copy_git" remote add primary "$ARCHIVE_SSH_URL"
-if (( lfs_count > 0 )); then
-  GIT_DIR="$copy_git" git lfs push --all primary ||
-    { echo "::error::Primary Archives refused LFS objects. No saved refs were pushed."; exit 1; }
-fi
 
 # Missing refs and non-destructive preserved versions are atomically sent in
 # bounded batches. No existing primary ref is force-updated.
@@ -360,8 +366,8 @@ state_manifest="$state_final/ARCHIVE-MANIFEST.json"
 jq -e '.repository_count == 29 and (.repositories | length == 29) and (.archive_self_recovery | type == "object")' "$state_manifest" >/dev/null ||
   { echo "::error::Primary Archives final status file is invalid."; exit 1; }
 jq --arg id "$request_id" --arg requested "$requested_at" --arg completed "$completed_at" \
-  --arg tag "$release_tag" --arg state "$status" --argjson rid "$release_id" \
-  --argjson restored "$restored_count" --argjson conflicts "$conflict_count" --argjson preserved "$preserved_conflict_count" '
+  --arg tag "$release_tag" --arg state "$status" --arg lfs_status "$lfs_transfer_status" --argjson rid "$release_id" \
+  --argjson restored "$restored_count" --argjson conflicts "$conflict_count" --argjson preserved "$preserved_conflict_count" --argjson lfs_objects "$lfs_count" '
   .archive_self_recovery.last_retrieval_request //= {
     request_id:$id, requested_at_utc:$requested,
     repository:"conz20/Brightdesk-Archives", source_repository:"conz20/Brightdesk-Archives",
@@ -375,7 +381,7 @@ jq --arg id "$request_id" --arg requested "$requested_at" --arg completed "$comp
     recovery_repository:"conz20/Brightdesk-Archives-Copy",
     recovery_release_tag:$tag, recovery_release_id:$rid,
     status:$state, restored_ref_count:$restored,
-    conflict_ref_count:$conflicts, conflict_versions_returned:$preserved, recovery_ref_prefix:"refs/brightdesk-recovery/from-copy/", existing_primary_refs_overwritten:0,
+    conflict_ref_count:$conflicts, conflict_versions_returned:$preserved, git_lfs_object_count:$lfs_objects, git_lfs_transfer:$lfs_status, recovery_ref_prefix:"refs/brightdesk-recovery/from-copy/", existing_primary_refs_overwritten:0,
     verification:"all_returned_refs_read_back_at_exact_saved_sha",
     primary_remains_authoritative:true
   }' "$state_manifest" > "$work/final-manifest.json"
@@ -399,7 +405,7 @@ jq -n --arg id "$request_id" --arg requested "$requested_at" --arg completed "$c
     recovery_release_tag:$tag, recovery_release_id:$rid,
     requested_at_utc:$requested, completed_at_utc:$completed,
     status:$status, restored_ref_count:$restored,
-    conflict_ref_count:$conflicts, conflict_versions_returned:$preserved, recovery_ref_prefix:"refs/brightdesk-recovery/from-copy/", existing_primary_refs_overwritten:0,
+    conflict_ref_count:$conflicts, conflict_versions_returned:$preserved, git_lfs_object_count:$lfs_objects, git_lfs_transfer:$lfs_status, recovery_ref_prefix:"refs/brightdesk-recovery/from-copy/", existing_primary_refs_overwritten:0,
     verification:"returned_refs_read_back_at_exact_saved_sha"
   }' > "$receipt"
 if [[ -n "$RECOVERY_COPY_TOKEN" ]]; then
@@ -439,6 +445,7 @@ fi
   echo "- Existing primary refs overwritten: **0**"
   echo "- Conflicting saved refs left untouched: **$conflict_count**"
   echo "- Conflicting versions also returned under safe recovery refs: **$preserved_conflict_count**"
+  echo "- Git LFS payload reconciliation: **$lfs_transfer_status ($lfs_count source objects)**"
   echo "- Primary Archives result recorded: **passed**"
   if [[ -n "$RECOVERY_COPY_TOKEN" ]]; then
     echo "- Private emergency-copy receipt and exact read-back: **passed**"
