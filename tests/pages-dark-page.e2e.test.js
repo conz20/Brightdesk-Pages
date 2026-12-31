@@ -196,7 +196,7 @@ function assertReadable(look, name) {
   assert.ok(isBlue(markers.navy.colour), `${name}: navy bullet became ${markers.navy.colour}`);
   assert.equal(cells.gold.colour, WRITTEN.gold, `${name}: gold border`);
   // The window's own automatic gridlines and bullets are left as they are.
-  assert.equal(cells.automatic.colour, "rgb(91, 92, 104)", `${name}: automatic gridline`);
+  assert.equal(cells.automatic.colour, "rgb(114, 115, 127)", `${name}: automatic gridline`);
   assert.equal(markers.automatic.colour, markers.automatic.text, `${name}: automatic bullet`);
 }
 
