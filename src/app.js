@@ -36,7 +36,7 @@ const installableCatalog = catalog.filter(item => item.availability === 'availab
 const state = {
   app: launchAppId || 'pages', view: 'workspace', docs: structuredClone(defaults),
   todoView: 'my-day', todoQuery: '',
-  selectedCell: { row: 0, col: 0 }, update: null, ribbonTab: 'home', ribbonCollapsed: false, fileBackstageOpen: false,
+  selectedCell: { row: 0, col: 0 }, update: null, ribbonTab: 'home', ribbonCollapsed: false, ribbonPeek: false, fileBackstageOpen: false,
   installedApps: [], setupComplete: false, firstRunSelection: new Set(installableCatalog.map(item => item.id)),
   slideTheme: 'lavender', focusMode: false, showRuler: true, theme: 'light', editorZoom: 100, sheetZoom: 100,
   languageCatalog: [], installedLanguagePacks: [], spellCheckerLanguages: [], usesNativeMacSpellChecker: false,
@@ -551,7 +551,9 @@ function customisePagesRibbon() {
 function selectPagesRibbonTab(tabKey, focus = false) {
   if (!canOpenPagesRibbonTab(tabKey)) return;
   state.ribbonTab = tabKey;
+  state.ribbonPeek = pagesRibbonControls.nextPeek(state.ribbonCollapsed, state.ribbonPeek, 'tab');
   renderToolbar();
+  applyPagesRibbonCollapsed();
   if (focus) document.querySelector(`#ribbon-tabs [data-ribbon-tab="${tabKey}"]`)?.focus();
 }
 function applyPagesRibbonCollapsed() {
@@ -559,9 +561,14 @@ function applyPagesRibbonCollapsed() {
   const toolbar = $('toolbar');
   const toggle = $('pages-ribbon-toggle');
   if (!workspace || !toolbar || !toggle) return;
-  const presentation = pagesRibbonControls.getPresentationState(state.app, state.ribbonCollapsed);
+  const presentation = pagesRibbonControls.getPresentationState(state.app, state.ribbonCollapsed, state.ribbonPeek);
   workspace.classList.toggle('pages-ribbon-collapsed', presentation.collapsed);
+  workspace.classList.toggle('pages-ribbon-peek', presentation.peeking);
   if (state.app === 'pages') toolbar.hidden = presentation.toolbarHidden;
+  // The opened ribbon floats just under the tabs, never over them.
+  toolbar.style.top = presentation.peeking
+    ? `${$('ribbon-tabs').getBoundingClientRect().bottom - workspace.getBoundingClientRect().top}px`
+    : '';
   toggle.setAttribute('aria-expanded', String(presentation.expanded));
   toggle.textContent = presentation.expanded ? 'Collapse ribbon' : 'Expand ribbon';
   toggle.title = toggle.textContent;
@@ -572,6 +579,7 @@ function applyPagesRibbonCollapsed() {
 }
 function togglePagesRibbon() {
   state.ribbonCollapsed = !state.ribbonCollapsed;
+  state.ribbonPeek = false;
   try {
     localStorage.setItem('brightdesk-pages-ribbon-collapsed', String(state.ribbonCollapsed));
   } catch (error) {
@@ -3339,6 +3347,19 @@ async function changeProofingLanguage(code, byPerson = true) {
   } catch (error) { $('proofing-status').textContent = error.message; }
 }
 
+// Draws the window again without moving the cursor, for a person who is already typing while Pages is still starting.
+function drawKeepingTypingPlace(draw) {
+  const selection = window.getSelection();
+  if (document.activeElement !== editor || !editor.contains(selection.focusNode)) return draw();
+  const place = [selection.focusOffset];
+  for (let node = selection.focusNode; node !== editor; node = node.parentNode) place.unshift([...node.parentNode.childNodes].indexOf(node));
+  draw();
+  const offset = place.pop();
+  let node = editor;
+  for (const at of place) node = node.childNodes[Math.min(at, node.childNodes.length - 1)] || node;
+  editor.focus();
+  selection.collapse(node, Math.min(offset, node.nodeType === Node.TEXT_NODE ? node.length : node.childNodes.length));
+}
 function render() {
   applyPagesTheme();
   window.BrightdeskI18n.localizeStaticElements();
@@ -3875,6 +3896,23 @@ document.querySelectorAll('[data-pages-file-action]').forEach(button => {
   button.addEventListener('click', () => { void executePagesFileAction(button.dataset.pagesFileAction); });
 });
 $('pages-ribbon-toggle').addEventListener('click', togglePagesRibbon);
+// A ribbon opened for a moment closes after a command (not a button that opens a menu), a click outside it, or Escape.
+function closePagesRibbonPeek(happening) {
+  if (!state.ribbonPeek) return;
+  state.ribbonPeek = pagesRibbonControls.nextPeek(state.ribbonCollapsed, state.ribbonPeek, happening);
+  applyPagesRibbonCollapsed();
+}
+$('toolbar').addEventListener('click', event => {
+  const button = event.target.closest('button');
+  if (button && !button.disabled && !button.hasAttribute('aria-haspopup') && !button.hasAttribute('aria-expanded')) closePagesRibbonPeek('command');
+});
+document.addEventListener('pointerdown', event => {
+  if (!state.ribbonPeek || event.target.closest('#ribbon-tabs, #toolbar, #pages-ribbon-toggle')) return;
+  closePagesRibbonPeek('outside');
+}, true);
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape') closePagesRibbonPeek('escape');
+});
 $('pages-zoom-out').addEventListener('click', () => changeEditorZoom(-10));
 $('pages-zoom-reset').addEventListener('click', () => { state.editorZoom = 100; applyEditorZoom(); });
 $('pages-zoom-in').addEventListener('click', () => changeEditorZoom(10));
@@ -3975,13 +4013,12 @@ loadLocal();startAutosave();arrangePagesWindow();startPagesMiniToolbar();showPag
   try { await followComputerLanguage({ fonts: false }); } catch (error) { console.warn('The language of this computer could not be used.', error); }
   // Draw the work before asking for the fonts. Listing them can take many seconds, and until the page is drawn
   // there is nothing to type in, so words typed early would be lost.
-  render();
+  drawKeepingTypingPlace(render);
   state.fontFamilies = await readFontFamilies();
   applyTypingFont();
   try { await followComputerLanguage(); } catch (error) { console.warn('The language of this computer could not be used.', error); }
   try { await refreshRecoveryCandidate(); } catch(error) { console.error('Recovery copies could not be checked.',error); }
-  // The page is already on screen, and drawing it again would move the cursor of someone who is typing.
-  if (state.view !== 'workspace') render();
+  drawKeepingTypingPlace(render);
   if (launchAppId === 'pages') {
     window.brightdesk.onFileWaiting(openWaitingPagesFile);
     await openWaitingPagesFile();
