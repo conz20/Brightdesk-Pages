@@ -73,11 +73,13 @@ async function work(window) {
   };
 
   // The checker marks a word a little after typing stops, so look again until it has, for up to 20 seconds.
+  // The menu always has these; a spelling suggestion is any other choice.
+  const always = new Set(['Cut', 'Copy', 'Paste', 'Link', 'New comment']);
   const rightClickWrong = async word => {
     let choices;
     for (let i = 0; i < 40; i += 1) {
       choices = await rightClick(word);
-      if (choices.length > 3) return choices;
+      if (choices.some(choice => !always.has(choice))) return choices;
       await run(`${menu}.hidePopover(); 1`);
       await wait(500);
     }
