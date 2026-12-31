@@ -207,25 +207,25 @@ function createLfsMock(t) {
   const executable = path.join(bin, 'git-lfs');
   const source = String.raw`#!/usr/bin/env bash
 set -Eeuo pipefail
-oid="${MOCK_LFS_OID:?}"
-object="$GIT_DIR/lfs/objects/${oid:0:2}/${oid:2:2}/$oid"
+oid="${'${'}MOCK_LFS_OID:?}"
+object="$GIT_DIR/lfs/objects/${'${'}oid:0:2}/${'${'}oid:2:2}/$oid"
 case "$1" in
   version)
     echo "git-lfs/3.7.0 (Brightdesk test helper)"
     ;;
   push)
-    [[ "${2:-}" == "--all" && "${3:-}" == "primary" ]]
+    [[ "${'${'}2:-}" == "--all" && "${'${'}3:-}" == "primary" ]]
     [[ -f "$object" ]]
     [[ "$(sha256sum "$object" | awk '{print $1}')" == "$oid" ]]
     printf '%s\\n' push >> "$MOCK_LFS_TRACE"
     ;;
   ls-files)
-    [[ "${2:-}" == "--all" && "${3:-}" == "--long" ]]
+    [[ "${'${'}2:-}" == "--all" && "${'${'}3:-}" == "--long" ]]
     printf '%s * assets/recovery-test.bin\\n' "$oid"
     printf '%s\\n' list >> "$MOCK_LFS_TRACE"
     ;;
   fetch)
-    [[ "${2:-}" == "--all" && "${3:-}" == "primary" ]]
+    [[ "${'${'}2:-}" == "--all" && "${'${'}3:-}" == "primary" ]]
     git --git-dir="$MOCK_PRIMARY_DIR" show-ref --verify --quiet "$MOCK_EXPECT_PRIMARY_REF" ||
       { echo "Primary ref is not present before LFS read-back." >&2; exit 91; }
     mkdir -p "$(dirname "$object")"
@@ -233,7 +233,7 @@ case "$1" in
     printf '%s\\n' fetch >> "$MOCK_LFS_TRACE"
     ;;
   fsck)
-    [[ "${2:-}" == "--objects" ]]
+    [[ "${'${'}2:-}" == "--objects" ]]
     [[ -f "$object" ]]
     [[ "$(sha256sum "$object" | awk '{print $1}')" == "$oid" ]]
     printf '%s\\n' fsck >> "$MOCK_LFS_TRACE"
