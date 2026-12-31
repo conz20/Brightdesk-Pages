@@ -32,7 +32,7 @@ test(
 
     assert.ok(seen.wrong.includes('sentence'), `suggestions: ${seen.wrong}`);
     assert.match(seen.fixed, /My sentence is here/);
-    assert.deepEqual(seen.right, ['Cut', 'Copy', 'Paste'], 'a word that is right has no suggestions');
+    assert.deepEqual(seen.right, ['Cut', 'Copy', 'Paste', 'Link', 'New comment'], 'a word that is right has no suggestions');
     assert.deepEqual(seen.opened, ['sentense', 'anuther'], 'the wrong words of an opened document are marked, and only those');
     assert.ok(seen.far.includes('another'), `suggestions: ${seen.far}`);
     assert.deepEqual(seen.off, [], 'no marks when the spelling check is turned off');
