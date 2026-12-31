@@ -670,7 +670,7 @@ test('GitHub-hosted watchdog checks full-mirror and self-recovery freshness with
   const source = fs.readFileSync(workflowPath, 'utf8');
   const syntax = spawnSync('bash', ['-n', scriptPath], { encoding: 'utf8' });
   assert.equal(syntax.status, 0, syntax.stderr || 'archive watchdog Bash syntax failed');
-  assert.match(watchdog, /FULL_MIRROR_MAX_AGE_SECONDS=28800/);
+  assert.match(watchdog, /FULL_MIRROR_MAX_AGE_SECONDS=108000/);
   assert.match(watchdog, /SELF_RECOVERY_MAX_AGE_SECONDS=108000/);
   assert.match(watchdog, /display_title/);
   assert.match(watchdog, /EVENT_CONCLUSION/);

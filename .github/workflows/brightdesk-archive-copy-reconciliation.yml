@@ -1,13 +1,20 @@
 # brightdesk-archive-copy-reconciliation: bidirectional primary/copy coordination.
 name: Brightdesk archive emergency-copy reconciliation
-run-name: Brightdesk archive recovery reconciliation
+run-name: Brightdesk archive recovery ${{ github.event_name == 'push' && 'verification' || inputs.mode || 'reconciliation' }}
 
 on:
-  # Run after the backup/self-recovery window. Both workflows share a lock,
-  # so they cannot change the canonical Archives state branch simultaneously.
-  schedule:
-    - cron: "47 3 * * *"
+  # The daily schedule is added only after a live rehearsal has passed. Backup
+  # and recovery share a lock, so they never change the state branch together.
   workflow_dispatch:
+    inputs:
+      mode:
+        description: What to run
+        type: choice
+        default: rehearsal
+        options:
+          - rehearsal
+          - reconciliation
+          - drill
   # Owner pushes to this work branch run a real-package verification only.
   # This branch run has read-only repository credentials and cannot restore.
   push:
@@ -25,8 +32,12 @@ jobs:
   reconcile:
     name: Return verified missing material to primary Archives
     if: github.actor == 'conz20' && ((github.ref == 'refs/heads/main' && vars.BRIGHTDESK_ARCHIVE_SELF_RECOVERY_ENABLED == 'true') || (github.event_name == 'push' && github.ref == 'refs/heads/feat/archives-copy-return-reconciliation-20261231'))
+    env:
+      # A drill verifies and fully restores the newest real recovery point in an
+      # isolated folder. Like a branch run, it gets no write access at all.
+      READ_ONLY: ${{ github.ref != 'refs/heads/main' || inputs.mode == 'drill' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 55
+    timeout-minutes: 90
     steps:
       - name: Check out Brightdesk Pages recovery controller
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -60,7 +71,7 @@ jobs:
           private-key: ${{ secrets.BRIGHTDESK_APP_PRIVATE_KEY }}
           owner: ${{ github.repository_owner }}
           repositories: Brightdesk-Archives-Copy
-          permission-contents: ${{ github.ref == 'refs/heads/main' && 'write' || 'read' }}
+          permission-contents: ${{ github.ref == 'refs/heads/main' && inputs.mode != 'drill' && 'write' || 'read' }}
 
       - name: Set up the approved Brightdesk Rust toolchain
         uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # Rust 1.100.1
@@ -81,8 +92,13 @@ jobs:
       - name: Check Git LFS support
         run: git lfs version
 
+      - name: Prove the controller and the real recovery engine agree
+        env:
+          BRIGHTDESK_TEST_RECOVERY_ENGINE: ${{ github.workspace }}/brightdesk-archives-source/recovery-engine/target/release/brightdesk-recovery-engine
+        run: node --test tests/brightdesk-archive-copy-return.test.js
+
       - name: Configure the approved Archive-only SSH key
-        if: github.ref == 'refs/heads/main'
+        if: env.READ_ONLY == 'false'
         shell: bash
         env:
           ARCHIVE_DEPLOY_KEY: ${{ secrets.BRIGHTDESK_ARCHIVE_DEPLOY_KEY }}
@@ -115,13 +131,40 @@ jobs:
             echo "GIT_SSH_COMMAND=ssh -i $key_path -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$known_hosts"
           } >> "$GITHUB_ENV"
 
+      # A rehearsal uses one made-up item: back it up, remove only that item from
+      # primary, then let the normal recovery bring it back.
+      - name: Rehearsal - add a made-up item to primary Archives
+        if: env.READ_ONLY == 'false' && inputs.mode == 'rehearsal'
+        run: bash scripts/brightdesk-archive/rehearse-recovery.sh prepare
+        env:
+          ARCHIVE_SSH_URL: git@github.com:conz20/Brightdesk-Archives.git
+
+      - name: Rehearsal - make a normal verified backup that includes it
+        if: env.READ_ONLY == 'false' && inputs.mode == 'rehearsal'
+        run: bash scripts/brightdesk-archive/backup-archive-repository.sh
+        env:
+          ARCHIVE_READ_TOKEN: ${{ steps.archive-read-token.outputs.token }}
+          RECOVERY_WRITE_TOKEN: ${{ steps.recovery-copy-token.outputs.token }}
+
+      - name: Rehearsal - remove only the made-up item from primary
+        if: env.READ_ONLY == 'false' && inputs.mode == 'rehearsal'
+        run: bash scripts/brightdesk-archive/rehearse-recovery.sh remove
+        env:
+          ARCHIVE_SSH_URL: git@github.com:conz20/Brightdesk-Archives.git
+
       - name: Verify actual recovery package or reconcile missing primary material
         shell: bash
         env:
           RECOVERY_API_BASE: https://api.github.com
           RECOVERY_COPY_TOKEN: ${{ steps.recovery-copy-token.outputs.token }}
-          RECOVERY_VERIFY_ONLY: ${{ github.ref != 'refs/heads/main' && 'true' || 'false' }}
+          RECOVERY_VERIFY_ONLY: ${{ env.READ_ONLY }}
           REQUIRE_RECOVERY_ENGINE: 'true'
           RECOVERY_ENGINE_BIN: ${{ github.workspace }}/brightdesk-archives-source/recovery-engine/target/release/brightdesk-recovery-engine
           ARCHIVE_SSH_URL: git@github.com:conz20/Brightdesk-Archives.git
         run: bash scripts/brightdesk-archive/reconcile-archive-copy.sh
+
+      - name: Rehearsal - confirm the item came back from the emergency copy
+        if: env.READ_ONLY == 'false' && inputs.mode == 'rehearsal'
+        run: bash scripts/brightdesk-archive/rehearse-recovery.sh confirm
+        env:
+          ARCHIVE_SSH_URL: git@github.com:conz20/Brightdesk-Archives.git
