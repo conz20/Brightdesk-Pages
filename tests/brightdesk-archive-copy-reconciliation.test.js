@@ -209,7 +209,7 @@ function createLfsMock(t) {
     "#!/usr/bin/env bash",
     "set -Eeuo pipefail",
     "oid=\"${MOCK_LFS_OID:?}\"",
-    "object=\"$GIT_DIR/lfs/objects/${oid:0:2}/${oid:2:2}/$oid\"",
+    "object=\"${GIT_DIR:-/tmp}/lfs/objects/${oid:0:2}/${oid:2:2}/$oid\"",
     "case \"$1\" in",
     "  version)",
     "    echo \"git-lfs/3.7.0 (Brightdesk test helper)\"",
