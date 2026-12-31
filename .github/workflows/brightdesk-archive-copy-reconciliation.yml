@@ -8,6 +8,11 @@ on:
   schedule:
     - cron: "47 3 * * *"
   workflow_dispatch:
+  # Owner pushes to this work branch run a real-package verification only.
+  # This branch run has read-only repository credentials and cannot restore.
+  push:
+    branches:
+      - feat/archives-copy-return-reconciliation-20261231
 
 permissions:
   contents: read
@@ -19,7 +24,7 @@ concurrency:
 jobs:
   reconcile:
     name: Return verified missing material to primary Archives
-    if: github.ref == 'refs/heads/main' && github.actor == 'conz20' && vars.BRIGHTDESK_ARCHIVE_SELF_RECOVERY_ENABLED == 'true'
+    if: github.actor == 'conz20' && ((github.ref == 'refs/heads/main' && vars.BRIGHTDESK_ARCHIVE_SELF_RECOVERY_ENABLED == 'true') || (github.event_name == 'push' && github.ref == 'refs/heads/feat/archives-copy-return-reconciliation-20261231'))
     runs-on: ubuntu-latest
     timeout-minutes: 55
     steps:
@@ -55,7 +60,7 @@ jobs:
           private-key: ${{ secrets.BRIGHTDESK_APP_PRIVATE_KEY }}
           owner: ${{ github.repository_owner }}
           repositories: Brightdesk-Archives-Copy
-          permission-contents: write
+          permission-contents: ${{ github.ref == 'refs/heads/main' && 'write' || 'read' }}
 
       - name: Set up the approved Brightdesk Rust toolchain
         uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # Rust 1.100.1
@@ -77,6 +82,7 @@ jobs:
         run: git lfs version
 
       - name: Configure the approved Archive-only SSH key
+        if: github.ref == 'refs/heads/main'
         shell: bash
         env:
           ARCHIVE_DEPLOY_KEY: ${{ secrets.BRIGHTDESK_ARCHIVE_DEPLOY_KEY }}
@@ -109,11 +115,12 @@ jobs:
             echo "GIT_SSH_COMMAND=ssh -i $key_path -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$known_hosts"
           } >> "$GITHUB_ENV"
 
-      - name: Retrieve, validate, return and acknowledge emergency-copy material
+      - name: Verify actual recovery package or reconcile missing primary material
         shell: bash
         env:
           RECOVERY_API_BASE: https://api.github.com
           RECOVERY_COPY_TOKEN: ${{ steps.recovery-copy-token.outputs.token }}
+          RECOVERY_VERIFY_ONLY: ${{ github.ref != 'refs/heads/main' && 'true' || 'false' }}
           REQUIRE_RECOVERY_ENGINE: 'true'
           RECOVERY_ENGINE_BIN: ${{ github.workspace }}/brightdesk-archives-source/recovery-engine/target/release/brightdesk-recovery-engine
           ARCHIVE_SSH_URL: git@github.com:conz20/Brightdesk-Archives.git
