@@ -1461,5 +1461,11 @@
   "Hold Ctrl, Alt or Command with a key, or use a function key": "Håll ned Ctrl, Alt eller Command tillsammans med en tangent, eller använd en funktionstangent",
   "Shortcut changed": "Kortkommando ändrat",
   "The shortcut could not be saved on this computer": "Kortkommandot kunde inte sparas på den här datorn",
-  "Formatting for the selected text": "Formatering för den markerade texten"
+  "Formatting for the selected text": "Formatering för den markerade texten",
+  "{name} stopped and needs to restart": "{name} slutade fungera och måste startas om",
+  "{name} keeps stopping": "{name} slutar fungera gång på gång",
+  "Work you have saved is safe.": "Det arbete du har sparat är säkert.",
+  "Changes you had not saved may be lost.": "Ändringar som du inte hade sparat kan gå förlorade.",
+  "If it stops again, close {name}, restart your computer and open it again.": "Om det händer igen stänger du {name}, startar om datorn och öppnar det igen.",
+  "Restart": "Starta om"
 }

@@ -1461,5 +1461,11 @@
   "Hold Ctrl, Alt or Command with a key, or use a function key": "ਕਿਸੇ ਕੁੰਜੀ ਨਾਲ Ctrl, Alt ਜਾਂ Command ਦਬਾਈ ਰੱਖੋ, ਜਾਂ ਫੰਕਸ਼ਨ ਕੁੰਜੀ ਵਰਤੋ",
   "Shortcut changed": "ਸ਼ਾਰਟਕੱਟ ਬਦਲਿਆ ਗਿਆ",
   "The shortcut could not be saved on this computer": "ਸ਼ਾਰਟਕੱਟ ਇਸ ਕੰਪਿਊਟਰ ’ਤੇ ਸੰਭਾਲਿਆ ਨਹੀਂ ਜਾ ਸਕਿਆ",
-  "Formatting for the selected text": "ਚੁਣੇ ਗਏ ਲਿਖਤ ਲਈ ਫਾਰਮੈਟਿੰਗ"
+  "Formatting for the selected text": "ਚੁਣੇ ਗਏ ਲਿਖਤ ਲਈ ਫਾਰਮੈਟਿੰਗ",
+  "{name} stopped and needs to restart": "{name} ਬੰਦ ਹੋ ਗਿਆ ਹੈ ਅਤੇ ਇਸਨੂੰ ਮੁੜ ਚਾਲੂ ਕਰਨ ਦੀ ਲੋੜ ਹੈ",
+  "{name} keeps stopping": "{name} ਵਾਰ-ਵਾਰ ਬੰਦ ਹੋ ਰਿਹਾ ਹੈ",
+  "Work you have saved is safe.": "ਤੁਹਾਡਾ ਸੰਭਾਲਿਆ ਕੰਮ ਸੁਰੱਖਿਅਤ ਹੈ।",
+  "Changes you had not saved may be lost.": "ਜਿਹੜੀਆਂ ਤਬਦੀਲੀਆਂ ਤੁਸੀਂ ਨਹੀਂ ਸੰਭਾਲੀਆਂ, ਉਹ ਗੁੰਮ ਹੋ ਸਕਦੀਆਂ ਹਨ।",
+  "If it stops again, close {name}, restart your computer and open it again.": "ਜੇ ਇਹ ਦੁਬਾਰਾ ਬੰਦ ਹੋਵੇ, ਤਾਂ {name} ਨੂੰ ਬੰਦ ਕਰੋ, ਆਪਣਾ ਕੰਪਿਊਟਰ ਮੁੜ ਚਾਲੂ ਕਰੋ ਅਤੇ ਇਸਨੂੰ ਦੁਬਾਰਾ ਖੋਲ੍ਹੋ।",
+  "Restart": "ਮੁੜ ਚਾਲੂ ਕਰੋ"
 }

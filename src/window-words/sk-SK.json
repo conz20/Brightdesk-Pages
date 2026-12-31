@@ -1461,5 +1461,11 @@
   "Hold Ctrl, Alt or Command with a key, or use a function key": "Držte Ctrl, Alt alebo Command spolu s klávesom, alebo použite funkčný kláves",
   "Shortcut changed": "Skratka zmenená",
   "The shortcut could not be saved on this computer": "Skratku sa nepodarilo uložiť v tomto počítači",
-  "Formatting for the selected text": "Formátovanie vybratého textu"
+  "Formatting for the selected text": "Formátovanie vybratého textu",
+  "{name} stopped and needs to restart": "{name} prestal fungovať a je potrebné ho reštartovať",
+  "{name} keeps stopping": "{name} opakovane prestáva fungovať",
+  "Work you have saved is safe.": "Uložená práca je v bezpečí.",
+  "Changes you had not saved may be lost.": "Neuložené zmeny sa môžu stratiť.",
+  "If it stops again, close {name}, restart your computer and open it again.": "Ak sa to stane znova, zatvorte {name}, reštartujte počítač a otvorte ho znova.",
+  "Restart": "Reštartovať"
 }

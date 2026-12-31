@@ -1461,5 +1461,11 @@
   "Hold Ctrl, Alt or Command with a key, or use a function key": "किसी कुंजी के साथ Ctrl, Alt या Command दबाए रखें, या फ़ंक्शन कुंजी का उपयोग करें",
   "Shortcut changed": "शॉर्टकट बदला गया",
   "The shortcut could not be saved on this computer": "शॉर्टकट इस कंप्यूटर पर सहेजा नहीं जा सका",
-  "Formatting for the selected text": "चयनित पाठ के लिए स्वरूपण"
+  "Formatting for the selected text": "चयनित पाठ के लिए स्वरूपण",
+  "{name} stopped and needs to restart": "{name} बंद हो गया है और इसे फिर से शुरू करना होगा",
+  "{name} keeps stopping": "{name} बार-बार बंद हो रहा है",
+  "Work you have saved is safe.": "आपका सहेजा गया काम सुरक्षित है।",
+  "Changes you had not saved may be lost.": "जो बदलाव आपने नहीं सहेजे थे, वे खो सकते हैं।",
+  "If it stops again, close {name}, restart your computer and open it again.": "अगर यह फिर बंद हो, तो {name} को बंद करें, अपना कंप्यूटर फिर से शुरू करें और इसे दोबारा खोलें।",
+  "Restart": "फिर से शुरू करें"
 }

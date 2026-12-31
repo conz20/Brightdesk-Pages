@@ -1461,5 +1461,11 @@
   "Hold Ctrl, Alt or Command with a key, or use a function key": "Przytrzymaj Ctrl, Alt lub Command razem z klawiszem albo użyj klawisza funkcyjnego",
   "Shortcut changed": "Skrót zmieniony",
   "The shortcut could not be saved on this computer": "Nie udało się zapisać skrótu na tym komputerze",
-  "Formatting for the selected text": "Formatowanie zaznaczonego tekstu"
+  "Formatting for the selected text": "Formatowanie zaznaczonego tekstu",
+  "{name} stopped and needs to restart": "{name} przestał działać i wymaga ponownego uruchomienia",
+  "{name} keeps stopping": "{name} ciągle przestaje działać",
+  "Work you have saved is safe.": "Zapisana praca jest bezpieczna.",
+  "Changes you had not saved may be lost.": "Niezapisane zmiany mogą zostać utracone.",
+  "If it stops again, close {name}, restart your computer and open it again.": "Jeśli to się powtórzy, zamknij {name}, uruchom ponownie komputer i otwórz go jeszcze raz.",
+  "Restart": "Uruchom ponownie"
 }

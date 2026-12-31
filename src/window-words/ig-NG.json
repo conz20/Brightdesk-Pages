@@ -1461,5 +1461,11 @@
   "Hold Ctrl, Alt or Command with a key, or use a function key": "Jide Ctrl, Alt ma ọ bụ Command ya na igodo, ma ọ bụ jiri igodo ọrụ",
   "Shortcut changed": "Agbanweela ụzọ mkpirisi",
   "The shortcut could not be saved on this computer": "Enweghị ike ịchekwa ụzọ mkpirisi ahụ na kọmputa a",
-  "Formatting for the selected text": "Nhazi maka ederede a họpụtara"
+  "Formatting for the selected text": "Nhazi maka ederede a họpụtara",
+  "{name} stopped and needs to restart": "{name} akwụsịla ma kwesị ịmalitegharị",
+  "{name} keeps stopping": "{name} na-akwụsị ugboro ugboro",
+  "Work you have saved is safe.": "Ọrụ ị chekwara dị nchebe.",
+  "Changes you had not saved may be lost.": "Mgbanwe ndị ị na-echekwabeghị nwere ike ịla n'iyi.",
+  "If it stops again, close {name}, restart your computer and open it again.": "Ọ bụrụ na ọ kwụsị ọzọ, mechie {name}, malitegharịa kọmputa gị ma meghee ya ọzọ.",
+  "Restart": "Malitegharịa"
 }

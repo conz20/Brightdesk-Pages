@@ -57,6 +57,7 @@ contextBridge.exposeInMainWorld('brightdesk', {
   printWithSystem: (choices, pages, count) => ipcRenderer.invoke('print:system', choices, pages, count),
   savePrintedPdf: (choices, pages, count, title) => ipcRenderer.invoke('print:save-pdf', choices, pages, count, title),
   setTitleBarDark: dark => ipcRenderer.invoke('window:title-bar-dark', dark === true),
+  setWindowLanguage: code => ipcRenderer.invoke('window:language', String(code)),
   setUnsavedChanges: unsaved => ipcRenderer.invoke('window:unsaved', unsaved === true),
   onFinishClose: finish => ipcRenderer.on('window:finish-close', async (_event, choice) => {
     let ready = false;

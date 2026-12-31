@@ -1461,5 +1461,11 @@
   "Hold Ctrl, Alt or Command with a key, or use a function key": "החזיקו Ctrl, Alt או Command יחד עם מקש, או השתמשו במקש פונקציה",
   "Shortcut changed": "קיצור המקשים שונה",
   "The shortcut could not be saved on this computer": "לא ניתן היה לשמור את קיצור המקשים במחשב הזה",
-  "Formatting for the selected text": "עיצוב הטקסט שנבחר"
+  "Formatting for the selected text": "עיצוב הטקסט שנבחר",
+  "{name} stopped and needs to restart": "{name} הפסיק לפעול ויש להפעיל אותו מחדש",
+  "{name} keeps stopping": "{name} מפסיק לפעול שוב ושוב",
+  "Work you have saved is safe.": "העבודה ששמרת בטוחה.",
+  "Changes you had not saved may be lost.": "שינויים שלא נשמרו עלולים ללכת לאיבוד.",
+  "If it stops again, close {name}, restart your computer and open it again.": "אם זה קורה שוב, יש לסגור את {name}, להפעיל מחדש את המחשב ולפתוח אותו שוב.",
+  "Restart": "הפעלה מחדש"
 }

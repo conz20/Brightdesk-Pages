@@ -1461,5 +1461,11 @@
   "Hold Ctrl, Alt or Command with a key, or use a function key": "Bir tuşla birlikte Ctrl, Alt veya Command basılı tutun ya da bir işlev tuşu kullanın",
   "Shortcut changed": "Kısayol değiştirildi",
   "The shortcut could not be saved on this computer": "Kısayol bu bilgisayara kaydedilemedi",
-  "Formatting for the selected text": "Seçili metin için biçimlendirme"
+  "Formatting for the selected text": "Seçili metin için biçimlendirme",
+  "{name} stopped and needs to restart": "{name} durdu ve yeniden başlatılması gerekiyor",
+  "{name} keeps stopping": "{name} sürekli duruyor",
+  "Work you have saved is safe.": "Kaydettiğiniz çalışmalar güvende.",
+  "Changes you had not saved may be lost.": "Kaydetmediğiniz değişiklikler kaybolabilir.",
+  "If it stops again, close {name}, restart your computer and open it again.": "Yeniden durursa {name} uygulamasını kapatın, bilgisayarınızı yeniden başlatın ve tekrar açın.",
+  "Restart": "Yeniden başlat"
 }

@@ -10,7 +10,7 @@ const { blockSpellCheckDownloads } = require('./spellcheck-network');
 const { keepOfficialLanguageCopy } = require('./language-pack-store');
 const { keepSavedWorkOnDisk } = require('./storage-durability');
 const { guardUnsavedClose } = require('./unsaved-close-guard');
-const { recoverStoppedWindow } = require('./window-recovery');
+const { recoverStoppedWindow, readWords } = require('./window-recovery');
 
 blockSpellCheckDownloads(app);
 keepSavedWorkOnDisk(app);
@@ -90,6 +90,7 @@ const TITLE_BAR_COLOURS = { light: { color: '#4650d0', symbolColor: '#ffffff' },
 let closeGuard = null;
 let closeReady = null;
 let unsavedChanges = false;
+let windowLanguage = 'en-AU';
 let quitting = false;
 // Pages draws its own title bar. Each system still supplies its own window buttons.
 function pagesTitleBar() {
@@ -124,7 +125,8 @@ function createWindow() {
       window,
       productName: 'Brightdesk Pages',
       showMessageBox: options => dialog.showMessageBox(window, options),
-      hadUnsavedChanges: () => unsavedChanges
+      hadUnsavedChanges: () => unsavedChanges,
+      words: () => readWords(path.join(__dirname, 'window-words'), windowLanguage)
     });
     window.webContents.on('render-process-gone', () => { unsavedChanges = false; closeGuard.setUnsaved(false); });
   }
@@ -252,6 +254,10 @@ ipcMain.handle('window:unsaved', (event, unsaved) => {
   if (!senderIsMainFrame(event)) throw new Error('Invalid sender.');
   unsavedChanges = unsaved === true;
   closeGuard?.setUnsaved(unsavedChanges);
+});
+ipcMain.handle('window:language', (event, code) => {
+  if (!senderIsMainFrame(event)) throw new Error('Invalid sender.');
+  windowLanguage = code;
 });
 ipcMain.handle('window:close-ready', (event, ready) => {
   if (!senderIsMainFrame(event)) throw new Error('Invalid sender.');

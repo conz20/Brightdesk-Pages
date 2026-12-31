@@ -1461,5 +1461,11 @@
   "Hold Ctrl, Alt or Command with a key, or use a function key": "اضغط مع مفتاح على Ctrl أو Alt أو Command، أو استخدم مفتاح وظائف",
   "Shortcut changed": "تم تغيير الاختصار",
   "The shortcut could not be saved on this computer": "تعذّر حفظ الاختصار على هذا الكمبيوتر",
-  "Formatting for the selected text": "تنسيق النص المحدد"
+  "Formatting for the selected text": "تنسيق النص المحدد",
+  "{name} stopped and needs to restart": "توقف {name} ويحتاج إلى إعادة التشغيل",
+  "{name} keeps stopping": "يتوقف {name} بشكل متكرر",
+  "Work you have saved is safe.": "عملك المحفوظ في أمان.",
+  "Changes you had not saved may be lost.": "قد تُفقد التغييرات التي لم تحفظها.",
+  "If it stops again, close {name}, restart your computer and open it again.": "إذا توقف مرة أخرى، فأغلق {name} وأعد تشغيل الكمبيوتر ثم افتحه من جديد.",
+  "Restart": "إعادة التشغيل"
 }

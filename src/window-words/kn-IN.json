@@ -1461,5 +1461,11 @@
   "Hold Ctrl, Alt or Command with a key, or use a function key": "ಒಂದು ಕೀಯೊಂದಿಗೆ Ctrl, Alt ಅಥವಾ Command ಹಿಡಿದುಕೊಳ್ಳಿ, ಅಥವಾ ಫಂಕ್ಷನ್ ಕೀ ಬಳಸಿ",
   "Shortcut changed": "ಶಾರ್ಟ್‌ಕಟ್ ಬದಲಾಗಿದೆ",
   "The shortcut could not be saved on this computer": "ಈ ಕಂಪ್ಯೂಟರ್‌ನಲ್ಲಿ ಶಾರ್ಟ್‌ಕಟ್ ಉಳಿಸಲು ಆಗಲಿಲ್ಲ",
-  "Formatting for the selected text": "ಆಯ್ಕೆ ಮಾಡಿದ ಪಠ್ಯಕ್ಕೆ ಫಾರ್ಮ್ಯಾಟಿಂಗ್"
+  "Formatting for the selected text": "ಆಯ್ಕೆ ಮಾಡಿದ ಪಠ್ಯಕ್ಕೆ ಫಾರ್ಮ್ಯಾಟಿಂಗ್",
+  "{name} stopped and needs to restart": "{name} ನಿಂತುಹೋಗಿದೆ ಮತ್ತು ಮರುಪ್ರಾರಂಭಿಸಬೇಕಾಗಿದೆ",
+  "{name} keeps stopping": "{name} ಪದೇ ಪದೇ ನಿಲ್ಲುತ್ತಿದೆ",
+  "Work you have saved is safe.": "ನೀವು ಉಳಿಸಿದ ಕೆಲಸ ಸುರಕ್ಷಿತವಾಗಿದೆ.",
+  "Changes you had not saved may be lost.": "ನೀವು ಉಳಿಸದ ಬದಲಾವಣೆಗಳು ಕಳೆದುಹೋಗಬಹುದು.",
+  "If it stops again, close {name}, restart your computer and open it again.": "ಅದು ಮತ್ತೆ ನಿಂತರೆ, {name} ಅನ್ನು ಮುಚ್ಚಿ, ನಿಮ್ಮ ಕಂಪ್ಯೂಟರ್ ಅನ್ನು ಮರುಪ್ರಾರಂಭಿಸಿ ಮತ್ತು ಅದನ್ನು ಮತ್ತೆ ತೆರೆಯಿರಿ.",
+  "Restart": "ಮರುಪ್ರಾರಂಭಿಸಿ"
 }

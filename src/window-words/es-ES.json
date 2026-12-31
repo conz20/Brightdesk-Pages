@@ -1461,5 +1461,11 @@
   "Hold Ctrl, Alt or Command with a key, or use a function key": "Mantén pulsado Ctrl, Alt o Comando con una tecla, o usa una tecla de función",
   "Shortcut changed": "Atajo cambiado",
   "The shortcut could not be saved on this computer": "No se pudo guardar el atajo en este equipo",
-  "Formatting for the selected text": "Formato del texto seleccionado"
+  "Formatting for the selected text": "Formato del texto seleccionado",
+  "{name} stopped and needs to restart": "{name} se ha detenido y debe reiniciarse",
+  "{name} keeps stopping": "{name} se detiene continuamente",
+  "Work you have saved is safe.": "El trabajo que ha guardado está a salvo.",
+  "Changes you had not saved may be lost.": "Los cambios que no había guardado podrían perderse.",
+  "If it stops again, close {name}, restart your computer and open it again.": "Si vuelve a detenerse, cierre {name}, reinicie el equipo y ábralo de nuevo.",
+  "Restart": "Reiniciar"
 }

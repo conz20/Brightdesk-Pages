@@ -1461,5 +1461,11 @@
   "Hold Ctrl, Alt or Command with a key, or use a function key": "යතුරක් සමඟ Ctrl, Alt හෝ Command අල්ලාගෙන සිටින්න, නැතහොත් ශ්‍රිත යතුරක් භාවිත කරන්න",
   "Shortcut changed": "කෙටිමඟ වෙනස් විය",
   "The shortcut could not be saved on this computer": "මෙම පරිගණකයේ කෙටිමඟ සුරැකිය නොහැකි විය",
-  "Formatting for the selected text": "තෝරාගත් පෙළ සඳහා හැඩසවි ගැන්වීම"
+  "Formatting for the selected text": "තෝරාගත් පෙළ සඳහා හැඩසවි ගැන්වීම",
+  "{name} stopped and needs to restart": "{name} නැවතී ඇති අතර යළි ආරම්භ කළ යුතුය",
+  "{name} keeps stopping": "{name} නැවත නැවතත් නවතී",
+  "Work you have saved is safe.": "ඔබ සුරැකි වැඩ ආරක්ෂිතයි.",
+  "Changes you had not saved may be lost.": "ඔබ නොසුරැකි වෙනස්කම් අහිමි විය හැකිය.",
+  "If it stops again, close {name}, restart your computer and open it again.": "එය නැවත නැවතුණහොත්, {name} වසා, ඔබේ පරිගණකය යළි ආරම්භ කර එය නැවත විවෘත කරන්න.",
+  "Restart": "යළි අරඹන්න"
 }

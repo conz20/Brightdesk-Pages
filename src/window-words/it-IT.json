@@ -1461,5 +1461,11 @@
   "Hold Ctrl, Alt or Command with a key, or use a function key": "Tieni premuto Ctrl, Alt o Comando insieme a un tasto, oppure usa un tasto funzione",
   "Shortcut changed": "Scorciatoia modificata",
   "The shortcut could not be saved on this computer": "Impossibile salvare la scorciatoia su questo computer",
-  "Formatting for the selected text": "Formattazione del testo selezionato"
+  "Formatting for the selected text": "Formattazione del testo selezionato",
+  "{name} stopped and needs to restart": "{name} si è arrestato e deve essere riavviato",
+  "{name} keeps stopping": "{name} continua ad arrestarsi",
+  "Work you have saved is safe.": "Il lavoro salvato è al sicuro.",
+  "Changes you had not saved may be lost.": "Le modifiche non salvate potrebbero andare perse.",
+  "If it stops again, close {name}, restart your computer and open it again.": "Se si arresta di nuovo, chiudi {name}, riavvia il computer e aprilo di nuovo.",
+  "Restart": "Riavvia"
 }

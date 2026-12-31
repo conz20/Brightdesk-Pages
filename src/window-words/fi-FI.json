@@ -1461,5 +1461,11 @@
   "Hold Ctrl, Alt or Command with a key, or use a function key": "Pidä Ctrl, Alt tai Command painettuna näppäimen kanssa, tai käytä toimintonäppäintä",
   "Shortcut changed": "Pikanäppäin vaihdettu",
   "The shortcut could not be saved on this computer": "Pikanäppäintä ei voitu tallentaa tälle tietokoneelle",
-  "Formatting for the selected text": "Valitun tekstin muotoilu"
+  "Formatting for the selected text": "Valitun tekstin muotoilu",
+  "{name} stopped and needs to restart": "{name} lakkasi toimimasta ja se on käynnistettävä uudelleen",
+  "{name} keeps stopping": "{name} lakkaa toimimasta toistuvasti",
+  "Work you have saved is safe.": "Tallentamasi työ on turvassa.",
+  "Changes you had not saved may be lost.": "Tallentamattomat muutokset voivat kadota.",
+  "If it stops again, close {name}, restart your computer and open it again.": "Jos näin käy uudelleen, sulje {name}, käynnistä tietokone uudelleen ja avaa se sitten taas.",
+  "Restart": "Käynnistä uudelleen"
 }

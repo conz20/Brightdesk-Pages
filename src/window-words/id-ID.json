@@ -1461,5 +1461,11 @@
   "Hold Ctrl, Alt or Command with a key, or use a function key": "Tahan Ctrl, Alt, atau Command bersama sebuah tombol, atau gunakan tombol fungsi",
   "Shortcut changed": "Pintasan diubah",
   "The shortcut could not be saved on this computer": "Pintasan tidak dapat disimpan di komputer ini",
-  "Formatting for the selected text": "Pemformatan untuk teks yang dipilih"
+  "Formatting for the selected text": "Pemformatan untuk teks yang dipilih",
+  "{name} stopped and needs to restart": "{name} berhenti dan perlu dimulai ulang",
+  "{name} keeps stopping": "{name} terus berhenti",
+  "Work you have saved is safe.": "Pekerjaan yang sudah Anda simpan aman.",
+  "Changes you had not saved may be lost.": "Perubahan yang belum Anda simpan mungkin hilang.",
+  "If it stops again, close {name}, restart your computer and open it again.": "Jika berhenti lagi, tutup {name}, mulai ulang komputer Anda, lalu buka kembali.",
+  "Restart": "Mulai ulang"
 }

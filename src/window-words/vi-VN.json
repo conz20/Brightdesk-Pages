@@ -1461,5 +1461,11 @@
   "Hold Ctrl, Alt or Command with a key, or use a function key": "Giữ Ctrl, Alt hoặc Command cùng với một phím, hoặc dùng phím chức năng",
   "Shortcut changed": "Đã đổi phím tắt",
   "The shortcut could not be saved on this computer": "Không thể lưu phím tắt trên máy tính này",
-  "Formatting for the selected text": "Định dạng cho văn bản đã chọn"
+  "Formatting for the selected text": "Định dạng cho văn bản đã chọn",
+  "{name} stopped and needs to restart": "{name} đã dừng và cần khởi động lại",
+  "{name} keeps stopping": "{name} liên tục bị dừng",
+  "Work you have saved is safe.": "Công việc bạn đã lưu vẫn an toàn.",
+  "Changes you had not saved may be lost.": "Những thay đổi bạn chưa lưu có thể bị mất.",
+  "If it stops again, close {name}, restart your computer and open it again.": "Nếu lại bị dừng, hãy đóng {name}, khởi động lại máy tính rồi mở lại.",
+  "Restart": "Khởi động lại"
 }

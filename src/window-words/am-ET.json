@@ -1461,5 +1461,11 @@
   "Hold Ctrl, Alt or Command with a key, or use a function key": "Ctrl፣ Alt ወይም Command ይዘው ቁልፍ ይጫኑ፣ ወይም የተግባር ቁልፍ ይጠቀሙ",
   "Shortcut changed": "አቋራጩ ተቀይሯል",
   "The shortcut could not be saved on this computer": "አቋራጩ በዚህ ኮምፒውተር ላይ ሊቀመጥ አልቻለም",
-  "Formatting for the selected text": "ለተመረጠው ጽሑፍ ቅርጸት"
+  "Formatting for the selected text": "ለተመረጠው ጽሑፍ ቅርጸት",
+  "{name} stopped and needs to restart": "{name} ቆሟል እና እንደገና መጀመር አለበት",
+  "{name} keeps stopping": "{name} በተደጋጋሚ ይቆማል",
+  "Work you have saved is safe.": "ያስቀመጡት ሥራ ደህንነቱ የተጠበቀ ነው።",
+  "Changes you had not saved may be lost.": "ያላስቀመጧቸው ለውጦች ሊጠፉ ይችላሉ።",
+  "If it stops again, close {name}, restart your computer and open it again.": "እንደገና ከቆመ {name}ን ዝጉ፣ ኮምፒውተርዎን እንደገና ያስጀምሩ እና እንደገና ይክፈቱት።",
+  "Restart": "እንደገና አስጀምር"
 }

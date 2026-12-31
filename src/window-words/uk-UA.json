@@ -1461,5 +1461,11 @@
   "Hold Ctrl, Alt or Command with a key, or use a function key": "Утримуйте Ctrl, Alt або Command разом із клавішею або скористайтеся функціональною клавішею",
   "Shortcut changed": "Сполучення клавіш змінено",
   "The shortcut could not be saved on this computer": "Не вдалося зберегти сполучення клавіш на цьому комп’ютері",
-  "Formatting for the selected text": "Форматування виділеного тексту"
+  "Formatting for the selected text": "Форматування виділеного тексту",
+  "{name} stopped and needs to restart": "Програма {name} зупинилася, і її потрібно перезапустити",
+  "{name} keeps stopping": "Програма {name} постійно зупиняється",
+  "Work you have saved is safe.": "Збережена робота в безпеці.",
+  "Changes you had not saved may be lost.": "Незбережені зміни можуть бути втрачені.",
+  "If it stops again, close {name}, restart your computer and open it again.": "Якщо це повториться, закрийте {name}, перезавантажте комп’ютер і відкрийте програму знову.",
+  "Restart": "Перезапустити"
 }

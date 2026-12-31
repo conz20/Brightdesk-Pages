@@ -1461,5 +1461,11 @@
   "Hold Ctrl, Alt or Command with a key, or use a function key": "กด Ctrl, Alt หรือ Command ค้างไว้พร้อมกับแป้นหนึ่ง หรือใช้แป้นฟังก์ชัน",
   "Shortcut changed": "เปลี่ยนทางลัดแล้ว",
   "The shortcut could not be saved on this computer": "ไม่สามารถบันทึกทางลัดในคอมพิวเตอร์เครื่องนี้ได้",
-  "Formatting for the selected text": "การจัดรูปแบบสำหรับข้อความที่เลือก"
+  "Formatting for the selected text": "การจัดรูปแบบสำหรับข้อความที่เลือก",
+  "{name} stopped and needs to restart": "{name} หยุดทำงานและต้องเริ่มใหม่",
+  "{name} keeps stopping": "{name} หยุดทำงานซ้ำๆ",
+  "Work you have saved is safe.": "งานที่คุณบันทึกไว้ปลอดภัย",
+  "Changes you had not saved may be lost.": "การเปลี่ยนแปลงที่ยังไม่ได้บันทึกอาจสูญหาย",
+  "If it stops again, close {name}, restart your computer and open it again.": "หากหยุดทำงานอีก ให้ปิด {name} รีสตาร์ทคอมพิวเตอร์ แล้วเปิดใหม่อีกครั้ง",
+  "Restart": "เริ่มใหม่"
 }
