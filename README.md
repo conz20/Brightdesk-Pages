@@ -103,6 +103,7 @@ These are configured build targets, not confirmation that a package has passed i
 - Use Cut, Copy, Paste, text colour, highlight, strikethrough, subscript, superscript, indents and line spacing from the Home tab. Alignment, spacing, indents and colours are kept when a document is reopened.
 - When a file cannot be opened or saved, Pages says why in plain words and in the chosen language: it is damaged, too large, missing or in use, or the disk is full.
 - Word files with a leftover part from another program open. Some files made with Google Docs have one. They used to be refused as damaged.
+- Very complicated Word files, such as ones with more than 12 tables inside each other, open instead of being refused. When the usual readers cannot open a file, the document engine on this computer reads it, and Pages says that pictures and some layout may be missing. Damaged files, files with unsafe content and files with a password are not opened this way.
 - A heading is never left alone at the bottom of a page: it goes to the next page with the text under it, on the screen, on paper and in a PDF. Only when the two do not fit on one page together does it stay. Headings at the bottom of a column can still be alone.
 - When you only change words in a Word file you opened, saving it as Word writes just those words into the original file, without a warning. Bold words, lists, tables and everything Pages does not show stay as they were. Other changes, such as a new paragraph or a different look, still ask first.
 - Open plain text files (.txt). Each line is a paragraph and spaces keep their place. Text files used to open as one long paragraph.
@@ -137,6 +138,7 @@ These are configured build targets, not confirmation that a package has passed i
 - Copy formatting with Format painter, change case, sort paragraphs and show paragraph marks from the Home tab.
 - Use File for New, Open, Info, Save, Save as, Print, Share, Export and Options. New and Open put the document you had aside, and Recent brings it back. The newest 50 are kept on this computer.
 - Print from File or with Ctrl+P. Choose the printer, copies, pages, one or both sides, collating, direction, paper size, margins, pages per sheet and colour, with a preview of the real paper. Choose Save as PDF instead of a printer to keep a file.
+- **Help with printing**, next to the Print button, explains the Print page and what to do when a printer is paused, offline or not taking jobs. It works offline and in every language of the window. A PDF that is saved from the Print page replaces an older one only when it is complete.
 - The Print page starts with the default printer of the computer and says when a printer is paused or offline. It leaves out colour or two-sided printing when the printer has said it cannot do them, takes margins of your own in centimetres, and opens the printer settings of the computer to add a printer. What comes out of the printer is the same paper as the preview.
 - The preview can also fit its width. A printer that refuses jobs is named, nothing is said to be sent to it, and a job for a paused or offline printer is said to wait. The state under the printer's name follows the printer after each job, and a printer that is gone says "Not found".
 - **Keyboard shortcuts** for text, paragraphs, notes, signs, finding, reviewing and views, with the whole list under F1 and the keys shown on each button. **Endnotes** that number themselves.
@@ -228,7 +230,7 @@ Brightdesk Pages can check for official Brightdesk updates when the update servi
 
 ## Run from source
 
-Use Node.js **26.14.0**. The exact-head support validation workflow uses the same version as its fallback when a checked-out source manifest does not declare an engine.
+Use Node.js **26.15.1**. The exact-head support validation workflow uses the same version as its fallback when a checked-out source manifest does not declare an engine.
 
 ```sh
 npm ci
@@ -272,6 +274,8 @@ The mirror remains owner-gated. Before activation, the owner must add the deploy
 
 The automated dependency check runs on GitHub-hosted runners with read-only repository permissions. It verifies the committed package lock, installs the locked dependency tree and checks high-severity advisories; it does not rewrite or push dependency files.
 
+`js-yaml`, which the installer builder and the check for updates use, is locked to the patched version 4.3.3 (GHSA-2xrw-5p2q-h55j).
+
 ## Private maintenance workflow
 
 `.github/workflows/brightdesk-private-maintenance.yml` limits a manual run to one product inside the job's first gating step, because GitHub rejects a job-level condition that reads the build matrix. Before this, GitHub refused the whole workflow file and it reported a failure with no jobs on every push. `tests/brightdesk-private-runner.test.js` checks the condition stays valid.
@@ -290,7 +294,7 @@ The [Brightdesk Pages maintainer operations guide](docs/MAINTAINER-OPERATIONS.md
 
 The controller builds the Rust engine of a product with the step that product has: `native:build` in Brightdesk Suite, `rust:build` in Brightdesk Sheets and Brightdesk Database. On Linux it first installs the packages that the shared voice helper is compiled with. Before 23 December 2026 it asked every product for `native:build` and installed nothing, so these three failed before their tests ran.
 
-The private-maintenance controller requires every private product manifest to declare exactly Node.js **26.14.0**, installs that value, and verifies that the active runtime matches before running tests or packaging. The daily private foundation checks accept any exact three-part `engines.node` value declared by the foundation project. The controller itself runs on Node.js 26.14.0.
+The private-maintenance controller requires every private product manifest to declare exactly Node.js **26.15.1**, installs that value, and verifies that the active runtime matches before running tests or packaging. The daily private foundation checks accept any exact three-part `engines.node` value declared by the foundation project. The controller itself runs on Node.js 26.15.1.
 
 The portfolio archive mirror is designed to cover **28 working repositories** (27 public and 1 private), excluding Brightdesk-Archives itself. This includes the [Brightdesk-Resource-Delivery repository](https://github.com/conz20/Brightdesk-Resource-Delivery), which provides shared secure resource downloading and installation infrastructure. The source-read token must have read access to the private source repository before an activated mirror can include them. Configuration and test coverage do not prove that a backup has run or completed.
 
@@ -322,7 +326,7 @@ The [offline speech engine evaluation](docs/PAGES_OFFLINE_SPEECH_ENGINE_EVALUATI
 
 ## Current desktop runtime
 
-Brightdesk Pages uses Electron **45.8.2** (stable) with electron-builder **26.18.1**. The development runtime is Node.js **26.14.0 LTS**. Electron bundles Node.js **24.24.0** internally; that embedded runtime is separate from the development runtime. Customers do not need Node.js installed to use the desktop application. Word import previews use Mammoth **1.13.1**. Word export uses the docx library **9.18.0**. Brightdesk Voice is installed from its pinned Git revision over HTTPS, so a fresh install does not need GitHub SSH keys.
+Brightdesk Pages uses Electron **45.8.2** (stable) with electron-builder **26.18.1**. The development runtime is Node.js **26.15.1 LTS**. Electron bundles Node.js **24.24.0** internally; that embedded runtime is separate from the development runtime. Customers do not need Node.js installed to use the desktop application. Word import previews use Mammoth **1.13.1**. Word export uses the docx library **9.18.0**. Brightdesk Voice is installed from its pinned Git revision over HTTPS, so a fresh install does not need GitHub SSH keys.
 
 ## Vendored document-engine source
 
@@ -448,3 +452,7 @@ Every pull request that changes code, tests, settings or build files must also u
 ## When the Mac checks run
 
 Windows and Linux checks run on every change to Brightdesk Pages. The Mac checks run once a day, early in the morning Sydney time, and in every run started by hand, which includes every release. The free GitHub plan has few Mac machines, and running them on every change held all work up for more than a day. A fault that affects only Mac can therefore reach `main` and be found the next morning. The project owner approved this on 28 December 2026.
+
+### Dependency security note
+
+The build-time `js-yaml` dependency is locked to patched version `4.3.3` to address GHSA-2xrw-5p2q-h55j, as in the other nine Brightdesk apps. This is a dependency and lockfile security update only; it does not change the product, customer data formats or how Pages works.
