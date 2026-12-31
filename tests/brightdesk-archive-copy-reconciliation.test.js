@@ -162,8 +162,9 @@ function run(t, overrides = {}) {
       ...cleanEnv,
       RUNNER_TEMP: path.join(t.dir, 'runner'),
       GITHUB_STEP_SUMMARY: path.join(t.dir, 'summary.md'),
-      GITHUB_RUN_ID: 'test-42',
+      GITHUB_RUN_ID: '42',
       GITHUB_RUN_ATTEMPT: '1',
+      RECOVERY_SNAPSHOT_STAMP: '20261231T000000Z-run42-attempt1',
       RECOVERY_PACKAGE_DIR: t.packageDir,
       ARCHIVE_URL: t.primary,
       ARCHIVE_SSH_URL: t.primary,
@@ -198,7 +199,7 @@ test('returns missing saved refs to primary Archives and records the request and
     assert.equal(saved.archive_self_recovery.last_reconciliation.restored_ref_count, 1);
     assert.equal(saved.archive_self_recovery.last_reconciliation.conflict_ref_count, 1);
     assert.equal(saved.archive_self_recovery.last_reconciliation.conflict_versions_returned, 2);
-    const returnedOldVersion = 'refs/brightdesk-recovery/from-copy/archive/Brightdesk-Notes/heads/main/' + t.notesCopySha;
+    const returnedOldVersion = 'refs/archive/Brightdesk-Notes/snapshots/20261231T000000Z-run42-attempt1/heads/main';
     assert.equal(
       git(['--git-dir=' + t.primary, 'rev-parse', returnedOldVersion], t.dir),
       t.notesCopySha,
