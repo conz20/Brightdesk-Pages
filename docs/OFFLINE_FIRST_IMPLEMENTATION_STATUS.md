@@ -79,3 +79,29 @@ The local Linux builds did not contain the Rust part, which can only be built on
 This check found that nothing could be typed in a new document, because an empty page gave the caret nowhere to stand. Fixed and tested.
 
 **Still outstanding:** upgrading from an older version (no earlier release exists, so the same version was installed again), Intel Macs, and importing and exporting files through the installed window while offline. Since 22 December 2026 `npm run test:offline` opens and saves files through the real window offline, but it runs Pages from the source, not an installed copy. With every network connection removed from the test computer, the full test suite passes, including a font download that drops halfway.
+
+## Computer language detection, 27 December 2026
+
+Branch `feat/computer-language-2026-12-27`, made from main at `c334d32bb822be9951a41ac8af3988db00c22f29`.
+
+- **What it does:** the first start reads only the computer's own settings (Electron `app.getPreferredSystemLanguages()`, `app.getSystemLocale()`, `app.getLocale()` and `app.getLocaleCountryCode()`) and sets the menu, spelling, dictation and typing-font languages. No network request is made; the end-to-end check records every request the window makes that is not inside Brightdesk and expects none.
+- **Offline:** the language packs, dictionaries, speech files and fonts it chooses from are all already on the computer. A font that would need a download is only named, never loaded.
+- **Commands and results (Linux, Ubuntu 24.04.5 container, x86_64, Node.js 26.14.0, Electron from package-lock):**
+  - `node --test tests/language-detection.test.js` — 17 of 17 passed. Without this change the file fails, because `src/language-detection.js` does not exist.
+  - `npm test` — 1107 tests: 1096 passed, 0 failed, 11 skipped (the 4 end-to-end language checks, which need a display, and 7 that were skipped before), after merging main with #431.
+  - `BRIGHTDESK_OFFLINE_E2E=1 xvfb-run -a npm run test:offline` — 9 of 9 passed, including the 4 language checks: German, Thai, Welsh and Arabic computers, with no requests outside the computer.
+- **Windows and macOS:** outstanding until the Offline acceptance workflow on this pull request has run there. A test on Linux is not evidence for them.
+- **Not yet done:** menus for the 59 catalogue languages that have no translation yet (marked "none yet" in the catalogue); the 33 translated menu packs are machine-made and marked as not yet checked by a native speaker; spelling for a language without a Brightdesk dictionary on Windows and Linux; dictation in languages without an offline speech model.
+
+## Opening complicated Word files with the Rust document engine, 31 December 2026
+
+Branch `feat/rust-word-rescue-2026-12-30`, made from main at `51d8a15b7bd48ab43c3b9706971cf205e399ccf5`.
+
+- **What it does:** when JavaScript cannot read a Word file, the installed document engine reads it (`document.importDocx`, then `document.exportHtml`). The window cleans the result like any other opened document, and the usual size limits apply. The engine has no network access.
+- **What it is for:** valid files beyond the limits of the JavaScript reader. Tried with the real engine: 14 tables inside each other, content controls nested 40 deep and 260,000 pieces of text open; damaged XML and an unknown namespace are refused by the engine too.
+- **Never tried this way:** files with a DOCTYPE or entity declaration, files that fail the package safety checks, and files with a password. If the engine stops, the usual message is shown.
+- **Commands and results (Linux x86_64 container, Node.js 26.14.0, Rust 1.100.1):**
+  - `node scripts/build-document-engine.js linux` — built.
+  - `node --test tests/docx-document-engine.test.js` — 9 of 9 passed, 2 of them with the real engine.
+  - `npm test` — 1207 tests: 1190 passed, 0 failed, 17 skipped.
+- **Installers:** `scripts/smoke-packaged-document-engine.js` now opens such a file through the packaged engine on each system. Windows and macOS are outstanding until it has run there.

@@ -8,7 +8,7 @@ let pagesDictation = null;
 
 const pagesDictationIsOn = () => pagesDictation !== null;
 
-function showPagesDictationPanel() {
+function showPagesDictationPanel(changeLanguage) {
   const panel = makePagesElement('div', {
     id: 'pages-dictation',
     className: 'pages-dictation'
@@ -26,10 +26,12 @@ function showPagesDictationPanel() {
   const words = makePagesElement('div');
   const message = makePagesElement('b', { text: 'Getting ready…' });
   message.setAttribute('role', 'status');
-  words.append(message, makePagesElement('small', { text: 'English · stays on this computer' }));
-  panel.append(stop, words);
+  words.append(message, makePagesElement('small', { text: 'Stays on this computer' }));
+  const picker = window.BrightdeskDictationLanguages.createPicker(changeLanguage);
+  picker.disabled = true;
+  panel.append(stop, words, picker);
   $('workspace').append(panel);
-  return { panel, message, stop };
+  return { panel, message, stop, picker };
 }
 
 function markPagesDictation() {
@@ -50,7 +52,7 @@ function typePagesPhrase(words) {
     const before = document.createRange();
     before.setStart(block || editor, 0);
     before.setEnd(caret.startContainer, caret.startOffset);
-    insertPagesText(`${/\S$/.test(before.toString()) ? ' ' : ''}${phrase.text}`);
+    insertPagesText(`${pagesSpeech.spaceBefore(before.toString(), phrase.text)}${phrase.text}`);
   }
 }
 
@@ -78,9 +80,30 @@ async function openPagesMicrophone(session) {
   session.sound.getAudioTracks()[0].addEventListener('ended', () => void stopPagesDictation('The microphone was disconnected.'));
 }
 
+// What was already said is typed in the old language first.
+function changePagesDictationLanguage(session, language) {
+  session.segmenter.flush();
+  session.picker.disabled = true;
+  session.typing = session.typing
+    .then(() => {
+      if (session.ending) return null;
+      session.message.textContent = 'Getting ready…';
+      return window.brightdesk.startSpeech(language);
+    })
+    .then(() => {
+      if (session.ending) return;
+      session.picker.disabled = false;
+      session.message.textContent = 'Listening…';
+    })
+    .catch(error => {
+      console.warn('The dictation language could not be changed.', error);
+      void stopPagesDictation(/speech files are missing/.test(error?.message) ? 'The speech files are missing from this copy of Pages.' : 'Dictation could not start.');
+    });
+}
+
 async function startPagesDictation() {
   const session = {
-    ...showPagesDictationPanel(),
+    ...showPagesDictationPanel(language => changePagesDictationLanguage(session, language)),
     typing: Promise.resolve(),
     ending: false
   };
@@ -104,9 +127,13 @@ async function startPagesDictation() {
   });
   try {
     await openPagesMicrophone(session);
-    await window.brightdesk.startSpeech();
-    if (pagesDictation === session && !session.ending) session.message.textContent = 'Listening…';
+    await window.brightdesk.startSpeech(session.picker.value);
+    if (pagesDictation === session && !session.ending) {
+      session.message.textContent = 'Listening…';
+      session.picker.disabled = false;
+    }
   } catch (error) {
+    if (!session.ending && (await startPagesBackup(session, error))) return;
     console.warn('Dictation could not start.', error);
     const reason =
       error?.name === 'NotAllowedError'
@@ -120,13 +147,45 @@ async function startPagesDictation() {
   }
 }
 
+// Brightdesk Voice takes over, in English, when Pages' own speech service cannot start.
+async function startPagesBackup(session, error) {
+  try {
+    session.backup = await window.BrightdeskSpeechBackup.startBackupDictation({
+      bridge: window.brightdesk.speechBackup,
+      language: session.picker.value,
+      error,
+      beforeStart: async () => {
+        session.sound?.getTracks().forEach(track => track.stop());
+        session.sound = null;
+        await session.context?.close();
+        session.context = null;
+      },
+      onText: words => {
+        session.typing = session.typing.then(() => typePagesPhrase(words));
+        if (!session.ending) session.message.textContent = 'Listening…';
+      },
+      onEnded: () => void stopPagesDictation()
+    });
+  } catch (backupError) {
+    console.warn('Brightdesk Voice could not take over dictation.', backupError);
+    return false;
+  }
+  if (!session.backup) return false;
+  // The person may have pressed Stop while Voice was starting.
+  if (session.ending) await session.backup.stop().catch(() => {});
+  else session.message.textContent = 'Listening…';
+  return true;
+}
+
 async function stopPagesDictation(message = 'Dictation stopped') {
   const session = pagesDictation;
   if (!session || session.ending) return;
   session.ending = true;
+  session.picker.disabled = true;
   session.message.textContent = 'Finishing…';
   session.sound?.getTracks().forEach(track => track.stop());
   session.segmenter.flush();
+  await session.backup?.stop().catch(backupError => console.warn('Brightdesk Voice did not stop cleanly.', backupError));
   await session.typing;
   await session.context?.close();
   await window.brightdesk.stopSpeech();

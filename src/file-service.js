@@ -356,9 +356,11 @@ async function openOfficeFile(filePath, options = {}) {
     }
     const inventory = await inspectDocxOpcPackage(zip);
     let docxSourceModel = null;
+    let unsafeDocx = false;
     try {
       docxSourceModel = await readWordprocessingDocument(zip, inventory);
-    } catch {
+    } catch (error) {
+      unsafeDocx = error.code === 'DOCX_UNSAFE_XML';
       // Structured source extraction is an additive read-only capability.
       // The existing HTML conversion remains available if a feature is not yet modelled.
     }
@@ -395,6 +397,16 @@ async function openOfficeFile(filePath, options = {}) {
       );
     }
 
+    if (!html && !docxSourceModel && !unsafeDocx && typeof options.readDocxAnotherWay === 'function') {
+      try {
+        html = await options.readDocxAnotherWay(buffer, path.basename(filePath, ext));
+        importWarnings.push(
+          'Pages used a simpler way to read this Word file. Pictures and some of its layout may be missing. The original file has not been changed.'
+        );
+      } catch (error) {
+        console.warn('The Rust Word import was not used.', error.message);
+      }
+    }
     if (!html) {
       if (!docxSourceModel) {
         throw new Error('Pages could not build a structured preview for this DOCX package. The document has not been edited or changed.');
@@ -537,22 +549,52 @@ function htmlToBlocks(html) {
     .map(text => text.trim())
     .filter(Boolean);
 }
+// A save or export replaces the old file only with a complete new one (OF-005). The new contents go
+// to a new file beside it, are flushed to the disk, and only then take the old file's name. If the
+// program, the disk or the computer stops at any point before that, the old file is still whole and
+// the unfinished copy is removed. `io` exists so tests can stop the save at each step.
+async function writeFileSafely(filePath, contents, io = fs) {
+  if (typeof filePath !== 'string' || !path.isAbsolute(filePath)) throw new Error('A file can only be saved to a full path.');
+  const data = typeof contents === 'string' ? Buffer.from(contents, 'utf8') : contents;
+  if (!Buffer.isBuffer(data) && !(data instanceof Uint8Array)) throw new Error('Only text or bytes can be saved.');
+  const partial = path.join(path.dirname(filePath), `.${path.basename(filePath)}.${process.pid}.${crypto.randomBytes(6).toString('hex')}.part`);
+  let handle;
+  try {
+    handle = await io.open(partial, 'wx', 0o666);
+    let offset = 0;
+    while (offset < data.length) {
+      const { bytesWritten } = await handle.write(data, offset, data.length - offset, null);
+      if (!bytesWritten) throw new Error('The file could not be written completely.');
+      offset += bytesWritten;
+    }
+    await handle.sync();
+    await handle.close();
+    handle = null;
+    await io.rename(partial, filePath);
+  } catch (error) {
+    if (handle) await handle.close().catch(() => {});
+    await io.rm(partial, { force: true }).catch(() => {});
+    throw error;
+  }
+  // Make the new name itself last. Not every system can open a folder for this, and the file is
+  // already complete, so a failure here is not a failed save.
+  let folder;
+  try {
+    folder = await io.open(path.dirname(filePath), 'r');
+    await folder.sync();
+  } catch {
+    // Windows cannot flush a folder; the rename is already done.
+  } finally {
+    if (folder) await folder.close().catch(() => {});
+  }
+}
 async function exportOfficeFile(payload, filePath, options = {}) {
   const kind = payload.kind;
   const ext = path.extname(filePath).toLowerCase();
   const { password } = options;
   if (password && !['.bdesk', '.docx'].includes(ext)) throw new Error('Only Word files and Brightdesk files can have a password.');
   // The old file is replaced only by a complete new one. With a password, only the locked file is ever written to the disk.
-  const put = async contents => {
-    const partial = `${filePath}.${process.pid}.part`;
-    try {
-      await fs.writeFile(partial, password ? officePassword.lock(Buffer.from(contents), password) : contents);
-      await fs.rename(partial, filePath);
-    } catch (error) {
-      await fs.rm(partial, { force: true });
-      throw error;
-    }
-  };
+  const put = contents => writeFileSafely(filePath, password ? officePassword.lock(Buffer.from(contents), password) : contents);
   if (ext === '.bdesk') {
     const project = validateProject(payload.project);
     await put(JSON.stringify(project, null, 2));
@@ -646,7 +688,7 @@ async function exportOfficeFile(payload, filePath, options = {}) {
   }
   if (kind === 'sheets' && ext === '.csv') {
     const csv = (payload.rows || []).map(row => row.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\r\n');
-    await fs.writeFile(filePath, '\uFEFF' + csv, 'utf8');
+    await writeFileSafely(filePath, '\uFEFF' + csv);
     return;
   }
   if (kind === 'slides' && ext === '.pptx') {
@@ -675,11 +717,11 @@ async function exportOfficeFile(payload, filePath, options = {}) {
   }
   if (kind === 'pages' && ext === '.html') {
     const html = notesForWeb(String(payload.html || '')).replace(/\sdata-bd-docx-source-paragraph="(?:0|[1-9]\d{0,5})"/g, '');
-    await fs.writeFile(filePath, html, 'utf8');
+    await writeFileSafely(filePath, html);
     return;
   }
   if (kind === 'notes' && (ext === '.md' || ext === '.txt')) {
-    await fs.writeFile(filePath, payload.text || '', 'utf8');
+    await writeFileSafely(filePath, payload.text || '');
     return;
   }
   throw new Error(`This export format is not available for ${kind}.`);
@@ -764,5 +806,6 @@ module.exports = {
   assertSheetDimensions,
   assertDocxPackageSize,
   assertSafeDocxEntryNames,
-  writeWordCraftDocxFromChunks
+  writeWordCraftDocxFromChunks,
+  writeFileSafely
 };

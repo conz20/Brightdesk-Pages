@@ -335,6 +335,7 @@ html.pages-window .pages-dictation button { display: grid; place-items: center; 
 html.pages-window .pages-dictation .icon-accent { stroke: #fff; }
 html.pages-window .pages-dictation :is(b, small) { display: block; min-width: 190px; font-size: 13.5px; }
 html.pages-window .pages-dictation small { color: var(--pl-muted); font-size: 12px; }
+html.pages-window .pages-dictation select { max-width: 170px; min-height: 32px; padding: 4px 8px; color: var(--pl-ink); background: var(--pl-ribbon); border: 1px solid var(--pl-line); border-radius: 6px; font: inherit; font-size: 13px; }
 html.pages-window .workspace { position: relative; }
 /* Arabic: Left and Right mean the real sides of the page, and Back points back. */
 html.pages-window[dir="rtl"] .pages-dialog .pages-running-row { direction: ltr; }
@@ -354,6 +355,41 @@ html.pages-window[dir="rtl"] :is(.bd-file-row, .bd-print-box, .bd-print-menu but
   html.pages-window.pages-dark-mode .editor .pages-document-page[data-page-color="mist"] { background: #242a2f !important; }
   html.pages-window.pages-dark-mode .editor .pages-document-page[data-page-border="subtle"] { border-color: #3a3a41 !important; }
   html.pages-window.pages-dark-mode .pages-document-page::after { color: #8f8f9a; }
-  html.pages-window.pages-dark-mode .pages-document-page.is-blank > p::before { color: #7c7c87; }
-  html.pages-window.pages-dark-mode .editor :is(td, th):not([data-pages-dressed]) { border-color: #5b5c68; }
+  html.pages-window.pages-dark-mode .pages-document-page.is-blank > p::before { color: #a3a3ae; }
+  /* The automatic gridlines of a table with no borders of its own: at least 3:1 against every dark page colour. */
+  html.pages-window.pages-dark-mode .editor :is(td, th):not([data-pages-dressed]) { border-color: #72737f; }
 }
+
+/* Ribbon that fits the window (pages-ribbon-fit.js): fewer gallery samples, icon-only small buttons, folded groups */
+html.pages-window #toolbar .is-squeezed { display: none; }
+html.pages-window #toolbar.ribbon-fit-icons .pages-tool-small .tool-caption {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+}
+html.pages-window #toolbar.ribbon-fit-icons .pages-tool-small { padding: 0 4px; }
+html.pages-window .ribbon-group.is-folded > .pages-ribbon-folded-row { display: none; }
+html.pages-window .ribbon-group.is-folded.is-open > .pages-ribbon-folded-row {
+  position: fixed; z-index: 60; display: flex; flex: 0 0 auto; gap: 6px; padding: 8px; color: var(--pl-ink);
+  background: var(--pl-ribbon); border: 1px solid var(--pl-line); border-radius: 6px; box-shadow: 0 8px 24px rgba(0, 0, 0, .22);
+}
+html.pages-window .pages-ribbon-fold { justify-content: flex-start; }
+html.pages-window .pages-ribbon-fold-mark {
+  width: 7px; height: 7px; margin-top: 2px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(45deg);
+}
+html.pages-window .pages-ribbon-fold[aria-expanded="true"] { background: var(--pl-tint); border-color: var(--pl-accent); }
+html.pages-window #toolbar .ribbon-group.is-open .is-squeezed { display: flex; }
+
+/* The small formatting bar over selected text (pages-mini-toolbar.js) */
+html.pages-window .pages-mini-toolbar {
+  position: fixed; z-index: 60; display: flex; align-items: center; gap: 2px; padding: 4px;
+  color: var(--pl-ink); background: var(--pl-ribbon); border: 1px solid var(--pl-line); border-radius: 8px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, .2); transition: opacity .12s ease-out, translate .12s ease-out;
+}
+html.pages-window .pages-mini-toolbar .tool { height: 28px; min-width: 28px; }
+@starting-style {
+  html.pages-window .pages-mini-toolbar { opacity: 0; translate: 0 4px; }
+  html.pages-window .pages-mini-toolbar.is-below { translate: 0 -4px; }
+}
+@media (prefers-reduced-motion: reduce) { html.pages-window .pages-mini-toolbar { transition: none; } }
+
+/* A line between groups of a menu, such as the right-click menu */
+html.pages-window .pages-menu-divider { height: 1px; margin: 4px 2px; background: var(--pl-line); border: 0; }

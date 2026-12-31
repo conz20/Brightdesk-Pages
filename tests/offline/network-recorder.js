@@ -154,7 +154,7 @@ async function firstLaunch(result) {
     await wait(300);
     const accept = document.getElementById('accept');
     if (accept.disabled) throw new Error('The agreement could not be accepted.');
-    accept.click();`,
+    setTimeout(() => accept.click(), 100);`,
   );
   const product = await until(
     () => windowShowing("index.html"),
