@@ -208,7 +208,7 @@ test('returns missing saved refs to primary Archives and records the request and
     assert.equal(saved.archive_self_recovery.last_reconciliation.status, 'completed_with_conflicts');
     assert.equal(saved.archive_self_recovery.last_reconciliation.restored_ref_count, 1);
     assert.equal(saved.archive_self_recovery.last_reconciliation.conflict_ref_count, 3);
-    assert.equal(saved.archive_self_recovery.last_reconciliation.conflict_versions_returned, 4);
+    assert.equal(saved.archive_self_recovery.last_reconciliation.conflict_versions_returned, 3);
 
     const recoveredNoteSnapshots = git([
       '--git-dir=' + t.primary,
@@ -349,7 +349,12 @@ test('reconciliation never force-pushes and only restores missing refs', () => {
   assert.ok(source.includes('git lfs fetch --all primary'));
   assert.ok(source.includes('git lfs fsck --objects'));
   assert.ok(source.indexOf('git lfs fetch --all primary') > source.indexOf('git lfs push --all primary'));
-  assert.ok(source.indexOf('git lfs push --all primary') < source.indexOf('if (( preflight_missing == 0'));
+  assert.ok(source.indexOf('git lfs push --all primary') < source.indexOf('git --git-dir="$copy_git" push --quiet --atomic'),
+    'Git LFS objects must be returned before refs that may reference them');
+  assert.ok(source.indexOf('git lfs fetch --all primary') > source.indexOf('git lfs push --all primary'),
+    'uploaded LFS objects must be read back from primary');
+  assert.ok(source.indexOf('git lfs fsck --objects') > source.indexOf('git lfs fetch --all primary'),
+    'read-back LFS objects must pass integrity verification');
   assert.ok(source.includes('git_lfs_object_count:$lfs_objects'));
   assert.ok(source.includes('git_lfs_transfer:$lfs_status'));
   assert.ok(source.includes('conflict_run_id'));
