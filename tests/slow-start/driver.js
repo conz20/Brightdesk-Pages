@@ -92,6 +92,7 @@ async function work(window) {
   await typeKeys("ds");
   await wait(500);
   result.afterFonts = await words();
+  result.menu = await run('state.displayLanguage');
   result.saved = await run("state.docs.pages.html");
   contents.debugger.detach();
   return result;
@@ -113,4 +114,11 @@ app.on("browser-window-created", (_event, window) => {
       .finally(() => app.exit(0)),
   );
 });
+// A computer set to another language than Brightdesk's own, so the menus change while the product starts.
+const language = process.env.BRIGHTDESK_SLOW_START_LANGUAGE;
+if (language) {
+  app.getPreferredSystemLanguages = () => [language];
+  app.getSystemLocale = () => language;
+  app.getLocaleCountryCode = () => language.split("-")[1];
+}
 require(path.join(root, "src", "main.js"));

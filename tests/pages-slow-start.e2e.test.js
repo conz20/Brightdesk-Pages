@@ -17,9 +17,9 @@ const options = {
     "set BRIGHTDESK_OFFLINE_E2E=1 to run it",
 };
 
-let seen;
-function runPages() {
-  if (seen) return seen;
+const seen = {};
+function runPages(language = "") {
+  if (seen[language]) return seen[language];
   const folder = fs.mkdtempSync(
     path.join(os.tmpdir(), "brightdesk-pages-slow-start-"),
   );
@@ -37,6 +37,7 @@ function runPages() {
     timeout: 180000,
     env: {
       ...process.env,
+      BRIGHTDESK_SLOW_START_LANGUAGE: language,
       BRIGHTDESK_SLOW_START_PROFILE: profile,
       BRIGHTDESK_SLOW_START_RESULT: resultFile,
     },
@@ -45,14 +46,14 @@ function runPages() {
     fs.existsSync(resultFile),
     `Pages did not finish (exit ${run.status}): ${String(run.stderr).slice(-800)}`,
   );
-  seen = JSON.parse(fs.readFileSync(resultFile, "utf8"));
+  seen[language] = JSON.parse(fs.readFileSync(resultFile, "utf8"));
   fs.rmSync(folder, {
     recursive: true,
     force: true,
     maxRetries: 10,
     retryDelay: 300,
   });
-  return seen;
+  return seen[language];
 }
 
 test(
@@ -75,3 +76,11 @@ test(
     assert.match(saved, /Early words/, "and they are in the saved document");
   },
 );
+
+test("the cursor stays where it is when the menus change to the language of the computer", options, () => {
+  const { error, menu, whileFontsWait, afterFonts } = runPages("de-DE");
+  assert.equal(error, undefined, error);
+  assert.equal(menu, "de-DE");
+  assert.equal(whileFontsWait, "Early wor");
+  assert.equal(afterFonts, "Early words");
+});

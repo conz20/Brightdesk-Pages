@@ -112,6 +112,6 @@ Branch `fix/typing-after-start-redraw-2027-01-01`.
 
 - **What went wrong:** since 30 December 2026 the start-up asked for the list of fonts before it drew the page. Until the list arrived there was nothing to type in, so words typed early were lost. Work that was already saved was not changed.
 - **Where it showed:** the installed check on macOS (Apple silicon) stopped at its first typed words in runs 52840700518 and 52963487651. It passed on 29 December on the same Mac image.
-- **What changed:** the page is drawn first and the fonts are read afterwards. The page is not drawn a second time at the end of the start-up, so the cursor stays where it is.
+- **What changed:** the page is drawn first and the fonts are read afterwards. The page is not drawn a second time at the end of the start-up, so the cursor stays where it is. The language of the computer is set before the page is drawn; on a German computer the change of the menus used to move the cursor to the front ("dsEarly wor").
 - **Test:** `tests/pages-slow-start.e2e.test.js` holds the list of fonts back and types meanwhile. Both checks fail without the change and pass with it (Linux x86_64 container, Node.js 26.15.1). `npm test`: 1229 tests, 1207 passed, 0 failed, 22 skipped. `npm run test:offline`: 18 of 18 passed.
 - **Windows and macOS:** outstanding until the installed checks have run there with this change.

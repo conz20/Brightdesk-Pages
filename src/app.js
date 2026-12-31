@@ -3081,7 +3081,7 @@ async function useSpellingLanguage(code) {
     localStorage.setItem('brightdesk-selected-dictionary', code);
   }
 }
-async function followComputerLanguage({ again = false } = {}) {
+async function followComputerLanguage({ again = false, fonts = true } = {}) {
   if (launchAppId !== 'pages') return;
   const detection = languageDetection();
   if (again) { detection.followComputerAgain(localStorage); localStorage.removeItem(DICTATION_LANGUAGE_KEY); localStorage.removeItem(TYPING_FONT_KEY); state.typingFont = ''; }
@@ -3105,6 +3105,8 @@ async function followComputerLanguage({ again = false } = {}) {
   const textLanguage = changes.spelling || (!chosen.spelling && !result.menu.fallback ? result.menu.code : null);
   if (textLanguage) await useSpellingLanguage(textLanguage);
   if (changes.dictation) localStorage.setItem(DICTATION_LANGUAGE_KEY, changes.dictation);
+  // Before the fonts are listed there is no font to choose yet. The next call finishes the job.
+  if (!fonts) return;
   if (changes.font) changeTypingFont(changes.font, false);
   detection.markDetected(localStorage, result);
 }
@@ -3970,6 +3972,7 @@ loadLocal();startAutosave();arrangePagesWindow();startPagesMiniToolbar();showPag
   } catch (error) { console.warn('The desktop version could not be read.', error); }
   try { await refreshLanguageData(); } catch(error) { console.error('Language packs could not be loaded.',error); }
   try { await refreshDictionaries(); } catch(error) { console.error('Spelling dictionaries could not be loaded.',error); }
+  try { await followComputerLanguage({ fonts: false }); } catch (error) { console.warn('The language of this computer could not be used.', error); }
   // Draw the work before asking for the fonts. Listing them can take many seconds, and until the page is drawn
   // there is nothing to type in, so words typed early would be lost.
   render();
