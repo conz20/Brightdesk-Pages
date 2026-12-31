@@ -450,6 +450,9 @@ Every pull request that changes code, tests, settings or build files must also u
 
 Windows and Linux checks run on every change to Brightdesk Pages. The Mac checks run once a day, early in the morning Sydney time, and in every run started by hand, which includes every release. The free GitHub plan has few Mac machines, and running them on every change held all work up for more than a day. A fault that affects only Mac can therefore reach `main` and be found the next morning. The project owner approved this on 28 December 2026.
 
+### Dependency security note
+
+The build-time `js-yaml` dependency is locked to patched version `4.3.3` to address GHSA-2xrw-5p2q-h55j, as in the other nine Brightdesk apps. This is a dependency and lockfile security update only; it does not change the product, customer data formats or how Pages works.
 
 ## Repository maintenance
 
