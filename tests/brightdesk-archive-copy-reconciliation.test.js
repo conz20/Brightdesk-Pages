@@ -254,7 +254,8 @@ test('reconciliation never force-pushes and only restores missing refs', () => {
   const source = fs.readFileSync(script, 'utf8');
   assert.doesNotMatch(source, /push[^\\n]*(--force|-f\\s|\\+refs)/);
   assert.match(source, /primary_refs/);
-  assert.match(source, /refs\/archive/);\n  assert.match(source, /refs\/brightdesk-recovery/);
+  assert.match(source, /refs\/archive/);
+  assert.match(source, /refs\/brightdesk-recovery/);
   assert.match(source, /last_retrieval_request/);
   assert.match(source, /last_reconciliation/);
 });
