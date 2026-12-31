@@ -233,11 +233,12 @@ test('returns missing saved refs to primary Archives and records the request and
       t.dir,
     );
     const staleCopyStateRefs = git(
-      ['--git-dir=' + t.primary, 'for-each-ref', '--format=%(refname)',
-        'refs/brightdesk-recovery/from-copy/heads/brightdesk-archive-state'],
+      ['--git-dir=' + t.primary, 'for-each-ref', '--format=%(refname)'],
       t.dir,
+    ).split('\n').filter(ref =>
+      ref.startsWith('refs/brightdesk-recovery/from-copy/heads/brightdesk-archive-state')
     );
-    assert.equal(staleCopyStateRefs, '',
+    assert.deepEqual(staleCopyStateRefs, [],
       'the primary state branch remains authoritative; stale Copy state pointers are not reintroduced');
     assert.match(fs.readFileSync(path.join(t.dir, 'summary.md'), 'utf8'), /Recovered items returned to primary Archives/);
   } finally {
