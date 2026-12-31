@@ -122,16 +122,37 @@ fi
 # the Archives Rust verifier, then stop before reading or writing primary refs.
 # Production reconciliation is possible only from the protected main branch.
 if [[ "${RECOVERY_VERIFY_ONLY:-false}" == "true" ]]; then
+  # Exercise a complete Git restore against an isolated, temporary bare target.
+  # This proves the full real backup can be unpacked and made usable without
+  # connecting to or changing the authoritative primary Archives repository.
+  rehearsal="$work/restore-rehearsal.git"
+  git init --bare --quiet "$rehearsal" ||
+    { echo "::error::Could not create the isolated restore rehearsal target."; exit 1; }
+  git --git-dir="$copy_git" push --quiet --mirror "$rehearsal" ||
+    { echo "::error::The verified emergency bundle could not be restored into the isolated target."; exit 1; }
+  git --git-dir="$rehearsal" fsck --full --no-reflogs --no-progress > "$work/rehearsal-fsck.log" 2>&1 ||
+    { echo "::error::The restored rehearsal target failed Git integrity checks."; exit 1; }
+  source_refs="$work/source-refs.sorted"
+  restored_refs="$work/restored-refs.sorted"
+  git --git-dir="$copy_git" for-each-ref --format='%(objectname) %(refname)' | LC_ALL=C sort > "$source_refs"
+  git --git-dir="$rehearsal" for-each-ref --format='%(objectname) %(refname)' | LC_ALL=C sort > "$restored_refs"
+  cmp -s "$source_refs" "$restored_refs" ||
+    { echo "::error::The isolated restore rehearsal did not reproduce every exact saved ref."; exit 1; }
+  restored_ref_count="$(wc -l < "$restored_refs" | tr -d '[:space:]')"
   {
     echo "## Brightdesk emergency-copy verification (read-only)"
     echo
     echo "- Private recovery package downloaded: **yes**"
-    echo "- Recovery manifest, bundle, checksums and LFS payloads: **verified**"
+    echo "- Recovery manifest, bundle and checksums: **verified**"
     echo "- Brightdesk Archives Rust recovery engine: **passed**"
+    echo "- Full Git restore into isolated temporary Archives: **passed**"
+    echo "- Restored refs checked at exact saved object IDs: **$restored_ref_count**"
+    echo "- Restored Git object integrity check: **passed**"
     echo "- Primary Archives refs read or changed: **no**"
     echo "- Emergency-copy releases changed: **no**"
+    echo "- Temporary restore data removed after verification: **yes**"
   } >> "$GITHUB_STEP_SUMMARY"
-  echo "The real emergency recovery package passed verification. No primary data was changed."
+  echo "The real emergency recovery package passed verification and a full isolated Git restore rehearsal. No primary data was changed."
   exit 0
 fi
 
