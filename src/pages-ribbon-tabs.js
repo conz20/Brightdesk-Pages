@@ -191,14 +191,19 @@ function openPagesTablePicker(button) {
 }
 
 async function readPagesPicture(file) {
-  const picture = new Image();
   const reader = new FileReader();
   await new Promise((resolve, reject) => {
     reader.onload = resolve;
     reader.onerror = reject;
     reader.readAsDataURL(file);
   });
-  picture.src = reader.result;
+  return fitPagesPicture(reader.result);
+}
+
+// The picture in a size that a document can hold.
+async function fitPagesPicture(original) {
+  const picture = new Image();
+  picture.src = original;
   try {
     await picture.decode();
   } catch {
@@ -207,7 +212,7 @@ async function readPagesPicture(file) {
   const scale = Math.min(1, PAGES_PICTURE_WIDTH / picture.naturalWidth);
   const width = Math.max(1, Math.round(picture.naturalWidth * scale));
   const height = Math.max(1, Math.round(picture.naturalHeight * scale));
-  if (scale === 1 && pagesDocumentRules.isSafePictureSource(reader.result)) return { source: reader.result, width, height };
+  if (scale === 1 && pagesDocumentRules.isSafePictureSource(original)) return { source: original, width, height };
   const canvas = Object.assign(document.createElement('canvas'), {
     width,
     height

@@ -1,6 +1,6 @@
 // Files with a password, protection against changes, facts about the document, the document check and signature lines.
 /* global $, editor, state, activeDoc, launchAppId, escapeHtml, persist, setStatus, renderToolbar, ribbonGroup, pagesTool, pagesToolStack, openPagesDialog, makePagesElement, makePagesField, makePagesChoice, pagesRow, pagesParts, pagesExtrasNow, savePagesExtras, pagesObjects, makePagesObjectPicture, putPagesObject, unwrapPagesMark, settlePagesChanges, setPagesTracking, pagesIsTracking, finishPagesFormattingChange, rememberPagesEditorSelection, readPagesDocument, exportPayload, pagesRunning, savePagesRunning */
-/* exported unlockPagesFile, drawPagesFileEquations, pagesMayFill, addPagesSafetyTools, arrangePagesSafety, openPagesSignature */
+/* exported unlockPagesFile, drawPagesFileEquations, fitPagesFilePictures, pagesMayFill, addPagesSafetyTools, arrangePagesSafety, openPagesSignature */
 
 /* ---------- files with a password ---------- */
 const makePagesPassword = caption => {
@@ -107,6 +107,27 @@ async function drawPagesFileEquations(data) {
     ...data,
     html: data.html.replace(/\ue000(\d+)\ue000/g, (_, at) => drawn[at] ?? escapeHtml(data.equations[at] || ''))
   };
+}
+
+// The large pictures of a Word file come beside its page. Each is made to fit, as an inserted picture is.
+async function fitPagesFilePictures(data) {
+  if (!Array.isArray(data?.pictures) || typeof data.html !== 'string') return data;
+  const { pictures, ...file } = data;
+  const holder = document.createElement('template');
+  holder.innerHTML = file.html;
+  for (const picture of holder.content.querySelectorAll('img[src^="word-picture:"]')) {
+    try {
+      const { source, width, height } = await fitPagesPicture(pictures[Number(picture.getAttribute('src').slice(13))]);
+      picture.setAttribute('src', source);
+      if (!picture.hasAttribute('width')) {
+        picture.setAttribute('width', width);
+        picture.setAttribute('height', height);
+      }
+    } catch {
+      picture.remove();
+    }
+  }
+  return { ...file, html: holder.innerHTML };
 }
 
 /* ---------- protection against changes ---------- */

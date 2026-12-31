@@ -3571,7 +3571,7 @@ function escapeHtml(value){return String(value).replace(/[&<>"']/g,ch=>({'&':'&a
 async function openFile(choose = () => window.brightdesk.openFile()){
   if(pagesAutosave.hasUnsavedChanges()&&!confirm('You have changes that are not saved. Open another file and lose them?'))return false;
   try{
-    const data=await drawPagesFileEquations(await unlockPagesFile(await choose()));
+    const data=await fitPagesFilePictures(await drawPagesFileEquations(await unlockPagesFile(await choose())));
     if(!data)return false;
     const freshDocxImport = data?.kind === 'pages' && typeof data.docxSourceId === 'string';
     stopPagesReadAloud(false);
