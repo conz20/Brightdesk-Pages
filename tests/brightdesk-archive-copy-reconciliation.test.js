@@ -236,7 +236,7 @@ test('returns missing saved refs to primary Archives and records the request and
   }
 });
 
-test('healthy reconciliation is a no-op and does not churn the primary state branch', () => {
+test('healthy reconciliation records an in-sync status and returns a private acknowledgement without changing data refs', () => {
   const t = setUp();
   try {
     const healthyRefs = [
@@ -253,12 +253,21 @@ test('healthy reconciliation is a no-op and does not churn the primary state bra
     const beforeState = git(['--git-dir=' + t.primary, 'rev-parse', 'refs/heads/brightdesk-archive-state'], t.dir);
     const result = run(t);
     assert.equal(result.status, 0, result.stdout + result.stderr);
-    assert.match(result.stdout, /No recovery was needed/);
+    assert.match(result.stdout, /Emergency copy reconciliation finished: already_in_sync/);
     const afterRefs = git(['--git-dir=' + t.primary, 'for-each-ref', '--format=%(objectname) %(refname)'], t.dir)
       .split('\n').sort();
+    const beforeDataRefs = beforeRefs.map(line => line.slice(line.indexOf(' ') + 1)).filter(ref => ref !== 'refs/heads/brightdesk-archive-state').sort();
+    const afterDataRefs = afterRefs.map(line => line.slice(line.indexOf(' ') + 1)).filter(ref => ref !== 'refs/heads/brightdesk-archive-state').sort();
     const afterState = git(['--git-dir=' + t.primary, 'rev-parse', 'refs/heads/brightdesk-archive-state'], t.dir);
-    assert.deepEqual(afterRefs, beforeRefs, 'a healthy run must not create recovery refs');
-    assert.equal(afterState, beforeState, 'a healthy run must not commit another primary state update');
+    assert.deepEqual(afterDataRefs, beforeDataRefs, 'a healthy run must not create or alter data refs');
+    assert.notEqual(afterState, beforeState, 'the primary must record the latest exchange status');
+    const stateDir = path.join(t.dir, 'state-check');
+    git(['clone', '-q', '--branch', 'brightdesk-archive-state', t.primary, stateDir], t.dir);
+    const saved = JSON.parse(fs.readFileSync(path.join(stateDir, 'ARCHIVE-MANIFEST.json'), 'utf8'));
+    assert.equal(saved.archive_self_recovery.last_reconciliation.status, 'already_in_sync');
+    assert.equal(saved.archive_self_recovery.last_reconciliation.restored_ref_count, 0);
+    assert.equal(saved.archive_self_recovery.last_reconciliation.existing_primary_refs_overwritten, 0);
+    assert.equal(saved.archive_self_recovery.last_retrieval_request.recovery_repository, 'conz20/Brightdesk-Archives-Copy');
   } finally {
     fs.rmSync(t.dir, { recursive: true, force: true });
   }
