@@ -214,7 +214,10 @@
         ?.addEventListener("scroll", hide, { passive: true });
       window.addEventListener("resize", hide);
       window.addEventListener("blur", hide);
-      return { hide, isShowing: () => Boolean(bar) };
+      // Above a point, for the right-click menu: Word shows the bar above it.
+      const showAt = (point) =>
+        show({ getBoundingClientRect: () => ({ left: point.x, top: point.y, width: 0, height: 0 }) });
+      return { hide, showAt, isShowing: () => Boolean(bar) };
     }
 
     return Object.freeze({ placeBar, buttonsFor, start, LABEL });

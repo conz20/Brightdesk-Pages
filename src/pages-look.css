@@ -389,3 +389,6 @@ html.pages-window .pages-mini-toolbar .tool { height: 28px; min-width: 28px; }
   html.pages-window .pages-mini-toolbar.is-below { translate: 0 -4px; }
 }
 @media (prefers-reduced-motion: reduce) { html.pages-window .pages-mini-toolbar { transition: none; } }
+
+/* A line between groups of a menu, such as the right-click menu */
+html.pages-window .pages-menu-divider { height: 1px; margin: 4px 2px; background: var(--pl-line); border: 0; }
