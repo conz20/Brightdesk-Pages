@@ -217,6 +217,27 @@ test('returns missing saved refs to primary Archives and records the request and
   }
 });
 
+test('healthy reconciliation is a no-op and does not churn the primary state branch', () => {
+  const t = setUp();
+  try {
+    git(['push', '-q', t.primary, t.pagesSha + ':refs/archive/Brightdesk-Pages/heads/main'], t.dir);
+    git(['push', '-q', t.primary, t.notesCopySha + ':refs/archive/Brightdesk-Notes/heads/main'], t.dir);
+    const beforeRefs = git(['--git-dir=' + t.primary, 'for-each-ref', '--format=%(objectname) %(refname)'], t.dir)
+      .split('\n').sort();
+    const beforeState = git(['--git-dir=' + t.primary, 'rev-parse', 'refs/heads/brightdesk-archive-state'], t.dir);
+    const result = run(t);
+    assert.equal(result.status, 0, result.stdout + result.stderr);
+    assert.match(result.stdout, /No recovery was needed/);
+    const afterRefs = git(['--git-dir=' + t.primary, 'for-each-ref', '--format=%(objectname) %(refname)'], t.dir)
+      .split('\n').sort();
+    const afterState = git(['--git-dir=' + t.primary, 'rev-parse', 'refs/heads/brightdesk-archive-state'], t.dir);
+    assert.deepEqual(afterRefs, beforeRefs, 'a healthy run must not create recovery refs');
+    assert.equal(afterState, beforeState, 'a healthy run must not commit another primary state update');
+  } finally {
+    fs.rmSync(t.dir, { recursive: true, force: true });
+  }
+});
+
 test('read-only live verification exits before reading or changing primary Archives', () => {
   const t = setUp();
   try {
