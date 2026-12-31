@@ -356,9 +356,11 @@ async function openOfficeFile(filePath, options = {}) {
     }
     const inventory = await inspectDocxOpcPackage(zip);
     let docxSourceModel = null;
+    let unsafeDocx = false;
     try {
       docxSourceModel = await readWordprocessingDocument(zip, inventory);
-    } catch {
+    } catch (error) {
+      unsafeDocx = error.code === 'DOCX_UNSAFE_XML';
       // Structured source extraction is an additive read-only capability.
       // The existing HTML conversion remains available if a feature is not yet modelled.
     }
@@ -395,6 +397,16 @@ async function openOfficeFile(filePath, options = {}) {
       );
     }
 
+    if (!html && !docxSourceModel && !unsafeDocx && typeof options.readDocxAnotherWay === 'function') {
+      try {
+        html = await options.readDocxAnotherWay(buffer, path.basename(filePath, ext));
+        importWarnings.push(
+          'Pages used a simpler way to read this Word file. Pictures and some of its layout may be missing. The original file has not been changed.'
+        );
+      } catch (error) {
+        console.warn('The Rust Word import was not used.', error.message);
+      }
+    }
     if (!html) {
       if (!docxSourceModel) {
         throw new Error('Pages could not build a structured preview for this DOCX package. The document has not been edited or changed.');
