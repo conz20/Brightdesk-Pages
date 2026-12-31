@@ -274,7 +274,14 @@ function openPagesMenu(button, label, choices, className) {
   menu.popover = 'auto';
   menu.setAttribute('role', 'group');
   menu.setAttribute('aria-label', label);
-  choices.forEach(({ caption, swatch, current, own, pick }) => {
+  choices.forEach(({ caption, swatch, current, own, pick, divider }) => {
+    // A line between groups of choices, as in a desktop menu.
+    if (divider) {
+      const line = document.createElement('hr');
+      line.className = 'pages-menu-divider';
+      menu.append(line);
+      return;
+    }
     const choice = document.createElement('button');
     choice.type = 'button';
     // Words that somebody typed are never translated.

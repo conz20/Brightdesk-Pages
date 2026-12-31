@@ -65,7 +65,7 @@ test('safe text-only DOCX edits bypass conversion warning only after source and 
   assert.match(main, /mapped\.supported && mapped\.edits\.length > 0/);
   assert.match(main, /preservingOriginalDocx \|\| applyingDocxTextTransaction \? null : getDocxExportWarning/);
   const app = read('app.js');
-  assert.match(app, /function bindPagesDocxSourceParagraphs\(doc\)/);
+  assert.match(app, /function bindPagesDocxSourceParagraphs\(doc, opened\)/);
   assert.match(app, /fingerprintPagesDocxLayoutState\(doc\)/);
   assert.match(app, /data-bd-docx-source-paragraph/);
 });

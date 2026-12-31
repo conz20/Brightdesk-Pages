@@ -87,6 +87,7 @@ module.exports = {
     ...(appId === 'pages' ? { include: 'installer/pages-file-types.nsh' } : {})
   },
   mac: {
+    x64ArchFiles: 'Contents/Resources/native-host/dictation/**',
     ...(appId === 'pages' ? {
       fileAssociations: pagesFileTypes.map(({ ext, name }) => ({ ext, name, role: 'Editor', rank: ext === 'bdesk' ? 'Default' : 'Alternate' }))
     } : {}),
