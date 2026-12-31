@@ -389,8 +389,23 @@ async function main() {
       // When the typed work never shows, say what was on screen, so a failure on one system can be read.
       await until('the new work on screen', () => page.shows(MARKER), 10).catch(async error => {
         const seen = await page.describe().catch(problem => `(could not read the screen: ${problem.message})`);
-        const words = await page.run('() => ({ language: document.documentElement.lang, title: document.title, text: document.body.innerText.slice(0, 600) })').catch(() => null);
-        throw new Error(`${error.message}\nOn screen: ${seen}\nPage: ${JSON.stringify(words)}`);
+        const words = await page.run('() => ({ language: document.documentElement.lang, title: document.title, text: document.body.innerText.slice(0, 600) })').catch(problem => problem.message);
+        const where = await page.run(`() => {
+          const editor = document.querySelector('[contenteditable="true"],[contenteditable=""]');
+          const chosen = getSelection();
+          return { hasFocus: document.hasFocus(), visible: document.visibilityState, editable: editor?.isContentEditable,
+            inEditor: Boolean(chosen?.anchorNode && editor?.contains(chosen.anchorNode)), ranges: chosen?.rangeCount };
+        }`).catch(problem => problem.message);
+        // Try the other ways a person's typing can arrive, and say which reaches the page.
+        const tries = {};
+        for (const ch of 'K1') {
+          await page.send('Input.dispatchKeyEvent', { type: 'keyDown', key: ch, text: ch });
+          await page.send('Input.dispatchKeyEvent', { type: 'keyUp', key: ch });
+        }
+        tries.keys = await page.shows('K1').catch(problem => problem.message);
+        tries.command = await page.run(`() => { document.querySelector('[contenteditable="true"],[contenteditable=""]')?.focus(); return document.execCommand('insertText', false, 'C2'); }`).catch(problem => problem.message);
+        tries.commandShows = await page.shows('C2').catch(problem => problem.message);
+        throw new Error(`${error.message}\nOn screen: ${seen}\nPage: ${JSON.stringify(words)}\nFocus: ${JSON.stringify(where)}\nOther ways: ${JSON.stringify(tries)}`);
       });
       await until('the new work to be kept on this computer', () => page.stored(MARKER), 10);
       // Chromium writes local storage to disk a few seconds after a change.
