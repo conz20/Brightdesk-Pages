@@ -4,6 +4,8 @@
 
   const ICON_PATHS = Object.freeze({
     save: 'M5 4h11l3 3v13H5zM8 4v5h7V4M8 20v-6h8v6',
+    macros: 'M5 3h10l4 4v14H5zM15 3v4h4M10 10.500l5 3.500-5 3.500z',
+    record: 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6',
     comment: 'M4 5h16v11H11l-4 4v-4H4zM12 8v5M9.500 10.500h5',
     comments: 'M3 4h13v9H9l-3 3v-3H3zM19 8h2v9h-3v3l-3-3h-4',
     trackChanges: 'M4 4h10v4M4 4v16h7M7 8h4M7 12h3M20 9l-8 8-1 3 3-1 8-8z',

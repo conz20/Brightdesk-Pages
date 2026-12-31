@@ -105,3 +105,14 @@ Branch `feat/rust-word-rescue-2026-12-30`, made from main at `51d8a15b7bd48ab43c
   - `node --test tests/docx-document-engine.test.js` — 9 of 9 passed, 2 of them with the real engine.
   - `npm test` — 1207 tests: 1190 passed, 0 failed, 17 skipped.
 - **Installers:** `scripts/smoke-packaged-document-engine.js` now opens such a file through the packaged engine on each system. Windows and macOS are outstanding until it has run there.
+
+## Macros, 1 January 2027
+
+Branch `feat/macros`, made from main at `151bcafd333aaab903ad0bc1dc1110b3ff6952a4`.
+
+- **What it does:** records what somebody does in Brightdesk Pages and does it again. The list is kept in this product's own storage on this computer. No request is made to record, keep or run a macro, and none is read from a file.
+- **Commands and results (Linux x86_64 container, Node.js 26.15.1, Electron from package-lock):**
+  - `node --test tests/macros.test.js`: all 8 passed.
+  - `BRIGHTDESK_OFFLINE_E2E=1 xvfb-run -a node --test tests/macros.e2e.test.js`: 1 of 1 passed. A real window with the network off records a macro with real typing and clicks and runs it again. No request was attempted.
+  - `npm test`: 1239 tests: 1217 passed, 1 failed, 21 skipped. The failure (words missing from the English variants) is the same on main without this change, and is repaired by pull request #497.
+- **Windows and macOS:** outstanding until the checks have run there.
