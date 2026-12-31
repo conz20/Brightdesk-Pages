@@ -91,12 +91,18 @@ function setUp() {
     stateWork,
   );
 
-  // The primary already has a different Notes ref. Recovery must never replace it.
+  // The primary already has conflicting Notes refs, including multiple
+  // historical snapshots. Recovery must preserve every Copy version under a
+  // unique new snapshot without changing any existing primary ref.
+  const snapshotOne = 'refs/archive/Brightdesk-Notes/snapshots/20261229T000000Z-run10-attempt1/heads/main';
+  const snapshotTwo = 'refs/archive/Brightdesk-Notes/snapshots/20261230T000000Z-run11-attempt1/heads/main';
+  git(['push', '-q', copy, pagesSha + ':' + snapshotOne], work);
+  git(['push', '-q', copy, notesCopySha + ':' + snapshotTwo], work);
+
   const notesPrimarySha = commit(work, 'primary Notes version', { 'notes.txt': 'primary version\n' });
-  git(
-    ['push', '-q', primary, notesPrimarySha + ':refs/archive/Brightdesk-Notes/heads/main'],
-    work,
-  );
+  git(['push', '-q', primary, notesPrimarySha + ':refs/archive/Brightdesk-Notes/heads/main'], work);
+  git(['push', '-q', primary, notesPrimarySha + ':' + snapshotOne], work);
+  git(['push', '-q', primary, pagesSha + ':' + snapshotTwo], work);
 
   const bundle = path.join(packageDir, 'Brightdesk-Archives.bundle');
   git(['--git-dir=' + copy, 'bundle', 'create', bundle, '--all'], dir);
@@ -197,14 +203,22 @@ test('returns missing saved refs to primary Archives and records the request and
     assert.equal(saved.archive_self_recovery.last_retrieval_request.repository, 'conz20/Brightdesk-Archives');
     assert.equal(saved.archive_self_recovery.last_reconciliation.status, 'completed_with_conflicts');
     assert.equal(saved.archive_self_recovery.last_reconciliation.restored_ref_count, 1);
-    assert.equal(saved.archive_self_recovery.last_reconciliation.conflict_ref_count, 1);
-    assert.equal(saved.archive_self_recovery.last_reconciliation.conflict_versions_returned, 2);
-    const returnedOldVersion = 'refs/archive/Brightdesk-Notes/snapshots/20261231T000000Z-run42-attempt1/heads/main';
-    assert.equal(
-      git(['--git-dir=' + t.primary, 'rev-parse', returnedOldVersion], t.dir),
-      t.notesCopySha,
-      'the old saved version must also be returned to primary without replacing its current ref',
-    );
+    assert.equal(saved.archive_self_recovery.last_reconciliation.conflict_ref_count, 3);
+    assert.equal(saved.archive_self_recovery.last_reconciliation.conflict_versions_returned, 4);
+
+    const recoveredNoteSnapshots = git([
+      '--git-dir=' + t.primary,
+      'for-each-ref',
+      '--format=%(objectname) %(refname)',
+      'refs/archive/Brightdesk-Notes/snapshots/20261231T000000Z-run42'
+    ], t.dir).split('\n').filter(Boolean);
+    assert.equal(recoveredNoteSnapshots.length, 3,
+      'the three conflicting Notes refs must be preserved under distinct snapshots');
+    const recoveredNoteShas = new Set(recoveredNoteSnapshots.map(line => line.split(' ')[0]));
+    assert.deepEqual(recoveredNoteShas, new Set([t.pagesSha, t.notesCopySha]));
+    const recoveredNoteRefs = recoveredNoteSnapshots.map(line => line.slice(41));
+    assert.equal(new Set(recoveredNoteRefs).size, 3,
+      'multiple conflicts from one repository and branch must not collide on one recovery ref');
     const returnedStateVersion = 'refs/brightdesk-recovery/from-copy/heads/brightdesk-archive-state/' + t.stateSha;
     assert.equal(
       git(['--git-dir=' + t.primary, 'rev-parse', returnedStateVersion], t.dir),
