@@ -51,15 +51,15 @@ function setUp({ withLfs = false } = {}) {
   git(['init', '--quiet', '--bare', primary], dir);
   git(['init', '--quiet', '--bare', copy], dir);
   git(['init', '--quiet', '--initial-branch=main', work], dir);
-  const lfsContent = Buffer.from('Brightdesk recovery LFS test payload\\n', 'utf8');
+  const lfsContent = Buffer.from('Brightdesk recovery LFS test payload\n', 'utf8');
   const lfsOid = createHash('sha256').update(lfsContent).digest('hex');
   const lfsPointer = [
     'version https://git-lfs.github.com/spec/v1',
     'oid sha256:' + lfsOid,
     'size ' + lfsContent.byteLength,
     '',
-  ].join('\\n');
-  const pagesFiles = { 'pages.txt': 'recover me\\n' };
+  ].join('\n');
+  const pagesFiles = { 'pages.txt': 'recover me\n' };
   if (withLfs) pagesFiles['assets/recovery-test.bin'] = lfsPointer;
   const pagesSha = commit(work, 'saved Pages version', pagesFiles);
   git(
@@ -196,64 +196,9 @@ function setUp({ withLfs = false } = {}) {
     notesCopySha,
     notesPrimarySha,
     stateSha,
+    notesPrimaryRefs: [snapshotOne, snapshotTwo],
     lfsOid,
     lfsContent,
-  };
-}
-
-function createLfsMock(t) {
-  const bin = path.join(t.dir, 'mock-bin');
-  fs.mkdirSync(bin, { recursive: true });
-  const executable = path.join(bin, 'git-lfs');
-  const source = [
-    "#!/usr/bin/env bash",
-    "set -Eeuo pipefail",
-    "oid=\"${MOCK_LFS_OID:?}\"",
-    "object=\"${GIT_DIR:-/tmp}/lfs/objects/${oid:0:2}/${oid:2:2}/$oid\"",
-    "case \"$1\" in",
-    "  version)",
-    "    echo \"git-lfs/3.7.0 (Brightdesk test helper)\"",
-    "    ;;",
-    "  push)",
-    "    [[ \"${2:-}\" == \"--all\" && \"${3:-}\" == \"primary\" ]]",
-    "    [[ -f \"$object\" ]]",
-    "    [[ \"$(sha256sum \"$object\" | awk '{print $1}')\" == \"$oid\" ]]",
-    "    printf \"%s\\n\" push >> \"$MOCK_LFS_TRACE\"",
-    "    ;;",
-    "  ls-files)",
-    "    [[ \"${2:-}\" == \"--all\" && \"${3:-}\" == \"--long\" ]]",
-    "    printf \"%s * assets/recovery-test.bin\\n\" \"$oid\"",
-    "    printf \"%s\\n\" list >> \"$MOCK_LFS_TRACE\"",
-    "    ;;",
-    "  fetch)",
-    "    [[ \"${2:-}\" == \"--all\" && \"${3:-}\" == \"primary\" ]]",
-    "    git --git-dir=\"$MOCK_PRIMARY_DIR\" show-ref --verify --quiet \"$MOCK_EXPECT_PRIMARY_REF\" ||",
-    "      { echo \"Primary ref is not present before LFS read-back.\" >&2; exit 91; }",
-    "    mkdir -p \"$(dirname \"$object\")\"",
-    "    printf \"%s\" \"$MOCK_LFS_CONTENT_BASE64\" | base64 --decode > \"$object\"",
-    "    printf \"%s\\n\" fetch >> \"$MOCK_LFS_TRACE\"",
-    "    ;;",
-    "  fsck)",
-    "    [[ \"${2:-}\" == \"--objects\" ]]",
-    "    [[ -f \"$object\" ]]",
-    "    [[ \"$(sha256sum \"$object\" | awk '{print $1}')\" == \"$oid\" ]]",
-    "    printf \"%s\\n\" fsck >> \"$MOCK_LFS_TRACE\"",
-    "    ;;",
-    "  *)",
-    "    echo \"Unexpected mocked git-lfs command: $*\" >&2",
-    "    exit 98",
-    "    ;;",
-    "esac"
-  ].join('\n') + '\n';
-  fs.writeFileSync(executable, source, { mode: 0o755 });
-  fs.chmodSync(executable, 0o755);
-  return {
-    PATH: bin + path.delimiter + process.env.PATH,
-    MOCK_LFS_OID: t.lfsOid,
-    MOCK_LFS_CONTENT_BASE64: t.lfsContent.toString('base64'),
-    MOCK_PRIMARY_DIR: t.primary,
-    MOCK_EXPECT_PRIMARY_REF: 'refs/archive/Brightdesk-Pages/heads/main',
-    MOCK_LFS_TRACE: path.join(t.dir, 'lfs-trace.txt'),
   };
 }
 
@@ -301,22 +246,25 @@ test('returns missing saved refs to primary Archives and records the request and
     assert.equal(saved.archive_self_recovery.last_retrieval_request.repository, 'conz20/Brightdesk-Archives');
     assert.equal(saved.archive_self_recovery.last_reconciliation.status, 'completed_with_conflicts');
     assert.equal(saved.archive_self_recovery.last_reconciliation.restored_ref_count, 1);
-    assert.equal(saved.archive_self_recovery.last_reconciliation.conflict_ref_count, 3);
-    assert.equal(saved.archive_self_recovery.last_reconciliation.conflict_versions_returned, 3);
+    assert.equal(saved.archive_self_recovery.last_reconciliation.conflict_ref_count, 2);
+    assert.equal(saved.archive_self_recovery.last_reconciliation.conflict_versions_returned, 2);
 
+    const originalNoteRefs = new Set([...t.notesPrimaryRefs, 'refs/archive/Brightdesk-Notes/heads/main']);
     const recoveredNoteSnapshots = git([
       '--git-dir=' + t.primary,
       'for-each-ref',
       '--format=%(objectname) %(refname)'
     ], t.dir).split('\n').filter(line =>
-      line.includes(' refs/archive/Brightdesk-Notes/snapshots/20261231T000000Z-run42')
+      line.includes(' refs/archive/Brightdesk-Notes/snapshots/') && !originalNoteRefs.has(line.slice(41))
     );
-    assert.equal(recoveredNoteSnapshots.length, 3,
-      'the three conflicting Notes refs must be preserved under distinct snapshots');
+    // Three Copy refs differ from primary, but the branch and the newer snapshot
+    // hold the same version, so exactly two distinct versions need keeping.
+    assert.equal(recoveredNoteSnapshots.length, 2,
+      'every conflicting Notes version must be preserved once, under distinct snapshots');
     const recoveredNoteShas = new Set(recoveredNoteSnapshots.map(line => line.split(' ')[0]));
     assert.deepEqual(recoveredNoteShas, new Set([t.pagesSha, t.notesCopySha]));
     const recoveredNoteRefs = recoveredNoteSnapshots.map(line => line.slice(41));
-    assert.equal(new Set(recoveredNoteRefs).size, 3,
+    assert.equal(new Set(recoveredNoteRefs).size, 2,
       'multiple conflicts from one repository and branch must not collide on one recovery ref');
     const currentStateSha = git(
       ['--git-dir=' + t.primary, 'rev-parse', 'refs/heads/brightdesk-archive-state'],
@@ -377,25 +325,24 @@ test('healthy reconciliation records an in-sync status and returns a private ack
   }
 });
 
-test('returns LFS payloads before refs and reads them back from primary after the refs exist', () => {
+test('returns genuine LFS payloads that primary Archives can serve, with the refs that need them', () => {
   const t = setUp({ withLfs: true });
   try {
-    const mock = createLfsMock(t);
-    const result = run(t, mock);
+    const result = run(t, { ARCHIVE_SSH_URL: 'file://' + t.primary });
     assert.equal(result.status, 0, result.stdout + result.stderr);
     assert.equal(
       git(['--git-dir=' + t.primary, 'rev-parse', 'refs/archive/Brightdesk-Pages/heads/main'], t.dir),
       t.pagesSha,
+    );
+    assert.deepEqual(
+      fs.readFileSync(path.join(t.primary, 'lfs', 'objects', t.lfsOid.slice(0, 2), t.lfsOid.slice(2, 4), t.lfsOid)),
+      t.lfsContent,
     );
     const savedDir = path.join(t.dir, 'state-check-lfs');
     git(['clone', '-q', '--branch', 'brightdesk-archive-state', t.primary, savedDir], t.dir);
     const saved = JSON.parse(fs.readFileSync(path.join(savedDir, 'ARCHIVE-MANIFEST.json'), 'utf8'));
     assert.equal(saved.archive_self_recovery.last_reconciliation.git_lfs_object_count, 1);
     assert.equal(saved.archive_self_recovery.last_reconciliation.git_lfs_transfer, 'passed');
-    assert.deepEqual(
-      fs.readFileSync(mock.MOCK_LFS_TRACE, 'utf8').trim().split('\n'),
-      ['push', 'list', 'fetch', 'fsck'],
-    );
   } finally {
     fs.rmSync(t.dir, { recursive: true, force: true });
   }
@@ -451,7 +398,11 @@ test('production workflow verifies with the Archives Rust engine and scopes writ
   assert.match(workflow, /repositories: Brightdesk-Archives-Copy/);
   assert.match(workflow, /permission-contents:.*'write'.*'read'/);
   assert.match(workflow, /RECOVERY_VERIFY_ONLY/);
-  assert.match(workflow, /if: github\.ref == 'refs\/heads\/main'/);
+  assert.match(workflow, /READ_ONLY: \$\{\{ github\.ref != 'refs\/heads\/main' \|\| inputs\.mode == 'drill' \}\}/,
+    'branch runs and drills must never write');
+  assert.match(workflow, /name: Configure the approved Archive-only SSH key\n\s+if: env\.READ_ONLY == 'false'/,
+    'the write key is only loaded when a run may write');
+  assert.match(workflow, /RECOVERY_VERIFY_ONLY: \$\{\{ env\.READ_ONLY \}\}/);
   assert.match(workflow, /REQUIRE_RECOVERY_ENGINE: 'true'/);
   assert.match(workflow, /cargo build --release --locked/);
   assert.match(workflow, /brightdesk-recovery-engine/);
@@ -463,34 +414,18 @@ test('production workflow verifies with the Archives Rust engine and scopes writ
   assert.doesNotMatch(workflow, /AI-Feature-Hider/);
 });
 
-test('reconciliation never force-pushes and only restores missing refs', () => {
-  const source = fs.readFileSync(script, 'utf8');
-  assert.doesNotMatch(source, /push[^\\n]*(--force|-f\\s|\\+refs)/);
-  assert.match(source, /primary_refs/);
-  assert.match(source, /refs\/archive/);
-  assert.match(source, /refs\/brightdesk-recovery/);
-  assert.match(source, /restore-rehearsal\.git/);
-  assert.match(source, /push --quiet --mirror "\$rehearsal"/);
-  assert.match(source, /fsck --full --no-reflogs --no-progress/);
-  assert.match(source, /cmp -s "\$source_refs" "\$restored_refs"/);
-  assert.match(source, /last_retrieval_request/);
-  assert.match(source, /last_reconciliation/);
-  assert.ok(source.includes('[[ "$ref" == "refs/heads/$STATE_BRANCH" ]] && continue'));
-  assert.ok(source.includes('conflict_snapshot_index'));
-  assert.ok(source.includes('git lfs push --all primary'));
-  assert.ok(source.includes('git lfs fetch --all primary'));
-  assert.ok(source.includes('git lfs fsck --objects'));
-  assert.ok(source.indexOf('git lfs fetch --all primary') > source.indexOf('git lfs push --all primary'));
-  assert.ok(source.indexOf('git lfs fetch --all primary') > source.indexOf('git --git-dir="$copy_git" push --quiet --atomic'));
-  assert.ok(source.indexOf('git lfs push --all primary') < source.indexOf('git --git-dir="$copy_git" push --quiet --atomic'),
-    'Git LFS objects must be returned before refs that may reference them');
-  assert.ok(source.indexOf('git lfs fetch --all primary') > source.indexOf('git lfs push --all primary'),
-    'uploaded LFS objects must be read back from primary');
-  assert.ok(source.indexOf('git lfs fsck --objects') > source.indexOf('git lfs fetch --all primary'),
-    'read-back LFS objects must pass integrity verification');
-  assert.ok(source.includes('git_lfs_object_count:$lfs_objects'));
-  assert.ok(source.includes('git_lfs_transfer:$lfs_status'));
-  assert.ok(source.includes('conflict_run_id'));
-  assert.ok(source.includes('receipt_asset_id='));
-  assert.ok(source.includes('cmp -s "$receipt" "$work/receipt-readback.json"'));
+test('the controller can only create refs in primary Archives, never move or delete one', () => {
+  // The behaviour itself is proven in brightdesk-archive-copy-return.test.js. This
+  // guards every push line, so a later edit cannot quietly add an unsafe one.
+  const pushes = fs.readFileSync(script, 'utf8').split('\n').filter(line => /\bpush --(quiet|atomic|mirror|force)/.test(line));
+  const toPrimary = pushes.filter(line => line.includes('$primary_url'));
+  assert.equal(toPrimary.length, 2);
+  for (const line of toPrimary) assert.match(line, /--atomic "\$\{leases\[@\]\}"/);
+  for (const line of pushes) assert.doesNotMatch(line, /--force(?!-with-lease)|--delete| -f |"\+/);
+  const others = pushes.filter(line => !line.includes('$primary_url'));
+  assert.equal(others.length, 2, 'only the status branch and the temporary rehearsal are pushed any other way');
+  assert.ok(others.some(line => line.includes('--mirror "$rehearsal"')));
+  assert.ok(others.some(line => line.includes('origin "HEAD:refs/heads/$STATE_BRANCH"')));
+  assert.match(fs.readFileSync(script, 'utf8'), /leases\+=\("--force-with-lease=\$ref:"\)/,
+    'an empty lease means the ref must not exist yet');
 });
