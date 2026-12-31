@@ -322,6 +322,10 @@ test('reconciliation never force-pushes and only restores missing refs', () => {
   assert.match(source, /last_retrieval_request/);
   assert.match(source, /last_reconciliation/);
   assert.ok(source.includes('conflict_snapshot_index'));
+  assert.ok(source.includes('git lfs push --all primary'));
+  assert.ok(source.indexOf('git lfs push --all primary') < source.indexOf('if (( preflight_missing == 0'));
+  assert.ok(source.includes('git_lfs_object_count:$lfs_objects'));
+  assert.ok(source.includes('git_lfs_transfer:$lfs_status'));
   assert.ok(source.includes('conflict_run_id'));
   assert.ok(source.includes('receipt_asset_id='));
   assert.ok(source.includes('cmp -s "$receipt" "$work/receipt-readback.json"'));
