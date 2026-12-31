@@ -88,7 +88,7 @@ function setUp() {
 
   const bundle = path.join(packageDir, 'Brightdesk-Archives.bundle');
   git(['--git-dir=' + copy, 'bundle', 'create', bundle, '--all'], dir);
-  git(['bundle', 'verify', bundle], dir);
+  git(['-C', work, 'bundle', 'verify', bundle], dir);
   const bundleBytes = fs.statSync(bundle).size;
   const bundleSha = createHash('sha256').update(fs.readFileSync(bundle)).digest('hex');
   const refCount = git(
