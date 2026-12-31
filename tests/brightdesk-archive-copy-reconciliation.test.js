@@ -315,4 +315,8 @@ test('reconciliation never force-pushes and only restores missing refs', () => {
   assert.match(source, /refs\/brightdesk-recovery/);
   assert.match(source, /last_retrieval_request/);
   assert.match(source, /last_reconciliation/);
+  assert.ok(source.includes('conflict_snapshot_index'));
+  assert.ok(source.includes('conflict_run_id'));
+  assert.ok(source.includes('receipt_asset_id='));
+  assert.ok(source.includes('cmp -s "$receipt" "$work/receipt-readback.json"'));
 });
