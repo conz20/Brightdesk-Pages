@@ -1439,5 +1439,6 @@
   "Those keys already do {name}": "แป้นเหล่านี้ใช้สำหรับ {name} อยู่แล้ว",
   "Hold Ctrl, Alt or Command with a key, or use a function key": "กด Ctrl, Alt หรือ Command ค้างไว้พร้อมกับแป้นหนึ่ง หรือใช้แป้นฟังก์ชัน",
   "Shortcut changed": "เปลี่ยนทางลัดแล้ว",
-  "The shortcut could not be saved on this computer": "ไม่สามารถบันทึกทางลัดในคอมพิวเตอร์เครื่องนี้ได้"
+  "The shortcut could not be saved on this computer": "ไม่สามารถบันทึกทางลัดในคอมพิวเตอร์เครื่องนี้ได้",
+  "Formatting for the selected text": "การจัดรูปแบบสำหรับข้อความที่เลือก"
 }

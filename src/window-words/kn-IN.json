@@ -1439,5 +1439,6 @@
   "Those keys already do {name}": "ಈ ಕೀಗಳು ಈಗಾಗಲೇ {name} ಮಾಡುತ್ತವೆ",
   "Hold Ctrl, Alt or Command with a key, or use a function key": "ಒಂದು ಕೀಯೊಂದಿಗೆ Ctrl, Alt ಅಥವಾ Command ಹಿಡಿದುಕೊಳ್ಳಿ, ಅಥವಾ ಫಂಕ್ಷನ್ ಕೀ ಬಳಸಿ",
   "Shortcut changed": "ಶಾರ್ಟ್‌ಕಟ್ ಬದಲಾಗಿದೆ",
-  "The shortcut could not be saved on this computer": "ಈ ಕಂಪ್ಯೂಟರ್‌ನಲ್ಲಿ ಶಾರ್ಟ್‌ಕಟ್ ಉಳಿಸಲು ಆಗಲಿಲ್ಲ"
+  "The shortcut could not be saved on this computer": "ಈ ಕಂಪ್ಯೂಟರ್‌ನಲ್ಲಿ ಶಾರ್ಟ್‌ಕಟ್ ಉಳಿಸಲು ಆಗಲಿಲ್ಲ",
+  "Formatting for the selected text": "ಆಯ್ಕೆ ಮಾಡಿದ ಪಠ್ಯಕ್ಕೆ ಫಾರ್ಮ್ಯಾಟಿಂಗ್"
 }

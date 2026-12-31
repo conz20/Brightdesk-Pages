@@ -1439,5 +1439,6 @@
   "Those keys already do {name}": "Ці клавіші вже виконують «{name}»",
   "Hold Ctrl, Alt or Command with a key, or use a function key": "Утримуйте Ctrl, Alt або Command разом із клавішею або скористайтеся функціональною клавішею",
   "Shortcut changed": "Сполучення клавіш змінено",
-  "The shortcut could not be saved on this computer": "Не вдалося зберегти сполучення клавіш на цьому комп’ютері"
+  "The shortcut could not be saved on this computer": "Не вдалося зберегти сполучення клавіш на цьому комп’ютері",
+  "Formatting for the selected text": "Форматування виділеного тексту"
 }

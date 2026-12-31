@@ -1439,5 +1439,6 @@
   "Those keys already do {name}": "De tangenterna används redan för {name}",
   "Hold Ctrl, Alt or Command with a key, or use a function key": "Håll ned Ctrl, Alt eller Command tillsammans med en tangent, eller använd en funktionstangent",
   "Shortcut changed": "Kortkommando ändrat",
-  "The shortcut could not be saved on this computer": "Kortkommandot kunde inte sparas på den här datorn"
+  "The shortcut could not be saved on this computer": "Kortkommandot kunde inte sparas på den här datorn",
+  "Formatting for the selected text": "Formatering för den markerade texten"
 }

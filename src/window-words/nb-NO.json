@@ -1439,5 +1439,6 @@
   "Those keys already do {name}": "De tastene brukes allerede til {name}",
   "Hold Ctrl, Alt or Command with a key, or use a function key": "Hold inne Ctrl, Alt eller Command sammen med en tast, eller bruk en funksjonstast",
   "Shortcut changed": "Hurtigtast endret",
-  "The shortcut could not be saved on this computer": "Hurtigtasten kunne ikke lagres på denne datamaskinen"
+  "The shortcut could not be saved on this computer": "Hurtigtasten kunne ikke lagres på denne datamaskinen",
+  "Formatting for the selected text": "Formatering for den merkede teksten"
 }

@@ -1439,5 +1439,6 @@
   "Those keys already do {name}": "ఈ కీలు ఇప్పటికే {name} చేస్తాయి",
   "Hold Ctrl, Alt or Command with a key, or use a function key": "ఒక కీతో పాటు Ctrl, Alt లేదా Command నొక్కి పట్టుకోండి, లేదా ఫంక్షన్ కీని వాడండి",
   "Shortcut changed": "షార్ట్‌కట్ మార్చబడింది",
-  "The shortcut could not be saved on this computer": "ఈ కంప్యూటర్‌లో షార్ట్‌కట్‌ను సేవ్ చేయలేకపోయాం"
+  "The shortcut could not be saved on this computer": "ఈ కంప్యూటర్‌లో షార్ట్‌కట్‌ను సేవ్ చేయలేకపోయాం",
+  "Formatting for the selected text": "ఎంచుకున్న వచనానికి ఫార్మాటింగ్"
 }

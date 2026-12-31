@@ -1439,5 +1439,6 @@
   "Those keys already do {name}": "Các phím đó đã dùng cho {name}",
   "Hold Ctrl, Alt or Command with a key, or use a function key": "Giữ Ctrl, Alt hoặc Command cùng với một phím, hoặc dùng phím chức năng",
   "Shortcut changed": "Đã đổi phím tắt",
-  "The shortcut could not be saved on this computer": "Không thể lưu phím tắt trên máy tính này"
+  "The shortcut could not be saved on this computer": "Không thể lưu phím tắt trên máy tính này",
+  "Formatting for the selected text": "Định dạng cho văn bản đã chọn"
 }

@@ -1439,5 +1439,6 @@
   "Those keys already do {name}": "یہ کلیدیں پہلے ہی {name} کرتی ہیں",
   "Hold Ctrl, Alt or Command with a key, or use a function key": "کسی کلید کے ساتھ Ctrl، Alt یا Command دبائے رکھیں، یا فنکشن کلید استعمال کریں",
   "Shortcut changed": "شارٹ کٹ تبدیل ہو گیا",
-  "The shortcut could not be saved on this computer": "شارٹ کٹ اس کمپیوٹر پر محفوظ نہیں ہو سکا"
+  "The shortcut could not be saved on this computer": "شارٹ کٹ اس کمپیوٹر پر محفوظ نہیں ہو سکا",
+  "Formatting for the selected text": "منتخب متن کی فارمیٹنگ"
 }

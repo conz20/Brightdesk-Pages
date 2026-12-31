@@ -1439,5 +1439,6 @@
   "Those keys already do {name}": "या की आधीच {name} करतात",
   "Hold Ctrl, Alt or Command with a key, or use a function key": "एखाद्या कीसोबत Ctrl, Alt किंवा Command दाबून ठेवा, किंवा फंक्शन की वापरा",
   "Shortcut changed": "शॉर्टकट बदलला",
-  "The shortcut could not be saved on this computer": "शॉर्टकट या संगणकावर जतन करता आला नाही"
+  "The shortcut could not be saved on this computer": "शॉर्टकट या संगणकावर जतन करता आला नाही",
+  "Formatting for the selected text": "निवडलेल्या मजकुरासाठी स्वरूपण"
 }

@@ -1439,5 +1439,6 @@
   "Those keys already do {name}": "Esas teclas ya hacen {name}",
   "Hold Ctrl, Alt or Command with a key, or use a function key": "Mantén pulsado Ctrl, Alt o Comando con una tecla, o usa una tecla de función",
   "Shortcut changed": "Atajo cambiado",
-  "The shortcut could not be saved on this computer": "No se pudo guardar el atajo en este equipo"
+  "The shortcut could not be saved on this computer": "No se pudo guardar el atajo en este equipo",
+  "Formatting for the selected text": "Formato del texto seleccionado"
 }

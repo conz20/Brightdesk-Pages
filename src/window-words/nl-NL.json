@@ -1439,5 +1439,6 @@
   "Those keys already do {name}": "Die toetsen doen al {name}",
   "Hold Ctrl, Alt or Command with a key, or use a function key": "Houd Ctrl, Alt of Command ingedrukt met een toets, of gebruik een functietoets",
   "Shortcut changed": "Sneltoets gewijzigd",
-  "The shortcut could not be saved on this computer": "De sneltoets kon niet op deze computer worden bewaard"
+  "The shortcut could not be saved on this computer": "De sneltoets kon niet op deze computer worden bewaard",
+  "Formatting for the selected text": "Opmaak voor de geselecteerde tekst"
 }

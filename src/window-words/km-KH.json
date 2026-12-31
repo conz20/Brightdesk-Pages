@@ -1439,5 +1439,6 @@
   "Those keys already do {name}": "គ្រាប់ចុចទាំងនោះធ្វើ {name} រួចហើយ",
   "Hold Ctrl, Alt or Command with a key, or use a function key": "សង្កត់ Ctrl, Alt ឬ Command ជាមួយគ្រាប់ចុចមួយ ឬប្រើគ្រាប់ចុចមុខងារ",
   "Shortcut changed": "បានប្ដូរផ្លូវកាត់",
-  "The shortcut could not be saved on this computer": "មិនអាចរក្សាទុកផ្លូវកាត់នៅលើកុំព្យូទ័រនេះបានទេ"
+  "The shortcut could not be saved on this computer": "មិនអាចរក្សាទុកផ្លូវកាត់នៅលើកុំព្យូទ័រនេះបានទេ",
+  "Formatting for the selected text": "ទម្រង់សម្រាប់អត្ថបទដែលបានជ្រើស"
 }

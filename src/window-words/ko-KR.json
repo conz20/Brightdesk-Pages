@@ -1439,5 +1439,6 @@
   "Those keys already do {name}": "이 키는 이미 {name}에 사용됩니다",
   "Hold Ctrl, Alt or Command with a key, or use a function key": "Ctrl, Alt 또는 Command를 누른 채 키를 누르거나 기능 키를 사용하세요",
   "Shortcut changed": "바로 가기가 변경됨",
-  "The shortcut could not be saved on this computer": "이 컴퓨터에 바로 가기를 저장할 수 없습니다"
+  "The shortcut could not be saved on this computer": "이 컴퓨터에 바로 가기를 저장할 수 없습니다",
+  "Formatting for the selected text": "선택한 텍스트 서식"
 }

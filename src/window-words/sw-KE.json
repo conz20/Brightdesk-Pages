@@ -1439,5 +1439,6 @@
   "Those keys already do {name}": "Vitufe hivyo tayari vinafanya {name}",
   "Hold Ctrl, Alt or Command with a key, or use a function key": "Shikilia Ctrl, Alt au Command pamoja na kitufe, au tumia kitufe cha kazi",
   "Shortcut changed": "Njia ya mkato imebadilishwa",
-  "The shortcut could not be saved on this computer": "Njia ya mkato haikuweza kuhifadhiwa kwenye kompyuta hii"
+  "The shortcut could not be saved on this computer": "Njia ya mkato haikuweza kuhifadhiwa kwenye kompyuta hii",
+  "Formatting for the selected text": "Uumbizaji wa maandishi yaliyochaguliwa"
 }

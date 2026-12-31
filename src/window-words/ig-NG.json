@@ -1439,5 +1439,6 @@
   "Those keys already do {name}": "Igodo ndị ahụ na-eme {name} ugbu a",
   "Hold Ctrl, Alt or Command with a key, or use a function key": "Jide Ctrl, Alt ma ọ bụ Command ya na igodo, ma ọ bụ jiri igodo ọrụ",
   "Shortcut changed": "Agbanweela ụzọ mkpirisi",
-  "The shortcut could not be saved on this computer": "Enweghị ike ịchekwa ụzọ mkpirisi ahụ na kọmputa a"
+  "The shortcut could not be saved on this computer": "Enweghị ike ịchekwa ụzọ mkpirisi ahụ na kọmputa a",
+  "Formatting for the selected text": "Nhazi maka ederede a họpụtara"
 }

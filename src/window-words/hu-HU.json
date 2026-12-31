@@ -1439,5 +1439,6 @@
   "Those keys already do {name}": "Ezek a billentyűk már ezt végzik: {name}",
   "Hold Ctrl, Alt or Command with a key, or use a function key": "Tartsa lenyomva a Ctrl, Alt vagy Command billentyűt egy másikkal, vagy használjon funkcióbillentyűt",
   "Shortcut changed": "Billentyűparancs módosítva",
-  "The shortcut could not be saved on this computer": "A billentyűparancsot nem sikerült menteni ezen a számítógépen"
+  "The shortcut could not be saved on this computer": "A billentyűparancsot nem sikerült menteni ezen a számítógépen",
+  "Formatting for the selected text": "A kijelölt szöveg formázása"
 }

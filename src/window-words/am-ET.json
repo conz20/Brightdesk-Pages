@@ -1439,5 +1439,6 @@
   "Those keys already do {name}": "እነዚህ ቁልፎች አስቀድመው {name} ያደርጋሉ",
   "Hold Ctrl, Alt or Command with a key, or use a function key": "Ctrl፣ Alt ወይም Command ይዘው ቁልፍ ይጫኑ፣ ወይም የተግባር ቁልፍ ይጠቀሙ",
   "Shortcut changed": "አቋራጩ ተቀይሯል",
-  "The shortcut could not be saved on this computer": "አቋራጩ በዚህ ኮምፒውተር ላይ ሊቀመጥ አልቻለም"
+  "The shortcut could not be saved on this computer": "አቋራጩ በዚህ ኮምፒውተር ላይ ሊቀመጥ አልቻለም",
+  "Formatting for the selected text": "ለተመረጠው ጽሑፍ ቅርጸት"
 }

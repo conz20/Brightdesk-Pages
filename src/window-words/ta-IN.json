@@ -1439,5 +1439,6 @@
   "Those keys already do {name}": "இந்த விசைகள் ஏற்கனவே {name} செய்கின்றன",
   "Hold Ctrl, Alt or Command with a key, or use a function key": "ஒரு விசையுடன் Ctrl, Alt அல்லது Command-ஐ அழுத்திப் பிடிக்கவும், அல்லது ஒரு செயல்பாட்டு விசையைப் பயன்படுத்தவும்",
   "Shortcut changed": "குறுக்குவழி மாற்றப்பட்டது",
-  "The shortcut could not be saved on this computer": "இந்தக் கணினியில் குறுக்குவழியைச் சேமிக்க முடியவில்லை"
+  "The shortcut could not be saved on this computer": "இந்தக் கணினியில் குறுக்குவழியைச் சேமிக்க முடியவில்லை",
+  "Formatting for the selected text": "தேர்ந்தெடுத்த உரைக்கான வடிவமைப்பு"
 }

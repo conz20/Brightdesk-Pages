@@ -1439,5 +1439,6 @@
   "Those keys already do {name}": "එම යතුරු දැනටමත් {name} කරයි",
   "Hold Ctrl, Alt or Command with a key, or use a function key": "යතුරක් සමඟ Ctrl, Alt හෝ Command අල්ලාගෙන සිටින්න, නැතහොත් ශ්‍රිත යතුරක් භාවිත කරන්න",
   "Shortcut changed": "කෙටිමඟ වෙනස් විය",
-  "The shortcut could not be saved on this computer": "මෙම පරිගණකයේ කෙටිමඟ සුරැකිය නොහැකි විය"
+  "The shortcut could not be saved on this computer": "මෙම පරිගණකයේ කෙටිමඟ සුරැකිය නොහැකි විය",
+  "Formatting for the selected text": "තෝරාගත් පෙළ සඳහා හැඩසවි ගැන්වීම"
 }

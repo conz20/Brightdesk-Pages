@@ -1439,5 +1439,6 @@
   "Those keys already do {name}": "Aceste taste fac deja {name}",
   "Hold Ctrl, Alt or Command with a key, or use a function key": "Țineți apăsat Ctrl, Alt sau Command împreună cu o tastă, sau folosiți o tastă funcțională",
   "Shortcut changed": "Comandă rapidă schimbată",
-  "The shortcut could not be saved on this computer": "Comanda rapidă nu a putut fi salvată pe acest computer"
+  "The shortcut could not be saved on this computer": "Comanda rapidă nu a putut fi salvată pe acest computer",
+  "Formatting for the selected text": "Formatarea textului selectat"
 }

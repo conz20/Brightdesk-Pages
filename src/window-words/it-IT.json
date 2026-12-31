@@ -1439,5 +1439,6 @@
   "Those keys already do {name}": "Quei tasti fanno già {name}",
   "Hold Ctrl, Alt or Command with a key, or use a function key": "Tieni premuto Ctrl, Alt o Comando insieme a un tasto, oppure usa un tasto funzione",
   "Shortcut changed": "Scorciatoia modificata",
-  "The shortcut could not be saved on this computer": "Impossibile salvare la scorciatoia su questo computer"
+  "The shortcut could not be saved on this computer": "Impossibile salvare la scorciatoia su questo computer",
+  "Formatting for the selected text": "Formattazione del testo selezionato"
 }

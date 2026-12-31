@@ -1439,5 +1439,6 @@
   "Those keys already do {name}": "Bu tuşlar zaten {name} için kullanılıyor",
   "Hold Ctrl, Alt or Command with a key, or use a function key": "Bir tuşla birlikte Ctrl, Alt veya Command basılı tutun ya da bir işlev tuşu kullanın",
   "Shortcut changed": "Kısayol değiştirildi",
-  "The shortcut could not be saved on this computer": "Kısayol bu bilgisayara kaydedilemedi"
+  "The shortcut could not be saved on this computer": "Kısayol bu bilgisayara kaydedilemedi",
+  "Formatting for the selected text": "Seçili metin için biçimlendirme"
 }

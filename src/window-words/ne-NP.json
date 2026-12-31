@@ -1439,5 +1439,6 @@
   "Those keys already do {name}": "यी कुञ्जीले पहिले नै {name} गर्छन्",
   "Hold Ctrl, Alt or Command with a key, or use a function key": "कुनै कुञ्जीसँग Ctrl, Alt वा Command थिचिराख्नुहोस्, वा फङ्सन कुञ्जी प्रयोग गर्नुहोस्",
   "Shortcut changed": "सर्टकट परिवर्तन भयो",
-  "The shortcut could not be saved on this computer": "सर्टकट यो कम्प्युटरमा सुरक्षित गर्न सकिएन"
+  "The shortcut could not be saved on this computer": "सर्टकट यो कम्प्युटरमा सुरक्षित गर्न सकिएन",
+  "Formatting for the selected text": "चयन गरिएको पाठका लागि ढाँचा"
 }

@@ -1439,5 +1439,6 @@
   "Those keys already do {name}": "Ginagawa na ng mga key na iyan ang {name}",
   "Hold Ctrl, Alt or Command with a key, or use a function key": "Pindutin nang matagal ang Ctrl, Alt o Command kasama ang isang key, o gumamit ng function key",
   "Shortcut changed": "Napalitan ang shortcut",
-  "The shortcut could not be saved on this computer": "Hindi ma-save ang shortcut sa computer na ito"
+  "The shortcut could not be saved on this computer": "Hindi ma-save ang shortcut sa computer na ito",
+  "Formatting for the selected text": "Pag-format para sa napiling teksto"
 }

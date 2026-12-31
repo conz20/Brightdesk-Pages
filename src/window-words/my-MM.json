@@ -1439,5 +1439,6 @@
   "Those keys already do {name}": "ထိုကီးများသည် {name} ကို လုပ်ပြီးဖြစ်သည်",
   "Hold Ctrl, Alt or Command with a key, or use a function key": "ကီးတစ်ခုနှင့်အတူ Ctrl၊ Alt သို့မဟုတ် Command ကို ဖိထားပါ၊ သို့မဟုတ် function ကီးကို သုံးပါ",
   "Shortcut changed": "ဖြတ်လမ်း ပြောင်းပြီး",
-  "The shortcut could not be saved on this computer": "ဤကွန်ပျူတာတွင် ဖြတ်လမ်းကို သိမ်းမရပါ"
+  "The shortcut could not be saved on this computer": "ဤကွန်ပျူတာတွင် ဖြတ်လမ်းကို သိမ်းမရပါ",
+  "Formatting for the selected text": "ရွေးထားသော စာသားအတွက် ပုံစံချခြင်း"
 }

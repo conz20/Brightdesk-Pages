@@ -1439,5 +1439,6 @@
   "Those keys already do {name}": "ഈ കീകൾ ഇതിനകം {name} ചെയ്യുന്നു",
   "Hold Ctrl, Alt or Command with a key, or use a function key": "ഒരു കീയോടൊപ്പം Ctrl, Alt അല്ലെങ്കിൽ Command അമർത്തിപ്പിടിക്കുക, അല്ലെങ്കിൽ ഒരു ഫംഗ്ഷൻ കീ ഉപയോഗിക്കുക",
   "Shortcut changed": "കുറുക്കുവഴി മാറ്റി",
-  "The shortcut could not be saved on this computer": "ഈ കമ്പ്യൂട്ടറിൽ കുറുക്കുവഴി സംരക്ഷിക്കാനായില്ല"
+  "The shortcut could not be saved on this computer": "ഈ കമ്പ്യൂട്ടറിൽ കുറുക്കുവഴി സംരക്ഷിക്കാനായില്ല",
+  "Formatting for the selected text": "തിരഞ്ഞെടുത്ത വാചകത്തിനുള്ള ഫോർമാറ്റിംഗ്"
 }

@@ -1439,5 +1439,6 @@
   "Those keys already do {name}": "המקשים האלה כבר מבצעים {name}",
   "Hold Ctrl, Alt or Command with a key, or use a function key": "החזיקו Ctrl, Alt או Command יחד עם מקש, או השתמשו במקש פונקציה",
   "Shortcut changed": "קיצור המקשים שונה",
-  "The shortcut could not be saved on this computer": "לא ניתן היה לשמור את קיצור המקשים במחשב הזה"
+  "The shortcut could not be saved on this computer": "לא ניתן היה לשמור את קיצור המקשים במחשב הזה",
+  "Formatting for the selected text": "עיצוב הטקסט שנבחר"
 }

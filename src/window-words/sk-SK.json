@@ -1439,5 +1439,6 @@
   "Those keys already do {name}": "Tieto klávesy už slúžia na {name}",
   "Hold Ctrl, Alt or Command with a key, or use a function key": "Držte Ctrl, Alt alebo Command spolu s klávesom, alebo použite funkčný kláves",
   "Shortcut changed": "Skratka zmenená",
-  "The shortcut could not be saved on this computer": "Skratku sa nepodarilo uložiť v tomto počítači"
+  "The shortcut could not be saved on this computer": "Skratku sa nepodarilo uložiť v tomto počítači",
+  "Formatting for the selected text": "Formátovanie vybratého textu"
 }

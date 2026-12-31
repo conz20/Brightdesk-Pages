@@ -1439,5 +1439,6 @@
   "Those keys already do {name}": "这些按键已用于“{name}”",
   "Hold Ctrl, Alt or Command with a key, or use a function key": "按住 Ctrl、Alt 或 Command 再按一个键，或使用功能键",
   "Shortcut changed": "快捷键已更改",
-  "The shortcut could not be saved on this computer": "无法在这台电脑上保存快捷键"
+  "The shortcut could not be saved on this computer": "无法在这台电脑上保存快捷键",
+  "Formatting for the selected text": "所选文本的格式"
 }
