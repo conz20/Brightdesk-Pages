@@ -46,7 +46,18 @@ test(
           env: { ...process.env, BRIGHTDESK_ASK_FOLDER: folder },
         },
       );
-      child.ended = once(child, "exit");
+      const exit = once(child, "exit");
+      // Without a limit, a copy that stays open would hide which step went wrong.
+      const tooLong = async () => {
+        await pause(45000, null, { ref: false });
+        const what = files.map((file) => path.basename(file)).join(", ");
+        throw new Error(
+          `Pages started with "${what}" did not close within 45 seconds.`,
+        );
+      };
+      Object.defineProperty(child, "ended", {
+        get: () => Promise.race([exit, tooLong()]),
+      });
       started.push(child);
       return child;
     };
@@ -148,6 +159,27 @@ test(
       fs.writeFileSync(slow, `Slow words ${"[".repeat(200000)}`);
       await start(slow).ended;
       await untilShown("Slow words [[[");
+
+      // Checking the grammar of so long a line takes many seconds. Pages must still answer meanwhile: a copy
+      // that does not answer is closed by the next copy, and the words not yet saved in it would be lost.
+      const grammar = await ask(
+        `const look = (text) => window.brightdesk.checkGrammar({ paragraphs: [text], locale: 'en-AU' });
+         const found = await look('We was there.');
+         let checking = true;
+         const long = look('Slow words ' + '['.repeat(200000)).finally(() => { checking = false; });
+         await new Promise((done) => setTimeout(done, 300));
+         const asked = performance.now();
+         await window.brightdesk.isFileWaiting();
+         const answer = { found: found.length, waited: performance.now() - asked, checking };
+         long.catch(() => {});
+         return answer;`,
+      );
+      assert.ok(grammar.value.found > 0, "The grammar should be checked.");
+      assert.ok(
+        grammar.value.waited < 2000,
+        `Pages did not answer for ${Math.round(grammar.value.waited)} ms while the grammar was checked.`,
+      );
+      assert.equal(grammar.value.checking, true, "The long line should still be being checked.");
       const markdown = path.join(folder, "Notes.md");
       fs.writeFileSync(
         markdown,
@@ -183,7 +215,11 @@ test(
 
       // A text file keeps its lines.
       const notes = path.join(folder, "Notes.txt");
-      fs.writeFileSync(notes, "\ufeffMilk\r\n  Bread & <butter>\r\n", "utf16le");
+      fs.writeFileSync(
+        notes,
+        "\ufeffMilk\r\n  Bread & <butter>\r\n",
+        "utf16le",
+      );
       await start(notes).ended;
       await untilShown("Bread & <butter>");
       const lines = await ask(
@@ -206,8 +242,9 @@ test(
       await untilShown("Bread & <butter>");
     } finally {
       for (const child of started) {
-        if (child.exitCode === null) child.kill();
-        await child.ended;
+        if (child.exitCode !== null || child.signalCode !== null) continue;
+        child.kill();
+        await child.ended.catch(() => child.kill("SIGKILL"));
       }
       fs.rmSync(folder, {
         recursive: true,

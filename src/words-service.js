@@ -3,6 +3,7 @@
 
 const fs = require('node:fs/promises');
 const path = require('node:path');
+const { fileURLToPath } = require('node:url');
 const { promisify } = require('node:util');
 const gunzip = promisify(require('node:zlib').gunzip);
 const { checkOwnRules } = require('./grammar-rules');
@@ -70,7 +71,7 @@ async function findSynonyms(typed) {
 }
 
 /* ---------- grammar ---------- */
-// Spelling is looked after by the dictionaries, so it is left out here.
+// Spelling is checked word by word below, so it is left out here.
 const LEFT_OUT = new Set(['Spelling']);
 const DIALECTS = {
   'en-US': 'American',
@@ -79,11 +80,25 @@ const DIALECTS = {
   'en-IN': 'Indian'
 };
 const linters = new Map();
+let harperAt = null;
+// Harper cannot find its own file on Windows, or in a folder with a space in its name, so it is read here.
+async function readHarper() {
+  const [harper, { binary }] = await Promise.all([import('harper.js'), import('harper.js/binary')]);
+  const file = new Blob([await fs.readFile(fileURLToPath(binary.url))], { type: 'application/wasm' });
+  return { harper, binary: harper.createBinaryModuleFromUrl(URL.createObjectURL(file), 'full') };
+}
+function loadHarper() {
+  harperAt ||= readHarper().catch(error => {
+    harperAt = null;
+    throw error;
+  });
+  return harperAt;
+}
 function linterFor(locale) {
   const dialect = DIALECTS[locale] || 'British';
   if (!linters.has(dialect)) {
     const ready = (async () => {
-      const [harper, { binary }] = await Promise.all([import('harper.js'), import('harper.js/binary')]);
+      const { harper, binary } = await loadHarper();
       const linter = new harper.LocalLinter({
         binary,
         dialect: harper.Dialect[dialect]
@@ -146,4 +161,59 @@ async function checkGrammar(paragraphs, locale = 'en-AU') {
   return problems;
 }
 
-module.exports = { findSynonyms, checkGrammar, plainForms };
+/* ---------- spelling ---------- */
+const SPELLING_LANGUAGES = Object.freeze(['en-AU', 'en-CA', 'en-GB', 'en-IN', 'en-US']);
+const spellers = new Map();
+
+// Pages has one English to choose, so its spelling follows the English of the computer: "color" is right in
+// the United States and "colour" in Australia. Other languages have no word list yet.
+function spellingLanguageFor(proofingCode, computerLanguages = []) {
+  if (!/^en\b/i.test(proofingCode)) return null;
+  const english = computerLanguages.find(code => /^en-/i.test(code));
+  if (!english) return SPELLING_LANGUAGES.includes(proofingCode) ? proofingCode : 'en-AU';
+  const known = SPELLING_LANGUAGES.find(code => english.toLowerCase().startsWith(code.toLowerCase()));
+  return known || (/^en-NZ/i.test(english) ? 'en-AU' : 'en-GB');
+}
+
+function spellerFor(locale) {
+  if (!spellers.has(locale)) {
+    const ready = (async () => {
+      const { harper, binary } = await loadHarper();
+      const speller = new harper.LocalLinter({ binary, dialect: harper.Dialect[DIALECTS[locale] || 'British'] });
+      await speller.setup();
+      const rules = Object.keys(await speller.getDefaultLintConfig());
+      await speller.setLintConfig(Object.fromEntries(rules.map(rule => [rule, rule === 'SpellCheck'])));
+      return speller;
+    })();
+    ready.catch(() => spellers.delete(locale));
+    spellers.set(locale, ready);
+  }
+  return spellers.get(locale);
+}
+
+// Gives the words that are wrong, each with up to five corrections.
+async function checkWords(words, locale) {
+  if (!Array.isArray(words) || words.length > 5000 || !words.every(word => typeof word === 'string' && word.length <= 100 && !/\s/.test(word)))
+    throw new Error('The words to check could not be read.');
+  if (!SPELLING_LANGUAGES.includes(locale)) throw new Error('There is no word list for this language.');
+  const speller = await spellerFor(locale);
+  // Each word is a paragraph of its own, so its neighbours do not matter.
+  const starts = new Map();
+  let text = '';
+  for (const word of words) {
+    starts.set(text.length, word);
+    text += `${word}\n\n`;
+  }
+  return (await speller.lint(text, { language: 'plaintext' }))
+    .filter(lint => starts.has(lint.span().start))
+    .map(lint => ({
+      word: starts.get(lint.span().start),
+      fixes: lint
+        .suggestions()
+        .map(suggestion => suggestion.get_replacement_text())
+        .filter(Boolean)
+        .slice(0, 5)
+    }));
+}
+
+module.exports = { findSynonyms, checkGrammar, checkWords, plainForms, spellingLanguageFor, SPELLING_LANGUAGES };

@@ -70,12 +70,39 @@ function verifyNativeVoiceRuntime({ directory, platform = process.platform }) {
   });
 }
 
+// The installer carries Brightdesk Voice's dictation pack, the backup for this product's own dictation.
+function verifyDictationPack({ directory }) {
+  if (typeof directory !== 'string' || !path.isAbsolute(directory)) {
+    throw new TypeError('The native voice runtime directory must be an absolute path.');
+  }
+  const pack = path.join(directory, 'dictation');
+  for (const part of ['runtime', 'model']) {
+    const folder = path.join(pack, part);
+    let names = [];
+    try {
+      names = fs.readdirSync(folder);
+    } catch {
+      throw new Error('The Brightdesk Voice dictation pack is missing its ' + part + ' folder: ' + folder);
+    }
+    const hasFile = names.some(name => {
+      const stats = fs.statSync(path.join(folder, name));
+      return stats.isFile() && stats.size > 0;
+    });
+    if (!hasFile) throw new Error('The Brightdesk Voice dictation ' + part + ' folder is empty: ' + folder);
+  }
+  return Object.freeze({ directory: pack });
+}
+
 if (require.main === module) {
-  const directory = path.resolve(process.argv[2] || path.join(__dirname, '..', 'release', 'voice-native-host'));
+  const directory = path.resolve(process.argv.slice(2).find(arg => !arg.startsWith('--')) || path.join(__dirname, '..', 'release', 'voice-native-host'));
   try {
     const result = verifyNativeVoiceRuntime({ directory });
     console.log('Verified the Brightdesk Voice native runtime: ' +
       result.fileCount + ' files, ' + result.platform + ', RVC ' + result.runtimeRevision);
+    if (process.argv.includes('--dictation')) {
+      verifyDictationPack({ directory });
+      console.log('Verified the Brightdesk Voice dictation pack.');
+    }
   } catch (error) {
     console.error(error.message);
     process.exitCode = 1;
@@ -86,5 +113,6 @@ module.exports = {
   EXPECTED_ONEDNN_REVISION,
   EXPECTED_RUNTIME_REVISION,
   sha256File,
+  verifyDictationPack,
   verifyNativeVoiceRuntime
 };
