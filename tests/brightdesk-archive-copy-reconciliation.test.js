@@ -12,6 +12,10 @@ const workflow = fs.readFileSync(
   path.join(root, '.github', 'workflows', 'brightdesk-archive-copy-reconciliation.yml'),
   'utf8',
 );
+const syncWorkflow = fs.readFileSync(
+  path.join(root, '.github', 'workflows', 'brightdesk-archive-sync.yml'),
+  'utf8',
+);
 const cleanEnv = Object.fromEntries(
   Object.entries(process.env).filter(([key]) => !key.startsWith('GIT_')),
 );
@@ -304,6 +308,8 @@ test('production workflow verifies with the Archives Rust engine and scopes writ
   assert.match(workflow, /Brightdesk-Archives-Copy/);
   assert.match(workflow, /BRIGHTDESK_ARCHIVE_DEPLOY_KEY/);
   assert.match(workflow, /brightdesk-archive-copy-reconciliation/);
+  assert.match(workflow, /group: brightdesk-archive-self-recovery/);
+  assert.match(syncWorkflow, /brightdesk-archive-self-recovery/);
   assert.doesNotMatch(workflow, /AI-Feature-Hider/);
 });
 
