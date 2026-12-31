@@ -16,7 +16,7 @@ permissions:
 concurrency:
   # Pull-request validation gets its own group per PR, so it can never take the
   # single pending slot of the real mirror and cancel a scheduled or manual backup.
-  group: ${{ github.event_name == 'pull_request' && format('brightdesk-archive-sync-pr-{0}', github.event.pull_request.number) || 'brightdesk-portfolio-archive-sync' }}
+  group: ${{ github.event_name == 'pull_request' && format('brightdesk-archive-sync-pr-{0}', github.event.pull_request.number) || 'brightdesk-archive-self-recovery' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -35,11 +35,14 @@ jobs:
           bash -n scripts/brightdesk-archive/backup-archive-repository.sh
           bash -n scripts/brightdesk-archive/diagnose-write-access.sh
           bash -n scripts/brightdesk-archive/watchdog.sh
+          bash -n scripts/brightdesk-archive/reconcile-archive-copy.sh
+          bash -n scripts/brightdesk-archive/rehearse-recovery.sh
+          node --check scripts/brightdesk-archive/plan-copy-return.js
           node --check scripts/brightdesk-archive/append-version-history.js
       - name: Check Git LFS is available on the hosted runner
         run: git lfs version
       - name: Test archive inventory, verification, token boundaries and version recovery rules
-        run: node --test tests/brightdesk-archive-sync.test.js tests/brightdesk-archive-end-to-end.test.js tests/brightdesk-archive-version-control.test.js tests/brightdesk-version-history.test.js
+        run: node --test tests/brightdesk-archive-sync.test.js tests/brightdesk-archive-end-to-end.test.js tests/brightdesk-archive-version-control.test.js tests/brightdesk-version-history.test.js tests/brightdesk-archive-copy-reconciliation.test.js tests/brightdesk-archive-copy-return.test.js tests/brightdesk-archive-monitoring.test.js
 
   mirror:
     name: Mirror 28 source repositories into Brightdesk Archives

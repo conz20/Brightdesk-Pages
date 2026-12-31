@@ -150,7 +150,7 @@ test('pull-request validation cannot cancel a scheduled or manual mirror run', (
   const group = block.match(/^\s*group:\s*(.+)$/m)?.[1] ?? '';
   assert.match(group, /github\.event_name == 'pull_request' && format\('brightdesk-archive-sync-pr-\{0\}', github\.event\.pull_request\.number\)/,
     'Pull-request validation must use its own per-PR concurrency group');
-  assert.match(group, /\|\| 'brightdesk-portfolio-archive-sync' \}\}$/,
+  assert.match(group, /\|\| 'brightdesk-archive-self-recovery' \}\}$/,
     'Scheduled and manual mirror runs must keep the single shared mirror group');
   assert.match(block, /cancel-in-progress: \$\{\{ github\.event_name == 'pull_request' \}\}/,
     'Only superseded pull-request validation may be cancelled; a running mirror never is');
@@ -670,7 +670,7 @@ test('GitHub-hosted watchdog checks full-mirror and self-recovery freshness with
   const source = fs.readFileSync(workflowPath, 'utf8');
   const syntax = spawnSync('bash', ['-n', scriptPath], { encoding: 'utf8' });
   assert.equal(syntax.status, 0, syntax.stderr || 'archive watchdog Bash syntax failed');
-  assert.match(watchdog, /FULL_MIRROR_MAX_AGE_SECONDS=28800/);
+  assert.match(watchdog, /FULL_MIRROR_MAX_AGE_SECONDS=108000/);
   assert.match(watchdog, /SELF_RECOVERY_MAX_AGE_SECONDS=108000/);
   assert.match(watchdog, /display_title/);
   assert.match(watchdog, /EVENT_CONCLUSION/);
