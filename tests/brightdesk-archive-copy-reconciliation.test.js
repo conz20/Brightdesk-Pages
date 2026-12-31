@@ -353,6 +353,7 @@ test('reconciliation never force-pushes and only restores missing refs', () => {
   assert.ok(source.includes('git lfs fetch --all primary'));
   assert.ok(source.includes('git lfs fsck --objects'));
   assert.ok(source.indexOf('git lfs fetch --all primary') > source.indexOf('git lfs push --all primary'));
+  assert.ok(source.indexOf('git lfs fetch --all primary') > source.indexOf('git --git-dir="$copy_git" push --quiet --atomic'));
   assert.ok(source.indexOf('git lfs push --all primary') < source.indexOf('git --git-dir="$copy_git" push --quiet --atomic'),
     'Git LFS objects must be returned before refs that may reference them');
   assert.ok(source.indexOf('git lfs fetch --all primary') > source.indexOf('git lfs push --all primary'),
