@@ -1469,5 +1469,14 @@
   "Hold Ctrl, Alt or Command with a key, or use a function key": "একটি কী-এর সাথে Ctrl, Alt বা Command ধরে রাখুন, অথবা একটি ফাংশন কী ব্যবহার করুন",
   "Shortcut changed": "শর্টকাট বদলানো হয়েছে",
   "The shortcut could not be saved on this computer": "শর্টকাটটি এই কম্পিউটারে সংরক্ষণ করা যায়নি",
-  "Formatting for the selected text": "নির্বাচিত লেখার বিন্যাস"
+  "Formatting for the selected text": "নির্বাচিত লেখার বিন্যাস",
+  "{name} stopped and needs to restart": "{name} বন্ধ হয়ে গেছে এবং আবার চালু করা দরকার",
+  "{name} keeps stopping": "{name} বারবার বন্ধ হয়ে যাচ্ছে",
+  "Work you have saved is safe.": "আপনার সংরক্ষিত কাজ নিরাপদ আছে।",
+  "Changes you had not saved may be lost.": "যেসব পরিবর্তন সংরক্ষণ করেননি, সেগুলো হারিয়ে যেতে পারে।",
+  "If it stops again, close {name}, restart your computer and open it again.": "আবার বন্ধ হলে {name} বন্ধ করুন, কম্পিউটার আবার চালু করুন এবং এটি আবার খুলুন।",
+  "Restart": "আবার চালু করুন",
+  "Some saved work in {name} was damaged": "{name}-এ সংরক্ষিত কিছু কাজ ক্ষতিগ্রস্ত হয়েছে",
+  "{name} could not open it, so it has started without it. A copy of the damaged work is kept on this computer.": "{name} এটি খুলতে পারেনি, তাই এটি ছাড়াই শুরু হয়েছে। ক্ষতিগ্রস্ত কাজের একটি অনুলিপি এই কম্পিউটারে রাখা আছে।",
+  "Save the damaged copy as a file": "ক্ষতিগ্রস্ত অনুলিপি ফাইল হিসেবে সংরক্ষণ করুন"
 }

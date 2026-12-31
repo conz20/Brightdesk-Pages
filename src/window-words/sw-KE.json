@@ -1469,5 +1469,14 @@
   "Hold Ctrl, Alt or Command with a key, or use a function key": "Shikilia Ctrl, Alt au Command pamoja na kitufe, au tumia kitufe cha kazi",
   "Shortcut changed": "Njia ya mkato imebadilishwa",
   "The shortcut could not be saved on this computer": "Njia ya mkato haikuweza kuhifadhiwa kwenye kompyuta hii",
-  "Formatting for the selected text": "Uumbizaji wa maandishi yaliyochaguliwa"
+  "Formatting for the selected text": "Uumbizaji wa maandishi yaliyochaguliwa",
+  "{name} stopped and needs to restart": "{name} imesimama na inahitaji kuanzishwa upya",
+  "{name} keeps stopping": "{name} inaendelea kusimama",
+  "Work you have saved is safe.": "Kazi uliyohifadhi iko salama.",
+  "Changes you had not saved may be lost.": "Mabadiliko ambayo hukuhifadhi yanaweza kupotea.",
+  "If it stops again, close {name}, restart your computer and open it again.": "Ikisimama tena, funga {name}, uwashe upya kompyuta yako kisha uifungue tena.",
+  "Restart": "Anzisha upya",
+  "Some saved work in {name} was damaged": "Baadhi ya kazi iliyohifadhiwa katika {name} iliharibika",
+  "{name} could not open it, so it has started without it. A copy of the damaged work is kept on this computer.": "{name} haikuweza kuifungua, kwa hiyo imeanza bila kazi hiyo. Nakala ya kazi iliyoharibika imewekwa kwenye kompyuta hii.",
+  "Save the damaged copy as a file": "Hifadhi nakala iliyoharibika kama faili"
 }

@@ -1469,5 +1469,14 @@
   "Hold Ctrl, Alt or Command with a key, or use a function key": "Segure Ctrl, Alt ou Command com uma tecla, ou use uma tecla de função",
   "Shortcut changed": "Atalho alterado",
   "The shortcut could not be saved on this computer": "Não foi possível salvar o atalho neste computador",
-  "Formatting for the selected text": "Formatação do texto selecionado"
+  "Formatting for the selected text": "Formatação do texto selecionado",
+  "{name} stopped and needs to restart": "O {name} parou e precisa ser reiniciado",
+  "{name} keeps stopping": "O {name} para repetidamente",
+  "Work you have saved is safe.": "O trabalho que você salvou está seguro.",
+  "Changes you had not saved may be lost.": "As alterações que você não salvou podem ser perdidas.",
+  "If it stops again, close {name}, restart your computer and open it again.": "Se ele parar de novo, feche o {name}, reinicie o computador e abra-o novamente.",
+  "Restart": "Reiniciar",
+  "Some saved work in {name} was damaged": "Parte do trabalho salvo no {name} estava danificada",
+  "{name} could not open it, so it has started without it. A copy of the damaged work is kept on this computer.": "O {name} não conseguiu abri-la e, por isso, foi iniciado sem ela. Uma cópia do trabalho danificado é mantida neste computador.",
+  "Save the damaged copy as a file": "Salvar a cópia danificada como arquivo"
 }

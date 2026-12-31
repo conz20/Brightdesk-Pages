@@ -1469,5 +1469,14 @@
   "Hold Ctrl, Alt or Command with a key, or use a function key": "Bamba u-Ctrl, u-Alt noma u-Command kanye nokhiye, noma usebenzise ukhiye womsebenzi",
   "Shortcut changed": "Isinqamuleli sishintshiwe",
   "The shortcut could not be saved on this computer": "Isinqamuleli asikwazanga ukulondolozwa kule khompyutha",
-  "Formatting for the selected text": "Ukufometha kombhalo okhethiwe"
+  "Formatting for the selected text": "Ukufometha kombhalo okhethiwe",
+  "{name} stopped and needs to restart": "I-{name} imile futhi idinga ukuqalwa kabusha",
+  "{name} keeps stopping": "I-{name} iyaqhubeka nokuma",
+  "Work you have saved is safe.": "Umsebenzi owulondolozile uphephile.",
+  "Changes you had not saved may be lost.": "Izinguquko obungazilondolozile zingase zilahleke.",
+  "If it stops again, close {name}, restart your computer and open it again.": "Uma ima futhi, vala i-{name}, uqale kabusha ikhompyutha yakho bese uyivula futhi.",
+  "Restart": "Qala kabusha",
+  "Some saved work in {name} was damaged": "Omunye umsebenzi olondolozwe ku-{name} wonakele",
+  "{name} could not open it, so it has started without it. A copy of the damaged work is kept on this computer.": "I-{name} ayikwazanga ukuwuvula, ngakho iqale ngaphandle kwawo. Ikhophi yomsebenzi owonakele igcinwe kule khompyutha.",
+  "Save the damaged copy as a file": "Londoloza ikhophi eyonakele njengefayela"
 }

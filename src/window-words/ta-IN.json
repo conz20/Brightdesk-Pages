@@ -1469,5 +1469,14 @@
   "Hold Ctrl, Alt or Command with a key, or use a function key": "ஒரு விசையுடன் Ctrl, Alt அல்லது Command-ஐ அழுத்திப் பிடிக்கவும், அல்லது ஒரு செயல்பாட்டு விசையைப் பயன்படுத்தவும்",
   "Shortcut changed": "குறுக்குவழி மாற்றப்பட்டது",
   "The shortcut could not be saved on this computer": "இந்தக் கணினியில் குறுக்குவழியைச் சேமிக்க முடியவில்லை",
-  "Formatting for the selected text": "தேர்ந்தெடுத்த உரைக்கான வடிவமைப்பு"
+  "Formatting for the selected text": "தேர்ந்தெடுத்த உரைக்கான வடிவமைப்பு",
+  "{name} stopped and needs to restart": "{name} நின்றுவிட்டது, மீண்டும் தொடங்க வேண்டும்",
+  "{name} keeps stopping": "{name} திரும்பத் திரும்ப நின்றுவிடுகிறது",
+  "Work you have saved is safe.": "நீங்கள் சேமித்த வேலை பாதுகாப்பாக உள்ளது.",
+  "Changes you had not saved may be lost.": "நீங்கள் சேமிக்காத மாற்றங்கள் இழக்கப்படலாம்.",
+  "If it stops again, close {name}, restart your computer and open it again.": "இது மீண்டும் நின்றால், {name} ஐ மூடி, உங்கள் கணினியை மீண்டும் தொடங்கி, அதை மீண்டும் திறக்கவும்.",
+  "Restart": "மீண்டும் தொடங்கு",
+  "Some saved work in {name} was damaged": "{name} இல் சேமித்த சில வேலைகள் சேதமடைந்திருந்தன",
+  "{name} could not open it, so it has started without it. A copy of the damaged work is kept on this computer.": "{name} ஆல் அதைத் திறக்க முடியவில்லை, எனவே அது இல்லாமல் தொடங்கியுள்ளது. சேதமடைந்த வேலையின் நகல் இந்தக் கணினியில் வைக்கப்பட்டுள்ளது.",
+  "Save the damaged copy as a file": "சேதமடைந்த நகலைக் கோப்பாகச் சேமி"
 }

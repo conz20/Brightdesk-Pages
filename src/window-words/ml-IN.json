@@ -1469,5 +1469,14 @@
   "Hold Ctrl, Alt or Command with a key, or use a function key": "ഒരു കീയോടൊപ്പം Ctrl, Alt അല്ലെങ്കിൽ Command അമർത്തിപ്പിടിക്കുക, അല്ലെങ്കിൽ ഒരു ഫംഗ്ഷൻ കീ ഉപയോഗിക്കുക",
   "Shortcut changed": "കുറുക്കുവഴി മാറ്റി",
   "The shortcut could not be saved on this computer": "ഈ കമ്പ്യൂട്ടറിൽ കുറുക്കുവഴി സംരക്ഷിക്കാനായില്ല",
-  "Formatting for the selected text": "തിരഞ്ഞെടുത്ത വാചകത്തിനുള്ള ഫോർമാറ്റിംഗ്"
+  "Formatting for the selected text": "തിരഞ്ഞെടുത്ത വാചകത്തിനുള്ള ഫോർമാറ്റിംഗ്",
+  "{name} stopped and needs to restart": "{name} നിലച്ചു, വീണ്ടും ആരംഭിക്കേണ്ടതുണ്ട്",
+  "{name} keeps stopping": "{name} ആവർത്തിച്ച് നിലയ്ക്കുന്നു",
+  "Work you have saved is safe.": "നിങ്ങൾ സംരക്ഷിച്ച ജോലി സുരക്ഷിതമാണ്.",
+  "Changes you had not saved may be lost.": "നിങ്ങൾ സംരക്ഷിക്കാത്ത മാറ്റങ്ങൾ നഷ്ടപ്പെട്ടേക്കാം.",
+  "If it stops again, close {name}, restart your computer and open it again.": "ഇത് വീണ്ടും നിലച്ചാൽ, {name} അടയ്ക്കുക, കമ്പ്യൂട്ടർ വീണ്ടും ആരംഭിക്കുക, തുടർന്ന് അത് വീണ്ടും തുറക്കുക.",
+  "Restart": "വീണ്ടും ആരംഭിക്കുക",
+  "Some saved work in {name} was damaged": "{name}-ൽ സംരക്ഷിച്ച ചില ജോലികൾ കേടായിരുന്നു",
+  "{name} could not open it, so it has started without it. A copy of the damaged work is kept on this computer.": "{name}-ന് അത് തുറക്കാനായില്ല, അതിനാൽ അതില്ലാതെ ആരംഭിച്ചു. കേടായ ജോലിയുടെ ഒരു പകർപ്പ് ഈ കമ്പ്യൂട്ടറിൽ സൂക്ഷിച്ചിട്ടുണ്ട്.",
+  "Save the damaged copy as a file": "കേടായ പകർപ്പ് ഫയലായി സംരക്ഷിക്കുക"
 }

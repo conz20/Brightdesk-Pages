@@ -1469,5 +1469,14 @@
   "Hold Ctrl, Alt or Command with a key, or use a function key": "Țineți apăsat Ctrl, Alt sau Command împreună cu o tastă, sau folosiți o tastă funcțională",
   "Shortcut changed": "Comandă rapidă schimbată",
   "The shortcut could not be saved on this computer": "Comanda rapidă nu a putut fi salvată pe acest computer",
-  "Formatting for the selected text": "Formatarea textului selectat"
+  "Formatting for the selected text": "Formatarea textului selectat",
+  "{name} stopped and needs to restart": "{name} s-a oprit și trebuie repornit",
+  "{name} keeps stopping": "{name} se oprește în mod repetat",
+  "Work you have saved is safe.": "Lucrările salvate sunt în siguranță.",
+  "Changes you had not saved may be lost.": "Modificările nesalvate se pot pierde.",
+  "If it stops again, close {name}, restart your computer and open it again.": "Dacă se oprește din nou, închideți {name}, reporniți computerul și deschideți-l din nou.",
+  "Restart": "Repornire",
+  "Some saved work in {name} was damaged": "O parte din lucrările salvate în {name} era deteriorată",
+  "{name} could not open it, so it has started without it. A copy of the damaged work is kept on this computer.": "{name} nu a putut să o deschidă, așa că a pornit fără ea. O copie a lucrărilor deteriorate este păstrată pe acest computer.",
+  "Save the damaged copy as a file": "Salvați copia deteriorată ca fișier"
 }

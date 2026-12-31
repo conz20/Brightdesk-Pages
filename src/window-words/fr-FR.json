@@ -1469,5 +1469,14 @@
   "Hold Ctrl, Alt or Command with a key, or use a function key": "Maintenez Ctrl, Alt ou Commande avec une touche, ou utilisez une touche de fonction",
   "Shortcut changed": "Raccourci modifié",
   "The shortcut could not be saved on this computer": "Le raccourci n’a pas pu être enregistré sur cet ordinateur",
-  "Formatting for the selected text": "Mise en forme du texte sélectionné"
+  "Formatting for the selected text": "Mise en forme du texte sélectionné",
+  "{name} stopped and needs to restart": "{name} s’est arrêté et doit redémarrer",
+  "{name} keeps stopping": "{name} s’arrête à répétition",
+  "Work you have saved is safe.": "Le travail que vous avez enregistré est en sécurité.",
+  "Changes you had not saved may be lost.": "Les modifications non enregistrées peuvent être perdues.",
+  "If it stops again, close {name}, restart your computer and open it again.": "S’il s’arrête encore, fermez {name}, redémarrez votre ordinateur et ouvrez-le à nouveau.",
+  "Restart": "Redémarrer",
+  "Some saved work in {name} was damaged": "Une partie du travail enregistré dans {name} était endommagée",
+  "{name} could not open it, so it has started without it. A copy of the damaged work is kept on this computer.": "{name} n’a pas pu l’ouvrir et a donc démarré sans ce travail. Une copie du travail endommagé est conservée sur cet ordinateur.",
+  "Save the damaged copy as a file": "Enregistrer la copie endommagée dans un fichier"
 }

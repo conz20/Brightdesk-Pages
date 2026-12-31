@@ -1469,5 +1469,14 @@
   "Hold Ctrl, Alt or Command with a key, or use a function key": "Hold inne Ctrl, Alt eller Command sammen med en tast, eller bruk en funksjonstast",
   "Shortcut changed": "Hurtigtast endret",
   "The shortcut could not be saved on this computer": "Hurtigtasten kunne ikke lagres på denne datamaskinen",
-  "Formatting for the selected text": "Formatering for den merkede teksten"
+  "Formatting for the selected text": "Formatering for den merkede teksten",
+  "{name} stopped and needs to restart": "{name} sluttet å virke og må startes på nytt",
+  "{name} keeps stopping": "{name} slutter å virke gjentatte ganger",
+  "Work you have saved is safe.": "Arbeidet du har lagret, er trygt.",
+  "Changes you had not saved may be lost.": "Endringer du ikke hadde lagret, kan gå tapt.",
+  "If it stops again, close {name}, restart your computer and open it again.": "Hvis det skjer igjen, lukker du {name}, starter datamaskinen på nytt og åpner det igjen.",
+  "Restart": "Start på nytt",
+  "Some saved work in {name} was damaged": "Noe lagret arbeid i {name} var skadet",
+  "{name} could not open it, so it has started without it. A copy of the damaged work is kept on this computer.": "{name} kunne ikke åpne det og startet derfor uten det. En kopi av det skadede arbeidet er beholdt på denne datamaskinen.",
+  "Save the damaged copy as a file": "Lagre den skadede kopien som en fil"
 }

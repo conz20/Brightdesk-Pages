@@ -1469,5 +1469,14 @@
   "Hold Ctrl, Alt or Command with a key, or use a function key": "Houd Ctrl, Alt of Command ingedrukt met een toets, of gebruik een functietoets",
   "Shortcut changed": "Sneltoets gewijzigd",
   "The shortcut could not be saved on this computer": "De sneltoets kon niet op deze computer worden bewaard",
-  "Formatting for the selected text": "Opmaak voor de geselecteerde tekst"
+  "Formatting for the selected text": "Opmaak voor de geselecteerde tekst",
+  "{name} stopped and needs to restart": "{name} is gestopt en moet opnieuw worden gestart",
+  "{name} keeps stopping": "{name} stopt steeds opnieuw",
+  "Work you have saved is safe.": "Het werk dat u hebt opgeslagen, is veilig.",
+  "Changes you had not saved may be lost.": "Wijzigingen die u niet had opgeslagen, kunnen verloren gaan.",
+  "If it stops again, close {name}, restart your computer and open it again.": "Als het opnieuw stopt, sluit u {name}, start u de computer opnieuw op en opent u het weer.",
+  "Restart": "Opnieuw starten",
+  "Some saved work in {name} was damaged": "Een deel van het opgeslagen werk in {name} was beschadigd",
+  "{name} could not open it, so it has started without it. A copy of the damaged work is kept on this computer.": "{name} kon het niet openen en is daarom zonder dat werk gestart. Een kopie van het beschadigde werk wordt op deze computer bewaard.",
+  "Save the damaged copy as a file": "De beschadigde kopie als bestand opslaan"
 }
