@@ -1,3 +1,4 @@
+# brightdesk-archive-copy-reconciliation: bidirectional primary/copy coordination.
 name: Brightdesk archive emergency-copy reconciliation
 run-name: Brightdesk archive recovery reconciliation
 
@@ -113,7 +114,7 @@ jobs:
         env:
           RECOVERY_API_BASE: https://api.github.com
           RECOVERY_COPY_TOKEN: ${{ steps.recovery-copy-token.outputs.token }}
-          REQUIRE_RECOVERY_ENGINE: "true"
+          REQUIRE_RECOVERY_ENGINE: 'true'
           RECOVERY_ENGINE_BIN: ${{ github.workspace }}/brightdesk-archives-source/recovery-engine/target/release/brightdesk-recovery-engine
           ARCHIVE_SSH_URL: git@github.com:conz20/Brightdesk-Archives.git
         run: bash scripts/brightdesk-archive/reconcile-archive-copy.sh
