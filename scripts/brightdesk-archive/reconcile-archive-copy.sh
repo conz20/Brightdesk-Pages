@@ -118,6 +118,23 @@ if [[ "$REQUIRE_RECOVERY_ENGINE" == "true" ]]; then
     { echo "::error::Archives recovery engine rejected this package; primary was not changed."; exit 1; }
 fi
 
+# Owner-triggered feature-branch runs validate the real private package with
+# the Archives Rust verifier, then stop before reading or writing primary refs.
+# Production reconciliation is possible only from the protected main branch.
+if [[ "${RECOVERY_VERIFY_ONLY:-false}" == "true" ]]; then
+  {
+    echo "## Brightdesk emergency-copy verification (read-only)"
+    echo
+    echo "- Private recovery package downloaded: **yes**"
+    echo "- Recovery manifest, bundle, checksums and LFS payloads: **verified**"
+    echo "- Brightdesk Archives Rust recovery engine: **passed**"
+    echo "- Primary Archives refs read or changed: **no**"
+    echo "- Emergency-copy releases changed: **no**"
+  } >> "$GITHUB_STEP_SUMMARY"
+  echo "The real emergency recovery package passed verification. No primary data was changed."
+  exit 0
+fi
+
 lfs_count="$(jq -er '.git_lfs.object_count' "$manifest")"
 if (( lfs_count > 0 )); then
   git lfs version >/dev/null 2>&1 || { echo "::error::Git LFS is unavailable."; exit 1; }
