@@ -137,6 +137,8 @@ if (( lfs_count > 0 )); then
 fi
 
 request_id="copy-return-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+recovery_stamp="${RECOVERY_SNAPSHOT_STAMP:-$(date -u +%Y%m%dT%H%M%SZ)-run${GITHUB_RUN_ID}-attempt${GITHUB_RUN_ATTEMPT}}"
+[[ "$recovery_stamp" =~ ^[0-9]{8}T[0-9]{6}Z-run[0-9]+-attempt[0-9]+$ ]] || { echo "::error::The recovery snapshot name is invalid."; exit 1; }
 requested_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 primary_before="$work/primary-before.tsv"
 git ls-remote --refs "$ARCHIVE_SSH_URL" > "$primary_before" ||
@@ -203,15 +205,42 @@ while IFS=$'\t' read -r sha ref; do
     if [[ "$ref" != "refs/heads/$STATE_BRANCH" ]]; then
       conflict_count=$((conflict_count + 1))
     fi
-    # Preserve the emergency-copy version under a new, immutable reference.
+    # Preserve emergency-copy versions in Archives' normal saved-version
+    # namespace when possible, so its existing version browser can find them.
     # The original ref remains exactly as it was in primary Archives.
-    source_path="$(sed 's#^refs/##' <<< "$ref")"
-    recovery_ref="refs/brightdesk-recovery/from-copy/$source_path/$sha"
+    recovery_ref=""
+    if [[ "$ref" == refs/archive/* ]]; then
+      archive_path="${ref#refs/archive/}"
+      archive_repository="${archive_path%%/*}"
+      archive_relative="${archive_path#*/}"
+      case "$archive_relative" in
+        heads/*|tags/*)
+          snapshot_path="$archive_relative"
+          ;;
+        snapshots/*)
+          snapshot_tail="${archive_relative#snapshots/}"
+          snapshot_path="${snapshot_tail#*/}"
+          ;;
+        *)
+          snapshot_path=""
+          ;;
+      esac
+      if [[ "$snapshot_path" == heads/* || "$snapshot_path" == tags/* ]]; then
+        recovery_ref="refs/archive/$archive_repository/snapshots/$recovery_stamp/$snapshot_path"
+      fi
+    fi
+    if [[ -z "$recovery_ref" ]]; then
+      source_path="$(sed 's#^refs/##' <<< "$ref")"
+      recovery_ref="refs/brightdesk-recovery/from-copy/$source_path/$sha"
+    fi
     if [[ -z "${primary_sha[$recovery_ref]+present}" ]]; then
       printf '%s:%s\n' "$sha" "$recovery_ref" >> "$preserve"
       preserved_conflict_count=$((preserved_conflict_count + 1))
     elif [[ "${primary_sha[$recovery_ref]}" == "$sha" ]]; then
       preserved_conflict_count=$((preserved_conflict_count + 1))
+    else
+      echo "::error::A recovery reference already exists with different content. No existing primary reference was changed."
+      exit 1
     fi
   fi
 done < "$copy_refs"
