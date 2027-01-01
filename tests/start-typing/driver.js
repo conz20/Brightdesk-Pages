@@ -32,6 +32,12 @@ async function work(window) {
       throw new Error(`${error.message} Script: ${code.slice(0, 160)}`);
     });
   contents.debugger.attach("1.3");
+  // A test machine with no screen gives no window the focus, so keys would not reach the page.
+  // A person's window has the focus, so the test gives it the focus too.
+  await contents.debugger.sendCommand("Page.bringToFront");
+  await contents.debugger.sendCommand("Emulation.setFocusEmulationEnabled", {
+    enabled: true,
+  });
   const typeKeys = async (text) => {
     for (const key of text) {
       await contents.debugger.sendCommand("Input.dispatchKeyEvent", {
