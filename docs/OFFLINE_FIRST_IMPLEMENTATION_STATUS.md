@@ -105,3 +105,10 @@ Branch `feat/rust-word-rescue-2026-12-30`, made from main at `51d8a15b7bd48ab43c
   - `node --test tests/docx-document-engine.test.js` — 9 of 9 passed, 2 of them with the real engine.
   - `npm test` — 1207 tests: 1190 passed, 0 failed, 17 skipped.
 - **Installers:** `scripts/smoke-packaged-document-engine.js` now opens such a file through the packaged engine on each system. Windows and macOS are outstanding until it has run there.
+
+## Update checks send no identifier, 1 January 2027
+
+- **What was wrong:** the update library adds a lasting random number for each computer to every update check, and Brightdesk Pages did not stop it. That breaks section 4 of the contract.
+- **What changed:** every computer now sends the same word. `tests/update-privacy.test.js` runs the real library and reads the headers it would send.
+- **Also:** the steps for getting past a macOS security warning are gone from the install window, the installer's last screen and the README (owner's decision, 1 January 2027).
+- **Checked on Linux x86_64, Node.js 26.15.1.** An installed copy, Windows and macOS: outstanding.
