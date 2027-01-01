@@ -142,7 +142,16 @@ async function work(window) {
     ['tr-TR', 'kitapp', 'kitap'],
     ['el-GR', 'βιβλλίο', 'βιβλίο'],
     ['he-IL', 'מחשבבב', 'מחשב'],
-    ['da-DK', 'dokumment', 'dokument']
+    ['da-DK', 'dokumment', 'dokument'],
+    ['cs-CZ', 'dokumment', 'dokument'],
+    ['id-ID', 'sekolahh', 'sekolah'],
+    ['ko-KR', '학꾜', '학교'],
+    ['nb-NO', 'dokumment', 'dokument'],
+    ['pl-PL', 'dokumment', 'dokument'],
+    ['pt-BR', 'escolla', 'escola'],
+    ['sk-SK', 'dokumment', 'dokument'],
+    ['uk-UA', 'школла', 'школа'],
+    ['vi-VN', 'trườngg', 'trường']
   ];
   for (const [code, wrong, want] of process.platform === 'darwin' ? [] : cases) {
     const chosen = await choose(code);
@@ -152,7 +161,7 @@ async function work(window) {
     result.more.push({ code, want, supported: chosen.supported, choices: await rightClickWrong(wrong) });
     await run(`${menu}?.hidePopover(); 1`);
   }
-  result.polish = await choose('pl-PL');
+  result.finnish = await choose('fi-FI');
   result.asked = asked;
   contents.debugger.detach();
   return result;
