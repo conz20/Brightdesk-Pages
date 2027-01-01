@@ -52,7 +52,7 @@ jobs:
 
   native-engine:
     name: Build native document engine (${{ matrix.platform }})
-    if: github.event_name == 'pull_request' || github.event_name == 'schedule' || (github.event_name == 'push' && github.ref_name == 'feat/pages-document-engine-contract-v1')
+    if: github.event_name == 'schedule' || (github.event_name == 'push' && github.ref_name == 'feat/pages-document-engine-contract-v1')
     needs: test
     timeout-minutes: 90
     strategy:
@@ -165,7 +165,7 @@ jobs:
 
   build:
     name: Build ${{ matrix.platform }} desktop installer
-    if: (github.event_name == 'workflow_dispatch' && inputs.build_installers == true) || github.event_name == 'pull_request' || github.event_name == 'schedule'
+    if: (github.event_name == 'workflow_dispatch' && inputs.build_installers == true) || github.event_name == 'schedule'
     needs: test
     timeout-minutes: 90
     strategy:
@@ -195,6 +195,9 @@ jobs:
           sudo apt-get update
           sudo apt-get install --yes --no-install-recommends pkg-config libasound2-dev
       - run: npm run dist:desktop:${{ matrix.platform }}
+      - run: npm run verify:voice-native
+      - name: Verify the packaged native voice runtime
+        run: node scripts/verify-native-voice-runtime.js "release/apps/pages/${{ matrix.platform == 'win' && 'win-unpacked/resources' || matrix.platform == 'mac' && 'mac-universal/Brightdesk Pages.app/Contents/Resources' || 'linux-unpacked/resources' }}/native-host" --dictation
       - name: Check and start the Rust document engine from the installer's own package
         run: |
           node scripts/verify-packaged-document-engine.js ${{ matrix.platform }} release/apps/pages
