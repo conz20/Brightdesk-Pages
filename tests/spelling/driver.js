@@ -75,9 +75,9 @@ async function work(window) {
   // The checker marks a word a little after typing stops, so look again until it has, for up to 20 seconds.
   // The menu always has these; a spelling suggestion is any other choice.
   const always = new Set(['Cut', 'Copy', 'Paste', 'Link', 'New comment']);
-  const rightClickWrong = async word => {
+  const rightClickWrong = async (word, times = 40) => {
     let choices;
-    for (let i = 0; i < 40; i += 1) {
+    for (let i = 0; i < times; i += 1) {
       choices = await rightClick(word);
       if (choices.some(choice => !always.has(choice))) return choices;
       await run(`${menu}.hidePopover(); 1`);
@@ -151,14 +151,24 @@ async function work(window) {
     ['pt-BR', 'escolla', 'escola'],
     ['sk-SK', 'dokumment', 'dokument'],
     ['uk-UA', 'школла', 'школа'],
-    ['vi-VN', 'trườngg', 'trường']
+    ['vi-VN', 'trườngg', 'trường'],
+    // Checked by src/own-spelling.js, and then the built-in checker again in the same window.
+    ['ar-SA', 'مدرسسة', 'مدرسة'],
+    ['hu-HU', 'dokummentum', 'dokumentum'],
+    ['fil-PH', 'paaralann', 'paaralan'],
+    ['fr-FR', 'documment', 'document']
   ];
   for (const [code, wrong, want] of process.platform === 'darwin' ? [] : cases) {
     const chosen = await choose(code);
-    await run(`setPagesTracking(false); showPagesDocument(clone(defaults.pages)); editor.focus(); 1`);
-    await wait(500);
-    await typeKeys(`OK ${wrong} `); // Not first: Pages gives a first word a capital.
-    result.more.push({ code, want, supported: chosen.supported, choices: await rightClickWrong(wrong) });
+    // The built-in checker never looks again at a word typed while its list was still loading, so type it afresh then.
+    let choices = [];
+    for (let attempt = 0; attempt < 3 && !choices.includes(want); attempt += 1) {
+      await run(`${menu}?.hidePopover(); setPagesTracking(false); showPagesDocument(clone(defaults.pages)); editor.focus(); 1`);
+      await wait(500);
+      await typeKeys(`OK ${wrong} `); // Not first: Pages gives a first word a capital.
+      choices = await rightClickWrong(wrong, 8);
+    }
+    result.more.push({ code, want, supported: chosen.supported, choices });
     await run(`${menu}?.hidePopover(); 1`);
   }
   result.finnish = await choose('fi-FI');

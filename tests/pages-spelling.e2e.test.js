@@ -39,7 +39,7 @@ test(
     assert.deepEqual(seen.reloaded, ['sentense', 'anuther'], 'marked again after the language was changed');
     assert.ok(seen.tracked.includes('receive'), `suggestions: ${seen.tracked}`);
     assert.match(seen.trackedHtml, /<ins[^>]*>[^<]*receive/, 'the correction is marked as inserted');
-    if (process.platform !== 'darwin') assert.equal(seen.more.length, 22);
+    if (process.platform !== 'darwin') assert.equal(seen.more.length, 26);
     for (const { code, want, supported, choices } of seen.more) {
       assert.equal(supported, true, code);
       assert.ok(choices.includes(want), `${code} suggestions: ${choices}`);

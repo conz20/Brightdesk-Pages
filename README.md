@@ -421,6 +421,8 @@ Pages also has word lists for French, German, Spanish, Italian, Russian, Turkish
 
 The lists for French, Italian, Russian, Dutch, Swedish, Persian and Romanian are also the files Electron publishes. Those for German, Spanish, Turkish, Greek, Hebrew and Danish are made from the makers' own files with Chromium's converter, and so are those for Czech, Indonesian, Korean, Norwegian, Polish, Brazilian Portuguese, Slovak, Ukrainian and Vietnamese, from the packages of Ubuntu 24.04. `src/spelling/more-languages.json` has their SHA-256 and licences, `README-more-languages.txt` has the notes of their makers, and the source files are in Brightdesk-Localization. `src/more-spelling.js` puts a list where the checker looks when its language is chosen.
 
+Arabic, Hungarian and Filipino are checked by `src/own-spelling.js` on Windows and Linux, because the built-in checker has no good list for them. It runs Hunspell, the engine LibreOffice and Firefox use, in a thread of its own on this computer. `src/own-spelling/` has the engine, the lists and their licences, and each file's SHA-256 is checked before use. With these, 34 of the 60 languages have spelling.
+
 ### Grammar in the installed program
 
 The offline acceptance check on the installed program found that grammar checking did not work there: the grammar checker (harper.js) looked for its own file at an address with the space of "Brightdesk Pages" written as `%20`, and so never found it. `src/words-service.js` now reads that file from the real folder and hands it over; it stays on the computer. `tests/grammar-installed-folder.test.js` checks grammar from a folder named "Brightdesk Pages".
