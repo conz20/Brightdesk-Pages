@@ -9,7 +9,7 @@ const { getUpdaterPreferences } = require('../src/update-policy');
 test('Electron updater always waits for explicit download and installation actions', () => {
   assert.deepEqual(getUpdaterPreferences(), {
     autoDownload: false,
-    autoInstallOnAppQuit: false
+    autoInstallOnAppQuit: false, requestHeaders: { 'x-user-staging-id': 'none' }
   });
 });
 

@@ -1,10 +1,14 @@
 # brightdesk-archive-copy-reconciliation: bidirectional primary/copy coordination.
 name: Brightdesk archive emergency-copy reconciliation
-run-name: Brightdesk archive recovery ${{ github.event_name == 'push' && 'verification' || inputs.mode || 'reconciliation' }}
+run-name: Brightdesk archive recovery ${{ github.event_name == 'push' && 'verification' || github.event.schedule == '47 6 * * 0' && 'drill' || inputs.mode || 'reconciliation' }}
 
 on:
-  # The daily schedule is added only after a live rehearsal has passed. Backup
-  # and recovery share a lock, so they never change the state branch together.
+  # Daily, after the 03:17 UTC backup: return anything primary has lost. Weekly:
+  # a read-only drill. Backup and recovery share a lock, so they never change
+  # the state branch together.
+  schedule:
+    - cron: "47 4 * * *"
+    - cron: "47 6 * * 0"
   workflow_dispatch:
     inputs:
       mode:
@@ -13,6 +17,7 @@ on:
         default: rehearsal
         options:
           - rehearsal
+          - rehearsal-older-copy
           - reconciliation
           - drill
   # Owner pushes to this work branch run a real-package verification only.
@@ -25,10 +30,11 @@ permissions:
   contents: read
 
 concurrency:
-  # GitHub keeps one waiting run per queue. Branch checks only read, so they get
-  # their own queue and can never cancel a backup that is waiting its turn.
+  # Every run waits its turn; none replaces a backup that is already waiting.
+  # Branch checks only read, so they get their own queue.
   group: ${{ github.ref == 'refs/heads/main' && 'brightdesk-archive-self-recovery' || 'brightdesk-archive-recovery-branch-check' }}
   cancel-in-progress: false
+  queue: max
 
 jobs:
   reconcile:
@@ -37,7 +43,7 @@ jobs:
     env:
       # A drill verifies and fully restores the newest real recovery point in an
       # isolated folder. Like a branch run, it gets no write access at all.
-      READ_ONLY: ${{ github.ref != 'refs/heads/main' || inputs.mode == 'drill' }}
+      READ_ONLY: ${{ github.ref != 'refs/heads/main' || (inputs.mode == 'drill' || github.event.schedule == '47 6 * * 0') }}
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
@@ -73,7 +79,7 @@ jobs:
           private-key: ${{ secrets.BRIGHTDESK_APP_PRIVATE_KEY }}
           owner: ${{ github.repository_owner }}
           repositories: Brightdesk-Archives-Copy
-          permission-contents: ${{ github.ref == 'refs/heads/main' && inputs.mode != 'drill' && 'write' || 'read' }}
+          permission-contents: ${{ github.ref == 'refs/heads/main' && !(inputs.mode == 'drill' || github.event.schedule == '47 6 * * 0') && 'write' || 'read' }}
 
       - name: Set up the approved Brightdesk Rust toolchain
         uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # Rust 1.100.1
@@ -134,25 +140,34 @@ jobs:
           } >> "$GITHUB_ENV"
 
       # A rehearsal uses one made-up item: back it up, remove only that item from
-      # primary, then let the normal recovery bring it back.
+      # primary, then let the normal recovery bring it back. The older-copy
+      # rehearsal also makes a newer backup without the item, so recovery has to
+      # search back to an earlier recovery point to find it.
       - name: Rehearsal - add a made-up item to primary Archives
-        if: env.READ_ONLY == 'false' && inputs.mode == 'rehearsal'
+        if: env.READ_ONLY == 'false' && startsWith(inputs.mode, 'rehearsal')
         run: bash scripts/brightdesk-archive/rehearse-recovery.sh prepare
         env:
           ARCHIVE_SSH_URL: git@github.com:conz20/Brightdesk-Archives.git
 
       - name: Rehearsal - make a normal verified backup that includes it
-        if: env.READ_ONLY == 'false' && inputs.mode == 'rehearsal'
+        if: env.READ_ONLY == 'false' && startsWith(inputs.mode, 'rehearsal')
         run: bash scripts/brightdesk-archive/backup-archive-repository.sh
         env:
           ARCHIVE_READ_TOKEN: ${{ steps.archive-read-token.outputs.token }}
           RECOVERY_WRITE_TOKEN: ${{ steps.recovery-copy-token.outputs.token }}
 
       - name: Rehearsal - remove only the made-up item from primary
-        if: env.READ_ONLY == 'false' && inputs.mode == 'rehearsal'
+        if: env.READ_ONLY == 'false' && startsWith(inputs.mode, 'rehearsal')
         run: bash scripts/brightdesk-archive/rehearse-recovery.sh remove
         env:
           ARCHIVE_SSH_URL: git@github.com:conz20/Brightdesk-Archives.git
+
+      - name: Rehearsal - make a newer backup without it
+        if: env.READ_ONLY == 'false' && inputs.mode == 'rehearsal-older-copy'
+        run: bash scripts/brightdesk-archive/backup-archive-repository.sh
+        env:
+          ARCHIVE_READ_TOKEN: ${{ steps.archive-read-token.outputs.token }}
+          RECOVERY_WRITE_TOKEN: ${{ steps.recovery-copy-token.outputs.token }}
 
       - name: Verify actual recovery package or reconcile missing primary material
         shell: bash
@@ -166,7 +181,8 @@ jobs:
         run: bash scripts/brightdesk-archive/reconcile-archive-copy.sh
 
       - name: Rehearsal - confirm the item came back from the emergency copy
-        if: env.READ_ONLY == 'false' && inputs.mode == 'rehearsal'
+        if: env.READ_ONLY == 'false' && startsWith(inputs.mode, 'rehearsal')
         run: bash scripts/brightdesk-archive/rehearse-recovery.sh confirm
         env:
+          REHEARSAL_OLDER_COPY: ${{ inputs.mode == 'rehearsal-older-copy' }}
           ARCHIVE_SSH_URL: git@github.com:conz20/Brightdesk-Archives.git
