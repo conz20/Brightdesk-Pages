@@ -30,13 +30,25 @@
     return availableTabs[nextIndex];
   }
 
-  function getPresentationState(appId, preferenceIsCollapsed) {
+  function getPresentationState(appId, preferenceIsCollapsed, opened = false) {
     const collapsed = appId === 'pages' && preferenceIsCollapsed === true;
+    // A collapsed ribbon can be opened for a moment by clicking a tab; it then floats over the page.
+    const peeking = collapsed && opened === true;
     return Object.freeze({
       collapsed,
-      toolbarHidden: collapsed,
+      peeking,
+      toolbarHidden: collapsed && !peeking,
       expanded: !collapsed
     });
+  }
+
+  // Whether a collapsed ribbon is opened for a moment after this happens: a tab opens it, and a command,
+  // a click outside it, Escape or collapsing and expanding it close it again.
+  function nextPeek(collapsed, opened, happening) {
+    if (collapsed !== true) return false;
+    if (happening === 'tab') return true;
+    if (happening === 'command' || happening === 'outside' || happening === 'escape' || happening === 'toggle') return false;
+    return opened === true;
   }
 
   function executeQuickCommand(command, adapters) {
@@ -66,5 +78,5 @@
     return saved;
   }
 
-  return Object.freeze({ getNextTabKey, getPresentationState, executeQuickCommand });
+  return Object.freeze({ getNextTabKey, getPresentationState, nextPeek, executeQuickCommand });
 });

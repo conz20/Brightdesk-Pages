@@ -378,13 +378,26 @@ html.pages-window .pages-ribbon-fold-mark {
 html.pages-window .pages-ribbon-fold[aria-expanded="true"] { background: var(--pl-tint); border-color: var(--pl-accent); }
 html.pages-window #toolbar .ribbon-group.is-open .is-squeezed { display: flex; }
 
+/* A collapsed ribbon opened for a moment by clicking a tab floats over the page, under the tabs. */
+html.pages-window .workspace.pages-ribbon-collapsed.pages-ribbon-peek { position: relative; }
+html.pages-window .workspace.pages-ribbon-collapsed.pages-ribbon-peek #toolbar {
+  position: absolute; z-index: 55; right: 0; left: 0;
+  border-bottom: 1px solid var(--pages-rule, rgba(0, 0, 0, .12)); box-shadow: 0 8px 18px rgba(0, 0, 0, .18);
+}
 /* The small formatting bar over selected text (pages-mini-toolbar.js) */
 html.pages-window .pages-mini-toolbar {
-  position: fixed; z-index: 60; display: flex; align-items: center; gap: 2px; padding: 4px;
+  position: fixed; z-index: 60; display: flex; flex-direction: column; align-items: stretch; gap: 2px; padding: 4px;
   color: var(--pl-ink); background: var(--pl-ribbon); border: 1px solid var(--pl-line); border-radius: 8px;
   box-shadow: 0 6px 18px rgba(0, 0, 0, .2); transition: opacity .12s ease-out, translate .12s ease-out;
 }
 html.pages-window .pages-mini-toolbar .tool { height: 28px; min-width: 28px; }
+html.pages-window .pages-mini-toolbar .pages-mini-row { display: flex; align-items: center; gap: 2px; }
+html.pages-window .pages-mini-toolbar .pages-mini-select { height: 26px; font-size: 12px; }
+html.pages-window .pages-mini-toolbar .pages-mini-font-family { width: 132px; }
+html.pages-window .pages-mini-toolbar .pages-mini-font-size { width: 54px; min-width: 54px; margin-right: 4px; }
+/* Brightdesk's font menu replaces the two boxes, as on the ribbon; sized for the bar. */
+html.pages-window .pages-mini-toolbar .bd-font-menu[data-kind="font"] { width: 132px !important; }
+html.pages-window .pages-mini-toolbar .bd-font-menu[data-kind="size"] { width: 56px !important; margin-right: 4px; }
 @starting-style {
   html.pages-window .pages-mini-toolbar { opacity: 0; translate: 0 4px; }
   html.pages-window .pages-mini-toolbar.is-below { translate: 0 -4px; }
