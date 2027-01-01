@@ -156,6 +156,9 @@ async function work(window) {
     ['ar-SA', 'مدرسسة', 'مدرسة'],
     ['hu-HU', 'dokummentum', 'dokumentum'],
     ['fil-PH', 'paaralann', 'paaralan'],
+    ['fi-FI', 'asiakirrja', 'asiakirja'],
+    ['ms-MY', 'sekolahh', 'sekolah'],
+    ['ur-PK', 'کتابب', 'کتاب'],
     ['fr-FR', 'documment', 'document']
   ];
   for (const [code, wrong, want] of process.platform === 'darwin' ? [] : cases) {
@@ -171,7 +174,7 @@ async function work(window) {
     result.more.push({ code, want, supported: chosen.supported, choices });
     await run(`${menu}?.hidePopover(); 1`);
   }
-  result.finnish = await choose('fi-FI');
+  result.withoutList = await choose('sw-KE');
   result.asked = asked;
   contents.debugger.detach();
   return result;

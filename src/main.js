@@ -621,7 +621,7 @@ ipcMain.handle('languages:set-proofing', async (event, code) => {
   const session = mainWindow.webContents.session;
   const language = spelling || pack.proofingCode || pack.code;
   // Some languages have a word list in Pages. Windows also has lists of its own. Downloading them is blocked.
-  // Arabic, Filipino and Hungarian are checked by src/own-spelling.js.
+  // Some languages are checked by src/own-spelling.js.
   if (await useOwnSpelling(mainWindow.webContents, language)) return { ok: true, supported: true, code: language, spelling };
   const known = placeSpellingList(app.getPath('userData'), language) ||
     (process.platform === 'win32' && (session.availableSpellCheckerLanguages || []).includes(language));
