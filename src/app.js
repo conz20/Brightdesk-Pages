@@ -4018,7 +4018,8 @@ loadLocal();startAutosave();arrangePagesWindow();startPagesMiniToolbar();showPag
   applyTypingFont();
   try { await followComputerLanguage(); } catch (error) { console.warn('The language of this computer could not be used.', error); }
   try { await refreshRecoveryCandidate(); } catch(error) { console.error('Recovery copies could not be checked.',error); }
-  drawKeepingTypingPlace(render);
+  // The page is already on screen. Drawing it again would close an open font list and forget a font just picked.
+  if (state.view !== 'workspace') render();
   if (launchAppId === 'pages') {
     window.brightdesk.onFileWaiting(openWaitingPagesFile);
     await openWaitingPagesFile();

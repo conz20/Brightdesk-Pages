@@ -86,12 +86,15 @@ async function work(window) {
   await wait(300);
   result.whileFontsWait = await words();
 
+  // The page that is on screen now. Drawing it again would close an open font list and forget a picked font.
+  await run("window.pageBeforeFonts = editor.firstElementChild; 1");
   letFontsGo();
   await until(() => run("state.fontFamilies.length > 0"), "Reading the fonts");
   await wait(1500);
   await typeKeys("ds");
   await wait(500);
   result.afterFonts = await words();
+  result.samePage = await run("Boolean(window.pageBeforeFonts?.isConnected)");
   result.menu = await run('state.displayLanguage');
   result.saved = await run("state.docs.pages.html");
   contents.debugger.detach();

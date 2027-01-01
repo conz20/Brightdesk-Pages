@@ -77,6 +77,12 @@ test(
   },
 );
 
+test("the page is not drawn again when the fonts arrive, so an open font list stays open", options, () => {
+  const { error, samePage } = runPages();
+  assert.equal(error, undefined, error);
+  assert.equal(samePage, true);
+});
+
 test("the cursor stays where it is when the menus change to the language of the computer", options, () => {
   const { error, menu, whileFontsWait, afterFonts } = runPages("de-DE");
   assert.equal(error, undefined, error);
