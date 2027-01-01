@@ -9,6 +9,7 @@ const { createWordComments } = require('./word-comments');
 const { createWordPictures } = require('./word-pictures');
 const { createWordPages, pageFromWord } = require('./word-page');
 const { createWordSpacing } = require('./word-spacing');
+const { createWordTables } = require('./word-tables');
 const { notesFromWord, notesForWeb, runningFromWord } = require('./pages-running');
 const { inspectDocxPackage, WARNING_MESSAGES } = require('./docx-package-inspection');
 const { inspectDocxOpcPackage } = require('./docx-opc-inventory');
@@ -388,6 +389,7 @@ async function openOfficeFile(filePath, options = {}) {
         const fonts = createWordFontCarrier(docxSourceModel);
         const wordPages = createWordPages(docxSourceModel);
         const wordSpacing = createWordSpacing(docxSourceModel);
+        const wordTables = createWordTables(docxSourceModel);
         const documentXml = await zip.file('word/document.xml').async('string');
         const wordPictures = createWordPictures(documentXml);
         const wordComments = await createWordComments(async name => (await zip.file(name)?.async('string')) ?? null, documentXml);
@@ -407,12 +409,12 @@ async function openOfficeFile(filePath, options = {}) {
             transformDocument: document => {
               const styled = fonts.options.transformDocument(document);
               wordPictures.match(styled);
-              return wordPages.transformDocument(wordSpacing.transformDocument(styled));
+              return wordPages.transformDocument(wordSpacing.transformDocument(wordTables.transformDocument(styled)));
             }
           }
         );
         html = wordPages.finish(fonts.finish(notesFromWord(result.value), MAX_DOCUMENT_TEXT_BYTES));
-        html = wordSpacing.finish(html, MAX_DOCUMENT_TEXT_BYTES);
+        html = wordTables.finish(wordSpacing.finish(html, MAX_DOCUMENT_TEXT_BYTES));
         if (wordComments) {
           const commented = wordComments.finish(html, MAX_DOCUMENT_TEXT_BYTES);
           html = commented.html;

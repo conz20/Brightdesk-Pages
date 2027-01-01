@@ -234,6 +234,7 @@ window.BrightdeskPagesRichText = (() => {
           }
         : {}),
       ...(attribute('data-pages-columns') ? { columns: pagesLooks.readColumns(attribute('data-pages-columns')) } : {}),
+      ...(pagesLooks.readRoom(attribute('data-pages-room')) ? { room: pagesLooks.readRoom(attribute('data-pages-room')) } : {}),
       ...(table.tHead ? { heads: rows.filter(row => row.parentElement.tagName === 'THEAD').length } : {}),
       spans,
       rows: spans.map((line, row) =>
