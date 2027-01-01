@@ -575,6 +575,10 @@ The English wording says "products" instead of "apps", like the other Brightdesk
 
 The sample words in the document style previews on the Design tab are dark enough to read on every preview background. So is the "Start typing here…" hint on an empty page, on every page colour, in light and dark mode. `tests/readable-design-previews.test.js` checks both.
 
+### Words in every language
+
+The messages about saving, the keyboard shortcuts and dictation are shown in every menu language. They were written by an AI assistant and have not been checked by native speakers. `tests/shared-phrases.test.js` checks that no language lacks one.
+
 ### Mac microphone permission
 
 A signed Mac build blocks the microphone unless the installer declares it. `installer/entitlements.mac.plist` now does, so dictation and local voice conversion can ask for permission once the installers are signed. This has not been tested in a signed build, because signing credentials are not set up yet.
