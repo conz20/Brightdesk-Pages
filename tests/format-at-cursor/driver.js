@@ -91,13 +91,26 @@ async function work(window) {
     await wait(800);
     if (kind === "font") {
       // Click the row with exactly this name: the list also offers fonts whose names start the same way.
-      const at = await run(`(() => {
+      // The list is drawn as it is filtered, which takes longer on a busy computer, so wait for the row.
+      const findRow = () => run(`(() => {
         const row = [...document.querySelectorAll(':popover-open .bd-list-row')].find(r => r.querySelector('.bd-list-name')?.textContent === ${JSON.stringify(value)});
         if (!row) return null;
         const box = row.getBoundingClientRect();
         return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
       })()`);
-      if (!at) throw new Error(`${value} is not in the font list`);
+      let at = await findRow();
+      for (const end = Date.now() + 10000; !at && Date.now() < end; at = await findRow()) await wait(100);
+      if (!at) {
+        // What the window showed, so the cause can be found from the test's output alone.
+        const seen = await run(`JSON.stringify({
+          typed: document.querySelector(${JSON.stringify(box)})?.value,
+          focus: document.activeElement?.className || document.activeElement?.tagName,
+          open: [...document.querySelectorAll(':popover-open')].map(found => found.className),
+          rows: [...document.querySelectorAll(':popover-open .bd-list-row .bd-list-name')].slice(0, 6).map(found => found.textContent),
+          page: editor.innerText.slice(0, 80)
+        })`);
+        throw new Error(`${value} is not in the font list: ${seen}`);
+      }
       for (const type of ["mousePressed", "mouseReleased"]) await send("Input.dispatchMouseEvent", { type, ...at, button: "left", clickCount: 1 });
     } else await press("Enter", 13);
     await wait(600);

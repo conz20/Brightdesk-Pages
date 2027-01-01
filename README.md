@@ -469,6 +469,8 @@ The tests run on every change to Brightdesk Pages, on Linux and, for the window 
 
 The build-time `js-yaml` dependency is locked to patched version `4.3.3` to address GHSA-2xrw-5p2q-h55j, as in the other nine Brightdesk apps. This is a dependency and lockfile security update only; it does not change the product, customer data formats or how Pages works.
 
+The window check for a font chosen with nothing selected (`tests/pages-format-at-cursor.e2e.test.js`) waits up to 10 seconds for the font it types to appear in the list, and if it never does, says what the window showed, so a failure on a slower computer can be traced.
+
 ## Repository maintenance
 
 Brightdesk Pages includes automated repository maintenance checks and supporting scripts. These run outside the Pages application and are not bundled into the desktop app, do not add customer-facing screens or features, and do not change the app's offline-first behaviour. Changes to internal maintenance tooling are validated separately from the Pages product. Some of these checks run on a daily or weekly schedule. If one fails or stops running, an issue is opened in this repository. Recovery from a backup can also be rehearsed on request, using a made-up item only.
