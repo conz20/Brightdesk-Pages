@@ -37,7 +37,7 @@ test('controller grants only read access through the default workflow token', ()
 
 test('private checkout tokens remain read-only and diagnostic token is issue-only', () => {
   const source = fs.readFileSync(workflow, 'utf8');
-  assert.equal((source.match(/actions\/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc/g) || []).length, 7);
+  assert.equal((source.match(/actions\/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e/g) || []).length, 7);
   assert.equal((source.match(/repositories: \$\{\{ matrix\.project \}\}/g) || []).length, 4);
   assert.equal((source.match(/permission-contents: read/g) || []).length, 5);
   assert.equal((source.match(/permission-issues: write/g) || []).length, 2);
