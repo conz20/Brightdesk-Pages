@@ -2122,7 +2122,10 @@ function renderToolbar() {
         }
       });
     } else if (tab === 'home' && launchAppId === 'pages') addPagesHomeRibbon(toolbar);
-    else if (tab === 'developer') addPagesMacroTools(toolbar);
+    else if (tab === 'developer') {
+      addPagesMacroTools(toolbar);
+      addPagesFormTools(toolbar);
+    }
     else if (tab === 'help') addPagesHelpRibbon(toolbar);
     else if (tab === 'mailings') addPagesMailingsRibbon(toolbar);
     else if (launchAppId === 'pages' && tab === 'insert') addPagesInsertRibbon(toolbar);

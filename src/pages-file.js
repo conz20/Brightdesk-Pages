@@ -116,9 +116,29 @@ function arrangePagesFileArea() {
         ['txt', 'Plain text', 'Only the words.']
       ].map(([format, caption, about]) => ({ caption, about, drawing: 'file', pick: () => void exportPagesAs(format) })),
       settings: [
-        window.BrightdeskPagesTypingWindow.settings(),
+        { ...window.BrightdeskPagesTypingWindow.settings(), group: 'Language', drawing: 'typing' },
+        {
+          title: 'View',
+          group: 'Display',
+          drawing: 'view',
+          items: [{ caption: 'Navigation pane', current: pagesNavigationIsOpen, pick: () => setPagesNavigationOpen(!pagesNavigationIsOpen()) }]
+        },
+        {
+          title: 'Grammar',
+          group: 'Language',
+          drawing: 'proofing',
+          items: [{ caption: 'Underline while I type', current: pagesGrammarIsOn, pick: () => setPagesGrammarOn(!pagesGrammarIsOn()) }]
+        },
+        {
+          title: 'Track changes',
+          group: 'Document',
+          drawing: 'review',
+          items: [{ caption: 'Name on comments and changes', about: pagesReviewer, pick: askPagesReviewer }]
+        },
         {
           title: 'Ribbon',
+          group: 'Display',
+          drawing: 'ribbon',
           items: [
             { caption: 'Show the Developer tab', current: isPagesDeveloperTabShown, pick: () => showPagesDeveloperTab(!isPagesDeveloperTabShown()) },
             { caption: 'Customise the ribbon', about: 'Change the tabs and make your own', pick: () => customisePagesRibbon() }

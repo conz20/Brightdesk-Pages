@@ -56,6 +56,7 @@ test('a macro is recorded and does the same work again, offline', { skip: !enabl
     ]);
     assert.equal(steps.tabsOff.includes('Developer'), false);
     assert.equal(steps.listWhileHidden, 'Macros', 'Alt+F8 opens the list while the tab is hidden');
+    assert.deepEqual([steps.boxes, steps.listBox, steps.protects], [['tick'], 'List to choose from', true]);
     assert.deepEqual(steps.paused.steps, [
       { do: 'write', text: 'in' },
       { do: 'write', text: 'again' }
