@@ -461,6 +461,10 @@ The installer builds the pinned local RVC CPU host and matching oneDNN THREADPOO
 
 Every pull request that changes code, tests, settings or build files must also update this README (`.github/workflows/readme-freshness.yml`). Dependabot pull requests that only change dependency and workflow files (`package.json`, `package-lock.json`, `Cargo.toml`, `Cargo.lock` and `.github/workflows`) are let through, because Dependabot cannot edit this README; anything else added to them still needs a README update.
 
+## The former Suite
+
+Brightdesk Pages is a product of its own. The former Suite's welcome page, product list and product centre have been removed. If saved settings cannot be read, Pages still opens.
+
 ## While the window opens
 
 Nothing is drawn until the Brightdesk Pages window has started. Before this, the page the window is built from showed for a moment each time the window opened.
