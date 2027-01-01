@@ -77,6 +77,17 @@ test('the last drawing of the start-up does not move the cursor of someone who i
 });
 
 test(
+  "changing to the language of the computer does not move the cursor of someone who is typing",
+  options,
+  () => {
+    const { error, otherLanguage, languageMidWord } = runPages();
+    assert.equal(error, undefined, error);
+    assert.ok(otherLanguage, "a second installed language to change to");
+    assert.match(languageMidWord, /Second words and more and then/);
+  },
+);
+
+test(
   "the Save button on Save as has its own look before the Print page was ever opened",
   options,
   () => {
