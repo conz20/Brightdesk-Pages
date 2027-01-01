@@ -385,12 +385,17 @@ html.pages-window .pages-ribbon-fold-mark {
 html.pages-window .pages-ribbon-fold[aria-expanded="true"] { background: var(--pl-tint); border-color: var(--pl-accent); }
 html.pages-window #toolbar .ribbon-group.is-open .is-squeezed { display: flex; }
 
+/* Selected text on the dark page: the shared pale highlight made light text unreadable, so dark mode
+   uses a deep highlight from the Pages accent with white text (about 8 to 1 contrast). */
+html.pages-window.pages-dark-mode ::selection { color: #fff; background: color-mix(in srgb, var(--pl-accent) 38%, #1b1b1f); }
+
 /* A collapsed ribbon opened for a moment by clicking a tab floats over the page, under the tabs. */
 html.pages-window .workspace.pages-ribbon-collapsed.pages-ribbon-peek { position: relative; }
 html.pages-window .workspace.pages-ribbon-collapsed.pages-ribbon-peek #toolbar {
   position: absolute; z-index: 55; right: 0; left: 0;
   border-bottom: 1px solid var(--pages-rule, rgba(0, 0, 0, .12)); box-shadow: 0 8px 18px rgba(0, 0, 0, .18);
 }
+
 /* The small formatting bar over selected text (pages-mini-toolbar.js) */
 html.pages-window .pages-mini-toolbar {
   position: fixed; z-index: 60; display: flex; flex-direction: column; align-items: stretch; gap: 2px; padding: 4px;

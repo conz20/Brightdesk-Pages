@@ -49,7 +49,7 @@ A development-only sidecar test, documentation, compilation or generic CI job do
 
 ## Packaged Rust evidence, 20 December 2026
 
-Commit `4682783c7c5db51588449b0d4b3fa98555740320`, Node.js 26.14.0, Rust 1.100.1, Electron 45.8.0, GitHub-hosted runners.
+Commit `4682783c7c5db51588449b0d4b3fa98555740320`, Node.js 26.14.0, Rust 1.101.0, Electron 45.8.0, GitHub-hosted runners.
 
 | Build | Result | Rust inside the packaged program |
 | --- | --- | --- |
@@ -111,7 +111,7 @@ Branch `feat/rust-word-rescue-2026-12-30`, made from main at `51d8a15b7bd48ab43c
 - **What it does:** when JavaScript cannot read a Word file, the installed document engine reads it (`document.importDocx`, then `document.exportHtml`). The window cleans the result like any other opened document, and the usual size limits apply. The engine has no network access.
 - **What it is for:** valid files beyond the limits of the JavaScript reader. Tried with the real engine: 14 tables inside each other, content controls nested 40 deep and 260,000 pieces of text open; damaged XML and an unknown namespace are refused by the engine too.
 - **Never tried this way:** files with a DOCTYPE or entity declaration, files that fail the package safety checks, and files with a password. If the engine stops, the usual message is shown.
-- **Commands and results (Linux x86_64 container, Node.js 26.14.0, Rust 1.100.1):**
+- **Commands and results (Linux x86_64 container, Node.js 26.14.0, Rust 1.101.0):**
   - `node scripts/build-document-engine.js linux` — built.
   - `node --test tests/docx-document-engine.test.js` — 9 of 9 passed, 2 of them with the real engine.
   - `npm test` — 1207 tests: 1190 passed, 0 failed, 17 skipped.
@@ -123,3 +123,14 @@ Branch `feat/rust-word-rescue-2026-12-30`, made from main at `51d8a15b7bd48ab43c
 - **What changed:** every computer now sends the same word. `tests/update-privacy.test.js` runs the real library and reads the headers it would send.
 - **Also:** the steps for getting past a macOS security warning are gone from the install window, the installer's last screen and the README (owner's decision, 1 January 2027).
 - **Checked on Linux x86_64, Node.js 26.15.1.** An installed copy, Windows and macOS: outstanding.
+
+## Typing before the fonts are listed, 1 January 2027
+
+Branch `fix/typing-after-start-redraw-2027-01-01`.
+
+- **What went wrong:** since 30 December 2026 the start-up asked for the list of fonts before it drew the page. Until the list arrived there was nothing to type in, so words typed early were lost. Work that was already saved was not changed.
+- **Where it showed:** the installed check on macOS (Apple silicon) stopped at its first typed words in runs 52840700518 and 52963487651. It passed on 29 December on the same Mac image.
+- **What changed:** the page is drawn first and the fonts are read afterwards. The page is not drawn again when the fonts arrive, because that closed an open font list and forgot a font just picked (`fix/font-list-during-start-2027-01-01`). The earlier drawing keeps the cursor with `drawKeepingTypingPlace` (#467). The language of the computer is set before the page is drawn; on a German computer the change of the menus used to move the cursor to the front ("dsEarly wor").
+- **Test:** `tests/pages-slow-start.e2e.test.js` holds the list of fonts back and types meanwhile. Both checks fail without the change and pass with it (Linux x86_64 container, Node.js 26.15.1). `npm test`: 1229 tests, 1207 passed, 0 failed, 22 skipped. `npm run test:offline`: 18 of 18 passed.
+- **Windows:** the first version of this change failed the offline check on GitHub ("dsEarly wor"), because a US English computer changes its menu language since the English variants were added. Setting the language before drawing cures it on Linux; the Windows check has to run again.
+- **macOS:** the installed check passed on Apple silicon with the first version of this change (commit fc084fb, run 52994883368). It is outstanding for the version joined with #467.
