@@ -2,3 +2,5 @@
 # system. Without this, a Windows checkout changes the line endings of the licence texts, so they
 # no longer match their checksums and the installers would ship altered copies.
 vendor/brightdesk-fonts/** -text
+# Checked by SHA-256 before use, so Git on Windows must not change their line endings.
+src/own-spelling/** -text
