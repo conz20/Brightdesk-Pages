@@ -119,7 +119,10 @@ function arrangePagesFileArea() {
         window.BrightdeskPagesTypingWindow.settings(),
         {
           title: 'Ribbon',
-          items: [{ caption: 'Customise the ribbon', about: 'Change the tabs and make your own', pick: () => customisePagesRibbon() }]
+          items: [
+            { caption: 'Show the Developer tab', current: isPagesDeveloperTabShown, pick: () => showPagesDeveloperTab(!isPagesDeveloperTabShown()) },
+            { caption: 'Customise the ribbon', about: 'Change the tabs and make your own', pick: () => customisePagesRibbon() }
+          ]
         }
       ],
       facts: () => {

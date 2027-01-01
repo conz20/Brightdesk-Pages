@@ -26,6 +26,8 @@
     slide: 'M3 6h18v12H3z',
     notesPage: 'M5 3h14v18H5zM8 6h8v6H8zM8 15h8M8 18h6',
     outline: 'M5 3h14v18H5zM8 8h8M10 12h6M10 16h6',
+    ticked: 'M4 4h16v16H4zM8 12.500l3 3 5.500-7',
+    unticked: 'M4 4h16v16H4z',
     handout: 'M5 3h14v18H5zM8 6h8v5H8zM8 13h8v5H8z'
   };
 
@@ -326,7 +328,7 @@ html:is(.bd-dark, .pages-dark-mode) .bd-file-area { --fa-rail: #2b2b30; --fa-des
                     pick();
                   });
                 }
-                const button = row(current() ? 'check' : 'line', caption, current() ? 'On' : 'Off', () => {
+                const button = row(current() ? 'ticked' : 'unticked', caption, current() ? 'On' : 'Off', () => {
                   pick();
                   show('options');
                 });

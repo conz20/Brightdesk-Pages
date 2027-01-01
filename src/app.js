@@ -490,7 +490,7 @@ const ribbonTabs = {
 };
 if (launchAppId === 'pages') {
   ribbonTabs.pages.splice(ribbonTabs.pages.indexOf('review'), 0, 'mailings');
-  ribbonTabs.pages.push('help');
+  ribbonTabs.pages.push('developer', 'help');
 }
 function ribbonGroup(toolbar, label) {
   const group = document.createElement('div'); group.className = 'ribbon-group';
@@ -513,8 +513,9 @@ function shownPagesRibbonTabs() {
 function canOpenPagesRibbonTab(tabKey) {
   return (ribbonTabs[state.app] || ['home']).includes(tabKey) || shownPagesRibbonTabs().includes(tabKey);
 }
+const pagesTabName = tabKey => (tabKey === 'developer' ? 'Developer' : t(`ribbon.${tabKey}`));
 function pagesRibbonCaption(tabKey) {
-  return pagesOwnRibbon?.tabOf(pagesRibbonModel(), tabKey)?.name ?? t(`ribbon.${tabKey}`);
+  return pagesOwnRibbon?.tabOf(pagesRibbonModel(), tabKey)?.name ?? pagesTabName(tabKey);
 }
 // Every command on the usual tabs, by the English name a button is found by in every language.
 function pagesRibbonCommands() {
@@ -536,17 +537,24 @@ function pagesRibbonCommands() {
 function customisePagesRibbon() {
   pagesOwnRibbon.edit({
     builtIns: ribbonTabs.pages,
-    nameOf: tabKey => t(`ribbon.${tabKey}`),
+    nameOf: pagesTabName,
     commands: pagesRibbonCommands,
     model: pagesRibbonModel,
-    changed: model => {
-      pagesOwnRibbonModel = model;
-      const kept = pagesOwnRibbon.save(localStorage, model);
-      if (!shownPagesRibbonTabs().includes(state.ribbonTab)) state.ribbonTab = 'home';
-      renderToolbar();
-      return kept;
-    }
+    changed: keepPagesRibbon
   });
+}
+function keepPagesRibbon(model) {
+  pagesOwnRibbonModel = model;
+  const kept = pagesOwnRibbon.save(localStorage, model);
+  if (!shownPagesRibbonTabs().includes(state.ribbonTab)) state.ribbonTab = 'home';
+  renderToolbar();
+  return kept;
+}
+const isPagesDeveloperTabShown = () => shownPagesRibbonTabs().includes('developer');
+function showPagesDeveloperTab(on) {
+  const model = pagesRibbonModel();
+  pagesOwnRibbon.setShown(model, 'developer', on, ribbonTabs.pages);
+  if (!keepPagesRibbon(model)) setStatus('The ribbon could not be saved on this computer');
 }
 function selectPagesRibbonTab(tabKey, focus = false) {
   if (!canOpenPagesRibbonTab(tabKey)) return;
@@ -2114,6 +2122,7 @@ function renderToolbar() {
         }
       });
     } else if (tab === 'home' && launchAppId === 'pages') addPagesHomeRibbon(toolbar);
+    else if (tab === 'developer') addPagesMacroTools(toolbar);
     else if (tab === 'help') addPagesHelpRibbon(toolbar);
     else if (tab === 'mailings') addPagesMailingsRibbon(toolbar);
     else if (launchAppId === 'pages' && tab === 'insert') addPagesInsertRibbon(toolbar);
@@ -2207,7 +2216,6 @@ function renderToolbar() {
       if (launchAppId === 'pages') addButton(view, label('focusMode'), togglePagesFocusMode);
       else addButton(view, label('focusMode'), () => { state.focusMode = !state.focusMode; $('workspace').classList.toggle('focus-mode', state.focusMode);
     $('workspace').classList.toggle('todo-mode', state.app === 'todo'); });
-      if (launchAppId === 'pages') addPagesMacroTools(toolbar);
     }
   } else if (app === 'sheets') {
     if (tab === 'home') {

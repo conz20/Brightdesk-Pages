@@ -60,6 +60,17 @@ Commit `4682783c7c5db51588449b0d4b3fa98555740320`, Node.js 26.14.0, Rust 1.101.0
 | [Build native document engine (mac)](https://github.com/conz20/Brightdesk-Pages/actions/runs/50559958623/job/156009268467) | success | Engine started offline and laid out a document; the product launched and restarted |
 | [Build linux desktop installer](https://github.com/conz20/Brightdesk-Pages/actions/runs/50559958623/job/156009268464) | success | Engine checked and started from the installer's own package |
 
+## Developer tab and Pause recording, 2 January 2027
+
+Branch `feat/developer-tab`, made from main at `b825dba45196aad1d9e757e3ff9c6b656edd543c`.
+
+- **What it does:** the macro buttons are on a Developer tab that is hidden until somebody turns it on under File, Options, or Customise the ribbon. The choice is kept on this computer. Pause recording leaves out what is done until Resume recording. Nothing here makes a request.
+- **Commands and results (Linux x86_64 container, Node.js 26.15.1, Electron from package-lock):**
+  - `npm test`: 1369 tests: 1341 passed, 0 failed, 28 skipped.
+  - `BRIGHTDESK_OFFLINE_E2E=1 xvfb-run -a node --test tests/macros.e2e.test.js`: 1 of 1 passed. In a real window with the network off, the tab is hidden at first, stays after the window loads again once it is on, and goes when it is turned off. Alt+F8 opens the list while it is hidden. No request was attempted.
+  - `BRIGHTDESK_OFFLINE_E2E=1 xvfb-run -a node --test tests/pages-own-ribbon.e2e.test.js`: 1 of 1 passed.
+- **Windows and macOS:** outstanding until the checks have run there.
+
 ## Macros, 1 January 2027
 
 Branch `feat/macros`, made from main at `151bcafd333aaab903ad0bc1dc1110b3ff6952a4`.

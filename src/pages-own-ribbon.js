@@ -18,6 +18,8 @@
   });
   const OWN = "own-";
   const ALWAYS = "home";
+  // Tabs that are not on the ribbon until somebody shows them. Saved choices name the ones that are shown.
+  const OPTIONAL = ["developer"];
 
   const cleanName = (value) =>
     typeof value === "string"
@@ -30,7 +32,12 @@
     value.trim() === value &&
     value.length > 0 &&
     value.length <= LIMITS.caption;
-  const empty = () => ({ version: 1, order: [], hidden: [], tabs: [] });
+  const empty = (builtIns) => ({
+    version: 1,
+    order: [],
+    hidden: OPTIONAL.filter((key) => builtIns.includes(key)),
+    tabs: [],
+  });
   const ownKey = (tab) => OWN + tab.id;
   const isOwnKey = (key) => typeof key === "string" && key.startsWith(OWN);
 
@@ -40,7 +47,7 @@
     try {
       saved = typeof raw === "string" ? JSON.parse(raw) : raw;
     } catch {
-      return empty();
+      return empty(builtIns);
     }
     if (
       !saved ||
@@ -48,8 +55,8 @@
       Array.isArray(saved) ||
       saved.version !== 1
     )
-      return empty();
-    const model = empty();
+      return empty(builtIns);
+    const model = empty(builtIns);
     const tabIds = new Set();
     for (const tab of Array.isArray(saved.tabs) ? saved.tabs : []) {
       if (model.tabs.length >= LIMITS.tabs) break;
@@ -94,6 +101,16 @@
         ),
       ),
     ];
+    const wanted = Array.isArray(saved.shown) ? saved.shown : [];
+    for (const key of OPTIONAL) {
+      if (!builtIns.includes(key)) continue;
+      model.hidden = model.hidden.filter((one) => one !== key);
+      if (!wanted.includes(key)) model.hidden.push(key);
+      // An order that was saved before this tab was made gets it in its usual place, before Help.
+      const help = model.order.indexOf("help");
+      if (help >= 0 && !model.order.includes(key))
+        model.order.splice(help, 0, key);
+    }
     return model;
   }
 
@@ -226,12 +243,21 @@
     try {
       return read(storage.getItem(STORE), builtIns);
     } catch {
-      return empty();
+      return empty(builtIns);
     }
   }
   function save(storage, model) {
     try {
-      storage.setItem(STORE, JSON.stringify(model));
+      const chosen = OPTIONAL.filter((key) => !model.hidden.includes(key));
+      const hidden = model.hidden.filter((key) => !OPTIONAL.includes(key));
+      storage.setItem(
+        STORE,
+        JSON.stringify({
+          ...model,
+          hidden,
+          ...(chosen.length ? { shown: chosen } : {}),
+        }),
+      );
       return true;
     } catch {
       return false;
@@ -435,7 +461,7 @@
       ),
     );
     const reset = button("Reset the ribbon", () => {
-      Object.assign(model, empty());
+      Object.assign(model, empty(env.builtIns));
       place = { tab: ALWAYS };
       return null;
     });
@@ -451,7 +477,8 @@
       showHide.disabled = !builtIn || place.tab === ALWAYS;
       showHide.textContent =
         builtIn && model.hidden.includes(place.tab) ? "Show" : "Hide";
-      reset.disabled = JSON.stringify(model) === JSON.stringify(empty());
+      reset.disabled =
+        JSON.stringify(model) === JSON.stringify(empty(env.builtIns));
     }
 
     const left = make("div", { className: "pages-own-ribbon-column" });
