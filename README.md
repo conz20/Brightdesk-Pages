@@ -35,14 +35,37 @@ Brightdesk Pages is its own separate program. It opens, works and closes without
 
 ## Languages
 
-The window of Pages, its menus and its File area can be shown in 59 languages: English (Australia), English for the United States, the United Kingdom, Canada, New Zealand, Ireland, South Africa and India (the same words, with each country's spelling, such as color and organize in American English; the help for printing and every other part of the window is included), Amharic, Arabic, Bengali, Burmese, Chinese (Simplified and Traditional), Czech, Danish, Dutch, Filipino, Finnish, French, German, Greek, Gujarati, Hausa, Hebrew, Hindi, Hungarian, Igbo, Indonesian, Italian, Japanese, Kannada, Khmer, Korean, Malay, Malayalam, Marathi, Nepali, Norwegian (Bokmål), Persian, Polish, Portuguese (Brazil), Punjabi, Romanian, Russian, Sinhala, Slovak, Spanish, Swahili, Swedish, Tamil, Telugu, Thai, Turkish, Ukrainian, Urdu, Vietnamese, Yoruba and Zulu. Arabic, Hebrew, Persian and Urdu are shown right to left.
+The window of Pages, its menus and its File area can be shown in 60 languages. The nine kinds of English differ only in spelling. The help for printing is included too. Arabic, Hebrew, Persian and Urdu are shown right to left.
+
+| No. | Language | No. | Language | No. | Language |
+| ---: | --- | ---: | --- | ---: | --- |
+| 1 | English (Australia) | 21 | French (France): Français (France) | 41 | Persian: فارسی |
+| 2 | English (United States) | 22 | German (Germany): Deutsch (Deutschland) | 42 | Polish: Polski |
+| 3 | English (United Kingdom) | 23 | Greek: Ελληνικά | 43 | Portuguese (Brazil): Português (Brasil) |
+| 4 | English (Canada) | 24 | Gujarati: ગુજરાતી | 44 | Punjabi: ਪੰਜਾਬੀ |
+| 5 | English (New Zealand) | 25 | Hausa | 45 | Romanian: Română |
+| 6 | English (Ireland) | 26 | Hebrew: עברית | 46 | Russian: Русский |
+| 7 | English (South Africa) | 27 | Hindi: हिन्दी | 47 | Sinhala: සිංහල |
+| 8 | English (India) | 28 | Hungarian: Magyar | 48 | Slovak: Slovenčina |
+| 9 | English (Singapore) | 29 | Igbo: Asụsụ Igbo | 49 | Spanish (Spain): Español (España) |
+| 10 | Amharic: አማርኛ | 30 | Indonesian: Bahasa Indonesia | 50 | Swahili: Kiswahili |
+| 11 | Arabic: العربية | 31 | Italian: Italiano | 51 | Swedish: Svenska |
+| 12 | Bengali: বাংলা | 32 | Japanese: 日本語 | 52 | Tamil: தமிழ் |
+| 13 | Burmese: မြန်မာ | 33 | Kannada: ಕನ್ನಡ | 53 | Telugu: తెలుగు |
+| 14 | Chinese (Simplified): 简体中文 | 34 | Khmer: ខ្មែរ | 54 | Thai: ไทย |
+| 15 | Chinese (Traditional): 繁體中文 | 35 | Korean: 한국어 | 55 | Turkish: Türkçe |
+| 16 | Czech: Čeština | 36 | Malay: Bahasa Melayu | 56 | Ukrainian: Українська |
+| 17 | Danish: Dansk | 37 | Malayalam: മലയാളം | 57 | Urdu: اردو |
+| 18 | Dutch: Nederlands | 38 | Marathi: मराठी | 58 | Vietnamese: Tiếng Việt |
+| 19 | Filipino | 39 | Nepali: नेपाली | 59 | Yoruba: Yorùbá |
+| 20 | Finnish: Suomi | 40 | Norwegian: Norsk bokmål | 60 | Zulu: isiZulu |
 
 - **Words typed while a Word document is opening are saved**: Pages now compares a Word document with how it opened. Before, words typed in the first moment could be left out when saving to Word, without a warning. The offline check types at that exact moment, in a letter with a table and in a plain letter.
 - **Installer security fix (plist)**: the installer maker now uses plist 6.0.0, which fixes the binary parser problem GHSA-rwwr-mcmf-whxp. `tests/plist-security.test.js` keeps it that way until electron-builder ships the fix itself.
 - **Follows this computer the first time it opens.** Pages reads the computer's own language and region (never the internet, an address or any online service) and sets four things: the menu language, the spelling language, the dictation language and a typing font for that language's writing system. Each can be changed under Help, Languages, and a choice the person makes is kept: detection never changes it again. **Use this computer's language** on the same page follows the computer once more. Somebody who already used Pages before keeps their settings.
 - When the computer's language has no menus yet, the menus are in English and the language page says so. Spelling, dictation and the font are still set where this copy has them. Dictate in this product has offline speech files for 19 languages (English, Bahasa Indonesia, Bahasa Melayu, Deutsch, Español, Français, Italiano, Nederlands, Polski, Português, Svenska, Tiếng Việt, Türkçe, Русский, Українська, ไทย, 中文, 日本語, 한국어). For any other language, dictation types English and the language page says dictation in that language is not available offline yet; the rest keeps working.
 - The typing font is chosen only from fonts already on this computer, such as Noto Sans Thai, Noto Sans Arabic or Noto Sans JP. A free font that needs a download is only suggested by name; it is downloaded from the Brightdesk-Fonts catalogue only if the person chooses it.
-- `src/language-catalogue.json` lists 102 languages: the ones offered by [Microsoft 365 Apps](https://learn.microsoft.com/en-us/microsoft-365-apps/deploy/overview-deploying-languages-microsoft-365-apps) (all 95) and by [Google](https://support.google.com/accounts/answer/32047?hl=en) ([Docs](https://support.google.com/docs/answer/187189?hl=en)), plus Burmese and Khmer, which Brightdesk already had, with the writing systems a font needs for each. Menus are shown in 59 of them so far (56 translated, such as Portuguese (Portugal) using the Brazilian wording, and 3 kinds of English); the other 43 show English menus until their translations are added. The catalogue marks each translated menu as machine-made and not yet checked by a native speaker. `src/language-detection.js` makes the choices and is tested in `tests/language-detection.test.js` and, in the real window, `tests/language-detection.e2e.test.js`.
+- `src/language-catalogue.json` lists 108 languages: the ones offered by [Microsoft 365 Apps](https://learn.microsoft.com/en-us/microsoft-365-apps/deploy/overview-deploying-languages-microsoft-365-apps) (all 95) and by [Google](https://support.google.com/accounts/answer/32047?hl=en) ([Docs](https://support.google.com/docs/answer/187189?hl=en)), plus Amharic, Burmese, Khmer and seven more kinds of English, which Brightdesk added, with the writing systems a font needs for each. Menus are shown in 65 of them so far (56 translated, such as Portuguese (Portugal) using the Brazilian wording, and 9 kinds of English); the other 43 show English menus until their translations are added. The catalogue marks each translated menu as machine-made and not yet checked by a native speaker. `src/language-detection.js` makes the choices and is tested in `tests/language-detection.test.js` and, in the real window, `tests/language-detection.e2e.test.js`.
 - Command search finds a command by its name in the chosen language and by its English name.
 - Only the window is translated. Documents, file names and your own style names stay as you wrote them.
 - **Not yet read by native speakers.** The translations were written by an AI assistant. Corrections are welcome.
@@ -91,6 +114,113 @@ These are configured build targets, not confirmation that a package has passed i
 
 
 **Updates and removal:** The approved product version and feature scope must remain aligned across all operating systems. Update packages must come from the same tested release. Native installation and removal controls can differ by operating system, but the expected outcome is consistent: remove the product without silently deleting local project data. Do not claim update, upgrade or uninstall verification for an operating system until its native workflow has passed.
+
+## Keyboard shortcuts
+
+Press F1 (Fn+F1 on a Mac) to see this list while you work.
+
+| What it does | Mac | Windows | Linux |
+| --- | --- | --- | --- |
+| **Text** |  |  |  |
+| Bold | Cmd+B | Ctrl+B | Ctrl+B |
+| Italic | Cmd+I | Ctrl+I | Ctrl+I |
+| Underline | Cmd+U | Ctrl+U | Ctrl+U |
+| Subscript | Cmd+= | Ctrl+= | Ctrl+= |
+| Superscript | Cmd+Shift+= or Cmd++ | Ctrl+Shift+= or Ctrl++ | Ctrl+Shift+= or Ctrl++ |
+| Larger text | Cmd+Shift+. or Cmd+\] | Ctrl+Shift+. or Ctrl+\] | Ctrl+Shift+. or Ctrl+\] |
+| Smaller text | Cmd+Shift+, or Cmd+\[ | Ctrl+Shift+, or Ctrl+\[ | Ctrl+Shift+, or Ctrl+\[ |
+| Clear formatting | Cmd+Space \* | Ctrl+Space | Ctrl+Space |
+| Change between lowercase, UPPERCASE and Capitals | Shift+Fn+F3 | Shift+F3 | Shift+F3 |
+| All capital letters | Cmd+Shift+A | Ctrl+Shift+A | Ctrl+Shift+A |
+| Strikethrough | Cmd+Shift+X | Ctrl+Shift+X | Ctrl+Shift+X |
+| Copy how text looks | Cmd+Option+C | Ctrl+Alt+C | Ctrl+Alt+C |
+| Highlight colour | Cmd+Option+H | Ctrl+Alt+H | Ctrl+Alt+H |
+| **Paragraphs** |  |  |  |
+| Align left | Cmd+L | Ctrl+L | Ctrl+L |
+| Centre | Cmd+E | Ctrl+E | Ctrl+E |
+| Align right | Cmd+R | Ctrl+R | Ctrl+R |
+| Justify | Cmd+J | Ctrl+J | Ctrl+J |
+| Increase indent | Cmd+M | Ctrl+M | Ctrl+M |
+| Decrease indent | Cmd+Shift+M | Ctrl+Shift+M | Ctrl+Shift+M |
+| Bullets | Cmd+Shift+L | Ctrl+Shift+L | Ctrl+Shift+L |
+| Single line spacing | Cmd+1 | Ctrl+1 | Ctrl+1 |
+| 1.5 line spacing | Cmd+5 | Ctrl+5 | Ctrl+5 |
+| Double line spacing | Cmd+2 | Ctrl+2 | Ctrl+2 |
+| Normal style | Cmd+Shift+N | Ctrl+Shift+N | Ctrl+Shift+N |
+| Heading 1 | Cmd+Option+1 | Ctrl+Alt+1 | Ctrl+Alt+1 |
+| Heading 2 | Cmd+Option+2 | Ctrl+Alt+2 | Ctrl+Alt+2 |
+| Heading 3 | Cmd+Option+3 | Ctrl+Alt+3 | Ctrl+Alt+3 |
+| Show paragraph marks | Cmd+Shift+8 | Ctrl+Shift+8 | Ctrl+Shift+8 |
+| Go to the next tab stop, table box or list level | Tab | Tab | Tab |
+| Back to the table box or list level before | Shift+Tab | Shift+Tab | Shift+Tab |
+| **Add to the document** |  |  |  |
+| Page break | Cmd+Return | Ctrl+Enter | Ctrl+Enter |
+| Column break | Cmd+Shift+Return | Ctrl+Shift+Enter | Ctrl+Shift+Enter |
+| New line in the same paragraph | Shift+Return | Shift+Enter | Shift+Enter |
+| Link | Cmd+K | Ctrl+K | Ctrl+K |
+| Bookmark | Cmd+Shift+Fn+F5 | Ctrl+Shift+F5 | Ctrl+Shift+F5 |
+| Put in the Quick Part whose name is in front of the cursor | Fn+F3 | F3 | F3 |
+| Save the chosen text as a Quick Part | Option+Fn+F3 | Alt+F3 | Alt+F3 |
+| Mark the chosen words for the index | Option+Shift+X | Alt+Shift+X | Alt+Shift+X |
+| Equation | Option+= | Alt+= | Alt+= |
+| Chart | Option+Fn+F1 | Alt+F1 | Alt+F1 |
+| Footnote | Cmd+Option+F | Ctrl+Alt+F | Ctrl+Alt+F |
+| Endnote | Cmd+Option+D \* | Ctrl+Alt+D | Ctrl+Alt+D |
+| Page number | Option+Shift+P | Alt+Shift+P | Alt+Shift+P |
+| Today's date | Option+Shift+D | Alt+Shift+D | Alt+Shift+D |
+| The time now | Option+Shift+T | Alt+Shift+T | Alt+Shift+T |
+| Space that does not break | Cmd+Shift+Space | Ctrl+Shift+Space | Ctrl+Shift+Space |
+| Long dash | Cmd+Option+- | Ctrl+Alt+- | Ctrl+Alt+- |
+| Three dots | Cmd+Option+. | Ctrl+Alt+. | Ctrl+Alt+. |
+| Registered sign | Cmd+Option+R | Ctrl+Alt+R | Ctrl+Alt+R |
+| Trade mark sign | Cmd+Option+T | Ctrl+Alt+T | Ctrl+Alt+T |
+| Copyright sign | Cmd+Option+G | Ctrl+Alt+G | Ctrl+Alt+G |
+| **Find and review** |  |  |  |
+| Find | Cmd+F | Ctrl+F | Ctrl+F |
+| Replace | Cmd+H | Ctrl+H | Ctrl+H |
+| Go to a page | Cmd+G or Fn+F5 | Ctrl+G or F5 | Ctrl+G or F5 |
+| Spell check | Fn+F7 | F7 | F7 |
+| Grammar | Option+Fn+F7 | Alt+F7 | Alt+F7 |
+| Thesaurus | Shift+Fn+F7 | Shift+F7 | Shift+F7 |
+| New comment | Cmd+Option+M | Ctrl+Alt+M | Ctrl+Alt+M |
+| Track changes | Cmd+Shift+E | Ctrl+Shift+E | Ctrl+Shift+E |
+| Word count | Cmd+Shift+G | Ctrl+Shift+G | Ctrl+Shift+G |
+| Read aloud | Cmd+Option+Space \* | Ctrl+Alt+Space | Ctrl+Alt+Space |
+| Select all | Cmd+A | Ctrl+A | Ctrl+A |
+| **Letters to many people** |  |  |  |
+| Select recipients | Option+Shift+E | Alt+Shift+E | Alt+Shift+E |
+| Insert merge field | Option+Shift+F | Alt+Shift+F | Alt+Shift+F |
+| Preview letters | Option+Shift+K | Alt+Shift+K | Alt+Shift+K |
+| Finish and merge | Option+Shift+N | Alt+Shift+N | Alt+Shift+N |
+| **View** |  |  |  |
+| Print layout | Cmd+Option+P | Ctrl+Alt+P | Ctrl+Alt+P |
+| Outline | Cmd+Option+O | Ctrl+Alt+O | Ctrl+Alt+O |
+| Draft | Cmd+Option+N | Ctrl+Alt+N | Ctrl+Alt+N |
+| Split the window | Cmd+Option+S | Ctrl+Alt+S | Ctrl+Alt+S |
+| Zoom to 100% | Cmd+0 | Ctrl+0 | Ctrl+0 |
+| New document | Cmd+N | Ctrl+N | Ctrl+N |
+| **Everywhere** |  |  |  |
+| Save | Cmd+S | Ctrl+S | Ctrl+S |
+| Open a file | Cmd+O | Ctrl+O | Ctrl+O |
+| Print | Cmd+P | Ctrl+P | Ctrl+P |
+| Undo | Cmd+Z | Ctrl+Z | Ctrl+Z |
+| Redo | Cmd+Y | Ctrl+Y | Ctrl+Y |
+| Cut | Cmd+X | Ctrl+X | Ctrl+X |
+| Copy | Cmd+C | Ctrl+C | Ctrl+C |
+| Paste | Cmd+V | Ctrl+V | Ctrl+V |
+| Search for a command | Option+Q | Alt+Q | Alt+Q |
+| Show or hide the ribbon | Cmd+Fn+F1 | Ctrl+F1 | Ctrl+F1 |
+| Move to the next part of the window | Fn+F6 | F6 | F6 |
+| Move to the previous part of the window | Shift+Fn+F6 | Shift+F6 | Shift+F6 |
+| Save as, or export | Fn+F12 | F12 | F12 |
+| Close the window | Cmd+W | Ctrl+W | Ctrl+W |
+| Start or stop dictation | Option+\` | Alt+\` | Alt+\` |
+| Show this list | Fn+F1 | F1 | F1 |
+| Open a tab | No shortcut | Alt and the letter of the tab | Alt and the letter of the tab |
+
+\* macOS normally uses these keys itself. To use them here, turn off the macOS one in System Settings > Keyboard > Keyboard Shortcuts.
+
+Some Linux desktops also keep a few Alt and Ctrl+Alt keys for themselves. You can change those in the settings of the desktop.
 
 ## Current first-use workflows
 
@@ -172,6 +302,7 @@ These are configured build targets, not confirmation that a package has passed i
 - **Light pictures, templates that follow your mode**: the template pictures you click on are always the light version, in light and dark mode alike. Once opened, a template follows your mode, so in dark mode it shows dark. Every template also has a `-dark` picture of how it looks in dark mode, taken by `npm run templates:pictures`.
 - **Your own templates**: import a template downloaded from Microsoft, Google, Canva or any other site (.docx, .dotx, .docm or .dotm). It is checked first: the file must really be what its name says, nothing inside may try to escape the file or swell to a huge size, and files holding programs are refused. Macros, ActiveX controls and objects from other programs are removed, and links that would fetch something are dropped. The computer's own virus scanner checks it too where one can be used (Microsoft Defender on Windows, ClamAV on Linux; macOS has none a program can call). A file that fails is moved to a quarantine folder and never opened. Imported templates appear under **Your templates** on the New page with a preview, open as new work and can be removed. They are kept in this product's user-data folder (`Templates/Imported`), apart from the built-in templates, so updates and reinstalling leave them in place, and they work offline. **Find templates online** opens template websites in your web browser; Brightdesk downloads nothing itself. Every installer build checks that an imported template is still there after installing again, after uninstalling and after installing fresh, on Windows, macOS and Linux. The reasons for refusing or changing a template are shown in every language Brightdesk speaks.
 - **A dark page in dark mode, like Word.** In dark mode the document shows on a dark page and automatic text turns light. Colours you or a template chose keep their look: a navy cover stays navy, fills and photos keep their real colours, and only words that would be hard to read are shown in a lighter or darker shade of their own colour. The same goes for table borders with a colour of their own and for list bullets and numbers, and for a split view opened while dark mode is on. The faint automatic gridlines on a table with no borders of its own are shown lighter in dark mode too, at least 3:1 against the dark page, on screen only; light mode keeps its usual gridlines. Printing, PDFs and saved files are never changed. `tests/pages-dark-page.test.js`, `tests/pages-dark-gridlines.test.js` and `tests/pages-dark-page.e2e.test.js` cover it.
+- Selected text stays easy to read on the dark page: it shows white on a deep highlight instead of the pale highlight used on a white page.
 - **Equations**: write maths the way you say it, such as x = (-b ± sqrt(b^2 - 4ac))/(2a), and see it at once. Alt+= opens it. In a Word file it is a real equation that can be changed there.
 - Pictures in a Word file are no longer cut off to the height of one line in LibreOffice.
 - **Draw by hand** with a pen, a marker and an eraser, using a mouse, a pen or a finger.
@@ -210,6 +341,12 @@ The rules for hyphens come from hyphen 1.14.1 by Yevhen Tiurin (ISC licence). Th
 
 **Known boundaries:** This is not full Word feature parity. A long paragraph or table of contents is not split across pages; a Word file that is opened shows its tables without their colours and styles; recovery currently covers the active document only; local Read Aloud voice availability varies by operating system and installed voices. The style gallery is not a complete editable Styles manager. Footnotes, citations, bibliography, document comparison, Zotero, macros, collaboration and customer AI services are not included in this feature slice. DOCX conversion is not a guarantee of perfect round-trip fidelity. Track changes follows words only: new paragraphs, formatting, pictures and tables are not tracked, and text pasted while it is on arrives without formatting. Comments and tracked changes in a Word file are not read when it is opened.
 
+## Mac install window and Linux software centres
+
+The `.dmg` opens a window in the colours of the Brightdesk Pages icon. `scripts/make-mac-window.js` draws only the background, from `installer/mac-window/layout.js`; the icon in the window is the product's own. The window still needs to be looked at on a real Mac.
+
+`installer/linux/org.brightdesk.pages.metainfo.xml` is what Linux software centres show about Brightdesk Pages. The `.deb` puts it in place. Screenshots and the release date are added when the first version is published.
+
 ## Desktop installers
 
 Choose the installer for your computer:
@@ -224,19 +361,13 @@ Installers are published here after the release checks have passed and a release
 
 **Terms and first launch:** You agree to the Brightdesk Terms and Conditions once. On Windows and macOS the installer shows them, so the product opens straight away afterwards. On Linux `installer/install-linux.sh` shows them, so the product opens straight away afterwards too. A Linux package installed without that script shows them the first time the product opens. Accept continues; declining or closing the window exits the product.
 
-### Opening Brightdesk Pages on a Mac for the first time
+### Brightdesk Pages on a Mac
 
-The Mac installers are not yet signed by Apple, so the first time you open Brightdesk Pages, macOS stops it and says it cannot check it for harmful software. Brightdesk works the same once it is open, including dictation. To open it the first time:
-
-1. Open **System Settings** and click **Privacy & Security**.
-2. Scroll down to **Security**, find the message about Brightdesk Pages and click **Open Anyway**.
-3. Click **Open Anyway** again and enter your Mac password.
-
-After that, Brightdesk Pages opens normally every time. macOS asks once for the microphone the first time you dictate. Since macOS Sequoia, Control-clicking the product and choosing Open no longer gets past this check, so use the steps above. The same steps appear on the last screen of the Mac installer.
+The Mac installers are offered to customers once Apple has approved them and one has opened with no warning on a real Mac. Nobody is asked to change a security setting. macOS asks once for the microphone the first time you dictate.
 
 ## Updates
 
-Brightdesk Pages can check for official Brightdesk updates when the update service is configured. It does not download or install an update automatically. Choose **Download update** and then **Install update** when you are ready. Linux Debian-package installations are updated through the operating system's package manager or by installing the latest official package.
+Brightdesk Pages can check for official Brightdesk updates when the update service is configured. It does not download or install an update automatically. Choose **Download update** and then **Install update** when you are ready. Linux Debian-package installations are updated through the operating system's package manager or by installing the latest official package. A check sends nothing about you, your work or your computer: `tests/update-privacy.test.js` checks this.
 
 ## Run from source
 
@@ -451,9 +582,17 @@ Pages used to refuse the language file on the computer when it differed from its
 
 The English wording says "products" instead of "apps", like the other Brightdesk products. Translations have not changed.
 
+### Longer words in other languages
+
+Words in the bottom bar keep their own space in a narrow window: the zoom slider gets shorter first. A tab name on two lines fits its tab, and the tabs sit closer together so the last one stays in view. `tests/pages-long-words.test.js` checks this.
+
 ### Readable style previews
 
 The sample words in the document style previews on the Design tab are dark enough to read on every preview background. So is the "Start typing here…" hint on an empty page, on every page colour, in light and dark mode. `tests/readable-design-previews.test.js` checks both.
+
+### Words in every language
+
+The messages about saving, the keyboard shortcuts and dictation are shown in every menu language. They were written by an AI assistant and have not been checked by native speakers. `tests/shared-phrases.test.js` checks that no language lacks one.
 
 ### Mac microphone permission
 
@@ -471,6 +610,10 @@ The installer builds the pinned local RVC CPU host and matching oneDNN THREADPOO
 
 Every pull request that changes code, tests, settings or build files must also update this README (`.github/workflows/readme-freshness.yml`). Dependabot pull requests that only change dependency and workflow files (`package.json`, `package-lock.json`, `Cargo.toml`, `Cargo.lock` and `.github/workflows`) are let through, because Dependabot cannot edit this README; anything else added to them still needs a README update.
 
+## While the window opens
+
+Nothing is drawn until the Brightdesk Pages window has started. Before this, the page the window is built from showed for a moment each time the window opened.
+
 ## When the Mac checks run
 
 The tests run on every change to Brightdesk Pages, on Linux and, for the window and font tests, on Windows too. The Windows and Linux installers and voice parts are built once a day, early in the morning Sydney time, and in runs started by hand. A release always builds its own installers first, and checks them and their voice parts. Building them on every change held all work up for hours, so a fault in an installer can take up to a day to show. The Mac checks run once a day, early in the morning Sydney time, and in every run started by hand, which includes every release. The free GitHub plan has few Mac machines, and running them on every change held all work up for more than a day. A fault that affects only Mac can therefore reach `main` and be found the next morning. The project owner approved this on 28 December 2026.
@@ -479,6 +622,8 @@ The tests run on every change to Brightdesk Pages, on Linux and, for the window 
 
 The build-time `js-yaml` dependency is locked to patched version `4.3.3` to address GHSA-2xrw-5p2q-h55j, as in the other nine Brightdesk apps. This is a dependency and lockfile security update only; it does not change the product, customer data formats or how Pages works.
 
+The window check for a font chosen with nothing selected (`tests/pages-format-at-cursor.e2e.test.js`) waits up to 10 seconds for the font it types to appear in the list, and if it never does, says what the window showed, so a failure on a slower computer can be traced.
+
 ## Repository maintenance
 
-Brightdesk Pages includes automated repository maintenance checks and supporting scripts. These run outside the Pages application and are not bundled into the desktop app, do not add customer-facing screens or features, and do not change the app's offline-first behaviour. Changes to internal maintenance tooling are validated separately from the Pages product. Some of these checks run on a daily or weekly schedule.
+Brightdesk Pages includes automated repository maintenance checks and supporting scripts. These run outside the Pages application and are not bundled into the desktop app, do not add customer-facing screens or features, and do not change the app's offline-first behaviour. Changes to internal maintenance tooling are validated separately from the Pages product. Some of these checks run on a daily or weekly schedule. If one fails or stops running, an issue is opened in this repository. Recovery from a backup can also be rehearsed on request, using a made-up item only.
