@@ -35,14 +35,37 @@ Brightdesk Pages is its own separate program. It opens, works and closes without
 
 ## Languages
 
-The window of Pages, its menus and its File area can be shown in 59 languages: English (Australia), English for the United States, the United Kingdom, Canada, New Zealand, Ireland, South Africa and India (the same words, with each country's spelling, such as color and organize in American English; the help for printing and every other part of the window is included), Amharic, Arabic, Bengali, Burmese, Chinese (Simplified and Traditional), Czech, Danish, Dutch, Filipino, Finnish, French, German, Greek, Gujarati, Hausa, Hebrew, Hindi, Hungarian, Igbo, Indonesian, Italian, Japanese, Kannada, Khmer, Korean, Malay, Malayalam, Marathi, Nepali, Norwegian (Bokmål), Persian, Polish, Portuguese (Brazil), Punjabi, Romanian, Russian, Sinhala, Slovak, Spanish, Swahili, Swedish, Tamil, Telugu, Thai, Turkish, Ukrainian, Urdu, Vietnamese, Yoruba and Zulu. Arabic, Hebrew, Persian and Urdu are shown right to left.
+The window of Pages, its menus and its File area can be shown in 60 languages. The nine kinds of English differ only in spelling. The help for printing is included too. Arabic, Hebrew, Persian and Urdu are shown right to left.
+
+| No. | Language | No. | Language | No. | Language |
+| ---: | --- | ---: | --- | ---: | --- |
+| 1 | English (Australia) | 21 | French (France): Français (France) | 41 | Persian: فارسی |
+| 2 | English (United States) | 22 | German (Germany): Deutsch (Deutschland) | 42 | Polish: Polski |
+| 3 | English (United Kingdom) | 23 | Greek: Ελληνικά | 43 | Portuguese (Brazil): Português (Brasil) |
+| 4 | English (Canada) | 24 | Gujarati: ગુજરાતી | 44 | Punjabi: ਪੰਜਾਬੀ |
+| 5 | English (New Zealand) | 25 | Hausa | 45 | Romanian: Română |
+| 6 | English (Ireland) | 26 | Hebrew: עברית | 46 | Russian: Русский |
+| 7 | English (South Africa) | 27 | Hindi: हिन्दी | 47 | Sinhala: සිංහල |
+| 8 | English (India) | 28 | Hungarian: Magyar | 48 | Slovak: Slovenčina |
+| 9 | English (Singapore) | 29 | Igbo: Asụsụ Igbo | 49 | Spanish (Spain): Español (España) |
+| 10 | Amharic: አማርኛ | 30 | Indonesian: Bahasa Indonesia | 50 | Swahili: Kiswahili |
+| 11 | Arabic: العربية | 31 | Italian: Italiano | 51 | Swedish: Svenska |
+| 12 | Bengali: বাংলা | 32 | Japanese: 日本語 | 52 | Tamil: தமிழ் |
+| 13 | Burmese: မြန်မာ | 33 | Kannada: ಕನ್ನಡ | 53 | Telugu: తెలుగు |
+| 14 | Chinese (Simplified): 简体中文 | 34 | Khmer: ខ្មែរ | 54 | Thai: ไทย |
+| 15 | Chinese (Traditional): 繁體中文 | 35 | Korean: 한국어 | 55 | Turkish: Türkçe |
+| 16 | Czech: Čeština | 36 | Malay: Bahasa Melayu | 56 | Ukrainian: Українська |
+| 17 | Danish: Dansk | 37 | Malayalam: മലയാളം | 57 | Urdu: اردو |
+| 18 | Dutch: Nederlands | 38 | Marathi: मराठी | 58 | Vietnamese: Tiếng Việt |
+| 19 | Filipino | 39 | Nepali: नेपाली | 59 | Yoruba: Yorùbá |
+| 20 | Finnish: Suomi | 40 | Norwegian: Norsk bokmål | 60 | Zulu: isiZulu |
 
 - **Words typed while a Word document is opening are saved**: Pages now compares a Word document with how it opened. Before, words typed in the first moment could be left out when saving to Word, without a warning. The offline check types at that exact moment, in a letter with a table and in a plain letter.
 - **Installer security fix (plist)**: the installer maker now uses plist 6.0.0, which fixes the binary parser problem GHSA-rwwr-mcmf-whxp. `tests/plist-security.test.js` keeps it that way until electron-builder ships the fix itself.
 - **Follows this computer the first time it opens.** Pages reads the computer's own language and region (never the internet, an address or any online service) and sets four things: the menu language, the spelling language, the dictation language and a typing font for that language's writing system. Each can be changed under Help, Languages, and a choice the person makes is kept: detection never changes it again. **Use this computer's language** on the same page follows the computer once more. Somebody who already used Pages before keeps their settings.
 - When the computer's language has no menus yet, the menus are in English and the language page says so. Spelling, dictation and the font are still set where this copy has them. Dictate in this product has offline speech files for 19 languages (English, Bahasa Indonesia, Bahasa Melayu, Deutsch, Español, Français, Italiano, Nederlands, Polski, Português, Svenska, Tiếng Việt, Türkçe, Русский, Українська, ไทย, 中文, 日本語, 한국어). For any other language, dictation types English and the language page says dictation in that language is not available offline yet; the rest keeps working.
 - The typing font is chosen only from fonts already on this computer, such as Noto Sans Thai, Noto Sans Arabic or Noto Sans JP. A free font that needs a download is only suggested by name; it is downloaded from the Brightdesk-Fonts catalogue only if the person chooses it.
-- `src/language-catalogue.json` lists 102 languages: the ones offered by [Microsoft 365 Apps](https://learn.microsoft.com/en-us/microsoft-365-apps/deploy/overview-deploying-languages-microsoft-365-apps) (all 95) and by [Google](https://support.google.com/accounts/answer/32047?hl=en) ([Docs](https://support.google.com/docs/answer/187189?hl=en)), plus Burmese and Khmer, which Brightdesk already had, with the writing systems a font needs for each. Menus are shown in 59 of them so far (56 translated, such as Portuguese (Portugal) using the Brazilian wording, and 3 kinds of English); the other 43 show English menus until their translations are added. The catalogue marks each translated menu as machine-made and not yet checked by a native speaker. `src/language-detection.js` makes the choices and is tested in `tests/language-detection.test.js` and, in the real window, `tests/language-detection.e2e.test.js`.
+- `src/language-catalogue.json` lists 108 languages: the ones offered by [Microsoft 365 Apps](https://learn.microsoft.com/en-us/microsoft-365-apps/deploy/overview-deploying-languages-microsoft-365-apps) (all 95) and by [Google](https://support.google.com/accounts/answer/32047?hl=en) ([Docs](https://support.google.com/docs/answer/187189?hl=en)), plus Amharic, Burmese, Khmer and seven more kinds of English, which Brightdesk added, with the writing systems a font needs for each. Menus are shown in 65 of them so far (56 translated, such as Portuguese (Portugal) using the Brazilian wording, and 9 kinds of English); the other 43 show English menus until their translations are added. The catalogue marks each translated menu as machine-made and not yet checked by a native speaker. `src/language-detection.js` makes the choices and is tested in `tests/language-detection.test.js` and, in the real window, `tests/language-detection.e2e.test.js`.
 - Command search finds a command by its name in the chosen language and by its English name.
 - Only the window is translated. Documents, file names and your own style names stay as you wrote them.
 - **Not yet read by native speakers.** The translations were written by an AI assistant. Corrections are welcome.
@@ -210,6 +233,12 @@ The rules for hyphens come from hyphen 1.14.1 by Yevhen Tiurin (ISC licence). Th
 
 **Known boundaries:** This is not full Word feature parity. A long paragraph or table of contents is not split across pages; a Word file that is opened shows its tables without their colours and styles; recovery currently covers the active document only; local Read Aloud voice availability varies by operating system and installed voices. The style gallery is not a complete editable Styles manager. Footnotes, citations, bibliography, document comparison, Zotero, macros, collaboration and customer AI services are not included in this feature slice. DOCX conversion is not a guarantee of perfect round-trip fidelity. Track changes follows words only: new paragraphs, formatting, pictures and tables are not tracked, and text pasted while it is on arrives without formatting. Comments and tracked changes in a Word file are not read when it is opened.
 
+## Mac install window and Linux software centres
+
+The `.dmg` opens a window in the colours of the Brightdesk Pages icon. `scripts/make-mac-window.js` draws only the background, from `installer/mac-window/layout.js`; the icon in the window is the product's own. The window still needs to be looked at on a real Mac.
+
+`installer/linux/org.brightdesk.pages.metainfo.xml` is what Linux software centres show about Brightdesk Pages. The `.deb` puts it in place. Screenshots and the release date are added when the first version is published.
+
 ## Desktop installers
 
 Choose the installer for your computer:
@@ -224,19 +253,13 @@ Installers are published here after the release checks have passed and a release
 
 **Terms and first launch:** You agree to the Brightdesk Terms and Conditions once. On Windows and macOS the installer shows them, so the product opens straight away afterwards. On Linux `installer/install-linux.sh` shows them, so the product opens straight away afterwards too. A Linux package installed without that script shows them the first time the product opens. Accept continues; declining or closing the window exits the product.
 
-### Opening Brightdesk Pages on a Mac for the first time
+### Brightdesk Pages on a Mac
 
-The Mac installers are not yet signed by Apple, so the first time you open Brightdesk Pages, macOS stops it and says it cannot check it for harmful software. Brightdesk works the same once it is open, including dictation. To open it the first time:
-
-1. Open **System Settings** and click **Privacy & Security**.
-2. Scroll down to **Security**, find the message about Brightdesk Pages and click **Open Anyway**.
-3. Click **Open Anyway** again and enter your Mac password.
-
-After that, Brightdesk Pages opens normally every time. macOS asks once for the microphone the first time you dictate. Since macOS Sequoia, Control-clicking the product and choosing Open no longer gets past this check, so use the steps above. The same steps appear on the last screen of the Mac installer, in the language your Mac uses: each of the display languages Brightdesk Pages offers has its own translation, and any other language shows English.
+The Mac installers are offered to customers once Apple has approved them and one has opened with no warning on a real Mac. Nobody is asked to change a security setting. macOS asks once for the microphone the first time you dictate. The last screen of the Mac installer appears in the language your Mac uses; any language Brightdesk Pages does not offer shows English.
 
 ## Updates
 
-Brightdesk Pages can check for official Brightdesk updates when the update service is configured. It does not download or install an update automatically. Choose **Download update** and then **Install update** when you are ready. Linux Debian-package installations are updated through the operating system's package manager or by installing the latest official package.
+Brightdesk Pages can check for official Brightdesk updates when the update service is configured. It does not download or install an update automatically. Choose **Download update** and then **Install update** when you are ready. Linux Debian-package installations are updated through the operating system's package manager or by installing the latest official package. A check sends nothing about you, your work or your computer: `tests/update-privacy.test.js` checks this.
 
 ## Run from source
 
@@ -469,6 +492,8 @@ The tests run on every change to Brightdesk Pages, on Linux and, for the window 
 
 The build-time `js-yaml` dependency is locked to patched version `4.3.3` to address GHSA-2xrw-5p2q-h55j, as in the other nine Brightdesk apps. This is a dependency and lockfile security update only; it does not change the product, customer data formats or how Pages works.
 
+The window check for a font chosen with nothing selected (`tests/pages-format-at-cursor.e2e.test.js`) waits up to 10 seconds for the font it types to appear in the list, and if it never does, says what the window showed, so a failure on a slower computer can be traced.
+
 ## Repository maintenance
 
-Brightdesk Pages includes automated repository maintenance checks and supporting scripts. These run outside the Pages application and are not bundled into the desktop app, do not add customer-facing screens or features, and do not change the app's offline-first behaviour. Changes to internal maintenance tooling are validated separately from the Pages product. Some of these checks run on a daily or weekly schedule.
+Brightdesk Pages includes automated repository maintenance checks and supporting scripts. These run outside the Pages application and are not bundled into the desktop app, do not add customer-facing screens or features, and do not change the app's offline-first behaviour. Changes to internal maintenance tooling are validated separately from the Pages product. Some of these checks run on a daily or weekly schedule. If one fails or stops running, an issue is opened in this repository. Recovery from a backup can also be rehearsed on request, using a made-up item only.
