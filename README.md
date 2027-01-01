@@ -115,6 +115,113 @@ These are configured build targets, not confirmation that a package has passed i
 
 **Updates and removal:** The approved product version and feature scope must remain aligned across all operating systems. Update packages must come from the same tested release. Native installation and removal controls can differ by operating system, but the expected outcome is consistent: remove the product without silently deleting local project data. Do not claim update, upgrade or uninstall verification for an operating system until its native workflow has passed.
 
+## Keyboard shortcuts
+
+Press F1 (Fn+F1 on a Mac) to see this list while you work.
+
+| What it does | Mac | Windows | Linux |
+| --- | --- | --- | --- |
+| **Text** |  |  |  |
+| Bold | Cmd+B | Ctrl+B | Ctrl+B |
+| Italic | Cmd+I | Ctrl+I | Ctrl+I |
+| Underline | Cmd+U | Ctrl+U | Ctrl+U |
+| Subscript | Cmd+= | Ctrl+= | Ctrl+= |
+| Superscript | Cmd+Shift+= or Cmd++ | Ctrl+Shift+= or Ctrl++ | Ctrl+Shift+= or Ctrl++ |
+| Larger text | Cmd+Shift+. or Cmd+\] | Ctrl+Shift+. or Ctrl+\] | Ctrl+Shift+. or Ctrl+\] |
+| Smaller text | Cmd+Shift+, or Cmd+\[ | Ctrl+Shift+, or Ctrl+\[ | Ctrl+Shift+, or Ctrl+\[ |
+| Clear formatting | Cmd+Space \* | Ctrl+Space | Ctrl+Space |
+| Change between lowercase, UPPERCASE and Capitals | Shift+Fn+F3 | Shift+F3 | Shift+F3 |
+| All capital letters | Cmd+Shift+A | Ctrl+Shift+A | Ctrl+Shift+A |
+| Strikethrough | Cmd+Shift+X | Ctrl+Shift+X | Ctrl+Shift+X |
+| Copy how text looks | Cmd+Option+C | Ctrl+Alt+C | Ctrl+Alt+C |
+| Highlight colour | Cmd+Option+H | Ctrl+Alt+H | Ctrl+Alt+H |
+| **Paragraphs** |  |  |  |
+| Align left | Cmd+L | Ctrl+L | Ctrl+L |
+| Centre | Cmd+E | Ctrl+E | Ctrl+E |
+| Align right | Cmd+R | Ctrl+R | Ctrl+R |
+| Justify | Cmd+J | Ctrl+J | Ctrl+J |
+| Increase indent | Cmd+M | Ctrl+M | Ctrl+M |
+| Decrease indent | Cmd+Shift+M | Ctrl+Shift+M | Ctrl+Shift+M |
+| Bullets | Cmd+Shift+L | Ctrl+Shift+L | Ctrl+Shift+L |
+| Single line spacing | Cmd+1 | Ctrl+1 | Ctrl+1 |
+| 1.5 line spacing | Cmd+5 | Ctrl+5 | Ctrl+5 |
+| Double line spacing | Cmd+2 | Ctrl+2 | Ctrl+2 |
+| Normal style | Cmd+Shift+N | Ctrl+Shift+N | Ctrl+Shift+N |
+| Heading 1 | Cmd+Option+1 | Ctrl+Alt+1 | Ctrl+Alt+1 |
+| Heading 2 | Cmd+Option+2 | Ctrl+Alt+2 | Ctrl+Alt+2 |
+| Heading 3 | Cmd+Option+3 | Ctrl+Alt+3 | Ctrl+Alt+3 |
+| Show paragraph marks | Cmd+Shift+8 | Ctrl+Shift+8 | Ctrl+Shift+8 |
+| Go to the next tab stop, table box or list level | Tab | Tab | Tab |
+| Back to the table box or list level before | Shift+Tab | Shift+Tab | Shift+Tab |
+| **Add to the document** |  |  |  |
+| Page break | Cmd+Return | Ctrl+Enter | Ctrl+Enter |
+| Column break | Cmd+Shift+Return | Ctrl+Shift+Enter | Ctrl+Shift+Enter |
+| New line in the same paragraph | Shift+Return | Shift+Enter | Shift+Enter |
+| Link | Cmd+K | Ctrl+K | Ctrl+K |
+| Bookmark | Cmd+Shift+Fn+F5 | Ctrl+Shift+F5 | Ctrl+Shift+F5 |
+| Put in the Quick Part whose name is in front of the cursor | Fn+F3 | F3 | F3 |
+| Save the chosen text as a Quick Part | Option+Fn+F3 | Alt+F3 | Alt+F3 |
+| Mark the chosen words for the index | Option+Shift+X | Alt+Shift+X | Alt+Shift+X |
+| Equation | Option+= | Alt+= | Alt+= |
+| Chart | Option+Fn+F1 | Alt+F1 | Alt+F1 |
+| Footnote | Cmd+Option+F | Ctrl+Alt+F | Ctrl+Alt+F |
+| Endnote | Cmd+Option+D \* | Ctrl+Alt+D | Ctrl+Alt+D |
+| Page number | Option+Shift+P | Alt+Shift+P | Alt+Shift+P |
+| Today's date | Option+Shift+D | Alt+Shift+D | Alt+Shift+D |
+| The time now | Option+Shift+T | Alt+Shift+T | Alt+Shift+T |
+| Space that does not break | Cmd+Shift+Space | Ctrl+Shift+Space | Ctrl+Shift+Space |
+| Long dash | Cmd+Option+- | Ctrl+Alt+- | Ctrl+Alt+- |
+| Three dots | Cmd+Option+. | Ctrl+Alt+. | Ctrl+Alt+. |
+| Registered sign | Cmd+Option+R | Ctrl+Alt+R | Ctrl+Alt+R |
+| Trade mark sign | Cmd+Option+T | Ctrl+Alt+T | Ctrl+Alt+T |
+| Copyright sign | Cmd+Option+G | Ctrl+Alt+G | Ctrl+Alt+G |
+| **Find and review** |  |  |  |
+| Find | Cmd+F | Ctrl+F | Ctrl+F |
+| Replace | Cmd+H | Ctrl+H | Ctrl+H |
+| Go to a page | Cmd+G or Fn+F5 | Ctrl+G or F5 | Ctrl+G or F5 |
+| Spell check | Fn+F7 | F7 | F7 |
+| Grammar | Option+Fn+F7 | Alt+F7 | Alt+F7 |
+| Thesaurus | Shift+Fn+F7 | Shift+F7 | Shift+F7 |
+| New comment | Cmd+Option+M | Ctrl+Alt+M | Ctrl+Alt+M |
+| Track changes | Cmd+Shift+E | Ctrl+Shift+E | Ctrl+Shift+E |
+| Word count | Cmd+Shift+G | Ctrl+Shift+G | Ctrl+Shift+G |
+| Read aloud | Cmd+Option+Space \* | Ctrl+Alt+Space | Ctrl+Alt+Space |
+| Select all | Cmd+A | Ctrl+A | Ctrl+A |
+| **Letters to many people** |  |  |  |
+| Select recipients | Option+Shift+E | Alt+Shift+E | Alt+Shift+E |
+| Insert merge field | Option+Shift+F | Alt+Shift+F | Alt+Shift+F |
+| Preview letters | Option+Shift+K | Alt+Shift+K | Alt+Shift+K |
+| Finish and merge | Option+Shift+N | Alt+Shift+N | Alt+Shift+N |
+| **View** |  |  |  |
+| Print layout | Cmd+Option+P | Ctrl+Alt+P | Ctrl+Alt+P |
+| Outline | Cmd+Option+O | Ctrl+Alt+O | Ctrl+Alt+O |
+| Draft | Cmd+Option+N | Ctrl+Alt+N | Ctrl+Alt+N |
+| Split the window | Cmd+Option+S | Ctrl+Alt+S | Ctrl+Alt+S |
+| Zoom to 100% | Cmd+0 | Ctrl+0 | Ctrl+0 |
+| New document | Cmd+N | Ctrl+N | Ctrl+N |
+| **Everywhere** |  |  |  |
+| Save | Cmd+S | Ctrl+S | Ctrl+S |
+| Open a file | Cmd+O | Ctrl+O | Ctrl+O |
+| Print | Cmd+P | Ctrl+P | Ctrl+P |
+| Undo | Cmd+Z | Ctrl+Z | Ctrl+Z |
+| Redo | Cmd+Y | Ctrl+Y | Ctrl+Y |
+| Cut | Cmd+X | Ctrl+X | Ctrl+X |
+| Copy | Cmd+C | Ctrl+C | Ctrl+C |
+| Paste | Cmd+V | Ctrl+V | Ctrl+V |
+| Search for a command | Option+Q | Alt+Q | Alt+Q |
+| Show or hide the ribbon | Cmd+Fn+F1 | Ctrl+F1 | Ctrl+F1 |
+| Move to the next part of the window | Fn+F6 | F6 | F6 |
+| Move to the previous part of the window | Shift+Fn+F6 | Shift+F6 | Shift+F6 |
+| Save as, or export | Fn+F12 | F12 | F12 |
+| Close the window | Cmd+W | Ctrl+W | Ctrl+W |
+| Start or stop dictation | Option+\` | Alt+\` | Alt+\` |
+| Show this list | Fn+F1 | F1 | F1 |
+| Open a tab | No shortcut | Alt and the letter of the tab | Alt and the letter of the tab |
+
+\* macOS normally uses these keys itself. To use them here, turn off the macOS one in System Settings > Keyboard > Keyboard Shortcuts.
+
+Some Linux desktops also keep a few Alt and Ctrl+Alt keys for themselves. You can change those in the settings of the desktop.
+
 ## Current first-use workflows
 
 - Open File to access New, Open, Save, Save project as, Export, Export PDF and Print, plus local document information. Use Alt+F for File, Ctrl/Command+N for New and Ctrl/Command+P for Print.
