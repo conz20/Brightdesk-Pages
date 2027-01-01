@@ -89,7 +89,7 @@ Selected inert workflow/packaging examples in `reference/` are source material o
 
 The Git tree comparison for the pinned upstream revision verified complete coverage for the **489 selected Rust source/test files** in the ten selected source areas. The font binaries, English dictionaries, German/Polish/Portuguese/Italian hyphenation patterns and corresponding notices were also copied.
 
-The WordCraft core validation GitHub Actions workflow uses Rust 1.100.1, the committed vendor Cargo.lock, pinned language resources and `cargo test --manifest-path vendor/wordcraft-core/Cargo.toml --workspace --all-targets --locked`. The WordCraft core source validation workflow passed on the PR #293 and PR #294 merge commits.
+The WordCraft core validation GitHub Actions workflow uses Rust 1.101.0, the committed vendor Cargo.lock, pinned language resources and `cargo test --manifest-path vendor/wordcraft-core/Cargo.toml --workspace --all-targets --locked`. The WordCraft core source validation workflow passed on the PR #293 and PR #294 merge commits.
 
 Additional reference tranches were merged in PR #294 and PR #297. The recorded checks included README freshness, archive validation and Pages test validation; PR #297's installer/release build steps were skipped because it added only inert reference files.
 
