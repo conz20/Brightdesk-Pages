@@ -108,7 +108,7 @@ test("its buttons run the same actions as the ribbon, so selection, track change
   ])
     assert.ok(source.replace(/"/g, "'").includes(call), call);
   // Made by the ribbon's own pagesTool, which keeps the selection when a button is used.
-  assert.match(source, /pagesTool\(bar, \{/);
+  assert.match(source, /pagesTool\(index < TOP_ROW \? top : bottom, \{/);
 });
 
 test("it goes away with the selection, on typing, scrolling, a click elsewhere, resizing or leaving the window", () => {
