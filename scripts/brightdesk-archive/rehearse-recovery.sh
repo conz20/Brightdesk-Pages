@@ -5,7 +5,9 @@
 #            under its own rehearsal name; the normal backup then copies it
 #   remove   take only that item away again, so just the emergency copy has it
 #   confirm  after the normal recovery has run, check that primary serves the
-#            exact item again and has recorded the exchange
+#            exact item again and has recorded the exchange. With
+#            REHEARSAL_OLDER_COPY=true it must have come from an older
+#            recovery point, because the newest one does not hold it
 #
 # Real saved versions are never read, changed or removed. The item stays in
 # primary afterwards as evidence of the rehearsal.
@@ -70,11 +72,20 @@ case "$phase" in
       | .acknowledgement.status == "confirmed" and .existing_primary_refs_overwritten == 0
       and any(.source_recovery_points[].items[]; .ref == $ref and .commit_sha == $commit and .saved_as == $ref)' > /dev/null ||
       stop "Primary Archives did not record the rehearsal's return and receipt."
+    if [[ "${REHEARSAL_OLDER_COPY:-false}" == "true" ]]; then
+      git show FETCH_HEAD:ARCHIVE-MANIFEST.json | jq -e --arg ref "$ref" '
+        .archive_self_recovery.last_reconciliation
+        | .recovery_release_tag as $newest
+        | [.source_recovery_points[] | select(any(.items[]; .ref == $ref)) | .release_tag]
+        | length > 0 and all(.[]; . != $newest)' > /dev/null ||
+        stop "The rehearsal item did not come from an older recovery point."
+    fi
     {
       echo "## Brightdesk live recovery rehearsal"
       echo
       echo "- Made-up item removed from primary, held only by the emergency copy: **yes**"
       echo "- Item returned to primary at its exact commit: **passed**"
+      [[ "${REHEARSAL_OLDER_COPY:-false}" != "true" ]] || echo "- Item found in an older recovery point, not the newest: **passed**"
       echo "- Genuine Git LFS file served by primary and checksum-verified: **passed**"
       echo "- Request, result and private receipt recorded in primary: **passed**"
       echo "- Real saved versions changed: **none**"
