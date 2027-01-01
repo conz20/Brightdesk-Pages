@@ -180,6 +180,9 @@ test(
     assert.equal(returned.status, 0, returned.output);
     const confirmed = await rehearse(world, 'confirm', same);
     assert.equal(confirmed.status, 0, confirmed.output);
+    const older = await rehearse(world, 'confirm', { ...same, REHEARSAL_OLDER_COPY: 'true' });
+    assert.notEqual(older.status, 0, 'an item from the newest copy must not count as an older-copy rehearsal');
+    assert.match(older.output, /did not come from an older recovery point/);
     assert.deepEqual(world.dataRefs(), {
       ...before,
       [added[0][0]]: added[0][1],
@@ -227,7 +230,7 @@ test(
 
     passed(await world.run(viaFile));
 
-    passed(await rehearse(world, 'confirm', same));
+    passed(await rehearse(world, 'confirm', { ...same, REHEARSAL_OLDER_COPY: 'true' }));
     const outcome = world.recovery().last_reconciliation;
     assert.deepEqual(
       outcome.source_recovery_points.map((point) => point.release_tag),
