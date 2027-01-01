@@ -94,7 +94,7 @@ html.pages-window .pages-ribbon-utility-bar { flex: 0 0 36px; justify-content: f
 html.pages-window .pages-file-button,
 html.pages-window .ribbon-tab { height: 36px; min-height: 36px; margin: 0; padding: 3px 12px 0; color: var(--pl-ink); background: transparent; border: 0; border-bottom: 3px solid transparent; border-radius: 0; font-size: 13.5px; line-height: 1.1; font-weight: 400; box-shadow: none; }
 html.pages-window .ribbon-tabs { flex: 0 1 auto; min-height: 36px; padding: 0; gap: 0; overflow-x: auto; scrollbar-width: none; background: transparent; border-bottom: 0; }
-@media (max-width: 1099px) { html.pages-window .ribbon-tab { padding-right: 6px; padding-left: 6px; } }
+@media (max-width: 1099px) { html.pages-window .ribbon-tab { padding-right: 5px; padding-left: 5px; } }
 html.pages-window :is(.pages-file-button, .ribbon-tab):hover { color: var(--pl-ink); background: var(--pl-hover); }
 html.pages-window .ribbon-tab.active { color: var(--pl-accent); border-bottom-color: var(--pl-accent); font-weight: 600; }
 html.pages-window .ribbon-tab.active::after { display: none; }

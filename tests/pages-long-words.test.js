@@ -24,5 +24,5 @@ test('a tab name on two lines fits the height of the tab', () => {
 });
 
 test('the tabs sit closer together in a narrow window, so the last tab stays in view', () => {
-  assert.match(styles, /@media \(max-width: 1099px\) \{ html\.pages-window \.ribbon-tab \{ padding-right: 6px; padding-left: 6px; \} \}/);
+  assert.match(styles, /@media \(max-width: 1099px\) \{ html\.pages-window \.ribbon-tab \{ padding-right: 5px; padding-left: 5px; \} \}/);
 });
