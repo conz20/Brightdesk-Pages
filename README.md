@@ -571,6 +571,10 @@ Pages used to refuse the language file on the computer when it differed from its
 
 The English wording says "products" instead of "apps", like the other Brightdesk products. Translations have not changed.
 
+### Longer words in other languages
+
+Words in the bottom bar keep their own space in a narrow window: the zoom slider gets shorter first. A tab name on two lines fits its tab, and the tabs sit closer together so the last one stays in view. `tests/pages-long-words.test.js` checks this.
+
 ### Readable style previews
 
 The sample words in the document style previews on the Design tab are dark enough to read on every preview background. So is the "Start typing here…" hint on an empty page, on every page colour, in light and dark mode. `tests/readable-design-previews.test.js` checks both.

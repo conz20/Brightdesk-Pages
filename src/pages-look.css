@@ -92,8 +92,9 @@ html.pages-window .document-bar { display: none; }
 html.pages-window .workspace { background: var(--pl-bar); }
 html.pages-window .pages-ribbon-utility-bar { flex: 0 0 36px; justify-content: flex-start; gap: 0; height: 36px; min-height: 36px; padding: 0 10px; background: var(--pl-bar); border-bottom: 0; }
 html.pages-window .pages-file-button,
-html.pages-window .ribbon-tab { height: 36px; min-height: 36px; margin: 0; padding: 4px 12px 0; color: var(--pl-ink); background: transparent; border: 0; border-bottom: 3px solid transparent; border-radius: 0; font-size: 13.5px; font-weight: 400; box-shadow: none; }
+html.pages-window .ribbon-tab { height: 36px; min-height: 36px; margin: 0; padding: 3px 12px 0; color: var(--pl-ink); background: transparent; border: 0; border-bottom: 3px solid transparent; border-radius: 0; font-size: 13.5px; line-height: 1.1; font-weight: 400; box-shadow: none; }
 html.pages-window .ribbon-tabs { flex: 0 1 auto; min-height: 36px; padding: 0; gap: 0; overflow-x: auto; scrollbar-width: none; background: transparent; border-bottom: 0; }
+@media (max-width: 1099px) { html.pages-window .ribbon-tab { padding-right: 5px; padding-left: 5px; } }
 html.pages-window :is(.pages-file-button, .ribbon-tab):hover { color: var(--pl-ink); background: var(--pl-hover); }
 html.pages-window .ribbon-tab.active { color: var(--pl-accent); border-bottom-color: var(--pl-accent); font-weight: 600; }
 html.pages-window .ribbon-tab.active::after { display: none; }
@@ -295,6 +296,12 @@ html.pages-window:not(.pages-dark-mode) .topbar :is(button, input):focus-visible
 /* Bottom bar: counts, spelling, language and accessibility on the left, views and zoom on the right */
 html.pages-window #pages-status-bar { flex: 0 0 30px; gap: 4px; min-height: 30px; padding: 0 10px; font-size: 12.5px; }
 html.pages-window #pages-status-bar button { color: var(--pl-muted); }
+/* Longer words in other languages: the slider gives way first, then the accessibility words end in an ellipsis. */
+html.pages-window #pages-status-bar > * { flex: none; }
+html.pages-window #pages-status-bar > #pages-status-accessibility { flex: 0 1 auto; min-width: 48px; }
+html.pages-window #pages-status-accessibility-word { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+html.pages-window #pages-status-bar > .pages-status-zoom { flex: 0 50 auto; min-width: 120px; }
+html.pages-window #pages-status-bar .pages-status-zoom input[type="range"] { flex: 0 1 auto; min-width: 30px; }
 html.pages-window #pages-status-bar .icon-accent { stroke: currentColor; }
 html.pages-window #pages-status-spelling[aria-pressed="false"] { opacity: .55; }
 html.pages-window #pages-status-views { display: flex; gap: 3px; margin: 0 8px; }
