@@ -604,9 +604,9 @@ Every pull request that changes code, tests, settings or build files must also u
 
 Nothing is drawn until the Brightdesk Pages window has started. Before this, the page the window is built from showed for a moment each time the window opened.
 
-## When the Mac checks run
+## When the checks run
 
-The tests run on every change to Brightdesk Pages, on Linux and, for the window and font tests, on Windows too. The Windows and Linux installers and voice parts are built once a day, early in the morning Sydney time, and in runs started by hand. A release always builds its own installers first, and checks them and their voice parts. Building them on every change held all work up for hours, so a fault in an installer can take up to a day to show. The Mac checks run once a day, early in the morning Sydney time, and in every run started by hand, which includes every release. The free GitHub plan has few Mac machines, and running them on every change held all work up for more than a day. A fault that affects only Mac can therefore reach `main` and be found the next morning. The project owner approved this on 28 December 2026.
+Every check runs on every change to Brightdesk Pages, on Windows, on macOS (Apple silicon and an Intel Mac) and on Linux: the tests, and the installers, which are built, installed and used offline, with their voice parts. The same checks also run once a day, early in the morning Sydney time, and in runs started by hand. A release builds and checks its own installers and their voice parts before anything is published. The owner asked for no check to be skipped, so a change can wait longer for GitHub's machines.
 
 ### macOS sudden-stop acceptance
 
@@ -621,3 +621,6 @@ The window check for a font chosen with nothing selected (`tests/pages-format-at
 ## Repository maintenance
 
 Brightdesk Pages includes automated repository maintenance checks and supporting scripts. These run outside the Pages application and are not bundled into the desktop app, do not add customer-facing screens or features, and do not change the app's offline-first behaviour. Changes to internal maintenance tooling are validated separately from the Pages product. Some of these checks run on a daily or weekly schedule. If one fails or stops running, an issue is opened in this repository. Recovery from a backup can also be rehearsed on request, using a made-up item only.
+
+Brightdesk Pages includes automated repository maintenance checks and supporting scripts. These run outside the Pages application and are not bundled into the desktop app, do not add customer-facing screens or features, and do not change the app's offline-first behaviour. Changes to internal maintenance tooling are validated separately from the Pages product. Some of these checks run on a daily or weekly schedule.
+
