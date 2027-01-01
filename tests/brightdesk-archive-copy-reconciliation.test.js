@@ -398,8 +398,11 @@ test('production workflow verifies with the Archives Rust engine and scopes writ
   assert.match(workflow, /repositories: Brightdesk-Archives-Copy/);
   assert.match(workflow, /permission-contents:.*'write'.*'read'/);
   assert.match(workflow, /RECOVERY_VERIFY_ONLY/);
-  assert.match(workflow, /READ_ONLY: \$\{\{ github\.ref != 'refs\/heads\/main' \|\| inputs\.mode == 'drill' \}\}/,
-    'branch runs and drills must never write');
+  const drill = "(inputs.mode == 'drill' || github.event.schedule == '47 6 * * 0')";
+  assert.ok(workflow.includes(`READ_ONLY: \${{ github.ref != 'refs/heads/main' || ${drill} }}`),
+    'branch runs and drills, started by hand or by the weekly schedule, must never write');
+  assert.ok(workflow.includes(`permission-contents: \${{ github.ref == 'refs/heads/main' && !${drill} && 'write' || 'read' }}`),
+    'a drill must receive a read-only credential for the emergency copy');
   assert.match(workflow, /name: Configure the approved Archive-only SSH key\n\s+if: env\.READ_ONLY == 'false'/,
     'the write key is only loaded when a run may write');
   assert.match(workflow, /RECOVERY_VERIFY_ONLY: \$\{\{ env\.READ_ONLY \}\}/);
@@ -429,4 +432,45 @@ test('the controller can only create refs in primary Archives, never move or del
   assert.ok(others.some(line => line.includes('origin "HEAD:refs/heads/$STATE_BRANCH"')));
   assert.match(fs.readFileSync(script, 'utf8'), /leases\+=\("--force-with-lease=\$ref:"\)/,
     'an empty lease means the ref must not exist yet');
+});
+
+test('the older-copy rehearsal makes a newer backup without the item before recovery runs', () => {
+  const steps = workflow.split(/\n      - name: /).slice(1);
+  const at = (text) => {
+    const index = steps.findIndex(step => step.startsWith(text));
+    assert.notEqual(index, -1, text);
+    return index;
+  };
+  const newer = at('Rehearsal - make a newer backup without it');
+
+  assert.match(workflow, /\n          - rehearsal-older-copy\n/, 'the owner can choose it');
+  assert.ok(at('Rehearsal - remove only the made-up item') < newer);
+  assert.ok(newer < at('Verify actual recovery package or reconcile'));
+  assert.ok(steps[newer].includes("if: env.READ_ONLY == 'false' && inputs.mode == 'rehearsal-older-copy'"));
+  assert.ok(steps[newer].includes('run: bash scripts/brightdesk-archive/backup-archive-repository.sh'));
+  for (const name of ['Rehearsal - add', 'Rehearsal - make a normal', 'Rehearsal - remove', 'Rehearsal - confirm']) {
+    assert.ok(steps[at(name)].includes("if: env.READ_ONLY == 'false' && startsWith(inputs.mode, 'rehearsal')"), name);
+  }
+  assert.ok(steps[at('Rehearsal - confirm')].includes("REHEARSAL_OLDER_COPY: ${{ inputs.mode == 'rehearsal-older-copy' }}"));
+});
+
+test('a backup or recovery joining the shared line never pushes out a daily job that is already waiting', () => {
+  for (const name of ['brightdesk-archive-self-recovery.yml', 'brightdesk-archive-copy-reconciliation.yml']) {
+    const source = fs.readFileSync(path.join(root, '.github', 'workflows', name), 'utf8');
+    const block = source.match(/\nconcurrency:\n([\s\S]*?)\n\njobs:/)?.[1] ?? '';
+    assert.match(block, /brightdesk-archive-self-recovery/, name);
+    assert.match(block, /\n  queue: max(\n|$)/, name + ' must wait its turn instead of replacing a waiting run');
+    assert.match(block, /\n  cancel-in-progress: false(\n|$)/, name + ': GitHub refuses queue: max with cancelling');
+  }
+});
+
+test('recovery runs daily after the backup, the drill weekly, and the watchdog expects both', () => {
+  const read = (name) => fs.readFileSync(path.join(root, '.github', 'workflows', name), 'utf8');
+  const recovery = read('brightdesk-archive-copy-reconciliation.yml');
+  const crons = [...recovery.matchAll(/- cron: "([^"]+)"/g)].map(([, cron]) => cron);
+  assert.deepEqual(crons, ['47 4 * * *', '47 6 * * 0']);
+  assert.match(read('brightdesk-archive-self-recovery.yml'), /cron: "17 3 \* \* \*"/);
+  assert.match(recovery, /github\.event\.schedule == '47 6 \* \* 0' && 'drill' \|\| inputs\.mode \|\| 'reconciliation'/,
+    'the run title is how the watchdog tells a drill from a recovery');
+  assert.match(read('brightdesk-archive-watchdog.yml'), /COPY_RETURN_ENABLED: "true"/);
 });

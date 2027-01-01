@@ -684,7 +684,8 @@ test('GitHub-hosted watchdog checks full-mirror and self-recovery freshness with
   assert.match(source, /actions: read/);
   assert.match(source, /issues: write/);
   assert.match(source, /GH_TOKEN: \$\{\{ secrets\.GITHUB_TOKEN \}\}/);
-  assert.match(source, /vars\.BRIGHTDESK_ARCHIVE_WATCHDOG_ENABLED == 'true'/);
+  assert.match(source, /vars\.BRIGHTDESK_ARCHIVE_WATCHDOG_ENABLED != 'false'/,
+    'alerts must be on unless the owner turns them off; an unset switch once left them off for a month');
   assert.doesNotMatch(source, /pull_request:/);
   assert.doesNotMatch(source, /self-hosted/);
 });

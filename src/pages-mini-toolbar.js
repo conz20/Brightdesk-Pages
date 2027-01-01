@@ -111,6 +111,75 @@
       ];
     }
 
+    // How many buttons share the top row with the font boxes, as in Word: Larger, Smaller, Format painter.
+    const TOP_ROW = 3;
+
+    // A size as Word shows it: halves such as 10.5 stay, anything else is rounded. Pure, so it is tested.
+    function sizeLabel(points) {
+      if (!Number.isFinite(points) || points <= 0) return "";
+      return String(
+        Math.abs((points % 1) - 0.5) < 0.01
+          ? Math.round(points * 2) / 2
+          : Math.round(points),
+      );
+    }
+
+    // The Font and Font size boxes, the same choices as the ribbon's and applied the same way.
+    function fontBoxes(row, say) {
+      const now = currentPagesFont();
+      const box = (label, className, shown, choices, property) => {
+        const select = document.createElement("select");
+        // The ribbon's class names, so Brightdesk's font menu gives these boxes the same list, previews
+        // and More fonts as the ribbon's own boxes.
+        select.className = `pages-format-select pages-mini-select ${className}`;
+        select.dataset.fontReadout = "true";
+        select.setAttribute("aria-label", say(label));
+        select.title = say(label);
+        const current = document.createElement("option");
+        current.value = "";
+        current.textContent = shown;
+        select.append(current);
+        for (const [value, caption] of choices) {
+          const option = document.createElement("option");
+          option.value = value;
+          option.textContent = caption;
+          select.append(option);
+        }
+        // Keep, never clear, the remembered selection: by the time Brightdesk's font menu is used the
+        // selection has moved into its typing box, and the document's own blur has already saved it.
+        select.addEventListener("pointerdown", () =>
+          rememberPagesEditorSelection(),
+        );
+        select.addEventListener("change", () => {
+          const value = select.value;
+          select.value = "";
+          if (!value || !applyPagesInlineFormat(property, value)) return;
+          current.textContent =
+            property === "font-size"
+              ? sizeLabel(Number.parseFloat(value))
+              : value;
+        });
+        row.append(select);
+      };
+      box(
+        "Font family",
+        "pages-font-family-select pages-mini-font-family",
+        now.family,
+        Object.keys(SAFE_PAGES_FONT_FAMILIES).map((name) => [name, name]),
+        "font-family",
+      );
+      box(
+        "Font size",
+        "pages-font-size-select pages-mini-font-size",
+        sizeLabel(now.size),
+        [...SAFE_PAGES_FONT_SIZES].map((size) => [
+          size,
+          size.replace("pt", ""),
+        ]),
+        "font-size",
+      );
+    }
+
     function paint(button, label, choices, property) {
       openPagesMenu(
         button,
@@ -146,8 +215,13 @@
         bar.className = "pages-mini-toolbar";
         bar.setAttribute("role", "toolbar");
         bar.setAttribute("aria-label", say(LABEL));
-        for (const entry of buttonsFor(word)) {
-          pagesTool(bar, {
+        const top = document.createElement("div");
+        const bottom = document.createElement("div");
+        top.className = bottom.className = "pages-mini-row";
+        bar.append(top, bottom);
+        fontBoxes(top, say);
+        for (const [index, entry] of buttonsFor(word).entries()) {
+          pagesTool(index < TOP_ROW ? top : bottom, {
             icon: entry.icon,
             text: entry.text,
             caption: entry.caption,
@@ -185,9 +259,14 @@
           else hide();
         });
       });
+      // A colour menu or the More fonts window opened from the bar, or typing in one of its font boxes,
+      // moves the selection away from the document; the bar stays while the person is using it.
+      const inUse = () =>
+        Boolean(
+          document.querySelector(".pages-menu, dialog.bd-dialog[open]"),
+        ) || Boolean(bar?.contains(document.activeElement));
       document.addEventListener("selectionchange", () => {
-        if (bar && !selectedRange() && !document.querySelector(".pages-menu"))
-          hide();
+        if (bar && !selectedRange() && !inUse()) hide();
       });
       document.addEventListener(
         "pointerdown",
@@ -195,7 +274,7 @@
           if (
             !bar ||
             bar.contains(event.target) ||
-            event.target.closest?.(".pages-menu")
+            event.target.closest?.(".pages-menu, .bd-dialog")
           )
             return;
           hide();
@@ -206,7 +285,10 @@
         if (!bar) return;
         if (["Shift", "Control", "Alt", "Meta"].includes(event.key)) return;
         // Keys used inside a colour menu opened from the bar belong to that menu.
-        if (document.querySelector(".pages-menu")) return;
+        if (document.querySelector(".pages-menu, dialog.bd-dialog[open]"))
+          return;
+        // Keys used in the bar's own font boxes belong to them; Escape still closes the bar.
+        if (bar.contains(event.target) && event.key !== "Escape") return;
         hide();
       });
       editor
@@ -216,10 +298,24 @@
       window.addEventListener("blur", hide);
       // Above a point, for the right-click menu: Word shows the bar above it.
       const showAt = (point) =>
-        show({ getBoundingClientRect: () => ({ left: point.x, top: point.y, width: 0, height: 0 }) });
+        show({
+          getBoundingClientRect: () => ({
+            left: point.x,
+            top: point.y,
+            width: 0,
+            height: 0,
+          }),
+        });
       return { hide, showAt, isShowing: () => Boolean(bar) };
     }
 
-    return Object.freeze({ placeBar, buttonsFor, start, LABEL });
+    return Object.freeze({
+      placeBar,
+      buttonsFor,
+      sizeLabel,
+      start,
+      LABEL,
+      TOP_ROW,
+    });
   },
 );

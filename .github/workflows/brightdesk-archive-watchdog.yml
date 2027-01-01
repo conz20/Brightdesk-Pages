@@ -25,7 +25,8 @@ concurrency:
 jobs:
   monitor:
     name: Check backup freshness and report failures
-    if: github.ref == 'refs/heads/main' && vars.BRIGHTDESK_ARCHIVE_WATCHDOG_ENABLED == 'true'
+    # On by default. Set the variable to false to turn the alerts off.
+    if: github.ref == 'refs/heads/main' && vars.BRIGHTDESK_ARCHIVE_WATCHDOG_ENABLED != 'false'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -40,8 +41,7 @@ jobs:
           SCHEDULE_CHECK: "true"
           BACKUP_ENABLED: ${{ vars.BRIGHTDESK_ARCHIVE_BACKUP_ENABLED }}
           SELF_RECOVERY_ENABLED: ${{ vars.BRIGHTDESK_ARCHIVE_SELF_RECOVERY_ENABLED }}
-          # Turned on together with the daily recovery schedule, once a live rehearsal has passed.
-          COPY_RETURN_ENABLED: "false"
+          COPY_RETURN_ENABLED: "true"
           EVENT_WORKFLOW_NAME: ${{ github.event.workflow_run.name || '' }}
           EVENT_CONCLUSION: ${{ github.event.workflow_run.conclusion || '' }}
           EVENT_RUN_URL: ${{ github.event.workflow_run.html_url || '' }}
