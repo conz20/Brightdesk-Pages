@@ -123,3 +123,12 @@ Branch `fix/typing-after-start-redraw-2027-01-01`.
 - **Test:** `tests/pages-slow-start.e2e.test.js` holds the list of fonts back and types meanwhile. Both checks fail without the change and pass with it (Linux x86_64 container, Node.js 26.15.1). `npm test`: 1229 tests, 1207 passed, 0 failed, 22 skipped. `npm run test:offline`: 18 of 18 passed.
 - **Windows:** the first version of this change failed the offline check on GitHub ("dsEarly wor"), because a US English computer changes its menu language since the English variants were added. Setting the language before drawing cures it on Linux; the Windows check has to run again.
 - **macOS:** the installed check passed on Apple silicon with the first version of this change (commit fc084fb, run 52994883368). It is outstanding for the version joined with #467.
+
+## Opening a double-clicked file before the fonts are listed, 1 January 2027
+
+Branch `fix/open-file-before-fonts-2027-01-01`.
+
+- **What went wrong:** a file opened from the computer was opened only after the list of fonts had arrived. Section 4 of the contract says that opening must not wait for a font, and listing them can take many seconds.
+- **What changed:** the file is opened as soon as the window has been drawn. The fonts are read meanwhile.
+- **Test:** `tests/pages-slow-start.e2e.test.js` starts the product with a real file and holds the list of fonts back. It fails without the change and passes with it (Linux x86_64 container, Node.js 26.15.1).
+- **Windows and macOS:** outstanding until the offline checks have run there with this change.
