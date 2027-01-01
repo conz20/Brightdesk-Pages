@@ -49,7 +49,7 @@ A development-only sidecar test, documentation, compilation or generic CI job do
 
 ## Packaged Rust evidence, 20 December 2026
 
-Commit `4682783c7c5db51588449b0d4b3fa98555740320`, Node.js 26.14.0, Rust 1.100.1, Electron 45.8.0, GitHub-hosted runners.
+Commit `4682783c7c5db51588449b0d4b3fa98555740320`, Node.js 26.14.0, Rust 1.101.0, Electron 45.8.0, GitHub-hosted runners.
 
 | Build | Result | Rust inside the packaged program |
 | --- | --- | --- |
@@ -100,7 +100,7 @@ Branch `feat/rust-word-rescue-2026-12-30`, made from main at `51d8a15b7bd48ab43c
 - **What it does:** when JavaScript cannot read a Word file, the installed document engine reads it (`document.importDocx`, then `document.exportHtml`). The window cleans the result like any other opened document, and the usual size limits apply. The engine has no network access.
 - **What it is for:** valid files beyond the limits of the JavaScript reader. Tried with the real engine: 14 tables inside each other, content controls nested 40 deep and 260,000 pieces of text open; damaged XML and an unknown namespace are refused by the engine too.
 - **Never tried this way:** files with a DOCTYPE or entity declaration, files that fail the package safety checks, and files with a password. If the engine stops, the usual message is shown.
-- **Commands and results (Linux x86_64 container, Node.js 26.14.0, Rust 1.100.1):**
+- **Commands and results (Linux x86_64 container, Node.js 26.14.0, Rust 1.101.0):**
   - `node scripts/build-document-engine.js linux` — built.
   - `node --test tests/docx-document-engine.test.js` — 9 of 9 passed, 2 of them with the real engine.
   - `npm test` — 1207 tests: 1190 passed, 0 failed, 17 skipped.
