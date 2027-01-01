@@ -434,6 +434,36 @@ test('the controller can only create refs in primary Archives, never move or del
     'an empty lease means the ref must not exist yet');
 });
 
+test('the older-copy rehearsal makes a newer backup without the item before recovery runs', () => {
+  const steps = workflow.split(/\n      - name: /).slice(1);
+  const at = (text) => {
+    const index = steps.findIndex(step => step.startsWith(text));
+    assert.notEqual(index, -1, text);
+    return index;
+  };
+  const newer = at('Rehearsal - make a newer backup without it');
+
+  assert.match(workflow, /\n          - rehearsal-older-copy\n/, 'the owner can choose it');
+  assert.ok(at('Rehearsal - remove only the made-up item') < newer);
+  assert.ok(newer < at('Verify actual recovery package or reconcile'));
+  assert.ok(steps[newer].includes("if: env.READ_ONLY == 'false' && inputs.mode == 'rehearsal-older-copy'"));
+  assert.ok(steps[newer].includes('run: bash scripts/brightdesk-archive/backup-archive-repository.sh'));
+  for (const name of ['Rehearsal - add', 'Rehearsal - make a normal', 'Rehearsal - remove', 'Rehearsal - confirm']) {
+    assert.ok(steps[at(name)].includes("if: env.READ_ONLY == 'false' && startsWith(inputs.mode, 'rehearsal')"), name);
+  }
+  assert.ok(steps[at('Rehearsal - confirm')].includes("REHEARSAL_OLDER_COPY: ${{ inputs.mode == 'rehearsal-older-copy' }}"));
+});
+
+test('a backup or recovery joining the shared line never pushes out a daily job that is already waiting', () => {
+  for (const name of ['brightdesk-archive-self-recovery.yml', 'brightdesk-archive-copy-reconciliation.yml']) {
+    const source = fs.readFileSync(path.join(root, '.github', 'workflows', name), 'utf8');
+    const block = source.match(/\nconcurrency:\n([\s\S]*?)\n\njobs:/)?.[1] ?? '';
+    assert.match(block, /brightdesk-archive-self-recovery/, name);
+    assert.match(block, /\n  queue: max(\n|$)/, name + ' must wait its turn instead of replacing a waiting run');
+    assert.match(block, /\n  cancel-in-progress: false(\n|$)/, name + ': GitHub refuses queue: max with cancelling');
+  }
+});
+
 test('recovery runs daily after the backup, the drill weekly, and the watchdog expects both', () => {
   const read = (name) => fs.readFileSync(path.join(root, '.github', 'workflows', name), 'utf8');
   const recovery = read('brightdesk-archive-copy-reconciliation.yml');

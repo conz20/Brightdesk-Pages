@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- What Linux software centres show about Brightdesk Pages. Check changes with: appstreamcli validate -->
+<component type="desktop-application">
+  <id>org.brightdesk.pages</id>
+  <name>Brightdesk Pages</name>
+  <summary>Write and format documents offline</summary>
+  <metadata_license>MIT</metadata_license>
+  <project_license>MIT</project_license>
+  <developer id="org.brightdesk">
+    <name>Brightdesk</name>
+  </developer>
+  <description>
+    <p>Brightdesk Pages writes, edits and formats documents on your own computer. It works without the internet and without an account.</p>
+    <ul>
+      <li>Write and format letters, reports and other documents</li>
+      <li>Check spelling with dictionaries that are already installed</li>
+      <li>Get your work back after a sudden stop</li>
+      <li>Dictate with speech recognition that stays on your computer</li>
+    </ul>
+    <p>Your files stay on your computer. There are no advertisements and nothing is recorded about how you use it.</p>
+  </description>
+  <launchable type="desktop-id">org.brightdesk.pages.desktop</launchable>
+  <categories>
+    <category>Office</category>
+    <category>WordProcessor</category>
+  </categories>
+  <url type="homepage">https://github.com/conz20/Brightdesk-Pages</url>
+  <url type="bugtracker">https://github.com/conz20/Brightdesk-Pages/issues</url>
+  <url type="vcs-browser">https://github.com/conz20/Brightdesk-Pages</url>
+  <branding>
+    <color type="primary" scheme_preference="light">#7d90ff</color>
+    <color type="primary" scheme_preference="dark">#4650d0</color>
+  </branding>
+  <content_rating type="oars-1.1"/>
+</component>
