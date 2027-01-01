@@ -167,13 +167,13 @@ class Page {
         ),
       15
     );
-    // A test computer does not always make the installed window the active one, and then the system's text input
-    // never reaches the page. A person clicks the window first; this does the same for the page.
-    for (const [method, params] of [['Page.bringToFront', {}], ['Emulation.setFocusEmulationEnabled', { enabled: true }]]) {
-      const answer = await this.send(method, params);
-      if (answer?.error) throw new Error(`${method} failed: ${answer.error.message}`);
+    // One key at a time, as a keyboard sends it. Text sent in one go (Input.insertText) never reached the editor of
+    // the installed Pages on a Mac test computer, although key presses did.
+    for (const key of text) {
+      const answer = await this.send('Input.dispatchKeyEvent', { type: 'keyDown', key, text: key });
+      if (answer?.error) throw new Error(`Typing "${key}" failed: ${answer.error.message}`);
+      await this.send('Input.dispatchKeyEvent', { type: 'keyUp', key });
     }
-    await this.send('Input.insertText', { text });
   }
 
   async press(key, code = key, number = { Enter: 13, Tab: 9, Escape: 27 }[key]) {
