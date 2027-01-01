@@ -98,7 +98,7 @@ These are configured build targets, not confirmation that a package has passed i
 - Use New document to start a blank document; Pages asks to save non-empty work as a separate Brightdesk project first.
 - Turn AutoSave on or off in the title bar. When it is on, changes are kept on this device by themselves. When it is off, changes wait until you choose Save, and Pages asks before closing with unsaved changes. A recovery copy is still kept in case the program stops suddenly.
 - Save, Undo and Redo from the title bar without changing ribbon tabs.
-- Select text with the mouse and a small formatting bar appears just above it, as in Word: larger and smaller text, format painter, bold, italic, underline, highlight and text colour, bullets, numbering and clear formatting. It uses the same commands as the ribbon and goes away when you type, click elsewhere or scroll.
+- Select text with the mouse and a small formatting bar appears just above it, as in Word: the font and font size boxes with the same font list as the ribbon, larger and smaller text, format painter, bold, italic, underline, highlight and text colour, bullets, numbering and clear formatting. It uses the same commands as the ribbon and goes away when you type, click elsewhere or scroll.
 - Right-click the document as in Word: the formatting bar shows above the menu, and the menu has spelling fixes, Cut, Copy and Paste, then Link and New comment.
 - Use Cut, Copy, Paste, text colour, highlight, strikethrough, subscript, superscript, indents and line spacing from the Home tab. Alignment, spacing, indents and colours are kept when a document is reopened.
 - When a file cannot be opened or saved, Pages says why in plain words and in the chosen language: it is damaged, too large, missing or in use, or the disk is full.
@@ -471,7 +471,7 @@ The build-time `js-yaml` dependency is locked to patched version `4.3.3` to addr
 
 ## Repository maintenance
 
-Brightdesk Pages includes automated repository maintenance checks and supporting scripts. These run outside the Pages application and are not bundled into the desktop app, do not add customer-facing screens or features, and do not change the app's offline-first behaviour. Changes to internal maintenance tooling are validated separately from the Pages product.
+Brightdesk Pages includes automated repository maintenance checks and supporting scripts. These run outside the Pages application and are not bundled into the desktop app, do not add customer-facing screens or features, and do not change the app's offline-first behaviour. Changes to internal maintenance tooling are validated separately from the Pages product. Some of these checks run on a daily or weekly schedule.
 
 ## Mac checks on every change
 

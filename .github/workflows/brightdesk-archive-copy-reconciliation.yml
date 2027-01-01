@@ -1,10 +1,14 @@
 # brightdesk-archive-copy-reconciliation: bidirectional primary/copy coordination.
 name: Brightdesk archive emergency-copy reconciliation
-run-name: Brightdesk archive recovery ${{ github.event_name == 'push' && 'verification' || inputs.mode || 'reconciliation' }}
+run-name: Brightdesk archive recovery ${{ github.event_name == 'push' && 'verification' || github.event.schedule == '47 6 * * 0' && 'drill' || inputs.mode || 'reconciliation' }}
 
 on:
-  # The daily schedule is added only after a live rehearsal has passed. Backup
-  # and recovery share a lock, so they never change the state branch together.
+  # Daily, after the 03:17 UTC backup: return anything primary has lost. Weekly:
+  # a read-only drill. Backup and recovery share a lock, so they never change
+  # the state branch together.
+  schedule:
+    - cron: "47 4 * * *"
+    - cron: "47 6 * * 0"
   workflow_dispatch:
     inputs:
       mode:
@@ -37,7 +41,7 @@ jobs:
     env:
       # A drill verifies and fully restores the newest real recovery point in an
       # isolated folder. Like a branch run, it gets no write access at all.
-      READ_ONLY: ${{ github.ref != 'refs/heads/main' || inputs.mode == 'drill' }}
+      READ_ONLY: ${{ github.ref != 'refs/heads/main' || (inputs.mode == 'drill' || github.event.schedule == '47 6 * * 0') }}
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
@@ -73,7 +77,7 @@ jobs:
           private-key: ${{ secrets.BRIGHTDESK_APP_PRIVATE_KEY }}
           owner: ${{ github.repository_owner }}
           repositories: Brightdesk-Archives-Copy
-          permission-contents: ${{ github.ref == 'refs/heads/main' && inputs.mode != 'drill' && 'write' || 'read' }}
+          permission-contents: ${{ github.ref == 'refs/heads/main' && !(inputs.mode == 'drill' || github.event.schedule == '47 6 * * 0') && 'write' || 'read' }}
 
       - name: Set up the approved Brightdesk Rust toolchain
         uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # Rust 1.100.1
