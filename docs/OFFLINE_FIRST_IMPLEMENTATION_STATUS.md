@@ -60,6 +60,17 @@ Commit `4682783c7c5db51588449b0d4b3fa98555740320`, Node.js 26.14.0, Rust 1.100.1
 | [Build native document engine (mac)](https://github.com/conz20/Brightdesk-Pages/actions/runs/50559958623/job/156009268467) | success | Engine started offline and laid out a document; the product launched and restarted |
 | [Build linux desktop installer](https://github.com/conz20/Brightdesk-Pages/actions/runs/50559958623/job/156009268464) | success | Engine checked and started from the installer's own package |
 
+## Macros, 1 January 2027
+
+Branch `feat/macros`, made from main at `151bcafd333aaab903ad0bc1dc1110b3ff6952a4`.
+
+- **What it does:** records what somebody does in Brightdesk Pages and does it again. The list is kept in this product's own storage on this computer. No request is made to record, keep or run a macro, and none is read from a file.
+- **Commands and results (Linux x86_64 container, Node.js 26.15.1, Electron from package-lock):**
+  - `node --test tests/macros.test.js`: all 8 passed.
+  - `BRIGHTDESK_OFFLINE_E2E=1 xvfb-run -a node --test tests/macros.e2e.test.js`: 1 of 1 passed. A real window with the network off records a macro with real typing and clicks and runs it again. No request was attempted.
+  - `npm test`, with main at `43bac22` merged in: 1343 tests: 1321 passed, 0 failed, 22 skipped.
+- **Windows and macOS:** outstanding until the checks have run there.
+
 ## Installed product evidence, 20 December 2026
 
 `node scripts/verify-installer.js <win|mac|linux> <installer folder>` installs the finished installer, makes work through the product's own window with the internet cut off, ends the program without warning, opens it again, loses and regains the connection, installs again over the top, checks the work is still there, and uninstalls. Node.js 26.14.0, Electron 45.8.0.
@@ -106,13 +117,9 @@ Branch `feat/rust-word-rescue-2026-12-30`, made from main at `51d8a15b7bd48ab43c
   - `npm test` — 1207 tests: 1190 passed, 0 failed, 17 skipped.
 - **Installers:** `scripts/smoke-packaged-document-engine.js` now opens such a file through the packaged engine on each system. Windows and macOS are outstanding until it has run there.
 
-## Macros, 1 January 2027
+## Update checks send no identifier, 1 January 2027
 
-Branch `feat/macros`, made from main at `151bcafd333aaab903ad0bc1dc1110b3ff6952a4`.
-
-- **What it does:** records what somebody does in Brightdesk Pages and does it again. The list is kept in this product's own storage on this computer. No request is made to record, keep or run a macro, and none is read from a file.
-- **Commands and results (Linux x86_64 container, Node.js 26.15.1, Electron from package-lock):**
-  - `node --test tests/macros.test.js`: all 8 passed.
-  - `BRIGHTDESK_OFFLINE_E2E=1 xvfb-run -a node --test tests/macros.e2e.test.js`: 1 of 1 passed. A real window with the network off records a macro with real typing and clicks and runs it again. No request was attempted.
-  - `npm test`: 1239 tests: 1217 passed, 1 failed, 21 skipped. The failure (words missing from the English variants) is the same on main without this change, and is repaired by pull request #497.
-- **Windows and macOS:** outstanding until the checks have run there.
+- **What was wrong:** the update library adds a lasting random number for each computer to every update check, and Brightdesk Pages did not stop it. That breaks section 4 of the contract.
+- **What changed:** every computer now sends the same word. `tests/update-privacy.test.js` runs the real library and reads the headers it would send.
+- **Also:** the steps for getting past a macOS security warning are gone from the install window, the installer's last screen and the README (owner's decision, 1 January 2027).
+- **Checked on Linux x86_64, Node.js 26.15.1.** An installed copy, Windows and macOS: outstanding.

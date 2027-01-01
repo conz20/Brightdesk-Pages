@@ -234,6 +234,12 @@ The rules for hyphens come from hyphen 1.14.1 by Yevhen Tiurin (ISC licence). Th
 
 **Known boundaries:** This is not full Word feature parity. A long paragraph or table of contents is not split across pages; a Word file that is opened shows its tables without their colours and styles; recovery currently covers the active document only; local Read Aloud voice availability varies by operating system and installed voices. The style gallery is not a complete editable Styles manager. Footnotes, citations, bibliography, document comparison, Zotero, macros, collaboration and customer AI services are not included in this feature slice. DOCX conversion is not a guarantee of perfect round-trip fidelity. Track changes follows words only: new paragraphs, formatting, pictures and tables are not tracked, and text pasted while it is on arrives without formatting. Comments and tracked changes in a Word file are not read when it is opened.
 
+## Mac install window and Linux software centres
+
+The `.dmg` opens a window in the colours of the Brightdesk Pages icon. `scripts/make-mac-window.js` draws only the background, from `installer/mac-window/layout.js`; the icon in the window is the product's own. The window still needs to be looked at on a real Mac.
+
+`installer/linux/org.brightdesk.pages.metainfo.xml` is what Linux software centres show about Brightdesk Pages. The `.deb` puts it in place. Screenshots and the release date are added when the first version is published.
+
 ## Desktop installers
 
 Choose the installer for your computer:
@@ -248,19 +254,13 @@ Installers are published here after the release checks have passed and a release
 
 **Terms and first launch:** You agree to the Brightdesk Terms and Conditions once. On Windows and macOS the installer shows them, so the product opens straight away afterwards. On Linux `installer/install-linux.sh` shows them, so the product opens straight away afterwards too. A Linux package installed without that script shows them the first time the product opens. Accept continues; declining or closing the window exits the product.
 
-### Opening Brightdesk Pages on a Mac for the first time
+### Brightdesk Pages on a Mac
 
-The Mac installers are not yet signed by Apple, so the first time you open Brightdesk Pages, macOS stops it and says it cannot check it for harmful software. Brightdesk works the same once it is open, including dictation. To open it the first time:
-
-1. Open **System Settings** and click **Privacy & Security**.
-2. Scroll down to **Security**, find the message about Brightdesk Pages and click **Open Anyway**.
-3. Click **Open Anyway** again and enter your Mac password.
-
-After that, Brightdesk Pages opens normally every time. macOS asks once for the microphone the first time you dictate. Since macOS Sequoia, Control-clicking the product and choosing Open no longer gets past this check, so use the steps above. The same steps appear on the last screen of the Mac installer.
+The Mac installers are offered to customers once Apple has approved them and one has opened with no warning on a real Mac. Nobody is asked to change a security setting. macOS asks once for the microphone the first time you dictate.
 
 ## Updates
 
-Brightdesk Pages can check for official Brightdesk updates when the update service is configured. It does not download or install an update automatically. Choose **Download update** and then **Install update** when you are ready. Linux Debian-package installations are updated through the operating system's package manager or by installing the latest official package.
+Brightdesk Pages can check for official Brightdesk updates when the update service is configured. It does not download or install an update automatically. Choose **Download update** and then **Install update** when you are ready. Linux Debian-package installations are updated through the operating system's package manager or by installing the latest official package. A check sends nothing about you, your work or your computer: `tests/update-privacy.test.js` checks this.
 
 ## Run from source
 
