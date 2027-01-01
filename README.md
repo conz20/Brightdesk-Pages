@@ -608,6 +608,10 @@ Nothing is drawn until the Brightdesk Pages window has started. Before this, the
 
 Every check runs on every change to Brightdesk Pages, on Windows, on macOS (Apple silicon and an Intel Mac) and on Linux: the tests, and the installers, which are built, installed and used offline, with their voice parts. The same checks also run once a day, early in the morning Sydney time, and in runs started by hand. A release builds and checks its own installers and their voice parts before anything is published. The owner asked for no check to be skipped, so a change can wait longer for GitHub's machines.
 
+### macOS sudden-stop acceptance
+
+The packaged-app offline acceptance helper places the typing cursor at the end of the actual Pages document editor, brings the window to the front and keeps page focus (a Mac test machine can start the program behind other windows, and Chromium then drops typed text), enters its marker text, then verifies the text is visible before checking that it is saved and survives an unexpected process stop/reopen. The named `fix/pages-macos-offline-recovery-acceptance-2026-12-31` pull request temporarily includes the macOS installer runner to verify this exact path on the installed app; ordinary pull requests retain the Windows/Linux matrix, and scheduled or manually started runs retain all three desktop platforms.
+
 ### Dependency security note
 
 The build-time `js-yaml` dependency is locked to patched version `4.3.3` to address GHSA-2xrw-5p2q-h55j, as in the other nine Brightdesk apps. This is a dependency and lockfile security update only; it does not change the product, customer data formats or how Pages works.
