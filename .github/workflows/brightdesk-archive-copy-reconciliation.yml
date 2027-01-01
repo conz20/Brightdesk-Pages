@@ -30,10 +30,11 @@ permissions:
   contents: read
 
 concurrency:
-  # GitHub keeps one waiting run per queue. Branch checks only read, so they get
-  # their own queue and can never cancel a backup that is waiting its turn.
+  # Every run waits its turn; none replaces a backup that is already waiting.
+  # Branch checks only read, so they get their own queue.
   group: ${{ github.ref == 'refs/heads/main' && 'brightdesk-archive-self-recovery' || 'brightdesk-archive-recovery-branch-check' }}
   cancel-in-progress: false
+  queue: max
 
 jobs:
   reconcile:

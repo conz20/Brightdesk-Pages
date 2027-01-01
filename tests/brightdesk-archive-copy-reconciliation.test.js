@@ -454,6 +454,16 @@ test('the older-copy rehearsal makes a newer backup without the item before reco
   assert.ok(steps[at('Rehearsal - confirm')].includes("REHEARSAL_OLDER_COPY: ${{ inputs.mode == 'rehearsal-older-copy' }}"));
 });
 
+test('a backup or recovery joining the shared line never pushes out a daily job that is already waiting', () => {
+  for (const name of ['brightdesk-archive-self-recovery.yml', 'brightdesk-archive-copy-reconciliation.yml']) {
+    const source = fs.readFileSync(path.join(root, '.github', 'workflows', name), 'utf8');
+    const block = source.match(/\nconcurrency:\n([\s\S]*?)\n\njobs:/)?.[1] ?? '';
+    assert.match(block, /brightdesk-archive-self-recovery/, name);
+    assert.match(block, /\n  queue: max(\n|$)/, name + ' must wait its turn instead of replacing a waiting run');
+    assert.match(block, /\n  cancel-in-progress: false(\n|$)/, name + ': GitHub refuses queue: max with cancelling');
+  }
+});
+
 test('recovery runs daily after the backup, the drill weekly, and the watchdog expects both', () => {
   const read = (name) => fs.readFileSync(path.join(root, '.github', 'workflows', name), 'utf8');
   const recovery = read('brightdesk-archive-copy-reconciliation.yml');
