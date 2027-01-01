@@ -119,6 +119,14 @@ async function work(window) {
   await run("drawKeepingTypingPlace(render); 1");
   await typeKeys("re");
   result.midWord = await words();
+
+  // On a first start-up Pages changes to the language of the computer, which can come while a person is typing.
+  await typeKeys(" and th");
+  result.otherLanguage = await run(
+    `(async () => { const pack = state.languageCatalog.find(item => item.code !== state.displayLanguage && installedPack(item.code)); if (!pack) return ''; await changeDisplayLanguage(pack.code, false); return pack.code; })()`,
+  );
+  await typeKeys("en");
+  result.languageMidWord = await words();
   contents.debugger.detach();
   return result;
 }
