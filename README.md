@@ -363,7 +363,7 @@ Installers are published here after the release checks have passed and a release
 
 ### Brightdesk Pages on a Mac
 
-The Mac installers are offered to customers once Apple has approved them and one has opened with no warning on a real Mac. Nobody is asked to change a security setting. macOS asks once for the microphone the first time you dictate.
+The Mac installers are offered to customers once Apple has approved them and one has opened with no warning on a real Mac. Nobody is asked to change a security setting. macOS asks once for the microphone the first time you dictate. The last screen of the Mac installer appears in the language your Mac uses; any language Brightdesk Pages does not offer shows English.
 
 ## Updates
 
