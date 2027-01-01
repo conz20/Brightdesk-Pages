@@ -119,6 +119,7 @@ function createWindow() {
       window: mainWindow,
       showMessageBox: options => dialog.showMessageBox(mainWindow, options),
       finish: askPageToFinish,
+      words: () => readWords(path.join(__dirname, 'window-words'), windowLanguage),
       onCancelled: () => { quitting = false; },
       onFinished: () => { if (quitting) app.quit(); }
     });
