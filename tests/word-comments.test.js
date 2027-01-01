@@ -10,6 +10,7 @@ const path = require("node:path");
 const docx = require("docx");
 const JSZip = require("jszip");
 const { openOfficeFile } = require("../src/file-service");
+const { withoutSpacing } = require("./without-spacing");
 const { readComment } = require("../src/pages-review");
 const {
   createWordComments,
@@ -33,7 +34,8 @@ async function openWord(children, comments, change = () => {}) {
     const zip = await JSZip.loadAsync(await docx.Packer.toBuffer(document));
     await change(zip);
     fs.writeFileSync(file, await zip.generateAsync({ type: "nodebuffer" }));
-    return await openOfficeFile(file, { product: "pages" });
+    const opened = await openOfficeFile(file, { product: "pages" });
+    return { ...opened, html: withoutSpacing(opened.html) };
   } finally {
     fs.rmSync(folder, { recursive: true, force: true });
   }

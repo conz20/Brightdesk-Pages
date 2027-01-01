@@ -149,7 +149,7 @@ test("underlining and deeper headings in a Word file are kept", () =>
 
     const { html } = await openOfficeFile(file, { product: "pages" });
 
-    assert.match(html, /<h3>.*Details.*<\/h3>/);
+    assert.match(html, /<h3[ >].*Details.*<\/h3>/);
     assert.match(html, /<u>.*important.*<\/u>/);
   }));
 

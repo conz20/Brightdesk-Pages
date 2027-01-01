@@ -427,11 +427,14 @@ function isSafePagesBlockStyle(value) {
   const properties = declarations.map(declaration => declaration.split(':')[0].trim().toLowerCase());
   if (!declarations.length || new Set(properties).size !== properties.length) return false;
   return declarations.every(declaration => {
-    const match = declaration.toLowerCase().match(/^(text-align|line-height|margin-left|margin-top|margin-bottom)\s*:\s*([a-z0-9.]+)$/);
+    if (/^font-family\s*:/i.test(declaration)) return isSafePagesInlineStyle(declaration);
+    const match = declaration.toLowerCase().match(/^(text-align|font-size|line-height|margin-left|margin-top|margin-bottom)\s*:\s*([a-z0-9.]+)$/);
     if (!match) return false;
     if (match[1] === 'text-align') return ['left', 'center', 'right', 'justify'].includes(match[2]);
-    if (match[1] === 'line-height') return PAGES_LINE_SPACINGS.includes(match[2]);
-    if (match[1] !== 'margin-left') return ['0px', '6px', '12px', '24px'].includes(match[2]);
+    if (match[1] === 'font-size') return PAGES_FONT_POINTS.test(match[2]);
+    // Word files bring their own line heights and gaps.
+    if (match[1] === 'line-height') return /^(?:[1-5]|[0-4]?\.\d{1,4}|[1-4]\.\d{1,4}|\d{1,3}(?:\.\d{1,2})?px)$/.test(match[2]) && Number.parseFloat(match[2]) > 0;
+    if (match[1] !== 'margin-left') return /^\d{1,3}(?:\.\d{1,2})?px$/.test(match[2]) && Number.parseFloat(match[2]) <= 200;
     const indent = /^\d{1,3}px$/.test(match[2]) ? Number.parseInt(match[2], 10) : 0;
     return indent > 0 && indent <= PAGES_INDENT_LIMIT && indent % PAGES_INDENT_STEP === 0;
   });
@@ -3444,13 +3447,13 @@ function projectDocxSourceNodes(nodes) {
     const rawIndex = node.nodeType === Node.ELEMENT_NODE ? node.getAttribute('data-bd-docx-source-paragraph') : null;
     const hasValidIndex = rawIndex !== null && /^(0|[1-9]\d{0,5})$/.test(rawIndex) && Number(rawIndex) <= 100000;
     const allowedAttributes = node.nodeType === Node.ELEMENT_NODE && [...node.attributes].every(attribute =>
-      attribute.name === 'data-bd-docx-source-paragraph' && (rawIndex === null || hasValidIndex));
+      attribute.name === 'style' || (attribute.name === 'data-bd-docx-source-paragraph' && (rawIndex === null || hasValidIndex)));
     // A paragraph from a Word file holds its words in one span with the file's font.
     const only = node.childNodes.length === 1 ? node.firstChild : null;
     const fontSpan = only?.nodeName === 'SPAN' && [...only.attributes].every(attribute => attribute.name === 'style') ? only : null;
     const plainChildren = node.nodeType === Node.ELEMENT_NODE && [...(fontSpan || node).childNodes].every(child => child.nodeType === Node.TEXT_NODE);
     const simpleText = ['p', 'h1', 'h2', 'h3'].includes(tagName) && allowedAttributes && plainChildren;
-    return { tagName, text: node.textContent || '', simpleText, ...(fontSpan?.getAttribute('style') ? { fontStyle: fontSpan.getAttribute('style') } : {}), ...(hasValidIndex ? { sourceParagraphIndex: Number(rawIndex) } : {}) };
+    return { tagName, text: node.textContent || '', simpleText, paragraphStyle: node.nodeType === Node.ELEMENT_NODE ? node.getAttribute('style') || '' : '', ...(fontSpan?.getAttribute('style') ? { fontStyle: fontSpan.getAttribute('style') } : {}), ...(hasValidIndex ? { sourceParagraphIndex: Number(rawIndex) } : {}) };
   });
 }
 function collectDocxSourceProjection() {

@@ -286,7 +286,7 @@ function parseParagraphProperties(pPr) {
   const flags = [
     ['keepNext', 'keepWithNext'], ['keepLines', 'keepLinesTogether'],
     ['pageBreakBefore', 'pageBreakBefore'], ['widowControl', 'widowControl'],
-    ['suppressAutoHyphens', 'suppressAutoHyphenation']
+    ['suppressAutoHyphens', 'suppressAutoHyphenation'], ['contextualSpacing', 'contextualSpacing']
   ];
   for (const [source, target] of flags) {
     const node = firstChild(pPr, source);
@@ -682,6 +682,8 @@ function parseTextDefaults(stylesXml, themeXml) {
   if (stylesXml) {
     const root = assertRootNamespace(parseXml(stylesXml, 'styles'), 'styles', WORDPROCESSING_NAMESPACES, 'styles');
     defaults.runProperties = parseRunProperties(firstChild(firstChild(firstChild(root, 'docDefaults'), 'rPrDefault'), 'rPr'));
+    const { spacing } = parseParagraphProperties(firstChild(firstChild(firstChild(root, 'docDefaults'), 'pPrDefault'), 'pPr'));
+    if (spacing) defaults.paragraphProperties = { spacing };
   }
   if (themeXml) {
     const scheme = firstChild(firstChild(firstChild(parseXml(themeXml, 'theme'), 'theme'), 'themeElements'), 'fontScheme');

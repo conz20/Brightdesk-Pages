@@ -3,6 +3,7 @@
 
 const docx = require('docx');
 const { createWordWriter } = require('./pages-review');
+const { spacingForWord } = require('./word-spacing');
 const { normalizeRunning, pieces, PLACES } = require('./pages-running');
 const { paper } = require('./pages-formats');
 const labels = require('./pages-labels');
@@ -161,7 +162,7 @@ async function writeWord({ rich, page, title = '', running, extras }) {
       tabStops: block.tabs ? tabsOf(block) : undefined,
       alignment: ALIGN[block.align] ? docx.AlignmentType[ALIGN[block.align]] : undefined,
       indent: block.type === 'quote' ? { left: 720, right: 720 } : block.indent ? { left: block.indent * 15 } : undefined,
-      spacing: block.tight ? { before: 0, after: 0 } : undefined,
+      spacing: block.tight ? { before: 0, after: 0 } : spacingForWord(block.spacing, block.runs?.find(run => run.font)?.font),
       numbering: numbered
         ? {
             reference: Object.hasOwn(LEVELS, block.scheme || '') ? block.scheme : block.list,

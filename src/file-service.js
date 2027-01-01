@@ -8,6 +8,7 @@ const { createWordFontCarrier } = require('./word-fonts');
 const { createWordComments } = require('./word-comments');
 const { createWordPictures } = require('./word-pictures');
 const { createWordPages, pageFromWord } = require('./word-page');
+const { createWordSpacing } = require('./word-spacing');
 const { notesFromWord, notesForWeb, runningFromWord } = require('./pages-running');
 const { inspectDocxPackage, WARNING_MESSAGES } = require('./docx-package-inspection');
 const { inspectDocxOpcPackage } = require('./docx-opc-inventory');
@@ -386,6 +387,7 @@ async function openOfficeFile(filePath, options = {}) {
         const mammoth = require('mammoth');
         const fonts = createWordFontCarrier(docxSourceModel);
         const wordPages = createWordPages(docxSourceModel);
+        const wordSpacing = createWordSpacing(docxSourceModel);
         const documentXml = await zip.file('word/document.xml').async('string');
         const wordPictures = createWordPictures(documentXml);
         const wordComments = await createWordComments(async name => (await zip.file(name)?.async('string')) ?? null, documentXml);
@@ -405,11 +407,12 @@ async function openOfficeFile(filePath, options = {}) {
             transformDocument: document => {
               const styled = fonts.options.transformDocument(document);
               wordPictures.match(styled);
-              return wordPages.transformDocument(styled);
+              return wordPages.transformDocument(wordSpacing.transformDocument(styled));
             }
           }
         );
         html = wordPages.finish(fonts.finish(notesFromWord(result.value), MAX_DOCUMENT_TEXT_BYTES));
+        html = wordSpacing.finish(html, MAX_DOCUMENT_TEXT_BYTES);
         if (wordComments) {
           const commented = wordComments.finish(html, MAX_DOCUMENT_TEXT_BYTES);
           html = commented.html;

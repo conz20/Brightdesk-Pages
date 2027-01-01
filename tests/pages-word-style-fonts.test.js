@@ -7,6 +7,7 @@ const os = require('node:os');
 const path = require('node:path');
 const JSZip = require('jszip');
 const { openOfficeFile } = require('../src/file-service');
+const { withoutSpacing } = require('./without-spacing');
 const { createDocxSourceParagraphBindings, buildDocxTextEditsFromProjection } = require('../src/docx-edit-map');
 const { wordprocessingModelToHtml } = require('../src/docx-wordprocessing-html');
 
@@ -55,7 +56,7 @@ async function open(body, { theme = THEME } = {}) {
     fs.writeFileSync(file, await zip.generateAsync({ type: 'nodebuffer' }));
     let model;
     const result = await openOfficeFile(file, { retainDocxPackage: async () => 'a'.repeat(64), retainDocxModel: async (_, source) => { model = source; } });
-    return { html: result.html, model };
+    return { html: withoutSpacing(result.html), model };
   } finally {
     fs.rmSync(folder, { recursive: true, force: true });
   }
