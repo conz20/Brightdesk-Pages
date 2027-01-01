@@ -4015,14 +4015,15 @@ loadLocal();startAutosave();arrangePagesWindow();startPagesMiniToolbar();showPag
   // Draw the work before asking for the fonts. Listing them can take many seconds, and until the page is drawn
   // there is nothing to type in, so words typed early would be lost.
   drawKeepingTypingPlace(render);
+  try { await refreshRecoveryCandidate(); } catch(error) { console.error('Recovery copies could not be checked.',error); }
+  // A file opened from the computer, such as by double-clicking it, does not wait for the fonts either.
+  if (launchAppId === 'pages') {
+    window.brightdesk.onFileWaiting(openWaitingPagesFile);
+    void openWaitingPagesFile();
+  }
   state.fontFamilies = await readFontFamilies();
   applyTypingFont();
   try { await followComputerLanguage(); } catch (error) { console.warn('The language of this computer could not be used.', error); }
-  try { await refreshRecoveryCandidate(); } catch(error) { console.error('Recovery copies could not be checked.',error); }
   // The page is already on screen. Drawing it again would close an open font list and forget a font just picked.
   if (state.view !== 'workspace') render();
-  if (launchAppId === 'pages') {
-    window.brightdesk.onFileWaiting(openWaitingPagesFile);
-    await openWaitingPagesFile();
-  }
 })();
