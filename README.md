@@ -472,3 +472,7 @@ The build-time `js-yaml` dependency is locked to patched version `4.3.3` to addr
 ## Repository maintenance
 
 Brightdesk Pages includes automated repository maintenance checks and supporting scripts. These run outside the Pages application and are not bundled into the desktop app, do not add customer-facing screens or features, and do not change the app's offline-first behaviour. Changes to internal maintenance tooling are validated separately from the Pages product.
+
+## Mac checks on every change
+
+Every pull request now runs the Mac checks too: the Mac installer is built, installed and used offline on Apple silicon and on an Intel Mac, alongside Windows and Linux. The daily check and runs started by hand are unchanged, and publishing a release still happens only when the owner starts it.

@@ -58,11 +58,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Mac machines are scarce on the free plan, so Mac runs once a day and before a release, not on every change.
+        # The owner asked for the Mac to be checked on every change, as well as once a day and before a release.
         include: >-
-          ${{ fromJSON((github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
-          && '[{"platform":"win","runner":"windows-latest","package_args":"--win --dir --x64","resources_dir":"win-unpacked/resources"},{"platform":"mac","runner":"macos-latest","package_args":"--mac --dir --universal","resources_dir":"mac-universal/Brightdesk Pages.app/Contents/Resources"},{"platform":"linux","runner":"ubuntu-latest","package_args":"--linux --dir --x64","resources_dir":"linux-unpacked/resources"}]'
-          || '[{"platform":"win","runner":"windows-latest","package_args":"--win --dir --x64","resources_dir":"win-unpacked/resources"},{"platform":"linux","runner":"ubuntu-latest","package_args":"--linux --dir --x64","resources_dir":"linux-unpacked/resources"}]') }}
+          ${{ fromJSON('[{"platform":"win","runner":"windows-latest","package_args":"--win --dir --x64","resources_dir":"win-unpacked/resources"},{"platform":"mac","runner":"macos-latest","package_args":"--mac --dir --universal","resources_dir":"mac-universal/Brightdesk Pages.app/Contents/Resources"},{"platform":"linux","runner":"ubuntu-latest","package_args":"--linux --dir --x64","resources_dir":"linux-unpacked/resources"}]') }}
     runs-on: ${{ matrix.runner }}
     steps:
       - name: Keep the exact committed line endings
@@ -173,11 +171,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Mac machines are scarce on the free plan, so Mac runs once a day and before a release, not on every change.
+        # The owner asked for the Mac to be checked on every change, as well as once a day and before a release.
         include: >-
-          ${{ fromJSON((github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
-          && '[{"platform":"win","runner":"windows-latest"},{"platform":"mac","runner":"macos-latest"},{"platform":"linux","runner":"ubuntu-latest"}]'
-          || '[{"platform":"win","runner":"windows-latest"},{"platform":"linux","runner":"ubuntu-latest"}]') }}
+          ${{ fromJSON('[{"platform":"win","runner":"windows-latest"},{"platform":"mac","runner":"macos-latest"},{"platform":"linux","runner":"ubuntu-latest"}]') }}
     runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -229,7 +225,6 @@ jobs:
 
   intel-mac:
     name: Check the mac desktop installer on an Intel Mac
-    if: github.event_name != 'pull_request'
     needs: build
     runs-on: macos-15-intel
     timeout-minutes: 60
