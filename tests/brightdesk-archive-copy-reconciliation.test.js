@@ -398,8 +398,11 @@ test('production workflow verifies with the Archives Rust engine and scopes writ
   assert.match(workflow, /repositories: Brightdesk-Archives-Copy/);
   assert.match(workflow, /permission-contents:.*'write'.*'read'/);
   assert.match(workflow, /RECOVERY_VERIFY_ONLY/);
-  assert.match(workflow, /READ_ONLY: \$\{\{ github\.ref != 'refs\/heads\/main' \|\| inputs\.mode == 'drill' \}\}/,
-    'branch runs and drills must never write');
+  const drill = "(inputs.mode == 'drill' || github.event.schedule == '47 6 * * 0')";
+  assert.ok(workflow.includes(`READ_ONLY: \${{ github.ref != 'refs/heads/main' || ${drill} }}`),
+    'branch runs and drills, started by hand or by the weekly schedule, must never write');
+  assert.ok(workflow.includes(`permission-contents: \${{ github.ref == 'refs/heads/main' && !${drill} && 'write' || 'read' }}`),
+    'a drill must receive a read-only credential for the emergency copy');
   assert.match(workflow, /name: Configure the approved Archive-only SSH key\n\s+if: env\.READ_ONLY == 'false'/,
     'the write key is only loaded when a run may write');
   assert.match(workflow, /RECOVERY_VERIFY_ONLY: \$\{\{ env\.READ_ONLY \}\}/);
@@ -429,4 +432,15 @@ test('the controller can only create refs in primary Archives, never move or del
   assert.ok(others.some(line => line.includes('origin "HEAD:refs/heads/$STATE_BRANCH"')));
   assert.match(fs.readFileSync(script, 'utf8'), /leases\+=\("--force-with-lease=\$ref:"\)/,
     'an empty lease means the ref must not exist yet');
+});
+
+test('recovery runs daily after the backup, the drill weekly, and the watchdog expects both', () => {
+  const read = (name) => fs.readFileSync(path.join(root, '.github', 'workflows', name), 'utf8');
+  const recovery = read('brightdesk-archive-copy-reconciliation.yml');
+  const crons = [...recovery.matchAll(/- cron: "([^"]+)"/g)].map(([, cron]) => cron);
+  assert.deepEqual(crons, ['47 4 * * *', '47 6 * * 0']);
+  assert.match(read('brightdesk-archive-self-recovery.yml'), /cron: "17 3 \* \* \*"/);
+  assert.match(recovery, /github\.event\.schedule == '47 6 \* \* 0' && 'drill' \|\| inputs\.mode \|\| 'reconciliation'/,
+    'the run title is how the watchdog tells a drill from a recovery');
+  assert.match(read('brightdesk-archive-watchdog.yml'), /COPY_RETURN_ENABLED: "true"/);
 });
