@@ -7,6 +7,7 @@ const { writeWord } = require('./pages-word-writer');
 const { createWordFontCarrier } = require('./word-fonts');
 const { createWordComments } = require('./word-comments');
 const { createWordPictures } = require('./word-pictures');
+const { createWordPages, pageFromWord } = require('./word-page');
 const { notesFromWord, notesForWeb, runningFromWord } = require('./pages-running');
 const { inspectDocxPackage, WARNING_MESSAGES } = require('./docx-package-inspection');
 const { inspectDocxOpcPackage } = require('./docx-opc-inventory');
@@ -384,6 +385,7 @@ async function openOfficeFile(filePath, options = {}) {
       try {
         const mammoth = require('mammoth');
         const fonts = createWordFontCarrier(docxSourceModel);
+        const wordPages = createWordPages(docxSourceModel);
         const documentXml = await zip.file('word/document.xml').async('string');
         const wordPictures = createWordPictures(documentXml);
         const wordComments = await createWordComments(async name => (await zip.file(name)?.async('string')) ?? null, documentXml);
@@ -398,16 +400,16 @@ async function openOfficeFile(filePath, options = {}) {
           {
             includeEmbeddedStyleMap: false,
             ...fonts.options,
-            styleMap: [...fonts.options.styleMap, ...WORD_LOOKS],
+            styleMap: [...fonts.options.styleMap, ...WORD_LOOKS, ...wordPages.styleMap],
             convertImage: mammoth.images.imgElement(wordPictures.convert),
             transformDocument: document => {
               const styled = fonts.options.transformDocument(document);
               wordPictures.match(styled);
-              return styled;
+              return wordPages.transformDocument(styled);
             }
           }
         );
-        html = fonts.finish(notesFromWord(result.value), MAX_DOCUMENT_TEXT_BYTES);
+        html = wordPages.finish(fonts.finish(notesFromWord(result.value), MAX_DOCUMENT_TEXT_BYTES));
         if (wordComments) {
           const commented = wordComments.finish(html, MAX_DOCUMENT_TEXT_BYTES);
           html = commented.html;
@@ -467,6 +469,7 @@ async function openOfficeFile(filePath, options = {}) {
     } catch {
       importWarnings.push('The header and footer of this Word file could not be read.');
     }
+    const page = pageFromWord(docxSourceModel);
     let docxSourceId;
     if (typeof options.retainDocxPackage === 'function') {
       try {
@@ -493,6 +496,7 @@ async function openOfficeFile(filePath, options = {}) {
       importWarnings: importWarnings.slice(0, 20),
       docxLossReport: inspection.lossReport,
       ...(pictures.length ? { pictures } : {}),
+      ...(page ? { page } : {}),
       ...(running ? { running } : {}),
       ...(facts ? { extras: facts } : {}),
       ...(docxSourceId ? { docxSourceId } : {})

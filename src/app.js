@@ -3580,6 +3580,7 @@ function importProject(data){
     title:data.title||'Imported document',
     html:data.html?safeHtml(data.html):`<p>${escapeHtml(data.text||'')}</p>`,
     importWarnings:normalisePagesImportWarnings(data.importWarnings),
+    ...(data.page ? { pageSettings:pageLayout.normalizePageLayout(data.page) } : {}),
     ...(pagesRunning.normalizeRunning(data.running) ? { running:pagesRunning.normalizeRunning(data.running) } : {}),
     ...(pagesExtrasOf(data) ? { extras:pagesExtrasOf(data) } : {}),
     ...(typeof data.docxSourceId==='string' && /^[a-f0-9]{64}$/.test(data.docxSourceId) ? { docxSourceId:data.docxSourceId } : {})
