@@ -581,7 +581,7 @@ The sample words in the document style previews on the Design tab are dark enoug
 
 ### Words in every language
 
-The messages about saving, the keyboard shortcuts and dictation are shown in every menu language. They were written by an AI assistant and have not been checked by native speakers. `tests/shared-phrases.test.js` checks that no language lacks one.
+The messages about saving, the keyboard shortcuts and dictation are shown in every menu language. They were written by an AI assistant and have not been checked by native speakers. `tests/shared-phrases.test.js` checks that no language lacks one. English (Singapore) has them too, with British spelling.
 
 ### Mac microphone permission
 
