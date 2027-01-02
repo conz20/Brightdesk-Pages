@@ -31,7 +31,8 @@ test('page scripts load together without clashing in the shared global scope', (
     setTimeout,
     console
   };
-  window.brightdesk = { version: '0.1.0' };
+  window.brightdesk = { version: '0.1.0', expectsSavedWork: () => false };
+  window.addEventListener ??= () => {};
   window.window = window;
   const context = vm.createContext(window);
   assert.equal(scripts.at(-1), 'app.js');

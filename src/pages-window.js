@@ -91,7 +91,7 @@ function showPagesSaveState({ enabled, unsaved, failed }) {
   pagesSaveWord = failed ? 'Could not save locally' : unsaved ? 'Not saved' : 'Saved on this device';
   setStatus(pagesSaveWord);
   if (launchAppId === 'pages') {
-    void window.brightdesk.setUnsavedChanges?.(unsaved)?.catch(error => console.warn('The close reminder could not be updated.', error));
+    void window.brightdesk.setUnsavedChanges?.(unsaved, failed)?.catch(error => console.warn('The close reminder could not be updated.', error));
   }
 }
 
