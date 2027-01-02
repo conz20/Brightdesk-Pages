@@ -14,17 +14,12 @@ const words = [
   "New tab",
   "New group",
   "Rename",
-  "Move up",
-  "Move down",
-  "Hide",
-  "Show",
   "Add",
   "Remove",
   "Name",
   "Close",
   "Cancel",
   "Reset the ribbon",
-  "{name} (hidden)",
   "You can have up to {count} tabs of your own",
   "A tab can hold up to {count} groups",
   "A group can hold up to {count} commands",
@@ -62,7 +57,7 @@ test("the words the ribbon code shows are the words that are translated", () => 
   for (const phrase of words.filter(
     (one) =>
       !one.includes("{") &&
-      !["Show", "Add", "Remove", "Name", "Close", "Cancel"].includes(one),
+      !["Add", "Remove", "Name", "Close", "Cancel"].includes(one),
   )) {
     assert.ok(source.includes(phrase), `${phrase} is not used`);
   }

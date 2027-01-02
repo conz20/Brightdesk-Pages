@@ -45,7 +45,9 @@ const helpers = `
     key: part.dataset.key,
     name: part.querySelector('.bd-ribbon-name').textContent,
     level: Number(part.getAttribute('aria-level')),
-    hasPicture: Boolean(part.querySelector('.bd-ribbon-picture').firstElementChild)
+    hasPicture: Boolean(part.querySelector('.bd-ribbon-picture').firstElementChild),
+    ticked: part.querySelector(':scope > .bd-ribbon-line > .bd-ribbon-tick')?.checked ?? null,
+    isFixed: part.querySelector(':scope > .bd-ribbon-line > .bd-ribbon-tick')?.disabled ?? null
   });
   const all = name => [...list(name).querySelectorAll('[role="treeitem"]')];
   const pick = (name, test) => {
@@ -97,6 +99,12 @@ const helpers = `
     },
     tree() {
       return all('Your ribbon').map(lineOf);
+    },
+    tick(key) {
+      const box = all('Your ribbon').find(part => part.dataset.key === key).querySelector('.bd-ribbon-tick');
+      if (!box || box.disabled) throw new Error(key + ' has no tick to change');
+      box.click();
+      return 1;
     },
     said() {
       return box().querySelector('.pages-own-ribbon-said').textContent;
@@ -202,18 +210,22 @@ async function work(window) {
   await run("__ribbon.choose('Page break')");
   await run("__ribbon.press('Add')");
   // Insert is hidden, but its Page break button still works from the tab of your own.
-  await run("__ribbon.mark('insert')");
-  await run("__ribbon.press('Hide')");
-  await run("__ribbon.mark('home')");
-  result.homeHide = await run(
-    "[...document.querySelectorAll('dialog.pages-own-ribbon-dialog button')].find(b => b.textContent === 'Hide').disabled",
-  );
+  result.placesBefore = await run("__ribbon.tree()");
+  await run("__ribbon.tick('insert')");
   result.tree = await run("__ribbon.tree()");
+  result.buttons = await run(
+    "[...document.querySelectorAll('dialog.pages-own-ribbon-dialog button')].map(b => b.textContent)",
+  );
+  // The tab of your own has a tick as well.
+  await run("__ribbon.tick('own-t1')");
+  result.withoutOwn = await run("__ribbon.tabs()");
+  await run("__ribbon.tick('own-t1')");
   // A picture of the window, only when one is asked for.
   const shots = process.env.BRIGHTDESK_RIBBON_SHOT;
   const shoot = async (name) => {
     if (shots) fs.writeFileSync(path.join(shots, name), (await contents.capturePage()).toPNG());
   };
+  await wait(300);
   await shoot("editor.png");
   await run("__ribbon.close()");
   result.tabsAfter = await run("__ribbon.tabs()");

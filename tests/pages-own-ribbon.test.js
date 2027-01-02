@@ -55,41 +55,43 @@ test("a tab of your own comes with a first group, and commands go into a group",
   );
 });
 
-test("tabs, groups and commands move one place at a time and stop at the ends", () => {
+test("every tab stays in its place: the usual ones first, then your own, whatever was saved before", () => {
+  const moved = { version: 1, order: ["own-t1", "help", "insert", "home"], hidden: [], tabs: [{ id: "t1", name: "Mine", groups: [] }] };
+  const model = ribbon.read(JSON.stringify(moved), usual);
+  assert.deepEqual(ribbon.shown(model, usual), [...usual, "own-t1"]);
+  assert.equal(ribbon.move, undefined);
+});
+
+test("a tab of your own has a tick too", () => {
   const model = ribbon.read(null, usual);
-  const key = ribbon.addTab(model, "Mine", usual);
-  assert.equal(ribbon.move(model, { tab: key }, 1, usual), false);
-  assert.equal(ribbon.move(model, { tab: key }, -1, usual), true);
-  assert.deepEqual(ribbon.shown(model, usual).slice(-2), ["own-t1", "help"]);
-  assert.equal(ribbon.move(model, { tab: "home" }, -1, usual), false);
-  ribbon.addCommand(model, key, "g1", "Bold");
-  ribbon.addCommand(model, key, "g1", "Italic");
-  assert.equal(
-    ribbon.move(model, { tab: key, group: "g1", command: "Italic" }, -1, usual),
-    true,
-  );
-  assert.deepEqual(ribbon.tabOf(model, key).groups[0].commands, [
-    "Italic",
-    "Bold",
-  ]);
+  const key = ribbon.addTab(model, "Mine");
+  assert.equal(ribbon.setShown(model, key, false), null);
+  assert.deepEqual(ribbon.shown(model, usual), usual);
+  const again = ribbon.read(JSON.stringify(model), usual);
+  assert.deepEqual(again.hidden, [key]);
+  assert.equal(ribbon.setShown(again, key, true), null);
+  assert.deepEqual(ribbon.shown(again, usual), [...usual, key]);
+  ribbon.setShown(again, key, false);
+  ribbon.remove(again, { tab: key });
+  assert.deepEqual(again.hidden, [], "nothing is left of a tab that was removed");
 });
 
 test("the usual tabs can be hidden and shown again, but Home always stays", () => {
   const model = ribbon.read(null, usual);
-  assert.equal(ribbon.setShown(model, "mailings", false, usual), null);
+  assert.equal(ribbon.setShown(model, "mailings", false), null);
   assert.equal(ribbon.shown(model, usual).includes("mailings"), false);
   assert.equal(
-    ribbon.setShown(model, "home", false, usual),
+    ribbon.setShown(model, "home", false),
     "Home always stays on the ribbon",
   );
   assert.equal(ribbon.shown(model, usual)[0], "home");
-  assert.equal(ribbon.setShown(model, "mailings", true, usual), null);
+  assert.equal(ribbon.setShown(model, "mailings", true), null);
   assert.deepEqual(ribbon.shown(model, usual), usual);
 });
 
 test("only your own tabs and groups can be renamed or removed", () => {
   const model = ribbon.read(null, usual);
-  const key = ribbon.addTab(model, "Mine", usual);
+  const key = ribbon.addTab(model, "Mine");
   assert.equal(ribbon.rename(model, { tab: key }, "Writing"), null);
   assert.equal(ribbon.rename(model, { tab: key, group: "g1" }, "Words"), null);
   assert.equal(ribbon.rename(model, { tab: key }, "   "), "Write a name");
@@ -104,7 +106,6 @@ test("only your own tabs and groups can be renamed or removed", () => {
   assert.equal(ribbon.tabOf(model, key).name, "Writing");
   assert.equal(ribbon.remove(model, { tab: key }), null);
   assert.deepEqual(ribbon.shown(model, usual), usual);
-  assert.deepEqual(model.order.includes(key), false);
 });
 
 test("there are limits on how many tabs, groups and commands you can make", () => {
@@ -131,10 +132,9 @@ test("there are limits on how many tabs, groups and commands you can make", () =
 
 test("saved choices are read back exactly, and anything damaged is left out", () => {
   const model = ribbon.read(null, usual);
-  const key = ribbon.addTab(model, "Mine", usual);
+  const key = ribbon.addTab(model, "Mine");
   ribbon.addCommand(model, key, "g1", "Bold");
-  ribbon.setShown(model, "help", false, usual);
-  ribbon.move(model, { tab: key }, -1, usual);
+  ribbon.setShown(model, "help", false);
   assert.deepEqual(ribbon.read(JSON.stringify(model), usual), model);
 
   const damaged = {
@@ -176,8 +176,7 @@ test("saved choices are read back exactly, and anything damaged is left out", ()
   assert.deepEqual(back.tabs[1].groups, [
     { id: "g2", name: "Kept", commands: [] },
   ]);
-  assert.deepEqual(back.order, ["own-t1", "home"]);
-  assert.deepEqual(back.hidden, ["mailings"]);
+  assert.deepEqual(back.hidden, ["mailings", "own-t1"]);
   for (const raw of [
     "not json",
     "[]",
@@ -186,7 +185,7 @@ test("saved choices are read back exactly, and anything damaged is left out", ()
   ]) {
     assert.deepEqual(
       ribbon.read(raw, usual),
-      { version: 1, order: [], hidden: [], tabs: [] },
+      { version: 1, hidden: [], tabs: [] },
       raw,
     );
   }
@@ -205,7 +204,7 @@ test("the ribbon is kept on this computer, and a computer that cannot keep it do
     setItem: (key, value) => kept.set(key, value),
   };
   const model = ribbon.load(storage, usual);
-  ribbon.addTab(model, "Mine", usual);
+  ribbon.addTab(model, "Mine");
   assert.equal(ribbon.save(storage, model), true);
   assert.deepEqual(ribbon.load(storage, usual), model);
   const full = {
@@ -222,7 +221,7 @@ test("the ribbon is kept on this computer, and a computer that cannot keep it do
 
 test("an empty tab of your own says how to fill it, and a full one draws each group", () => {
   const model = ribbon.read(null, usual);
-  const key = ribbon.addTab(model, "Mine", usual);
+  const key = ribbon.addTab(model, "Mine");
   const drawn = [];
   const parts = {
     group: (name) => drawn.push(["group", name]) && name,
@@ -268,13 +267,13 @@ test("the Developer tab is hidden until somebody shows it, and then stays", () =
   const old = { version: 1, order: ["insert", "home", "view", "help"], hidden: ["design"], tabs: [] };
   const model = ribbon.read(JSON.stringify(old), tabs);
   assert.equal(ribbon.shown(model, tabs).includes("developer"), false);
-  assert.equal(ribbon.setShown(model, "developer", true, tabs), null);
+  assert.equal(ribbon.setShown(model, "developer", true), null);
   ribbon.save(storage, model);
   assert.equal(JSON.parse(shelf.get(ribbon.STORE)).shown[0], "developer");
   const again = ribbon.load(storage, tabs);
-  assert.deepEqual(ribbon.shown(again, tabs).slice(0, 5), ["insert", "home", "view", "developer", "help"]);
+  assert.deepEqual(ribbon.shown(again, tabs).slice(-3), ["view", "developer", "help"]);
   assert.deepEqual(again.hidden, ["design"]);
-  assert.equal(ribbon.setShown(again, "developer", false, tabs), null);
+  assert.equal(ribbon.setShown(again, "developer", false), null);
   ribbon.save(storage, again);
   assert.equal(ribbon.shown(ribbon.load(storage, tabs), tabs).includes("developer"), false);
 });
