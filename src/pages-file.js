@@ -194,7 +194,7 @@ function arrangePagesFileArea() {
       themes: [
         ['light', 'Light'],
         ['dark', 'Dark'],
-        ['system', 'Match my computer']
+        ['system', 'Use system setting']
       ].map(([id, caption]) => ({
         caption,
         current: () => state.theme === id,

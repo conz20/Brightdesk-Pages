@@ -257,7 +257,7 @@ Some Linux desktops also keep a few Alt and Ctrl+Alt keys for themselves. You ca
 - Use the View ruler to measure the selected page width and margins in centimetres.
 - Choose a Brightdesk, Editorial or Modern document design preset, set Draft or Confidential watermarks, and adjust page colour and border.
 - Insert or refresh a linked table of contents from Heading 1–3 paragraphs.
-- Choose Light, Dark or Match my computer in the View tab. Match my computer follows the light or dark setting of Windows, macOS or Linux. In dark mode the document page turns dark too; printing and PDFs keep the light look.
+- Choose Light, Dark or Use system setting in the View tab. Use system setting follows the light or dark setting of Windows, macOS or Linux. In dark mode the document page turns dark too; printing and PDFs keep the light look.
 - See the document name and save state in the title bar, and the page, word count, proofing language, Focus and zoom in the status bar.
 - Use local Read Aloud controls when the operating system provides a local speech voice.
 - Insert a cover page, blank page, table, picture, link, drop cap, symbol, caption and page numbers.

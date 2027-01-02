@@ -2213,7 +2213,7 @@ function renderToolbar() {
       }
       const appearance = group('Appearance');
       [['Light', 'light', 'Use light windows'], ['Dark', 'dark', 'Use dark windows. Document pages stay light'],
-        ['Match my computer', 'system', 'Follow the light or dark setting on this computer']].forEach(([caption, choice, hint]) => {
+        ['Use system setting', 'system', 'Follow the light or dark setting on this computer']].forEach(([caption, choice, hint]) => {
         const themeButton = addButton(appearance, caption, () => setPagesTheme(choice), hint);
         themeButton.setAttribute('aria-pressed', String(state.theme === choice));
       });

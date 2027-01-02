@@ -15,7 +15,7 @@ test('Pages View exposes a saved Light/Dark workspace control', () => {
   assert.ok(app.includes('function setPagesTheme(choice)'));
   assert.ok(app.includes("localStorage.setItem('brightdesk-pages-theme', state.theme)"));
   assert.ok(app.includes("state.theme = pagesTheme.normalizeTheme(localStorage.getItem('brightdesk-pages-theme'))"));
-  assert.ok(app.includes("['Match my computer', 'system'"));
+  assert.ok(app.includes("['Use system setting', 'system'"));
   assert.ok(app.includes("systemDarkMode.addEventListener('change', applyPagesTheme)"));
   assert.ok(app.includes("document.documentElement.classList.toggle('pages-dark-mode', dark)"));
   assert.ok(html.includes('<script src="pages-theme.js"></script>'));

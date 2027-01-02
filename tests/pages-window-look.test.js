@@ -9,7 +9,7 @@ const read = name => fs.readFileSync(path.join(__dirname, '..', 'src', name), 'u
 const theme = require('../src/pages-theme');
 const icons = require('../src/pages-ribbon-icons');
 
-test('Match my computer follows the system setting; an explicit choice does not', () => {
+test('Use system setting follows the system setting; an explicit choice does not', () => {
   assert.equal(theme.normalizeTheme('system'), 'system');
   assert.equal(theme.resolveTheme('system', true), 'dark');
   assert.equal(theme.resolveTheme('system', false), 'light');
