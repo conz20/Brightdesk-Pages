@@ -150,7 +150,7 @@
         { keys: 'Mod+Alt+N', does: 'Draft', press: 'Draft' },
         { keys: 'Mod+Alt+S', does: 'Split the window', run: () => togglePagesSplit() },
         { keys: 'Mod+0', does: 'Zoom to 100%', press: '100%' },
-        { keys: 'Alt+F8', does: 'Macros', press: 'Macros' },
+        { keys: 'Alt+F8', does: 'Macros', run: () => window.BrightdeskMacros.showList() },
         { keys: 'Mod+N', does: 'New document', builtIn: true }
       ]
     }
