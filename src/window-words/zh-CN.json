@@ -1531,5 +1531,17 @@
   "Start or stop dictation": "开始或停止听写",
   "Find a shortcut": "查找快捷键",
   "Open a tab": "打开选项卡",
-  "The time now": "当前时间"
+  "The time now": "当前时间",
+  "General options": "常规选项",
+  "Forward": "前进",
+  "Advanced": "高级",
+  "OK": "确定",
+  "Show all": "全部显示",
+  "Show the small toolbar when text is selected": "选择文字时显示小工具栏",
+  "Show keyboard shortcuts in tips": "在提示中显示键盘快捷键",
+  "Show animations": "显示动画",
+  "Collapse the ribbon": "折叠功能区",
+  "Writing and proofing": "撰写和校对",
+  "Saving and printing": "保存和打印",
+  "Personal settings": "个人设置"
 }

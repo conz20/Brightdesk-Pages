@@ -1531,5 +1531,17 @@
   "Start or stop dictation": "Porniți sau opriți dictarea",
   "Find a shortcut": "Găsiți o comandă rapidă",
   "Open a tab": "Deschideți o filă",
-  "The time now": "Ora curentă"
+  "The time now": "Ora curentă",
+  "General options": "Opțiuni generale",
+  "Forward": "Înainte",
+  "Advanced": "Complex",
+  "OK": "OK",
+  "Show all": "Afișare totală",
+  "Show the small toolbar when text is selected": "Afișează bara de instrumente mică la selectarea textului",
+  "Show keyboard shortcuts in tips": "Afișează comenzile rapide de la tastatură în sfaturi",
+  "Show animations": "Afișează animațiile",
+  "Collapse the ribbon": "Restrângeți panglica",
+  "Writing and proofing": "Scriere și verificare",
+  "Saving and printing": "Salvare și imprimare",
+  "Personal settings": "Setări personale"
 }

@@ -1531,5 +1531,17 @@
   "Start or stop dictation": "Anza au simamisha imla",
   "Find a shortcut": "Tafuta mkato",
   "Open a tab": "Fungua kichupo",
-  "The time now": "Saa ya sasa"
+  "The time now": "Saa ya sasa",
+  "General options": "Chaguo za jumla",
+  "Forward": "Mbele",
+  "Advanced": "Kina",
+  "OK": "Sawa",
+  "Show all": "Onyesha vyote",
+  "Show the small toolbar when text is selected": "Onyesha upau mdogo wa zana maandishi yanapochaguliwa",
+  "Show keyboard shortcuts in tips": "Onyesha mikato ya kibodi kwenye vidokezo",
+  "Show animations": "Onyesha uhuishaji",
+  "Collapse the ribbon": "Kunja utepe",
+  "Writing and proofing": "Kuandika na kusahihisha",
+  "Saving and printing": "Kuhifadhi na kuchapisha",
+  "Personal settings": "Mipangilio ya kibinafsi"
 }

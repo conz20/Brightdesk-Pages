@@ -1531,5 +1531,17 @@
   "Start or stop dictation": "התחלה או הפסקה של ההכתבה",
   "Find a shortcut": "חיפוש קיצור מקשים",
   "Open a tab": "פתיחת כרטיסייה",
-  "The time now": "השעה עכשיו"
+  "The time now": "השעה עכשיו",
+  "General options": "אפשרויות כלליות",
+  "Forward": "קדימה",
+  "Advanced": "מתקדם",
+  "OK": "אישור",
+  "Show all": "להציג הכול",
+  "Show the small toolbar when text is selected": "הצג את סרגל הכלים הקטן כשנבחר טקסט",
+  "Show keyboard shortcuts in tips": "הצג קיצורי מקלדת בתיאורים",
+  "Show animations": "הצג הנפשות",
+  "Collapse the ribbon": "כווץ את רצועת הכלים",
+  "Writing and proofing": "כתיבה והגהה",
+  "Saving and printing": "שמירה והדפסה",
+  "Personal settings": "הגדרות אישיות"
 }

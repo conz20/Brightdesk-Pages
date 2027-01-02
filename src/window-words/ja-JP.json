@@ -1531,5 +1531,17 @@
   "Start or stop dictation": "ディクテーションを開始または停止",
   "Find a shortcut": "ショートカットを探す",
   "Open a tab": "タブを開く",
-  "The time now": "現在の時刻"
+  "The time now": "現在の時刻",
+  "General options": "全般オプション",
+  "Forward": "進む",
+  "Advanced": "詳細設定",
+  "OK": "OK",
+  "Show all": "すべて表示",
+  "Show the small toolbar when text is selected": "テキストを選択したときに小さいツールバーを表示する",
+  "Show keyboard shortcuts in tips": "ヒントにキーボード ショートカットを表示する",
+  "Show animations": "アニメーションを表示する",
+  "Collapse the ribbon": "リボンを折りたたむ",
+  "Writing and proofing": "入力と文章校正",
+  "Saving and printing": "保存と印刷",
+  "Personal settings": "個人用の設定"
 }

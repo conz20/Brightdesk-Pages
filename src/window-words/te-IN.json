@@ -1531,5 +1531,17 @@
   "Start or stop dictation": "డిక్టేషన్ ప్రారంభించండి లేదా ఆపండి",
   "Find a shortcut": "షార్ట్‌కట్‌ను కనుగొనండి",
   "Open a tab": "ట్యాబ్ తెరవండి",
-  "The time now": "ప్రస్తుత సమయం"
+  "The time now": "ప్రస్తుత సమయం",
+  "General options": "సాధారణ ఎంపికలు",
+  "Forward": "ముందుకు",
+  "Advanced": "అధునాతన",
+  "OK": "OK",
+  "Show all": "అన్నీ చూపండి",
+  "Show the small toolbar when text is selected": "వచనాన్ని ఎంచుకున్నప్పుడు చిన్న టూల్‌బార్ చూపించు",
+  "Show keyboard shortcuts in tips": "చిట్కాలలో కీబోర్డ్ షార్ట్‌కట్‌లను చూపించు",
+  "Show animations": "యానిమేషన్లను చూపించు",
+  "Collapse the ribbon": "రిబ్బన్‌ను కుదించండి",
+  "Writing and proofing": "రచన మరియు ప్రూఫింగ్",
+  "Saving and printing": "సేవ్ చేయడం మరియు ముద్రణ",
+  "Personal settings": "వ్యక్తిగత సెట్టింగ్‌లు"
 }

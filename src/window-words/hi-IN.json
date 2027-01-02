@@ -1531,5 +1531,17 @@
   "Start or stop dictation": "डिक्टेशन शुरू करें या रोकें",
   "Find a shortcut": "शॉर्टकट खोजें",
   "Open a tab": "टैब खोलें",
-  "The time now": "अभी का समय"
+  "The time now": "अभी का समय",
+  "General options": "सामान्य विकल्प",
+  "Forward": "आगे",
+  "Advanced": "उन्नत",
+  "OK": "ठीक है",
+  "Show all": "सब दिखाएँ",
+  "Show the small toolbar when text is selected": "टेक्स्ट चुनने पर छोटा टूलबार दिखाएँ",
+  "Show keyboard shortcuts in tips": "सुझावों में कीबोर्ड शॉर्टकट दिखाएँ",
+  "Show animations": "ऐनिमेशन दिखाएँ",
+  "Collapse the ribbon": "रिबन संक्षिप्त करें",
+  "Writing and proofing": "लेखन और प्रूफ़िंग",
+  "Saving and printing": "सहेजना और प्रिंट करना",
+  "Personal settings": "निजी सेटिंग"
 }

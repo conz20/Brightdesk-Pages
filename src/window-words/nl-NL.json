@@ -1531,5 +1531,17 @@
   "Start or stop dictation": "Dicteren starten of stoppen",
   "Find a shortcut": "Een sneltoets zoeken",
   "Open a tab": "Een tabblad openen",
-  "The time now": "De tijd van nu"
+  "The time now": "De tijd van nu",
+  "General options": "Algemene opties",
+  "Forward": "Vooruit",
+  "Advanced": "Geavanceerd",
+  "OK": "OK",
+  "Show all": "Alles tonen",
+  "Show the small toolbar when text is selected": "De kleine werkbalk tonen als er tekst is geselecteerd",
+  "Show keyboard shortcuts in tips": "Sneltoetsen in tips tonen",
+  "Show animations": "Animaties tonen",
+  "Collapse the ribbon": "Lint samenvouwen",
+  "Writing and proofing": "Schrijven en controleren",
+  "Saving and printing": "Opslaan en afdrukken",
+  "Personal settings": "Persoonlijke instellingen"
 }

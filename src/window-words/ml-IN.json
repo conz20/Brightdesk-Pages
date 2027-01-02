@@ -1531,5 +1531,17 @@
   "Start or stop dictation": "ഡിക്റ്റേഷൻ തുടങ്ങുക അല്ലെങ്കിൽ നിർത്തുക",
   "Find a shortcut": "കുറുക്കുവഴി കണ്ടെത്തുക",
   "Open a tab": "ടാബ് തുറക്കുക",
-  "The time now": "ഇപ്പോഴത്തെ സമയം"
+  "The time now": "ഇപ്പോഴത്തെ സമയം",
+  "General options": "പൊതുവായ ഓപ്ഷനുകൾ",
+  "Forward": "മുന്നോട്ട്",
+  "Advanced": "വിപുലമായത്",
+  "OK": "OK",
+  "Show all": "എല്ലാം കാണിക്കുക",
+  "Show the small toolbar when text is selected": "വാചകം തിരഞ്ഞെടുക്കുമ്പോൾ ചെറിയ ടൂൾബാർ കാണിക്കുക",
+  "Show keyboard shortcuts in tips": "സൂചനകളിൽ കീബോർഡ് കുറുക്കുവഴികൾ കാണിക്കുക",
+  "Show animations": "ആനിമേഷനുകൾ കാണിക്കുക",
+  "Collapse the ribbon": "റിബൺ ചുരുക്കുക",
+  "Writing and proofing": "എഴുത്തും പ്രൂഫിംഗും",
+  "Saving and printing": "സംരക്ഷിക്കലും പ്രിന്റിംഗും",
+  "Personal settings": "വ്യക്തിഗത ക്രമീകരണങ്ങൾ"
 }

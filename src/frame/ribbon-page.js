@@ -1,4 +1,4 @@
-// The Ribbon and toolbar page under File, Options. It has two parts:
+// Two pages of the Options window:
 //   Ribbon: every tab, group and button behind arrows, with a tick box that shows or hides a tab.
 //   Quick Access Toolbar: the same list, with a tick box that puts a button in the title bar.
 // Everything stays in its own group. Only the ticks change.
@@ -26,11 +26,8 @@
 .bd-quick-own svg, .bd-quick-more svg { width: 17px !important; height: 17px !important; }
 .bd-quick-more { flex: 0 0 28px; }
 .bd-quick-more svg { fill: currentColor; stroke: none; }
-.bd-ribbon-parts { display: inline-flex; margin: 0 0 16px; padding: 2px; background: var(--fa-tint); border-radius: 8px; }
-.bd-ribbon-parts button { padding: 6px 16px; color: var(--fa-ink); background: none; border: 0; border-radius: 6px; cursor: pointer; }
-.bd-ribbon-parts button[aria-selected="true"] { background: var(--fa-field); box-shadow: 0 0 0 1px var(--fa-rule); font-weight: 600; }
 .bd-toolbar-page .bd-ribbon-tree { margin-top: 10px; }
-html .bd-file-area .bd-toolbar-page input[type="search"] { box-sizing: border-box; width: 100%; max-width: 640px; height: 32px; padding: 0 10px; color: var(--fa-ink); background: var(--fa-field); border: 1px solid var(--fa-rule); border-radius: 6px; }`;
+html .bd-options .bd-toolbar-page input[type="search"] { box-sizing: border-box; width: 100%; height: 32px; padding: 0 10px; color: var(--fa-ink); background: var(--fa-field); border: 1px solid var(--fa-rule); border-radius: 6px; }`;
 
   const parsed = raw => {
     try {
@@ -76,7 +73,7 @@ html .bd-file-area .bd-toolbar-page input[type="search"] { box-sizing: border-bo
     }
   };
 
-  // `redraw` draws the Options page again. `show` opens this page, and does what it is given before it is drawn.
+  // `redraw` draws the page again. `show` opens the window at the toolbar.
   function create(ribbon, { make, redraw, show }) {
     const sheet = new CSSStyleSheet();
     sheet.replaceSync(STYLES);
@@ -186,15 +183,7 @@ html .bd-file-area .bd-toolbar-page input[type="search"] { box-sizing: border-bo
       save(toolbarKey, toolbar);
       drawToolbar(pictures);
     };
-    let part = 'ribbon';
-    quick.append(
-      own,
-      quickButton('Quick Access Toolbar', 'bd-quick-more', drawing('more'), () => {
-        show(() => {
-          part = 'toolbar';
-        });
-      })
-    );
+    quick.append(own, quickButton('Quick Access Toolbar', 'bd-quick-more', drawing('more'), show));
     drawToolbar(new Map());
     // The pictures come from the ribbon, so they wait until it has been drawn.
     if (toolbar.added.length) {
@@ -209,7 +198,7 @@ html .bd-file-area .bd-toolbar-page input[type="search"] { box-sizing: border-bo
 
     /* ---------- the page ---------- */
     const openLines = new Set();
-    function ribbonPart(settings) {
+    function ribbonPart() {
       const tabs = read(reader);
       if (tabs.length === 1) openLines.add(tabs[0].id);
       const tree = createTree({
@@ -227,7 +216,7 @@ html .bd-file-area .bd-toolbar-page input[type="search"] { box-sizing: border-bo
           ...(tabs.length > 1 ? { tick: { isOn: isShown(tab.id), isFixed: !canHide(tab.id) } } : {})
         }))
       );
-      return [settings, tree.element];
+      return [tree.element];
     }
     const openOnToolbar = new Set();
     function toolbarPart() {
@@ -280,53 +269,20 @@ html .bd-file-area .bd-toolbar-page input[type="search"] { box-sizing: border-bo
       draw();
       return [make('div', { className: 'bd-toolbar-page' }, [find, tree.element])];
     }
-    const PARTS = [
-      ['ribbon', 'Ribbon', ribbonPart],
-      ['toolbar', 'Quick Access Toolbar', toolbarPart]
-    ];
     return Object.freeze({
-      // `settings` are the switches of this page, which belong to the ribbon.
-      draw(settings) {
-        const parts = make('div', { className: 'bd-ribbon-parts' });
-        parts.setAttribute('role', 'tablist');
-        parts.setAttribute('aria-label', 'Ribbon and toolbar');
-        const body = make('div');
-        body.setAttribute('role', 'tabpanel');
-        const fill = () => {
-          for (const button of parts.children) {
-            const isOpen = button.dataset.part === part;
-            button.setAttribute('aria-selected', String(isOpen));
-            button.tabIndex = isOpen ? 0 : -1;
-          }
-          const [, name, content] = PARTS.find(([id]) => id === part);
-          body.setAttribute('aria-label', name);
-          body.replaceChildren(...content(settings).filter(Boolean));
+      ribbon: ribbonPart,
+      toolbar: toolbarPart,
+      // What it gives back puts the tabs and the toolbar back as they are now.
+      remember() {
+        const tabs = all()
+          .filter(([id]) => canHide(id))
+          .map(([id]) => [id, isShown(id)]);
+        const buttons = toolbar;
+        return () => {
+          const there = new Set(all().map(([id]) => id));
+          for (const [id, on] of tabs) if (there.has(id) && isShown(id) !== on) setShown(id, on);
+          if (toolbar !== buttons) keepToolbar(buttons, picturesIn(read(reader)));
         };
-        parts.append(
-          ...PARTS.map(([id, name]) => {
-            const button = make('button', { type: 'button', text: name });
-            button.dataset.part = id;
-            button.setAttribute('role', 'tab');
-            button.addEventListener('click', () => {
-              part = id;
-              fill();
-            });
-            return button;
-          })
-        );
-        parts.addEventListener('keydown', event => {
-          if (!['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
-          event.preventDefault();
-          part = PARTS.find(([id]) => id !== part)[0];
-          fill();
-          parts.querySelector('[aria-selected="true"]').focus();
-        });
-        fill();
-        return [parts, body];
-      },
-      // Choosing the page from all the settings begins at the ribbon.
-      begin() {
-        part = 'ribbon';
       }
     });
   }

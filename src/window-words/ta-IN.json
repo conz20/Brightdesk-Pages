@@ -1531,5 +1531,17 @@
   "Start or stop dictation": "சொல்வதை எழுதுதலைத் தொடங்கு அல்லது நிறுத்து",
   "Find a shortcut": "குறுக்குவழியைக் கண்டுபிடி",
   "Open a tab": "தாவலைத் திற",
-  "The time now": "இப்போதைய நேரம்"
+  "The time now": "இப்போதைய நேரம்",
+  "General options": "பொதுவான விருப்பங்கள்",
+  "Forward": "முன்னே",
+  "Advanced": "மேம்பட்டவை",
+  "OK": "சரி",
+  "Show all": "அனைத்தையும் காட்டு",
+  "Show the small toolbar when text is selected": "உரை தேர்ந்தெடுக்கப்படும்போது சிறிய கருவிப்பட்டியைக் காட்டு",
+  "Show keyboard shortcuts in tips": "குறிப்புகளில் விசைப்பலகை குறுக்குவழிகளைக் காட்டு",
+  "Show animations": "அசைவூட்டங்களைக் காட்டு",
+  "Collapse the ribbon": "ரிப்பனைச் சுருக்கு",
+  "Writing and proofing": "எழுதுதலும் பிழைதிருத்தமும்",
+  "Saving and printing": "சேமிப்பும் அச்சிடலும்",
+  "Personal settings": "தனிப்பட்ட அமைப்புகள்"
 }

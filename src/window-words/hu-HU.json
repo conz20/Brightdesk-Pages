@@ -1531,5 +1531,17 @@
   "Start or stop dictation": "Diktálás indítása vagy leállítása",
   "Find a shortcut": "Billentyűparancs keresése",
   "Open a tab": "Lap megnyitása",
-  "The time now": "Az aktuális idő"
+  "The time now": "Az aktuális idő",
+  "General options": "Általános beállítások",
+  "Forward": "Előre",
+  "Advanced": "Speciális",
+  "OK": "OK",
+  "Show all": "Az összes megjelenítése",
+  "Show the small toolbar when text is selected": "A kis eszköztár megjelenítése szöveg kijelölésekor",
+  "Show keyboard shortcuts in tips": "Billentyűparancsok megjelenítése a súgószövegekben",
+  "Show animations": "Animációk megjelenítése",
+  "Collapse the ribbon": "Menüszalag összecsukása",
+  "Writing and proofing": "Írás és nyelvi ellenőrzés",
+  "Saving and printing": "Mentés és nyomtatás",
+  "Personal settings": "Személyes beállítások"
 }

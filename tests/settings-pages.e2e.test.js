@@ -1,6 +1,6 @@
 'use strict';
 
-// The settings pages in a real window, with real clicks and the network off (tests/settings-pages/driver.js does the work).
+// The Options window in a real window, with real clicks and the network off (tests/settings-pages/driver.js does the work).
 // It needs a display, so it runs with the offline acceptance checks:
 //   BRIGHTDESK_OFFLINE_E2E=1 node --test tests/settings-pages.e2e.test.js              (Windows, macOS)
 //   BRIGHTDESK_OFFLINE_E2E=1 xvfb-run -a node --test tests/settings-pages.e2e.test.js  (Linux)
@@ -15,7 +15,7 @@ const { spawnSync } = require('node:child_process');
 const enabled = process.env.BRIGHTDESK_OFFLINE_E2E === '1';
 
 test(
-  'every settings page opens, every switch works and search finds them, offline',
+  'the Options tab: every page, every switch, OK and Cancel, light and dark, offline',
   { skip: !enabled && 'set BRIGHTDESK_OFFLINE_E2E=1 to run it in a real window' },
   () => {
     const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'brightdesk-settings-'));
@@ -34,38 +34,61 @@ test(
         fs.existsSync(resultFile),
         `The window did not finish (exit ${run.status}, signal ${run.signal}).\n${(run.stderr || '').split('\n').slice(-15).join('\n')}`
       );
-      const { error, problems, requests, groups, pages, found, none, shortcuts, ribbon, onRibbon, ticks, toolbar } = JSON.parse(
-        fs.readFileSync(resultFile, 'utf8')
-      );
+      const seen = JSON.parse(fs.readFileSync(resultFile, 'utf8'));
+      const { error, problems, requests, pages, ribbon, onRibbon, ticks, toolbar } = seen;
       assert.equal(error, undefined, error);
       assert.deepEqual(problems, []);
       assert.deepEqual(requests, [], 'nothing leaves this computer');
-      assert.deepEqual(
-        groups.map(([name]) => name),
-        ['Display', 'Language', 'Document', 'Product']
-      );
-      const all = groups.flatMap(([, names]) => names);
       for (const name of [
-        'Start up',
-        'Appearance',
-        'Ribbon and toolbar',
-        'Languages',
-        'Dictate',
+        'General options',
         'Save',
         'Print',
+        'Language',
+        'Accessibility',
         'Keyboard shortcuts',
         'Check for updates',
+        'Ribbon',
+        'Quick Access Toolbar',
         'Privacy'
       ])
-        assert.ok(all.includes(name), `${name} is missing from ${all.join(', ')}`);
-      for (const [name, { changed }] of Object.entries(pages))
-        for (const [setting, before, after] of changed) {
-          if (name === 'Appearance') assert.equal(after, 'true', setting);
-          else assert.notEqual(after, before, `${name}: ${setting} did not change`);
+        assert.ok(seen.list.includes(name), `${name} is missing from ${seen.list.join(', ')}`);
+      assert.deepEqual(
+        seen.first,
+        {
+          tab: 'options',
+          inside: 'bd-file-area',
+          windows: 0,
+          tiles: seen.list.length,
+          groups: ['Writing and proofing', 'Saving and printing', 'Personal settings']
+        },
+        'Options is in its own tab of File'
+      );
+      for (const [name, { changed, after, out }] of Object.entries(pages)) {
+        for (const [setting, before, now] of changed) {
+          assert.equal(now, !before, `${name}: ${setting} did not change`);
+          assert.equal(after.find(one => one.name === setting).on, before, `${name}: ${setting} did not go back`);
         }
+        assert.deepEqual(out, [], `${name} sticks out`);
+      }
+      assert.deepEqual(seen.small, {}, 'everything fits in a small window');
+      const [on, off, again] = seen.effects;
+      assert.deepEqual(again, on, 'the switches put everything back');
+      assert.deepEqual([on.motion, off.motion], ['1s', '0s'], 'animations stop');
+      assert.ok(off.tips < on.tips, `the tips have no shortcuts: ${off.tips} and ${on.tips}`);
+      const hasSmallToolbar = pages['General options'].words.includes('small toolbar');
+      assert.equal(off.smallToolbar === 'none', hasSmallToolbar, 'the small toolbar stays away');
+      if (seen.collapse) assert.deepEqual(seen.collapse, [true, false, true], 'the ribbon is collapsed and shown again');
+      assert.deepEqual(seen.moves, [seen.list.at(-2), seen.list.at(-1), 'Save'], 'Back, Forward and a picture under Show all');
+      assert.deepEqual(seen.tiles, seen.list, 'Show all has every page');
+      assert.deepEqual(seen.closed, [false, false, false], 'OK, Cancel and Escape go back to the work');
+      assert.deepEqual(seen.cancel.after, seen.cancel.before, 'Cancel puts everything back');
+      for (const part of ['ticks', 'look', 'toolbar']) assert.notDeepEqual(seen.cancel.during[part], seen.cancel.before[part], `${part} is seen at once`);
+      assert.deepEqual(seen.ok.after, seen.ok.kept, 'OK keeps everything');
+      assert.equal(seen.isDark, true);
+      for (const [words, contrast] of seen.contrast) assert.ok(contrast >= 4.5, `${words} is hard to read in the dark: ${contrast}`);
       // The Developer tab has its line too, without a tick, while it is not on the ribbon.
       const waiting = ribbon.list.some(({ level, name }) => level === 1 && name === 'Developer') ? 1 : 0;
-      assert.ok(!pages['Ribbon and toolbar'].words.includes('Show the Developer tab'), 'its tick in the list is the only switch');
+      assert.ok(!pages.Ribbon.words.includes('Show the Developer tab'), 'its tick in the list is the only switch');
       assert.equal(ribbon.closed, onRibbon.length + waiting, 'closed, the list shows one line for each tab');
       if (waiting) assert.ok(!ticks.before.includes('Developer'), 'the Developer tab is hidden until it is ticked');
       assert.ok(ribbon.open > ribbon.closed, 'the arrow opens a tab');
@@ -108,11 +131,11 @@ test(
       assert.equal(toolbar.tabAfter, toolbar.tabBefore, 'the open tab stays open');
       assert.deepEqual(toolbar.reloaded, [...usual, wanted, dots], 'the toolbar is the same after the window loads again');
       assert.equal(toolbar.hasPicture, true);
-      assert.deepEqual(toolbar.dots, ['Ribbon and toolbar', dots]);
-      assert.deepEqual(found, ['AutoSave']);
-      assert.deepEqual(none, [[], true]);
+      assert.deepEqual(toolbar.dots, ['options', dots], 'the three dots open the tab at the toolbar');
+      assert.deepEqual(seen.found, ['AutoSave']);
+      assert.deepEqual(seen.none, [[], true]);
       assert.match(pages.Privacy.words, /Your work stays on this computer/);
-      assert.equal(shortcuts, true, 'Keyboard shortcuts opens the list');
+      assert.equal(seen.shortcuts, true, 'Keyboard shortcuts opens the list');
     } finally {
       fs.rmSync(folder, { recursive: true, force: true });
     }

@@ -1531,5 +1531,17 @@
   "Start or stop dictation": "받아쓰기 시작 또는 중지",
   "Find a shortcut": "단축키 찾기",
   "Open a tab": "탭 열기",
-  "The time now": "지금 시간"
+  "The time now": "지금 시간",
+  "General options": "일반 옵션",
+  "Forward": "앞으로",
+  "Advanced": "고급",
+  "OK": "확인",
+  "Show all": "모두 표시",
+  "Show the small toolbar when text is selected": "텍스트를 선택하면 작은 도구 모음 표시",
+  "Show keyboard shortcuts in tips": "도움말에 키보드 단축키 표시",
+  "Show animations": "애니메이션 표시",
+  "Collapse the ribbon": "리본 축소",
+  "Writing and proofing": "쓰기 및 교정",
+  "Saving and printing": "저장 및 인쇄",
+  "Personal settings": "개인 설정"
 }

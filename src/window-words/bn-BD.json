@@ -1531,5 +1531,17 @@
   "Start or stop dictation": "শ্রুতিলিপি শুরু বা বন্ধ করুন",
   "Find a shortcut": "শর্টকাট খুঁজুন",
   "Open a tab": "ট্যাব খুলুন",
-  "The time now": "এখনকার সময়"
+  "The time now": "এখনকার সময়",
+  "General options": "সাধারণ বিকল্প",
+  "Forward": "সামনে",
+  "Advanced": "উন্নত",
+  "OK": "ঠিক আছে",
+  "Show all": "সব দেখান",
+  "Show the small toolbar when text is selected": "পাঠ্য নির্বাচন করলে ছোট টুলবার দেখান",
+  "Show keyboard shortcuts in tips": "টিপসে কীবোর্ড শর্টকাট দেখান",
+  "Show animations": "অ্যানিমেশন দেখান",
+  "Collapse the ribbon": "রিবন সংকুচিত করুন",
+  "Writing and proofing": "লেখা ও সংশোধন",
+  "Saving and printing": "সংরক্ষণ ও মুদ্রণ",
+  "Personal settings": "ব্যক্তিগত সেটিংস"
 }

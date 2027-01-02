@@ -1531,5 +1531,17 @@
   "Start or stop dictation": "بدء الإملاء الصوتي أو إيقافه",
   "Find a shortcut": "البحث عن اختصار",
   "Open a tab": "فتح علامة تبويب",
-  "The time now": "الوقت الآن"
+  "The time now": "الوقت الآن",
+  "General options": "خيارات عامة",
+  "Forward": "إلى الأمام",
+  "Advanced": "متقدم",
+  "OK": "موافق",
+  "Show all": "إظهار الكل",
+  "Show the small toolbar when text is selected": "إظهار شريط الأدوات الصغير عند تحديد نص",
+  "Show keyboard shortcuts in tips": "إظهار اختصارات لوحة المفاتيح في التلميحات",
+  "Show animations": "إظهار الحركات",
+  "Collapse the ribbon": "طي الشريط",
+  "Writing and proofing": "الكتابة والتدقيق",
+  "Saving and printing": "الحفظ والطباعة",
+  "Personal settings": "الإعدادات الشخصية"
 }

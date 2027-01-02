@@ -1531,5 +1531,17 @@
   "Start or stop dictation": "開始或停止聽寫",
   "Find a shortcut": "尋找快速鍵",
   "Open a tab": "開啟索引標籤",
-  "The time now": "目前時間"
+  "The time now": "目前時間",
+  "General options": "一般選項",
+  "Forward": "下一頁",
+  "Advanced": "進階",
+  "OK": "確定",
+  "Show all": "全部顯示",
+  "Show the small toolbar when text is selected": "選取文字時顯示小工具列",
+  "Show keyboard shortcuts in tips": "在提示中顯示鍵盤快速鍵",
+  "Show animations": "顯示動畫",
+  "Collapse the ribbon": "摺疊功能區",
+  "Writing and proofing": "撰寫與校訂",
+  "Saving and printing": "儲存與列印",
+  "Personal settings": "個人設定"
 }

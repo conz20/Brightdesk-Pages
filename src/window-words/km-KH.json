@@ -1531,5 +1531,17 @@
   "Start or stop dictation": "ចាប់ផ្ដើម ឬបញ្ឈប់ការសរសេរតាមសំឡេង",
   "Find a shortcut": "រកផ្លូវកាត់",
   "Open a tab": "បើកផ្ទាំង",
-  "The time now": "ម៉ោងឥឡូវនេះ"
+  "The time now": "ម៉ោងឥឡូវនេះ",
+  "General options": "ជម្រើស​ទូទៅ",
+  "Forward": "ទៅមុខ",
+  "Advanced": "កម្រិតខ្ពស់",
+  "OK": "យល់ព្រម",
+  "Show all": "បង្ហាញទាំងអស់",
+  "Show the small toolbar when text is selected": "បង្ហាញរបារឧបករណ៍តូចពេលជ្រើសអត្ថបទ",
+  "Show keyboard shortcuts in tips": "បង្ហាញផ្លូវកាត់ក្តារចុចក្នុងគន្លឹះ",
+  "Show animations": "បង្ហាញចលនា",
+  "Collapse the ribbon": "បង្រួមខ្សែបូ",
+  "Writing and proofing": "ការសរសេរ និងការពិនិត្យ",
+  "Saving and printing": "ការរក្សាទុក និងការបោះពុម្ព",
+  "Personal settings": "ការកំណត់ផ្ទាល់ខ្លួន"
 }

@@ -1531,5 +1531,17 @@
   "Start or stop dictation": "Qala noma umise ukubhalisa ngezwi",
   "Find a shortcut": "Thola isinqamuleli",
   "Open a tab": "Vula ithebhu",
-  "The time now": "Isikhathi samanje"
+  "The time now": "Isikhathi samanje",
+  "General options": "Izinketho ezijwayelekile",
+  "Forward": "Phambili",
+  "Advanced": "Okuthuthukisiwe",
+  "OK": "OK",
+  "Show all": "Bonisa konke",
+  "Show the small toolbar when text is selected": "Bonisa ibha encane yamathuluzi uma kukhethwe umbhalo",
+  "Show keyboard shortcuts in tips": "Bonisa izinqamuleli zekhibhodi kumathiphu",
+  "Show animations": "Bonisa opopayi",
+  "Collapse the ribbon": "Goqa iribhoni",
+  "Writing and proofing": "Ukubhala nokuhlola",
+  "Saving and printing": "Ukulondoloza nokuphrinta",
+  "Personal settings": "Izilungiselelo zomuntu siqu"
 }

@@ -1531,5 +1531,17 @@
   "Start or stop dictation": "Начать или остановить диктовку",
   "Find a shortcut": "Найти сочетание клавиш",
   "Open a tab": "Открыть вкладку",
-  "The time now": "Текущее время"
+  "The time now": "Текущее время",
+  "General options": "Общие параметры",
+  "Forward": "Вперёд",
+  "Advanced": "Дополнительно",
+  "OK": "ОК",
+  "Show all": "Показать все",
+  "Show the small toolbar when text is selected": "Показывать малую панель инструментов при выделении текста",
+  "Show keyboard shortcuts in tips": "Показывать сочетания клавиш в подсказках",
+  "Show animations": "Показывать анимацию",
+  "Collapse the ribbon": "Свернуть ленту",
+  "Writing and proofing": "Набор и проверка текста",
+  "Saving and printing": "Сохранение и печать",
+  "Personal settings": "Личные настройки"
 }

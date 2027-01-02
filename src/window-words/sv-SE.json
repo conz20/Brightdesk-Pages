@@ -1531,5 +1531,17 @@
   "Start or stop dictation": "Starta eller stoppa diktering",
   "Find a shortcut": "Hitta ett kortkommando",
   "Open a tab": "Öppna en flik",
-  "The time now": "Tiden just nu"
+  "The time now": "Tiden just nu",
+  "General options": "Allmänna alternativ",
+  "Forward": "Framåt",
+  "Advanced": "Avancerat",
+  "OK": "OK",
+  "Show all": "Visa alla",
+  "Show the small toolbar when text is selected": "Visa det lilla verktygsfältet när text är markerad",
+  "Show keyboard shortcuts in tips": "Visa kortkommandon i tips",
+  "Show animations": "Visa animeringar",
+  "Collapse the ribbon": "Dölj menyfliksområdet",
+  "Writing and proofing": "Skrivning och korrektur",
+  "Saving and printing": "Spara och skriva ut",
+  "Personal settings": "Personliga inställningar"
 }

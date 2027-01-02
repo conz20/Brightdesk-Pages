@@ -1531,5 +1531,17 @@
   "Start or stop dictation": "Iniciar ou parar o ditado",
   "Find a shortcut": "Encontrar um atalho",
   "Open a tab": "Abrir uma guia",
-  "The time now": "A hora agora"
+  "The time now": "A hora agora",
+  "General options": "Opções gerais",
+  "Forward": "Avançar",
+  "Advanced": "Avançado",
+  "OK": "OK",
+  "Show all": "Mostrar tudo",
+  "Show the small toolbar when text is selected": "Mostrar a barra de ferramentas pequena ao selecionar texto",
+  "Show keyboard shortcuts in tips": "Mostrar atalhos de teclado nas dicas",
+  "Show animations": "Mostrar animações",
+  "Collapse the ribbon": "Recolher a faixa de opções",
+  "Writing and proofing": "Escrita e revisão",
+  "Saving and printing": "Salvar e imprimir",
+  "Personal settings": "Configurações pessoais"
 }

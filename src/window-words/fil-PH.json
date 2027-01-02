@@ -1531,5 +1531,17 @@
   "Start or stop dictation": "Simulan o ihinto ang pagdidikta",
   "Find a shortcut": "Maghanap ng shortcut",
   "Open a tab": "Magbukas ng tab",
-  "The time now": "Ang oras ngayon"
+  "The time now": "Ang oras ngayon",
+  "General options": "Mga pangkalahatang opsyon",
+  "Forward": "Pasulong",
+  "Advanced": "Advanced",
+  "OK": "OK",
+  "Show all": "Ipakita ang lahat",
+  "Show the small toolbar when text is selected": "Ipakita ang maliit na toolbar kapag may napiling teksto",
+  "Show keyboard shortcuts in tips": "Ipakita ang mga keyboard shortcut sa mga tip",
+  "Show animations": "Ipakita ang mga animation",
+  "Collapse the ribbon": "I-collapse ang ribbon",
+  "Writing and proofing": "Pagsusulat at pagwawasto",
+  "Saving and printing": "Pag-save at pag-print",
+  "Personal settings": "Mga personal na setting"
 }

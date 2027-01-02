@@ -1531,5 +1531,17 @@
   "Start or stop dictation": "Malite ma ọ bụ kwụsị ọgụgụ olu",
   "Find a shortcut": "Chọọ ụzọ mkpirikpi",
   "Open a tab": "Mepee taabụ",
-  "The time now": "Oge ugbu a"
+  "The time now": "Oge ugbu a",
+  "General options": "Nhọrọ izugbe",
+  "Forward": "Gaa n'ihu",
+  "Advanced": "Nke dị elu",
+  "OK": "OK",
+  "Show all": "Gosi ihe niile",
+  "Show the small toolbar when text is selected": "Gosi obere ogwe ngwaọrụ mgbe a họọrọ ederede",
+  "Show keyboard shortcuts in tips": "Gosi ụzọ mkpirisi ahụigodo na ndụmọdụ",
+  "Show animations": "Gosi mmegharị",
+  "Collapse the ribbon": "Kpachie ribbon",
+  "Writing and proofing": "Ide na nyocha",
+  "Saving and printing": "Ichekwa na ibipụta",
+  "Personal settings": "Ntọala nkeonwe"
 }

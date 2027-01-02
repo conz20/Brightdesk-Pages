@@ -1531,5 +1531,17 @@
   "Start or stop dictation": "Dikteyi başlat veya durdur",
   "Find a shortcut": "Kısayol bul",
   "Open a tab": "Sekme aç",
-  "The time now": "Şu anki saat"
+  "The time now": "Şu anki saat",
+  "General options": "Genel seçenekler",
+  "Forward": "İleri",
+  "Advanced": "Gelişmiş",
+  "OK": "Tamam",
+  "Show all": "Tümünü göster",
+  "Show the small toolbar when text is selected": "Metin seçildiğinde küçük araç çubuğunu göster",
+  "Show keyboard shortcuts in tips": "İpuçlarında klavye kısayollarını göster",
+  "Show animations": "Animasyonları göster",
+  "Collapse the ribbon": "Şeridi daralt",
+  "Writing and proofing": "Yazma ve yazım denetimi",
+  "Saving and printing": "Kaydetme ve yazdırma",
+  "Personal settings": "Kişisel ayarlar"
 }

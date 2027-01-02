@@ -1531,5 +1531,17 @@
   "Start or stop dictation": "Fara ko daina faɗar rubutu",
   "Find a shortcut": "Nemo gajeriyar hanya",
   "Open a tab": "Buɗe shafin menu",
-  "The time now": "Lokacin yanzu"
+  "The time now": "Lokacin yanzu",
+  "General options": "Zaɓuɓɓuka na gaba ɗaya",
+  "Forward": "Gaba",
+  "Advanced": "Na ci gaba",
+  "OK": "To",
+  "Show all": "Nuna duka",
+  "Show the small toolbar when text is selected": "Nuna ƙaramin sandar kayan aiki idan an zaɓi rubutu",
+  "Show keyboard shortcuts in tips": "Nuna gajerun hanyoyin madannai a cikin shawarwari",
+  "Show animations": "Nuna motsin hotuna",
+  "Collapse the ribbon": "Naɗe ribbon",
+  "Writing and proofing": "Rubutu da gyara",
+  "Saving and printing": "Adanawa da bugawa",
+  "Personal settings": "Saitunan kaina"
 }

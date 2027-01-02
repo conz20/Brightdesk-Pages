@@ -1531,5 +1531,17 @@
   "Start or stop dictation": "በድምፅ ማጻፍ ጀምር ወይም አቁም",
   "Find a shortcut": "አቋራጭ ፈልግ",
   "Open a tab": "ትር ክፈት",
-  "The time now": "የአሁኑ ሰዓት"
+  "The time now": "የአሁኑ ሰዓት",
+  "General options": "አጠቃላይ አማራጮች",
+  "Forward": "ወደ ፊት",
+  "Advanced": "የላቀ",
+  "OK": "እሺ",
+  "Show all": "ሁሉንም አሳይ",
+  "Show the small toolbar when text is selected": "ጽሑፍ ሲመረጥ ትንሹን የመሣሪያ አሞሌ አሳይ",
+  "Show keyboard shortcuts in tips": "በጠቃሚ ምክሮች ውስጥ የቁልፍ ሰሌዳ አቋራጮችን አሳይ",
+  "Show animations": "እነማዎችን አሳይ",
+  "Collapse the ribbon": "ሪባኑን ሰብስብ",
+  "Writing and proofing": "መጻፍ እና ማረም",
+  "Saving and printing": "ማስቀመጥ እና ማተም",
+  "Personal settings": "የግል ቅንብሮች"
 }

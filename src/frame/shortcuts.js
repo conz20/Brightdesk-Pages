@@ -594,7 +594,9 @@ html.bd-keys-dark .bd-keys-none { color: #b9b9c3; }
         const shown = `(${label(keys)})`;
         // Some tips already name their keys; they are not written twice.
         const tip = button.title || captionOf(button);
-        button.title = tip.includes(shown) ? tip : `${tip} ${shown}`;
+        // Somebody can leave the keys out of the tips (frame/everyday-options.js). A screen reader still says them.
+        const isLeftOut = document.documentElement.classList.contains('bd-no-keys-in-tips');
+        button.title = isLeftOut || tip.includes(shown) ? tip : `${tip} ${shown}`;
         if (button.title !== tip) button.dataset.bdKeysShown = shown;
       });
     }
@@ -624,13 +626,14 @@ html.bd-keys-dark .bd-keys-none { color: #b9b9c3; }
       '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6 9.6h.01M9 9.6h.01M12 9.6h.01M15 9.6h.01M18 9.6h.01M6 12.4h.01M9 12.4h.01M12 12.4h.01M15 12.4h.01M18 12.4h.01M8 15.2h8"/></svg>';
     button.addEventListener('click', open);
     document.querySelector('.bd-share, #pages-share').before(button);
-    return Object.freeze({ press, open });
+    return Object.freeze({ press, open, showKeys: () => rehint(buttonsNow().map(captionOf)) });
   }
 
   // The window is ready when its Share button has been drawn.
   // The shortcuts of this window, once they have started.
   let running = null;
   const pressButton = caption => running?.press(caption);
+  const showKeys = () => running?.showKeys();
   function begin(choices) {
     const ready = () => document.querySelector('.bd-share, #pages-share') && document.getElementById('toolbar')?.childElementCount;
     document.addEventListener('DOMContentLoaded', () => {
@@ -644,5 +647,5 @@ html.bd-keys-dark .bd-keys-none { color: #b9b9c3; }
     });
   }
 
-  return Object.freeze({ begin, COMMON, tabKeys, parse, matches, label, clashes, start, canonical, keysFrom, readOwnKeys, usedBy, canChange, canPress, idOf, pressButton, captionOf });
+  return Object.freeze({ begin, COMMON, tabKeys, parse, matches, label, clashes, start, canonical, keysFrom, readOwnKeys, usedBy, canChange, canPress, idOf, pressButton, showKeys, captionOf });
 });

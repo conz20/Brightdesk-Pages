@@ -1531,5 +1531,17 @@
   "Start or stop dictation": "Start eller stop diktering",
   "Find a shortcut": "Find en genvej",
   "Open a tab": "Åbn en fane",
-  "The time now": "Klokkeslættet nu"
+  "The time now": "Klokkeslættet nu",
+  "General options": "Generelle indstillinger",
+  "Forward": "Frem",
+  "Advanced": "Avanceret",
+  "OK": "OK",
+  "Show all": "Vis alle",
+  "Show the small toolbar when text is selected": "Vis den lille værktøjslinje, når tekst er markeret",
+  "Show keyboard shortcuts in tips": "Vis tastaturgenveje i tip",
+  "Show animations": "Vis animationer",
+  "Collapse the ribbon": "Skjul båndet",
+  "Writing and proofing": "Skrivning og korrektur",
+  "Saving and printing": "Lagring og udskrivning",
+  "Personal settings": "Personlige indstillinger"
 }

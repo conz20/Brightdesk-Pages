@@ -1531,5 +1531,17 @@
   "Start or stop dictation": "Έναρξη ή διακοπή υπαγόρευσης",
   "Find a shortcut": "Εύρεση συντόμευσης",
   "Open a tab": "Άνοιγμα καρτέλας",
-  "The time now": "Η τωρινή ώρα"
+  "The time now": "Η τωρινή ώρα",
+  "General options": "Γενικές επιλογές",
+  "Forward": "Εμπρός",
+  "Advanced": "Για προχωρημένους",
+  "OK": "OK",
+  "Show all": "Εμφάνιση όλων",
+  "Show the small toolbar when text is selected": "Εμφάνιση της μικρής γραμμής εργαλείων όταν επιλέγεται κείμενο",
+  "Show keyboard shortcuts in tips": "Εμφάνιση συντομεύσεων πληκτρολογίου στις συμβουλές",
+  "Show animations": "Εμφάνιση κινήσεων",
+  "Collapse the ribbon": "Σύμπτυξη της κορδέλας",
+  "Writing and proofing": "Σύνταξη και έλεγχος",
+  "Saving and printing": "Αποθήκευση και εκτύπωση",
+  "Personal settings": "Προσωπικές ρυθμίσεις"
 }

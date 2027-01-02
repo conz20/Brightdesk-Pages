@@ -1531,5 +1531,17 @@
   "Start or stop dictation": "Start or stop dictation",
   "Find a shortcut": "Find a shortcut",
   "Open a tab": "Open a tab",
-  "The time now": "The time now"
+  "The time now": "The time now",
+  "General options": "General options",
+  "Forward": "Forward",
+  "Advanced": "Advanced",
+  "OK": "OK",
+  "Show all": "Show all",
+  "Show the small toolbar when text is selected": "Show the small toolbar when text is selected",
+  "Show keyboard shortcuts in tips": "Show keyboard shortcuts in tips",
+  "Show animations": "Show animations",
+  "Collapse the ribbon": "Collapse the ribbon",
+  "Writing and proofing": "Writing and proofing",
+  "Saving and printing": "Saving and printing",
+  "Personal settings": "Personal settings"
 }

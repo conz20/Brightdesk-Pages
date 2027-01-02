@@ -147,10 +147,10 @@ async function drive(window) {
     await click('button', 'Open File backstage');
     await click('.bd-file-rail button[data-page="options"]');
     await picture('settings');
-    await click('.bd-settings-tile', 'Ribbon and toolbar');
+    await click('.bd-options-list button', 'Ribbon');
     await click('.bd-ribbon-tree > li[data-key="developer"] .bd-ribbon-tick');
     await picture(`options-${now}`);
-    await click('.bd-file-rail .is-back');
+    await click('.bd-options-foot button', 'OK');
   };
   const tabs = () => page(`[...document.querySelectorAll('#ribbon-tabs button')].map(part => (part.getAttribute('aria-label') || part.textContent).trim())`);
   const openBlank = async () => {

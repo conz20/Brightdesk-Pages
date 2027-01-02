@@ -1531,5 +1531,17 @@
   "Start or stop dictation": "Почати або припинити диктування",
   "Find a shortcut": "Знайти сполучення клавіш",
   "Open a tab": "Відкрити вкладку",
-  "The time now": "Поточний час"
+  "The time now": "Поточний час",
+  "General options": "Загальні параметри",
+  "Forward": "Уперед",
+  "Advanced": "Додатково",
+  "OK": "OK",
+  "Show all": "Показати все",
+  "Show the small toolbar when text is selected": "Показувати малу панель інструментів, коли виділено текст",
+  "Show keyboard shortcuts in tips": "Показувати сполучення клавіш у підказках",
+  "Show animations": "Показувати анімацію",
+  "Collapse the ribbon": "Згорнути стрічку",
+  "Writing and proofing": "Написання та перевірка",
+  "Saving and printing": "Збереження та друк",
+  "Personal settings": "Особисті налаштування"
 }

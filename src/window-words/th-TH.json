@@ -1531,5 +1531,17 @@
   "Start or stop dictation": "เริ่มหรือหยุดพิมพ์ด้วยเสียง",
   "Find a shortcut": "ค้นหาแป้นพิมพ์ลัด",
   "Open a tab": "เปิดแท็บ",
-  "The time now": "เวลาตอนนี้"
+  "The time now": "เวลาตอนนี้",
+  "General options": "ตัวเลือกทั่วไป",
+  "Forward": "ไปข้างหน้า",
+  "Advanced": "ขั้นสูง",
+  "OK": "ตกลง",
+  "Show all": "แสดงทั้งหมด",
+  "Show the small toolbar when text is selected": "แสดงแถบเครื่องมือขนาดเล็กเมื่อเลือกข้อความ",
+  "Show keyboard shortcuts in tips": "แสดงแป้นพิมพ์ลัดในคำแนะนำ",
+  "Show animations": "แสดงภาพเคลื่อนไหว",
+  "Collapse the ribbon": "ยุบ Ribbon",
+  "Writing and proofing": "การเขียนและการพิสูจน์อักษร",
+  "Saving and printing": "การบันทึกและการพิมพ์",
+  "Personal settings": "การตั้งค่าส่วนตัว"
 }

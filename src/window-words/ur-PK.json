@@ -1531,5 +1531,17 @@
   "Start or stop dictation": "بول کر لکھوانا شروع یا بند کریں",
   "Find a shortcut": "شارٹ کٹ تلاش کریں",
   "Open a tab": "ٹیب کھولیں",
-  "The time now": "اس وقت کا وقت"
+  "The time now": "اس وقت کا وقت",
+  "General options": "عمومی اختیارات",
+  "Forward": "آگے",
+  "Advanced": "اعلیٰ",
+  "OK": "ٹھیک ہے",
+  "Show all": "سب دکھائیں",
+  "Show the small toolbar when text is selected": "متن منتخب ہونے پر چھوٹا ٹول بار دکھائیں",
+  "Show keyboard shortcuts in tips": "اشاروں میں کی بورڈ شارٹ کٹس دکھائیں",
+  "Show animations": "اینیمیشن دکھائیں",
+  "Collapse the ribbon": "ربن سمیٹیں",
+  "Writing and proofing": "تحریر اور پروفنگ",
+  "Saving and printing": "محفوظ کرنا اور پرنٹ کرنا",
+  "Personal settings": "ذاتی ترتیبات"
 }

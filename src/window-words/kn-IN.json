@@ -1531,5 +1531,17 @@
   "Start or stop dictation": "ಡಿಕ್ಟೇಶನ್ ಆರಂಭಿಸಿ ಅಥವಾ ನಿಲ್ಲಿಸಿ",
   "Find a shortcut": "ಶಾರ್ಟ್‌ಕಟ್ ಹುಡುಕಿ",
   "Open a tab": "ಟ್ಯಾಬ್ ತೆರೆಯಿರಿ",
-  "The time now": "ಈಗಿನ ಸಮಯ"
+  "The time now": "ಈಗಿನ ಸಮಯ",
+  "General options": "ಸಾಮಾನ್ಯ ಆಯ್ಕೆಗಳು",
+  "Forward": "ಮುಂದೆ",
+  "Advanced": "ಸುಧಾರಿತ",
+  "OK": "ಸರಿ",
+  "Show all": "ಎಲ್ಲವನ್ನೂ ತೋರಿಸಿ",
+  "Show the small toolbar when text is selected": "ಪಠ್ಯ ಆಯ್ಕೆ ಮಾಡಿದಾಗ ಚಿಕ್ಕ ಟೂಲ್‌ಬಾರ್ ತೋರಿಸಿ",
+  "Show keyboard shortcuts in tips": "ಸಲಹೆಗಳಲ್ಲಿ ಕೀಬೋರ್ಡ್ ಶಾರ್ಟ್‌ಕಟ್‌ಗಳನ್ನು ತೋರಿಸಿ",
+  "Show animations": "ಅನಿಮೇಶನ್‌ಗಳನ್ನು ತೋರಿಸಿ",
+  "Collapse the ribbon": "ರಿಬ್ಬನ್ ಮಡಚಿ",
+  "Writing and proofing": "ಬರವಣಿಗೆ ಮತ್ತು ತಿದ್ದುಪಡಿ",
+  "Saving and printing": "ಉಳಿಸುವಿಕೆ ಮತ್ತು ಮುದ್ರಣ",
+  "Personal settings": "ವೈಯಕ್ತಿಕ ಸೆಟ್ಟಿಂಗ್‌ಗಳು"
 }

@@ -61,8 +61,8 @@ const helpers = `
       (await soon('File', () => [...document.querySelectorAll('button')].find(b => b.checkVisibility() && b.textContent.trim() === 'File'))).click();
       await pause(200);
       (await soon('Options', () => document.querySelector('.bd-file-rail button[data-page="options"]'))).click();
-      (await soon('Ribbon', () => [...document.querySelectorAll('.bd-settings-tile')].find(b => b.textContent === 'Ribbon and toolbar'))).click();
-      (await soon('Customise the ribbon', () => [...document.querySelectorAll('.bd-file-row')].find(b => b.textContent.includes('Customise the ribbon')))).click();
+      (await soon('Ribbon', () => [...document.querySelectorAll('.bd-options-list button')].find(b => b.textContent === 'Ribbon'))).click();
+      (await soon('Customise the ribbon', () => [...document.querySelectorAll('.bd-options-more button')].find(b => b.textContent === 'Customise the ribbon'))).click();
       await soon('The ribbon window', box);
       return 1;
     },

@@ -1531,5 +1531,17 @@
   "Start or stop dictation": "شروع یا توقف دیکته",
   "Find a shortcut": "یافتن میان‌بر",
   "Open a tab": "باز کردن زبانه",
-  "The time now": "زمان کنونی"
+  "The time now": "زمان کنونی",
+  "General options": "گزینه‌های عمومی",
+  "Forward": "جلو",
+  "Advanced": "پیشرفته",
+  "OK": "تأیید",
+  "Show all": "نمایش همه",
+  "Show the small toolbar when text is selected": "نمایش نوار ابزار کوچک هنگام انتخاب متن",
+  "Show keyboard shortcuts in tips": "نمایش میان‌برهای صفحه‌کلید در راهنماها",
+  "Show animations": "نمایش پویانمایی‌ها",
+  "Collapse the ribbon": "جمع کردن نوار ابزار",
+  "Writing and proofing": "نوشتن و ویرایش",
+  "Saving and printing": "ذخیره و چاپ",
+  "Personal settings": "تنظیمات شخصی"
 }

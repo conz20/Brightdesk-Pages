@@ -1531,5 +1531,17 @@
   "Start or stop dictation": "Spustit nebo ukončit diktování",
   "Find a shortcut": "Najít zkratku",
   "Open a tab": "Otevřít kartu",
-  "The time now": "Aktuální čas"
+  "The time now": "Aktuální čas",
+  "General options": "Obecné možnosti",
+  "Forward": "Vpřed",
+  "Advanced": "Upřesnit",
+  "OK": "OK",
+  "Show all": "Zobrazit vše",
+  "Show the small toolbar when text is selected": "Při výběru textu zobrazit malý panel nástrojů",
+  "Show keyboard shortcuts in tips": "Zobrazovat klávesové zkratky v popiscích",
+  "Show animations": "Zobrazovat animace",
+  "Collapse the ribbon": "Sbalit pás karet",
+  "Writing and proofing": "Psaní a kontrola pravopisu",
+  "Saving and printing": "Ukládání a tisk",
+  "Personal settings": "Osobní nastavení"
 }
