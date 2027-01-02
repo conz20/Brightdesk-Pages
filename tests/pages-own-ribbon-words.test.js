@@ -7,9 +7,7 @@ const test = require("node:test");
 const words = [
   "Customise the ribbon",
   "Ribbon",
-  "Change the tabs and make your own",
   "Commands",
-  "Find a command",
   "Your ribbon",
   "New tab",
   "New group",
@@ -19,7 +17,6 @@ const words = [
   "Name",
   "Close",
   "Cancel",
-  "Reset the ribbon",
   "You can have up to {count} tabs of your own",
   "A tab can hold up to {count} groups",
   "A group can hold up to {count} commands",

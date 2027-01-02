@@ -75,7 +75,7 @@ test("the window turns the dark page on and off with dark mode", () => {
     read("index.html"),
     /<script src="pages-dark-page\.js"><\/script>/,
   );
-  assert.match(read("app.js"), /pagesDarkPage\?\.setActive\(dark\)/);
+  assert.match(read("app.js"), /pagesDarkPage\?\.setActive\(dark && !pagesAdvancedOptions\?\.is\('whitePage'\)\)/);
   assert.doesNotMatch(read("app.js"), /Document pages remain light/);
 });
 
