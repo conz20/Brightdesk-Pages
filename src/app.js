@@ -498,7 +498,7 @@ function ribbonGroup(toolbar, label) {
   const caption = document.createElement('span'); caption.className = 'ribbon-group-label'; caption.textContent = label;
   group.append(commands, caption); toolbar.append(group); return commands;
 }
-// The person's own ribbon: the usual tabs they keep, in their order, and tabs of their own.
+// The person's own ribbon: the tabs they have ticked, and tabs of their own.
 const pagesOwnRibbon = launchAppId === 'pages' ? window.BrightdeskPagesOwnRibbon : null;
 let pagesOwnRibbonModel = null;
 function pagesRibbonModel() {
@@ -534,10 +534,10 @@ const pagesShownRibbon = {
   // Pages keeps its hidden tabs with the tabs of your own.
   rules: {
     all: () => pagesOwnRibbon.arranged(pagesRibbonModel(), ribbonTabs.pages).map(tabKey => [tabKey, pagesRibbonCaption(tabKey), pagesOwnRibbon.isOwnKey(tabKey)]),
-    canHide: tabKey => tabKey !== 'home' && ribbonTabs.pages.includes(tabKey),
+    canHide: tabKey => tabKey !== 'home',
     isShown: tabKey => shownPagesRibbonTabs().includes(tabKey),
     setShown: (tabKey, on) => {
-      pagesOwnRibbon.setShown(pagesRibbonModel(), tabKey, on, ribbonTabs.pages);
+      pagesOwnRibbon.setShown(pagesRibbonModel(), tabKey, on);
       if (!keepPagesRibbon(pagesRibbonModel())) setStatus('The ribbon could not be saved on this computer');
     }
   }
@@ -561,7 +561,7 @@ function keepPagesRibbon(model) {
 const isPagesDeveloperTabShown = () => shownPagesRibbonTabs().includes('developer');
 function showPagesDeveloperTab(on) {
   const model = pagesRibbonModel();
-  pagesOwnRibbon.setShown(model, 'developer', on, ribbonTabs.pages);
+  pagesOwnRibbon.setShown(model, 'developer', on);
   if (!keepPagesRibbon(model)) setStatus('The ribbon could not be saved on this computer');
 }
 function selectPagesRibbonTab(tabKey, focus = false) {

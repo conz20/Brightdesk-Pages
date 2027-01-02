@@ -113,10 +113,30 @@ test(
 
     assert.deepEqual(names(seen.newTab).slice(-2), ["New tab", "New group"]);
     assert.equal(seen.again, "Bold is already in this group");
-    assert.equal(seen.homeHide, true, "Home cannot be hidden");
+    const tabs = seen.tree.filter((line) => line.level === 1);
     assert.deepEqual(
-      names(seen.tree.filter((line) => line.level === 1)).slice(0, 2),
-      ["Home", "Insert (hidden)"],
+      tabs.filter((line) => !line.ticked).map((line) => line.key),
+      ["insert", "developer"],
+      "a tab without its tick is hidden, and every other tab is ticked",
+    );
+    assert.deepEqual(
+      tabs.filter((line) => line.isFixed).map((line) => line.key),
+      ["home"],
+      "only Home cannot be hidden",
+    );
+    assert.deepEqual(names(tabs).slice(0, 2), ["Home", "Insert"]);
+    assert.deepEqual(
+      seen.tree.map((line) => line.key),
+      seen.placesBefore.map((line) => line.key),
+      "a tick moves nothing",
+    );
+    assert.deepEqual(
+      seen.buttons.filter((name) => /^(Move|Hide|Show)/.test(name)),
+      [],
+    );
+    assert.deepEqual(
+      keys(seen.withoutOwn),
+      usual.filter((tab) => tab !== "insert"),
     );
     assert.deepEqual(names(seen.tree).slice(-4), [
       "New tab",
@@ -158,7 +178,6 @@ test(
     assert.deepEqual(keys(seen.tabsReset), usual);
     assert.deepEqual(JSON.parse(seen.savedReset), {
       version: 1,
-      order: [],
       hidden: [],
       tabs: [],
     });

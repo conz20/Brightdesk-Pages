@@ -1,4 +1,4 @@
-// Your own ribbon in Brightdesk Pages: hide or reorder the usual tabs, and make tabs and groups of your own from the
+// Your own ribbon in Brightdesk Pages: tick the tabs you want, and make tabs and groups of your own from the
 // buttons Pages already has. A button on your own tab presses the real button, so it always does the same thing.
 // The choices are kept on this computer and are checked every time they are read back.
 ((root, factory) => {
@@ -34,7 +34,6 @@
     value.length <= LIMITS.caption;
   const empty = (builtIns) => ({
     version: 1,
-    order: [],
     hidden: OPTIONAL.filter((key) => builtIns.includes(key)),
     tabs: [],
   });
@@ -86,18 +85,11 @@
       }
       model.tabs.push({ id: tab.id, name: cleanName(tab.name), groups });
     }
-    const known = new Set([...builtIns, ...model.tabs.map(ownKey)]);
-    model.order = [
-      ...new Set(
-        (Array.isArray(saved.order) ? saved.order : []).filter((key) =>
-          known.has(key),
-        ),
-      ),
-    ];
+    const known = [...builtIns, ...model.tabs.map(ownKey)];
     model.hidden = [
       ...new Set(
         (Array.isArray(saved.hidden) ? saved.hidden : []).filter(
-          (key) => builtIns.includes(key) && key !== ALWAYS,
+          (key) => known.includes(key) && key !== ALWAYS,
         ),
       ),
     ];
@@ -106,22 +98,15 @@
       if (!builtIns.includes(key)) continue;
       model.hidden = model.hidden.filter((one) => one !== key);
       if (!wanted.includes(key)) model.hidden.push(key);
-      // An order that was saved before this tab was made gets it in its usual place, before Help.
-      const help = model.order.indexOf("help");
-      if (help >= 0 && !model.order.includes(key))
-        model.order.splice(help, 0, key);
     }
     return model;
   }
 
-  // Every tab in its place: the saved order first, then any tab the order does not name yet.
-  function arranged(model, builtIns) {
-    const all = [...builtIns, ...model.tabs.map(ownKey)];
-    return [
-      ...model.order.filter((key) => all.includes(key)),
-      ...all.filter((key) => !model.order.includes(key)),
-    ];
-  }
+  // Every tab in its place, which never changes: the usual ones first, then your own.
+  const arranged = (model, builtIns) => [
+    ...builtIns,
+    ...model.tabs.map(ownKey),
+  ];
   const shown = (model, builtIns) =>
     arranged(model, builtIns).filter((key) => !model.hidden.includes(key));
   const tabOf = (model, key) =>
@@ -137,7 +122,7 @@
   };
 
   // Changes. Each one changes the model and returns nothing, or returns the words that say why it cannot.
-  function addTab(model, name, builtIns) {
+  function addTab(model, name) {
     if (model.tabs.length >= LIMITS.tabs)
       return `You can have up to ${LIMITS.tabs} tabs of your own`;
     const tab = {
@@ -147,7 +132,6 @@
     };
     tab.groups.push({ id: "g1", name: "New group", commands: [] });
     model.tabs.push(tab);
-    model.order = arranged(model, builtIns);
     return ownKey(tab);
   }
   function addGroup(model, key, name) {
@@ -197,41 +181,11 @@
       tab.groups = tab.groups.filter((group) => group.id !== place.group);
     else {
       model.tabs = model.tabs.filter((one) => one !== tab);
-      model.order = model.order.filter((key) => key !== place.tab);
+      model.hidden = model.hidden.filter((key) => key !== place.tab);
     }
     return null;
   }
-  // Moves a tab, group or command one place up (-1) or down (+1).
-  function move(model, place, step, builtIns) {
-    const swap = (list, index) => {
-      const other = index + step;
-      if (index < 0 || other < 0 || other >= list.length) return false;
-      [list[index], list[other]] = [list[other], list[index]];
-      return true;
-    };
-    if (place.command) {
-      const group = groupOf(model, place.tab, place.group);
-      return Boolean(
-        group && swap(group.commands, group.commands.indexOf(place.command)),
-      );
-    }
-    if (place.group) {
-      const tab = tabOf(model, place.tab);
-      return Boolean(
-        tab &&
-        swap(
-          tab.groups,
-          tab.groups.findIndex((group) => group.id === place.group),
-        ),
-      );
-    }
-    const order = arranged(model, builtIns);
-    const moved = swap(order, order.indexOf(place.tab));
-    if (moved) model.order = order;
-    return moved;
-  }
-  function setShown(model, key, on, builtIns) {
-    if (!builtIns.includes(key)) return "Only the usual tabs can be hidden";
+  function setShown(model, key, on) {
     if (key === ALWAYS && !on) return "Home always stays on the ribbon";
     model.hidden = on
       ? model.hidden.filter((one) => one !== key)
@@ -274,7 +228,8 @@
     const make = (tag, props = {}) =>
       Object.assign(document.createElement(tag), props);
     const model = env.model();
-    const { create, drawing, groupLines, matching } = window.BrightdeskRibbonTree;
+    const { create, drawing, groupLines, matching } =
+      window.BrightdeskRibbonTree;
     // What is chosen on the right. `line` is a group or button of a usual tab, which stays as it is.
     let place = { tab: shown(model, env.builtIns)[0] || ALWAYS };
     const pane = make("div", { className: "pages-own-ribbon" });
@@ -338,6 +293,11 @@
         tell("");
         update();
       },
+      tick: (line, on) => {
+        place = line.place;
+        tell(setShown(model, place.tab, on));
+        keep();
+      },
     });
     const keyOf = ({ line, tab, group, command }) =>
       line || [tab, group, command].filter(Boolean).join("/");
@@ -358,33 +318,38 @@
       tree.draw(
         arranged(model, env.builtIns).map((key) => {
           const tab = tabOf(model, key);
+          const tick = {
+            isOn: !model.hidden.includes(key),
+            isFixed: key === ALWAYS,
+          };
           if (tab)
-            return ownLine(
-              { tab: key },
-              tab.name,
-              drawing("tab"),
-              tab.groups.map((group) =>
-                ownLine(
-                  { tab: key, group: group.id },
-                  group.name,
-                  drawing("group"),
-                  group.commands.map((command) =>
-                    ownLine(
-                      { tab: key, group: group.id, command },
-                      command,
-                      pictures.get(command) || drawing("button"),
+            return {
+              tick,
+              ...ownLine(
+                { tab: key },
+                tab.name,
+                drawing("tab"),
+                tab.groups.map((group) =>
+                  ownLine(
+                    { tab: key, group: group.id },
+                    group.name,
+                    drawing("group"),
+                    group.commands.map((command) =>
+                      ownLine(
+                        { tab: key, group: group.id, command },
+                        command,
+                        pictures.get(command) || drawing("button"),
+                      ),
                     ),
                   ),
                 ),
               ),
-            );
-          const isHidden = model.hidden.includes(key);
-          const name = env.nameOf(key);
+            };
           const groups = usual.find((one) => one.id === key)?.groups || [];
           return {
             key,
-            name: isHidden ? `${name} (hidden)` : name,
-            isHidden,
+            name: env.nameOf(key),
+            tick,
             picture: drawing("tab"),
             place: { tab: key },
             items: fixed(groupLines(groups, key), key),
@@ -432,7 +397,7 @@
       return null;
     });
     const newTab = button("New tab", () => {
-      const key = addTab(model, words("New tab"), env.builtIns);
+      const key = addTab(model, words("New tab"));
       if (!isOwnKey(key)) return key;
       tabOf(model, key).groups[0].name = cleanName(words("New group"));
       place = { tab: key, group: "g1" };
@@ -471,20 +436,6 @@
       });
       field.input.select();
     });
-    const up = button("Move up", () =>
-      move(model, place, -1, env.builtIns) ? null : "",
-    );
-    const down = button("Move down", () =>
-      move(model, place, 1, env.builtIns) ? null : "",
-    );
-    const showHide = button("Hide", () =>
-      setShown(
-        model,
-        place.tab,
-        model.hidden.includes(place.tab),
-        env.builtIns,
-      ),
-    );
     const reset = button("Reset the ribbon", () => {
       Object.assign(model, empty(env.builtIns));
       place = { tab: ALWAYS };
@@ -494,27 +445,30 @@
     // Buttons that cannot do anything for what is chosen are turned off, so nothing fails by surprise.
     function update() {
       const ownTab = Boolean(tabOf(model, place.tab));
-      const builtIn = env.builtIns.includes(place.tab) && !place.line;
       add.disabled = !place.group || !chosenCommand();
-      up.disabled = down.disabled = Boolean(place.line);
       take.disabled = !ownTab;
       newGroup.disabled = !ownTab;
       renameButton.disabled = !ownTab || Boolean(place.command);
-      showHide.disabled = !builtIn || place.tab === ALWAYS;
-      showHide.textContent =
-        builtIn && model.hidden.includes(place.tab) ? "Show" : "Hide";
       reset.disabled =
         JSON.stringify(model) === JSON.stringify(empty(env.builtIns));
     }
 
     const left = make("div", { className: "pages-own-ribbon-column" });
-    left.append(make("h3", { textContent: "Commands" }), find, commands.element);
+    left.append(
+      make("h3", { textContent: "Commands" }),
+      find,
+      commands.element,
+    );
     const middle = make("div", { className: "pages-own-ribbon-middle" });
     middle.append(add, take);
     const right = make("div", { className: "pages-own-ribbon-column" });
     const tools = make("div", { className: "pages-own-ribbon-tools" });
-    tools.append(newTab, newGroup, renameButton, up, down, showHide);
-    right.append(make("h3", { textContent: "Your ribbon" }), tree.element, tools);
+    tools.append(newTab, newGroup, renameButton);
+    right.append(
+      make("h3", { textContent: "Your ribbon" }),
+      tree.element,
+      tools,
+    );
     const foot = make("div", { className: "pages-own-ribbon-foot" });
     foot.append(said, reset);
     pane.append(left, middle, right, foot);
@@ -538,6 +492,7 @@ html.pages-window .pages-dialog:has(.pages-own-ribbon) { width: min(880px, calc(
 .pages-own-ribbon-column { display: grid; grid-template-rows: auto auto 1fr auto; gap: 6px; min-width: 0; }
 .pages-own-ribbon input[type="search"] { box-sizing: border-box; width: 100%; height: 30px; padding: 0 9px; }
 .pages-own-ribbon .bd-ribbon-tree { width: 100%; max-width: none; height: 340px; margin: 0; overflow: auto; }
+html.pages-window .pages-own-ribbon input.bd-ribbon-tick { width: 16px; height: 16px; margin: 0; padding: 0; }
 .pages-own-ribbon-middle { display: flex; flex-direction: column; justify-content: center; gap: 8px; }
 .pages-own-ribbon-tools { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
 html.pages-window .pages-own-ribbon-tools button { min-width: 0; }
@@ -548,7 +503,11 @@ html.pages-window .pages-own-ribbon-tools button { min-width: 0; }
 @media (max-width: 640px) { .pages-own-ribbon { grid-template-columns: 1fr; } .pages-own-ribbon-middle { flex-direction: row; } }`;
 
   function addStyles() {
-    if (typeof document === "undefined" || document.getElementById("pages-own-ribbon-styles")) return;
+    if (
+      typeof document === "undefined" ||
+      document.getElementById("pages-own-ribbon-styles")
+    )
+      return;
     const style = document.createElement("style");
     style.id = "pages-own-ribbon-styles";
     style.textContent = STYLES;
@@ -586,7 +545,6 @@ html.pages-window .pages-own-ribbon-tools button { min-width: 0; }
     addCommand,
     rename,
     remove,
-    move,
     setShown,
     load,
     save,
