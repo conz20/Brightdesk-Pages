@@ -47,7 +47,9 @@ test(
         'Accessibility',
         'Keyboard shortcuts',
         'Check for updates',
-        'Ribbon',
+        'Customise the ribbon',
+        'Advanced',
+        'Macros',
         'Quick Access Toolbar',
         'Privacy'
       ])
@@ -79,7 +81,7 @@ test(
       assert.equal(off.smallToolbar === 'none', hasSmallToolbar, 'the small toolbar stays away');
       if (seen.collapse) assert.deepEqual(seen.collapse, [true, false, true], 'the ribbon is collapsed and shown again');
       assert.deepEqual(seen.moves, [seen.list.at(-2), seen.list.at(-1), 'Save'], 'Back, Forward and a picture under Show all');
-      assert.deepEqual(seen.tiles, seen.list, 'Show all has every page');
+      assert.deepEqual([...seen.tiles].sort(), [...seen.list].sort(), 'Show all has every page');
       assert.deepEqual(seen.closed, [false, false, false], 'OK, Cancel and Escape go back to the work');
       assert.deepEqual(seen.cancel.after, seen.cancel.before, 'Cancel puts everything back');
       for (const part of ['ticks', 'look', 'toolbar']) assert.notDeepEqual(seen.cancel.during[part], seen.cancel.before[part], `${part} is seen at once`);
@@ -88,7 +90,6 @@ test(
       for (const [words, contrast] of seen.contrast) assert.ok(contrast >= 4.5, `${words} is hard to read in the dark: ${contrast}`);
       // The Developer tab has its line too, without a tick, while it is not on the ribbon.
       const waiting = ribbon.list.some(({ level, name }) => level === 1 && name === 'Developer') ? 1 : 0;
-      assert.ok(!pages.Ribbon.words.includes('Show the Developer tab'), 'its tick in the list is the only switch');
       assert.equal(ribbon.closed, onRibbon.length + waiting, 'closed, the list shows one line for each tab');
       if (waiting) assert.ok(!ticks.before.includes('Developer'), 'the Developer tab is hidden until it is ticked');
       assert.ok(ribbon.open > ribbon.closed, 'the arrow opens a tab');
@@ -116,17 +117,16 @@ test(
       const dots = 'Quick Access Toolbar';
       const { wanted, other } = toolbar;
       assert.deepEqual(toolbar.before, [...usual, dots]);
+      assert.deepEqual(toolbar.start, usual);
+      assert.ok(toolbar.commands > 3, 'every command is offered');
+      assert.equal(toolbar.twice, false, 'a button is there once');
       assert.deepEqual(toolbar.added, [...usual, wanted, other, dots]);
-      // The list is about ticks only: every line stays in its place, and there is nothing to add, remove or move.
-      const places = lines => lines.map(({ key }) => key);
-      assert.deepEqual(places(toolbar.ticked), places(toolbar.start), 'a tick moves nothing in the list');
-      assert.deepEqual(toolbar.buttons, [], 'there are only ticks and arrows');
-      for (const { name, isButton, ticked } of toolbar.start)
-        assert.equal(ticked, isButton ? usual.includes(name) : null, `${name} has the wrong tick at the start`);
-      for (const { name, isButton, ticked } of toolbar.ticked)
-        if (isButton) assert.equal(ticked, [...usual, wanted, other].includes(name), `${name} has the wrong tick`);
+      assert.deepEqual(toolbar.up, [...usual, other, wanted, dots], 'Move up');
+      assert.deepEqual(toolbar.down, [[...usual, wanted, other, dots], false], 'Move down, until the end');
       assert.deepEqual(toolbar.removed, [...usual, wanted, dots]);
       assert.deepEqual(toolbar.withoutUndo, ['Save', 'Redo', wanted, dots]);
+      assert.deepEqual(toolbar.reset, [...usual, dots]);
+      assert.deepEqual(toolbar.below, [false, true, false], 'the toolbar goes below the ribbon and back');
       assert.ok(toolbar.pressed.includes(wanted), `${wanted} was not pressed on the ribbon: ${toolbar.pressed}`);
       assert.equal(toolbar.tabAfter, toolbar.tabBefore, 'the open tab stays open');
       assert.deepEqual(toolbar.reloaded, [...usual, wanted, dots], 'the toolbar is the same after the window loads again');

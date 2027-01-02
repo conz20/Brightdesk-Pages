@@ -172,7 +172,7 @@ html:is(.bd-dark, .pages-dark-mode) .bd-file-area { --fa-rail: #2b2b30; --fa-des
         .then(found =>
           list.append(
             ...(found.length
-              ? found.map(({ id, name, at }) => {
+              ? found.slice(0, window.BrightdeskEverydayOptions.recent()).map(({ id, name, at }) => {
                   const when = make('time', {
                     dateTime: at,
                     text: new Date(at).toLocaleString(undefined, {

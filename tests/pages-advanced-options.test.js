@@ -2,7 +2,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { DEFAULTS, read, howToPaste } = require('../src/pages-advanced-options.js');
+const { DEFAULTS, read, howToPaste, isTimeToSave } = require('../src/pages-advanced-options.js');
 
 test('choices are read back, and anything damaged is as it was at first', () => {
   for (const raw of [null, '', 'no', '[]', '7', '{"units":"miles","replaces":"yes","insertKey":1}']) assert.deepEqual(read(raw), DEFAULTS, String(raw));
@@ -11,6 +11,15 @@ test('choices are read back, and anything damaged is as it was at first', () => 
     units: 'in',
     replaces: false
   });
+});
+
+test('a recovery copy is made when the chosen time has gone by, and not before', () => {
+  const choices = { ...DEFAULTS, recovery: '60' };
+  assert.deepEqual(
+    [59999, 60000, 60001].map(now => isTimeToSave({ choices, last: 0, now })),
+    [false, true, true]
+  );
+  assert.equal(DEFAULTS.recovery, '10');
 });
 
 test('pasting follows the choice for where the words came from', () => {

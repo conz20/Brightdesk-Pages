@@ -4,7 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { CHOICES, KEY, readOff, create, sections } = require('../src/frame/everyday-options.js');
+const { CHOICES, KEY, readOff, create, sections, recentShown, hideTips } = require('../src/frame/everyday-options.js');
 
 const shelf = (kept = {}) => ({
   kept,
@@ -60,7 +60,11 @@ test('a window that may not keep anything still follows the choice', () => {
 test('a product only gets what it has something for', () => {
   const { choices } = open(shelf());
   const captions = window => sections(choices, window).flatMap(section => section.items.map(item => item.caption));
-  assert.deepEqual(captions({ document: { querySelector: () => null } }), ['Show animations']);
+  assert.deepEqual(captions({ document: { querySelector: () => null } }), [
+    'Show tips for buttons',
+    'Show animations',
+    'Play a sound when a button is pressed'
+  ]);
   let told = 0;
   const attributes = { 'aria-pressed': 'false' };
   const ribbon = {
@@ -75,9 +79,11 @@ test('a product only gets what it has something for', () => {
   };
   assert.deepEqual(captions(full), [
     'Show the small toolbar when text is selected',
+    'Show tips for buttons',
     'Collapse the ribbon',
     'Show keyboard shortcuts in tips',
-    'Show animations'
+    'Show animations',
+    'Play a sound when a button is pressed'
   ]);
   const items = sections(choices, full).flatMap(section => section.items);
   for (const item of items) {
@@ -88,6 +94,32 @@ test('a product only gets what it has something for', () => {
     assert.equal(item.current(), before, item.caption);
   }
   assert.equal(told, 2, 'the tips are written again each time');
+});
+
+test('the number of recent documents is one of the numbers in the list, and all of them at first', () => {
+  for (const raw of [null, '', '0', '11', 'all', '-10']) assert.equal(recentShown(raw), 50, String(raw));
+  assert.deepEqual(['10', '25', '50'].map(recentShown), [10, 25, 50]);
+});
+
+test('without tips a button loses its tip under the pointer, and has it back after', () => {
+  const listeners = {};
+  const document = { addEventListener: (name, work) => void (listeners[name] = work) };
+  const button = {
+    title: 'Bold (Ctrl+B)',
+    getAttribute: () => button.title,
+    setAttribute: (_name, value) => void (button.title = value),
+    removeAttribute: () => void (button.title = '')
+  };
+  const target = { closest: () => (button.title ? button : null) };
+  let isShown = true;
+  hideTips(document, () => isShown);
+  listeners.pointerover({ target });
+  assert.equal(button.title, 'Bold (Ctrl+B)', 'tips are on');
+  isShown = false;
+  listeners.pointerover({ target });
+  assert.equal(button.title, '');
+  listeners.pointerout({ target });
+  assert.equal(button.title, 'Bold (Ctrl+B)');
 });
 
 test('the window loads it before the settings, and its words are in every language', () => {
@@ -104,7 +136,10 @@ test('the window loads it before the settings, and its words are in every langua
       'Collapse the ribbon',
       'Show the small toolbar when text is selected',
       'Show keyboard shortcuts in tips',
-      'Show animations'
+      'Show animations',
+      'Show tips for buttons',
+      'Play a sound when a button is pressed',
+      'Recent documents shown'
     ])
       assert.ok(words[phrase], `${name} has no words for ${phrase}`);
   }

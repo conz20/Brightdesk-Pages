@@ -38,8 +38,8 @@ const helpers = `
     }
   };
   const pause = time => new Promise(r => setTimeout(r, time));
-  const box = () => document.querySelector('dialog.pages-own-ribbon-dialog');
-  const tool = words => [...box().querySelectorAll('button')].find(b => b.textContent === words);
+  const box = () => document.querySelector('.bd-two-lists');
+  const tool = words => [...box().querySelectorAll('button')].find(b => (b.getAttribute('aria-label') || b.textContent) === words);
   const list = name => box().querySelector('[role="tree"][aria-label="' + name + '"]');
   const lineOf = part => ({
     key: part.dataset.key,
@@ -61,9 +61,11 @@ const helpers = `
       (await soon('File', () => [...document.querySelectorAll('button')].find(b => b.checkVisibility() && b.textContent.trim() === 'File'))).click();
       await pause(200);
       (await soon('Options', () => document.querySelector('.bd-file-rail button[data-page="options"]'))).click();
-      (await soon('Ribbon', () => [...document.querySelectorAll('.bd-options-list button')].find(b => b.textContent === 'Ribbon'))).click();
-      (await soon('Customise the ribbon', () => [...document.querySelectorAll('.bd-options-more button')].find(b => b.textContent === 'Customise the ribbon'))).click();
-      await soon('The ribbon window', box);
+      (await soon('Ribbon', () => [...document.querySelectorAll('.bd-options-list button')].find(b => b.textContent === 'Customise the ribbon'))).click();
+      await soon('The ribbon page', box);
+      const from = box().querySelector('label.is-left select');
+      from.value = 'All commands';
+      from.dispatchEvent(new Event('change', { bubbles: true }));
       return 1;
     },
     commands() {
@@ -76,15 +78,8 @@ const helpers = `
       all(name).find(part => part.dataset.key === key).querySelector('.bd-ribbon-arrow').click();
       return 1;
     },
-    find(words) {
-      const field = box().querySelector('input[type="search"]');
-      field.value = words;
-      field.dispatchEvent(new Event('input', { bubbles: true }));
-      return 1;
-    },
     choose(caption) {
-      this.find(caption);
-      pick('Commands', line => line.level === 3 && line.name === caption);
+      pick('Commands', line => line.name === caption);
       return 1;
     },
     mark(key) {
@@ -107,10 +102,16 @@ const helpers = `
       return 1;
     },
     said() {
-      return box().querySelector('.pages-own-ribbon-said').textContent;
+      return box().querySelector('.bd-two-lists-said').textContent;
+    },
+    reset() {
+      const list = box().querySelector('select[aria-label="Reset"]');
+      list.selectedIndex = 1;
+      list.dispatchEvent(new Event('change', { bubbles: true }));
+      return 1;
     },
     close() {
-      [...box().querySelectorAll('button')].find(b => b.textContent === 'Close').click();
+      [...document.querySelectorAll('.bd-options-foot button')].find(b => b.textContent === 'OK').click();
       return 1;
     },
     tabs() {
@@ -195,12 +196,9 @@ async function work(window) {
   result.groupOpen = await run("__ribbon.seen('Your ribbon')");
   await run("__ribbon.mark('home/0')");
   result.usualGroup = await run(
-    "[...document.querySelectorAll('.pages-own-ribbon button')].filter(b => !b.disabled).map(b => b.textContent)",
+    "[...document.querySelectorAll('.bd-two-lists button')].filter(b => !b.disabled).map(b => b.getAttribute('aria-label') || b.textContent)",
   );
   await run("__ribbon.arrow('Your ribbon', 'home')");
-  await run("__ribbon.find('page break')");
-  result.found = await run("__ribbon.seen('Commands')");
-  await run("__ribbon.find('')");
   await run("__ribbon.press('New tab')");
   result.newTab = await run("__ribbon.tree()");
   await run("__ribbon.choose('Bold')");
@@ -213,9 +211,11 @@ async function work(window) {
   result.placesBefore = await run("__ribbon.tree()");
   await run("__ribbon.tick('insert')");
   result.tree = await run("__ribbon.tree()");
-  result.buttons = await run(
-    "[...document.querySelectorAll('dialog.pages-own-ribbon-dialog button')].map(b => b.textContent)",
-  );
+  // The arrows put a tab of your own in front of Help, and back.
+  await run("__ribbon.mark('own-t1')");
+  await run("__ribbon.press('Move up')");
+  result.movedUp = await run("__ribbon.tabs()");
+  await run("__ribbon.press('Move down')");
   // The tab of your own has a tick as well.
   await run("__ribbon.tick('own-t1')");
   result.withoutOwn = await run("__ribbon.tabs()");
@@ -223,7 +223,11 @@ async function work(window) {
   // A picture of the window, only when one is asked for.
   const shots = process.env.BRIGHTDESK_RIBBON_SHOT;
   const shoot = async (name) => {
-    if (shots) fs.writeFileSync(path.join(shots, name), (await contents.capturePage()).toPNG());
+    if (shots)
+      fs.writeFileSync(
+        path.join(shots, name),
+        (await contents.capturePage()).toPNG(),
+      );
   };
   await wait(300);
   await shoot("editor.png");
@@ -247,7 +251,7 @@ async function work(window) {
   await key("Escape");
   result.tabsReloaded = await run("__ribbon.tabs()");
   await run("__ribbon.open()");
-  await run("__ribbon.press('Reset the ribbon')");
+  await run("__ribbon.reset()");
   await run("__ribbon.close()");
   result.tabsReset = await run("__ribbon.tabs()");
   result.savedReset = await run("__ribbon.saved()");

@@ -3798,6 +3798,12 @@ editor.addEventListener('beforeinput', typePagesTextWithFormat);
 pagesAdvancedOptions = window.BrightdeskPagesAdvancedOptions.create({
   window,
   editor,
+  name: { value: pagesReviewer, set: setPagesReviewer },
+  turns: {
+    spelling: { isOn: () => editor.spellcheck, set: on => { editor.spellcheck = on; refreshPagesSpelling(); renderToolbar(); } },
+    ruler: { isOn: () => state.showRuler, set: on => { state.showRuler = on; updatePagesRuler(); updatePagesSideRuler(); renderToolbar(); } },
+    marks: { isOn: pagesMarksAreShown, set: on => { editor.classList.toggle('shows-marks', on); renderToolbar(); } }
+  },
   isPages: () => state.app === 'pages',
   isTracking: () => pagesTrackingChanges(),
   paste: () => window.brightdesk.useClipboard('paste').catch(() => setStatus('The clipboard could not be used.')),
@@ -4040,7 +4046,12 @@ productSidebarToggle?.addEventListener('click', () => {
 });
 window.addEventListener('resize', syncSidebarDensity);
 syncSidebarDensity();
-window.setInterval(() => { void flushPageRecovery(); }, 10000);
+let pageRecoverySavedAt = Date.now();
+window.setInterval(() => {
+  if (!pagesAdvancedOptions.isTimeToSave(pageRecoverySavedAt, Date.now())) return;
+  pageRecoverySavedAt = Date.now();
+  void flushPageRecovery();
+}, 10000);
 window.addEventListener('beforeunload', () => stopPagesReadAloud(false));
 window.addEventListener('blur', () => { void flushPageRecovery(); });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') void flushPageRecovery(); });

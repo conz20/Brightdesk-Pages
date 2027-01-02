@@ -20,7 +20,11 @@
     sideRuler: true,
     acrossBar: true,
     downBar: true,
-    whitePage: false
+    whitePage: false,
+    spelling: true,
+    ruler: true,
+    marks: false,
+    recovery: '10'
   };
   const CHOICES = {
     insertKey: [
@@ -33,6 +37,12 @@
       ['merge', 'Merge formatting'],
       ['text', 'Keep text only']
     ],
+    recovery: [
+      ['10', 'Every 10 seconds'],
+      ['60', 'Every minute'],
+      ['300', 'Every 5 minutes'],
+      ['600', 'Every 10 minutes']
+    ],
     units: [
       ['cm', 'Centimetres'],
       ['in', 'Inches']
@@ -42,7 +52,8 @@
     insertKey: CHOICES.insertKey,
     pasteWithin: CHOICES.paste,
     pasteOther: CHOICES.paste,
-    units: CHOICES.units
+    units: CHOICES.units,
+    recovery: CHOICES.recovery
   };
   // The class of the window while a choice is not what it is at first.
   const CLASSES = {
@@ -125,7 +136,10 @@
     return way === 'merge' && html ? 'merge' : 'text';
   }
 
-  function create({ window, editor, isPages, isTracking, paste, setStatus, rulers, theme }) {
+  const isTimeToSave = ({ choices, last, now }) => now - last >= Number(choices.recovery) * 1000;
+
+  // `turns` are switches that the ribbon has as well: { spelling, ruler, marks }, each with isOn() and set(on).
+  function create({ turns, name, window, editor, isPages, isTracking, paste, setStatus, rulers, theme }) {
     const { document } = window;
     let choices = read(null);
     try {
@@ -202,6 +216,7 @@
     }
 
     show();
+    for (const [id, turn] of Object.entries(turns)) if (turn.isOn() !== choices[id]) turn.set(choices[id]);
     const sheet = new window.CSSStyleSheet();
     sheet.replaceSync(STYLES);
     document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
@@ -218,6 +233,14 @@
       current: () => choices[id],
       pick: () => set(id, !choices[id])
     });
+    const shared = (caption, id) => ({
+      caption,
+      current: turns[id].isOn,
+      pick() {
+        turns[id].set(!turns[id].isOn());
+        set(id, turns[id].isOn());
+      }
+    });
     const pick = (caption, id) => ({
       caption,
       options: LISTS[id],
@@ -225,6 +248,10 @@
       set: value => set(id, value)
     });
     const settings = () => [
+      { page: 'general', title: 'Your name', items: [{ caption: 'Name on comments and changes', ...name }] },
+      { page: 'display', title: 'View', items: [shared('Show ruler', 'ruler'), shared('Show paragraph marks', 'marks')] },
+      { page: 'proofing', title: 'Spelling', items: [shared('Check spelling while I type', 'spelling')] },
+      { page: 'save', title: 'Document', items: [pick('Save a recovery copy', 'recovery')] },
       {
         page: 'advanced',
         title: 'Editing options',
@@ -261,7 +288,7 @@
         items: [tick('Keep the page white in dark mode', 'whitePage')]
       }
     ];
-    return Object.freeze({ settings, is: id => choices[id] });
+    return Object.freeze({ settings, is: id => choices[id], isTimeToSave: (last, now) => isTimeToSave({ choices, last, now }) });
   }
 
   const api = Object.freeze({
@@ -270,6 +297,7 @@
     read,
     plainFormatting,
     howToPaste,
+    isTimeToSave,
     create
   });
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

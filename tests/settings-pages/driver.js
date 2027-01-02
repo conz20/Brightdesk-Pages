@@ -108,29 +108,30 @@ async function drive(window) {
       `(() => { const box = document.querySelector('.bd-options'); const page = box.querySelector('.bd-options-page'); const out = []; if (page.scrollWidth > page.clientWidth + 1) out.push('page ' + page.scrollWidth + ' > ' + page.clientWidth); const r = box.getBoundingClientRect(); if (r.left < 0 || r.top < 0 || r.right > innerWidth || r.bottom > innerHeight) out.push('window'); for (const part of box.querySelectorAll('.bd-options-top > *, .bd-options-foot > *')) { const p = part.getBoundingClientRect(); if (p.left < r.left || p.right > r.right) out.push(part.className || part.tagName); } return out; })()`
     );
   // The list of what is on the ribbon: its arrows are clicked, and its lines are kept to compare with the ribbon itself.
-  const seenLines = () => page(`[...document.querySelectorAll('.bd-ribbon-tree [role="treeitem"]')].filter(line => line.checkVisibility()).length`);
+  const tree = '.bd-options-page .bd-ribbon-tree:not([aria-label="Commands"])';
+  const seenLines = () => page(`[...document.querySelectorAll('${tree} [role="treeitem"]')].filter(line => line.checkVisibility()).length`);
   async function ribbonList() {
-    const arrows = code => page(`[...document.querySelectorAll('.bd-ribbon-tree > li')].forEach(tab => { ${code} })`);
+    const arrows = code => page(`[...document.querySelectorAll('${tree} > li')].forEach(tab => { ${code} })`);
     await arrows(`if (tab.getAttribute('aria-expanded') === 'true') tab.querySelector('.bd-ribbon-arrow').click();`);
     result.ribbon = { closed: await seenLines() };
-    await click('.bd-ribbon-tree > li > .bd-ribbon-line', '');
+    await click(`${tree} > li > .bd-ribbon-line > .bd-ribbon-arrow`, '');
     result.ribbon.open = await seenLines();
     await page(
-      `document.querySelectorAll('.bd-ribbon-tree > li:first-child > ul > li[aria-expanded="false"] .bd-ribbon-arrow').forEach((arrow, at) => { if (at < 3) arrow.click(); })`
+      `document.querySelectorAll('${tree} > li:first-child > ul > li[aria-expanded="false"] .bd-ribbon-arrow').forEach((arrow, at) => { if (at < 3) arrow.click(); })`
     );
     await picture('ribbon-open');
     result.ribbon.list = await page(
-      `[...document.querySelectorAll('.bd-ribbon-tree [role="treeitem"]')].map(line => ({ level: Number(line.getAttribute('aria-level')), name: line.querySelector('.bd-ribbon-name').textContent, hasPicture: Boolean(line.querySelector('.bd-ribbon-picture').firstElementChild) }))`
+      `[...document.querySelectorAll('${tree} [role="treeitem"]')].map(line => ({ level: Number(line.getAttribute('aria-level')), name: line.querySelector('.bd-ribbon-name').textContent, hasPicture: Boolean(line.querySelector('.bd-ribbon-picture').firstElementChild) }))`
     );
   }
   const tabsNow = () => page(`[...document.querySelectorAll('#ribbon-tabs [role="tab"]')].filter(tab => !tab.hidden).map(tab => tab.textContent.trim())`);
   // The tick box next to a tab takes it off the ribbon and puts it back. Home has one that cannot be changed.
   async function hideAndShowTab() {
     const before = await tabsNow();
-    const second = await page(`document.querySelectorAll('.bd-ribbon-tree > li')[1]?.dataset.key || null`);
-    result.ticks = { before, homeIsFixed: await page(`document.querySelector('.bd-ribbon-tree .bd-ribbon-tick')?.disabled ?? null`) };
+    const second = await page(`document.querySelectorAll('${tree} > li')[1]?.dataset.key || null`);
+    result.ticks = { before, homeIsFixed: await page(`document.querySelector('${tree} .bd-ribbon-tick')?.disabled ?? null`) };
     if (!second) return;
-    const tick = `.bd-ribbon-tree > li[data-key="${second}"] .bd-ribbon-tick`;
+    const tick = `${tree} > li[data-key="${second}"] .bd-ribbon-tick`;
     await click(tick);
     result.ticks.hidden = await tabsNow();
     await click(tick);
@@ -140,47 +141,72 @@ async function drive(window) {
     page(
       `[...document.querySelectorAll(':is(.bd-quick, #pages-quick-access) button')].filter(one => !one.hidden).map(one => one.getAttribute('aria-label').replace(' document', ''))`
     );
-  const toolbarList = '.bd-ribbon-tree[aria-label="Quick Access Toolbar"]';
-  const findCommand = words =>
+  const nameIn = (list, name) =>
     page(
-      `(() => { const field = document.querySelector('.bd-toolbar-page input[type="search"]'); field.value = ${JSON.stringify(words)}; field.dispatchEvent(new Event('input', { bubbles: true })); })()`
+      `(() => { const line = [...document.querySelectorAll('.bd-options-page .bd-ribbon-tree[aria-label="${list}"] [role="treeitem"]')].find(one => one.querySelector('.bd-ribbon-name').textContent === ${JSON.stringify(name)}); if (!line) return false; line.querySelector('.bd-ribbon-line').click(); return true; })()`
     );
-  // Every line of the toolbar list, in its place, with its tick.
-  const toolbarLines = () =>
+  const rightNames = () =>
+    page(`[...document.querySelectorAll('.bd-options-page .bd-ribbon-tree[aria-label="Quick Access Toolbar"] .bd-ribbon-name')].map(one => one.textContent)`);
+  const commandNames = () =>
+    page(`[...document.querySelectorAll('.bd-options-page .bd-ribbon-tree[aria-label="Commands"] .bd-ribbon-name')].map(one => one.textContent)`);
+  const source = text =>
     page(
-      `[...document.querySelectorAll('${toolbarList} [role="treeitem"]')].map(line => ({ key: line.dataset.key, name: line.querySelector('.bd-ribbon-name').textContent, level: Number(line.getAttribute('aria-level')), isButton: !line.hasAttribute('aria-expanded'), ticked: line.querySelector(':scope > .bd-ribbon-line > .bd-ribbon-tick')?.checked ?? null }))`
+      `(() => { const list = document.querySelector('.bd-two-lists label.is-left select'); list.value = ${JSON.stringify(text)}; list.dispatchEvent(new Event('change', { bubbles: true })); return list.value; })()`
     );
-  // A tick puts any button of the ribbon in the title bar, and without the tick it is gone. Nothing in the list moves.
+  const press = name => click('.bd-two-lists button', name);
+  const canPress = name =>
+    page(
+      `![...document.querySelectorAll('.bd-two-lists button')].find(one => (one.getAttribute('aria-label') || one.textContent) === ${JSON.stringify(name)}).disabled`
+    );
+  // Two lists, as in Word: Add and Remove between them, and arrows for the order.
   async function changeToolbar() {
     await go('Quick Access Toolbar');
-    const start = await toolbarLines();
-    result.toolbar = { before: await toolbarNow(), start };
-    const names = start.filter(line => line.isButton && line.level > 1).map(line => line.name);
+    result.toolbar = { before: await toolbarNow(), start: await rightNames() };
+    await source('All commands');
+    const names = (await commandNames()).filter(name => !['Save', 'Undo', 'Redo'].includes(name));
     const wanted = ['New slide', 'New form', 'Bold', 'Totals', 'Preview', 'Edit in grid view', 'Suggestions'].find(name => names.includes(name)) || names[0];
     const other = names.find(name => name !== wanted);
-    const keyOf = name => start.find(line => line.isButton && line.name === name).key;
-    const line = name => `${toolbarList} [data-key=${JSON.stringify(keyOf(name))}] > .bd-ribbon-line`;
-    await findCommand(wanted);
-    await click(`${line(wanted)} > .bd-ribbon-tick`);
-    // The name does the same as its tick box.
-    await findCommand(other);
-    await click(line(other));
+    result.toolbar.commands = names.length;
+    await nameIn('Commands', wanted);
+    await press('Add');
+    result.toolbar.twice = await canPress('Add');
+    await nameIn('Commands', other);
+    await press('Add');
     Object.assign(result.toolbar, { wanted, other, added: await toolbarNow() });
-    await findCommand('');
-    await page(
-      `(() => { const line = document.querySelector(${JSON.stringify(line(wanted))}).parentElement; for (let up = line.parentElement.closest('[role="treeitem"]'); up; up = up.parentElement.closest('[role="treeitem"]')) if (up.getAttribute('aria-expanded') === 'false') up.querySelector('.bd-ribbon-arrow').click(); })()`
-    );
-    await wait(300);
     await picture('toolbar');
-    result.toolbar.ticked = await toolbarLines();
-    result.toolbar.buttons = await page(`[...document.querySelectorAll('.bd-options-page button')].map(button => button.textContent.trim())`);
-    await findCommand(other);
-    await click(`${line(other)} > .bd-ribbon-tick`);
+    await press('Move up');
+    result.toolbar.up = await toolbarNow();
+    await press('Move down');
+    result.toolbar.down = [await toolbarNow(), await canPress('Move down')];
+    await press('Remove');
     result.toolbar.removed = await toolbarNow();
-    await findCommand('');
-    await click(`${toolbarList} > li:nth-child(2) .bd-ribbon-tick`);
+    await nameIn('Quick Access Toolbar', 'Undo');
+    await press('Remove');
     result.toolbar.withoutUndo = await toolbarNow();
-    await click(`${toolbarList} > li:nth-child(2) .bd-ribbon-tick`);
+    await page(
+      `(() => { const list = document.querySelector('.bd-two-lists select[aria-label="Reset"]'); list.selectedIndex = 1; list.dispatchEvent(new Event('change', { bubbles: true })); })()`
+    );
+    result.toolbar.reset = await toolbarNow();
+    await nameIn('Commands', wanted);
+    await press('Add');
+  }
+  // Where the toolbar is when its tick says so.
+  const toolbarPlace = () =>
+    page(
+      `(() => { const bar = document.querySelector('.bd-quick, #pages-quick-access').getBoundingClientRect(); return bar.top >= document.getElementById('toolbar').getBoundingClientRect().bottom - 1; })()`
+    );
+  async function toolbarBelow() {
+    const places = [await toolbarPlace()];
+    for (let turn = 0; turn < 2; turn += 1) {
+      await openOptions();
+      await go('Quick Access Toolbar');
+      await click('.bd-options-tick', 'Show Quick Access Toolbar below the ribbon');
+      await click('.bd-options-foot button', 'OK');
+      await wait(300);
+      if (!turn) await picture('toolbar-below');
+      places.push(await toolbarPlace());
+    }
+    return places;
   }
   // The ribbon itself, read tab by tab with real clicks.
   async function realRibbon() {
@@ -212,7 +238,7 @@ async function drive(window) {
     await go(name);
     if ((await title()) !== name) throw new Error(`${name} opened ${await title()}`);
     await picture(`light-${name.replaceAll(' ', '-')}`);
-    if (name === 'Ribbon') {
+    if (name === 'Customise the ribbon') {
       await ribbonList();
       await hideAndShowTab();
     }
@@ -251,11 +277,11 @@ async function drive(window) {
   result.effects.push(await effects());
   await turnAll();
   result.effects.push(await effects());
-  await go('Ribbon');
+  await go('Customise the ribbon');
   if ((await ticks()).some(one => one.name === 'Collapse the ribbon')) {
     result.collapse = [await ribbonShows()];
     for (let turn = 0; turn < 2; turn += 1) {
-      await go('Ribbon');
+      await go('Customise the ribbon');
       await click('.bd-options-tick', 'Collapse the ribbon');
       result.collapse.push(await ribbonShows());
     }
@@ -294,10 +320,16 @@ async function drive(window) {
     await go('General options');
     for (const { name } of await ticks()) await click('.bd-options-tick', name);
     await choose(look);
-    await go('Ribbon');
-    if (result.ticks.hidden) await click(`.bd-ribbon-tree > li:nth-child(2) > .bd-ribbon-line > .bd-ribbon-tick`);
+    await go('Customise the ribbon');
+    if (result.ticks.hidden) await click(`${tree} > li:nth-child(2) > .bd-ribbon-line > .bd-ribbon-tick`);
     await go('Quick Access Toolbar');
-    await click(`${toolbarList} > li:nth-child(2) .bd-ribbon-tick`);
+    if (await nameIn('Quick Access Toolbar', 'Undo')) await press('Remove');
+    else {
+      await source('All commands');
+      await nameIn('Commands', 'Undo');
+      await press('Add');
+      for (let moves = 0; moves < 2; moves += 1) await press('Move up');
+    }
     await wait(300);
   };
   await click('.bd-options-foot button', 'OK');
@@ -325,7 +357,7 @@ async function drive(window) {
   result.isDark = await page(`document.documentElement.matches('.bd-dark, .pages-dark-mode')`);
   for (const name of result.list) {
     await go(name);
-    if (name === 'Ribbon') await click('.bd-ribbon-tree > li:first-child > .bd-ribbon-line', '');
+    if (name === 'Customise the ribbon') await click(`${tree} > li:first-child .bd-ribbon-arrow`, '');
     await wait(150);
     await picture(`dark-${name.replaceAll(' ', '-')}`);
   }
@@ -355,6 +387,7 @@ async function drive(window) {
   window.setContentSize(1400, 900);
   await wait(500);
 
+  result.toolbar.below = await toolbarBelow();
   result.onRibbon = await realRibbon();
   // The button in the title bar presses the real one on the ribbon, and it is still there after the window loads again.
   const pressed = () =>

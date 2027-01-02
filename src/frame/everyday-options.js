@@ -10,19 +10,32 @@
       classes: root.document.documentElement.classList
     });
     root.document.addEventListener('DOMContentLoaded', () => api.addStyles(root.document));
+    api.hideTips(root.document, () => choices.isOn('tips'));
+    api.playSounds(root, () => !choices.isOn('quiet'));
     root.BrightdeskEverydayOptions = Object.freeze({
       isOn: choices.isOn,
-      sections: () => api.sections(choices, root)
+      sections: () => api.sections(choices, root),
+      recent: () => api.recent(root)
     });
   }
 })(typeof window === 'undefined' ? globalThis : window, () => {
   'use strict';
 
+  const readRecent = window => {
+    try {
+      return window.localStorage.getItem(RECENT_KEY);
+    } catch {
+      return null;
+    }
+  };
+
   // Everything is on until somebody turns it off. The name is the class of the window while it is off.
   const CHOICES = {
     toolbar: 'bd-no-small-toolbar',
     keys: 'bd-no-keys-in-tips',
-    motion: 'bd-no-motion'
+    motion: 'bd-no-motion',
+    tips: 'bd-no-tips',
+    quiet: 'bd-with-sounds'
   };
   const KEY = 'brightdesk-everyday-options';
   // The same as for somebody whose computer is set to show less motion. Slides keep their own transitions.
@@ -63,6 +76,56 @@ html.bd-no-motion :is(*, *::before, *::after) { scroll-behavior: auto !important
     });
   }
 
+  // How many recent documents File shows. The others stay where they are.
+  const RECENT_KEY = 'brightdesk-recent-shown';
+  const RECENT = ['10', '25', '50'];
+  const recentShown = raw => Number(RECENT.includes(raw) ? raw : RECENT.at(-1));
+
+  // The tip of a button is its title, which is put away while the pointer is on it.
+  function hideTips(document, isShown) {
+    let button = null;
+    let tip = '';
+    const giveBack = () => {
+      if (button && !button.getAttribute('title')) button.setAttribute('title', tip);
+      button = null;
+    };
+    document.addEventListener(
+      'pointerover',
+      event => {
+        giveBack();
+        const found = isShown() ? null : event.target.closest?.('[title]');
+        if (!found) return;
+        button = found;
+        tip = found.getAttribute('title');
+        found.removeAttribute('title');
+      },
+      true
+    );
+    document.addEventListener('pointerout', giveBack, true);
+  }
+
+  // One short, quiet sound that is made here, so there is no sound file.
+  function playSounds(window, isOn) {
+    let audio = null;
+    window.document.addEventListener(
+      'click',
+      event => {
+        if (!isOn() || !event.target.closest?.('button, [role="tab"], input[type="checkbox"]')) return;
+        audio ||= new window.AudioContext();
+        const tone = audio.createOscillator();
+        const volume = audio.createGain();
+        const now = audio.currentTime;
+        tone.frequency.value = 620;
+        volume.gain.setValueAtTime(0.06, now);
+        volume.gain.exponentialRampToValueAtTime(0.0001, now + 0.05);
+        tone.connect(volume).connect(audio.destination);
+        tone.start(now);
+        tone.stop(now + 0.06);
+      },
+      true
+    );
+  }
+
   function addStyles(document) {
     const sheet = new CSSStyleSheet();
     sheet.replaceSync(STYLES);
@@ -85,10 +148,13 @@ html.bd-no-motion :is(*, *::before, *::after) { scroll-behavior: auto !important
       }
     });
     return [
-      (window.BrightdeskMiniToolbar || window.BrightdeskPagesMiniToolbar) && {
+      {
         page: 'general',
         title: 'Appearance',
-        items: [item('Show the small toolbar when text is selected', 'toolbar')]
+        items: [
+          (window.BrightdeskMiniToolbar || window.BrightdeskPagesMiniToolbar) && item('Show the small toolbar when text is selected', 'toolbar'),
+          item('Show tips for buttons', 'tips')
+        ].filter(Boolean)
       },
       ribbon && {
         page: 'ribbon',
@@ -105,9 +171,49 @@ html.bd-no-motion :is(*, *::before, *::after) { scroll-behavior: auto !important
         page: 'accessibility',
         title: 'Display',
         items: [shortcuts?.showKeys && item('Show keyboard shortcuts in tips', 'keys', shortcuts.showKeys), item('Show animations', 'motion')].filter(Boolean)
+      },
+      {
+        page: 'accessibility',
+        title: 'Sound',
+        items: [
+          {
+            caption: 'Play a sound when a button is pressed',
+            current: () => !choices.isOn('quiet'),
+            pick: () => choices.set('quiet', !choices.isOn('quiet'))
+          }
+        ]
+      },
+      window.BrightdeskDocumentShelf && {
+        page: 'save',
+        title: 'Recent documents',
+        items: [
+          {
+            caption: 'Recent documents shown',
+            options: RECENT.map(number => [number, number]),
+            value: () => String(recentShown(readRecent(window))),
+            set(number) {
+              try {
+                window.localStorage.setItem(RECENT_KEY, number);
+              } catch {
+                // Every recent document stays in the list.
+              }
+            }
+          }
+        ]
       }
     ].filter(Boolean);
   }
 
-  return Object.freeze({ CHOICES, KEY, readOff, create, addStyles, sections });
+  return Object.freeze({
+    CHOICES,
+    KEY,
+    readOff,
+    create,
+    addStyles,
+    sections,
+    recentShown,
+    recent: window => recentShown(readRecent(window)),
+    hideTips,
+    playSounds
+  });
 });

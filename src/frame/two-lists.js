@@ -29,11 +29,15 @@ html .bd-options .bd-two-lists select { width: 100%; min-width: 0; font-weight: 
 html .bd-options .bd-two-lists :is(button, .is-menu) { min-height: 32px; padding: 5px 14px; color: var(--fa-ink); background: var(--fa-field); border: 1px solid var(--fa-rule); border-radius: 6px; cursor: pointer; }
 html .bd-options .bd-two-lists .is-menu { width: auto; height: 32px; }
 html .bd-options .bd-two-lists-middle button { min-width: 104px; }
+.bd-two-lists-middle button:first-child::after { content: " »" / ""; }
+.bd-two-lists-middle button:last-child::before { content: "« " / ""; }
 html .bd-options .bd-two-lists-order button { display: grid; place-items: center; width: 40px; padding: 0; }
 html .bd-options .bd-two-lists :is(button, .is-menu):hover:not(:disabled) { background: var(--fa-tint); border-color: var(--fa-accent); }
 .bd-two-lists-order svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; }
 html .bd-options .bd-two-lists-said { grid-column: 1 / -1; min-height: 19px; margin: 4px 0 0; padding: 0; }
-@media (max-width: 900px) { .bd-two-lists { gap: 6px 8px; } html .bd-options .bd-two-lists-middle button { min-width: 0; } html .bd-options .bd-two-lists-order button { width: 32px; } }`;
+@media (max-width: 900px) { .bd-two-lists { gap: 6px 8px; } html .bd-options .bd-two-lists-middle button { min-width: 0; } .bd-two-lists-middle button:first-child::after { content: " »" / ""; }
+.bd-two-lists-middle button:last-child::before { content: "« " / ""; }
+html .bd-options .bd-two-lists-order button { width: 32px; } }`;
 
   // The same list with this one a place further up (-1) or down (+1). At the ends it stays.
   function moved(list, at, step) {
@@ -160,8 +164,8 @@ html .bd-options .bd-two-lists-said { grid-column: 1 / -1; min-height: 19px; mar
     from.addEventListener('change', drawCommands);
 
     const chosen = () => list.chosen()?.caption;
-    const addButton = button('Add »', () => add(chosen()), 'Add');
-    const removeButton = button('« Remove', remove, 'Remove');
+    const addButton = button('Add', () => add(chosen()));
+    const removeButton = button('Remove', remove);
     const up = arrow('M6 15l6-6 6 6', 'Move up', -1);
     const down = arrow('M6 9l6 6 6-6', 'Move down', 1);
     function update() {
