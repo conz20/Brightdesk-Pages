@@ -35,7 +35,7 @@ test('source allowlist matches the current 27-public / 1-private working split',
 });
 
 test('mirror workflow mints a short-lived GitHub App token for source reads only', () => {
-  assert.match(workflow, /actions\/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3\.4\.0/);
+  assert.match(workflow, /actions\/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3\.5\.0/);
   assert.match(workflow, /client-id: \$\{\{ vars\.BRIGHTDESK_APP_ID \}\}/);
   assert.match(workflow, /private-key: \$\{\{ secrets\.BRIGHTDESK_APP_PRIVATE_KEY \}\}/);
   const sourceTokenStep = workflow.split('      - name: Create a short-lived Contents read-only token for the one private source repository')[1]
@@ -714,7 +714,7 @@ test('archive App-token diagnostic verifies scoped repository access and both wr
   assert.match(source, /workflow_dispatch:/);
   assert.match(source, /github\.ref == 'refs\/heads\/main'/);
   assert.match(source, /github\.actor == 'conz20'/);
-  assert.match(source, /actions\/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3\.4\.0/);
+  assert.match(source, /actions\/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3\.5\.0/);
   assert.match(source, /client-id: \$\{\{ vars\.BRIGHTDESK_APP_ID \}\}/);
   assert.match(source, /permission-contents: read/);
   assert.match(source, /permission-contents: write/);
