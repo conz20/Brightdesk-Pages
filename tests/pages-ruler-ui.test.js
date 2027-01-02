@@ -18,7 +18,7 @@ test('Pages document ruler is present in the writing canvas', () => {
 test('Pages ruler is built from the selected paper size and margin settings', () => {
   const app = read('app.js');
   assert.ok(app.includes('function updatePagesRuler()'));
-  assert.ok(app.includes("pageLayout.getRulerMarks(settings, 'cm')"));
+  assert.ok(app.includes("pageLayout.getRulerMarks(settings, inInches ? 'in' : 'cm')"));
   assert.ok(app.includes('pageLayout.PAGE_MARGINS[settings.margin]'));
   const applyLayout = app.slice(app.indexOf('function applyPageLayout()'), app.indexOf('function changeEditorZoom'));
   assert.ok(applyLayout.includes('updatePagesRuler()'));

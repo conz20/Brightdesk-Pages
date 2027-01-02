@@ -871,16 +871,16 @@ function updatePagesSideRuler() {
   if (ruler.hidden) return;
   const margin = pageLayout.PAGE_MARGINS[pageLayout.normalizePageLayout(activeDoc().pageSettings || {}).margin];
   const zoom = state.editorZoom / 100;
-  const centimetre = (96 / 2.54) * zoom;
+  const unit = (pagesAdvancedOptions?.is('units') === 'in' ? 96 : 96 / 2.54) * zoom;
   const top = column.getBoundingClientRect().top - column.scrollTop;
   ruler.replaceChildren(
     ...[...editor.querySelectorAll('.pages-document-page')].map(page => {
       const place = page.getBoundingClientRect();
       const strip = makePagesElement('div', { className: 'pages-side-strip' });
       strip.style.cssText = `top:${place.top - top}px;height:${place.height}px;--margin:${margin * zoom}px`;
-      for (let mark = 1; mark * centimetre < place.height; mark++) {
+      for (let mark = 1; mark * unit < place.height; mark++) {
         const number = makePagesElement('span', { text: String(mark) });
-        number.style.top = `${mark * centimetre}px`;
+        number.style.top = `${mark * unit}px`;
         strip.append(number);
       }
       return strip;

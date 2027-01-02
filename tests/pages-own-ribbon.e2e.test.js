@@ -2,7 +2,7 @@
 
 // A ribbon of your own, checked in the real product: under File, Options, Customise the ribbon a new tab is made with
 // Bold and Page break, the Insert tab is hidden, the new buttons work (Page break even though Insert is hidden), the
-// choices are kept when the window loads again, and Reset the ribbon gives back the usual tabs.
+// choices are kept when the window loads again, and Reset gives back the usual tabs.
 //
 // It needs a display, so it runs with the offline acceptance checks:
 //   BRIGHTDESK_OFFLINE_E2E=1 npm run test:offline        (Windows, macOS)
@@ -78,7 +78,7 @@ test(
       "Table of contents",
     ]) {
       assert.ok(
-        seen.commands.some((line) => line.level === 3 && line.name === command),
+        seen.commands.some((line) => line.name === command),
         `${command} is not offered`,
       );
     }
@@ -86,10 +86,6 @@ test(
       [...seen.commands, ...seen.tree].filter((line) => !line.hasPicture),
       [],
       "every line has a picture",
-    );
-    assert.deepEqual(
-      seen.commands.filter((line) => line.level === 1).map((line) => line.key),
-      [...usual.slice(0, -1), "developer", "help"],
     );
     const names = (lines) => lines.map((line) => line.name);
 
@@ -105,18 +101,37 @@ test(
     ]);
     assert.deepEqual(
       seen.usualGroup,
-      ["New tab"],
+      ["Change", "New tab"],
       "a group of a usual tab stays as it is",
     );
-    assert.equal(seen.found[0], "Insert");
-    assert.ok(seen.found.includes("Page break"));
 
     assert.deepEqual(names(seen.newTab).slice(-2), ["New tab", "New group"]);
     assert.equal(seen.again, "Bold is already in this group");
-    assert.equal(seen.homeHide, true, "Home cannot be hidden");
+    const tabs = seen.tree.filter((line) => line.level === 1);
     assert.deepEqual(
-      names(seen.tree.filter((line) => line.level === 1)).slice(0, 2),
-      ["Home", "Insert (hidden)"],
+      tabs.filter((line) => !line.ticked).map((line) => line.key),
+      ["insert", "developer"],
+      "a tab without its tick is hidden, and every other tab is ticked",
+    );
+    assert.deepEqual(
+      tabs.filter((line) => line.isFixed).map((line) => line.key),
+      ["home"],
+      "only Home cannot be hidden",
+    );
+    assert.deepEqual(names(tabs).slice(0, 2), ["Home", "Insert"]);
+    assert.deepEqual(
+      seen.tree.map((line) => line.key),
+      seen.placesBefore.map((line) => line.key),
+      "a tick moves nothing",
+    );
+    assert.deepEqual(
+      keys(seen.movedUp).slice(-2),
+      ["own-t1", "help"],
+      "the arrow puts the tab in front of Help",
+    );
+    assert.deepEqual(
+      keys(seen.withoutOwn),
+      usual.filter((tab) => tab !== "insert"),
     );
     assert.deepEqual(names(seen.tree).slice(-4), [
       "New tab",

@@ -150,6 +150,8 @@ async function fingerprintPagesDocxLayoutState(doc) {
 function activeDoc() { return state.docs[state.app]; }
 function setStatus(message) { $('save-status').textContent = message; if (launchAppId === 'pages') returnToPagesSaveState(); }
 let pagesDarkPage = null;
+// The Advanced page of Options. It needs the editor, so it is made when the window is ready.
+let pagesAdvancedOptions = null;
 function applyPagesTheme() {
   state.theme = pagesTheme.normalizeTheme(state.theme);
   const dark = state.app === 'pages' && (state.view === 'workspace' || launchAppId === 'pages')
@@ -157,7 +159,7 @@ function applyPagesTheme() {
   document.documentElement.classList.toggle('pages-dark-mode', dark);
   // The page itself turns dark too, like Word. Only the screen changes, never the saved document.
   pagesDarkPage ||= window.BrightdeskPagesDarkPage?.createDarkPage({ editors: () => [...document.querySelectorAll('#editor, .pages-split-view > .editor')] });
-  pagesDarkPage?.setActive(dark);
+  pagesDarkPage?.setActive(dark && !pagesAdvancedOptions?.is('whitePage'));
   if (launchAppId === 'pages') void window.brightdesk.setTitleBarDark?.(dark)?.catch(error => console.warn('The window buttons could not be recoloured.', error));
 }
 function setPagesTheme(choice) {
@@ -497,7 +499,7 @@ function ribbonGroup(toolbar, label) {
   const caption = document.createElement('span'); caption.className = 'ribbon-group-label'; caption.textContent = label;
   group.append(commands, caption); toolbar.append(group); return commands;
 }
-// The person's own ribbon: the usual tabs they keep, in their order, and tabs of their own.
+// The person's own ribbon: the tabs they have ticked, and tabs of their own.
 const pagesOwnRibbon = launchAppId === 'pages' ? window.BrightdeskPagesOwnRibbon : null;
 let pagesOwnRibbonModel = null;
 function pagesRibbonModel() {
@@ -530,26 +532,32 @@ const pagesShownRibbon = {
   id: 'pages',
   quick: '#pages-quick-access',
   tabs: () => shownPagesRibbonTabs().map(tabKey => [tabKey, pagesRibbonCaption(tabKey), Boolean(pagesOwnRibbon?.isOwnKey(tabKey))]),
-  // Pages keeps its hidden tabs with the tabs of your own.
-  rules: {
-    all: () => pagesOwnRibbon.arranged(pagesRibbonModel(), ribbonTabs.pages).map(tabKey => [tabKey, pagesRibbonCaption(tabKey), pagesOwnRibbon.isOwnKey(tabKey)]),
-    canHide: tabKey => tabKey !== 'home' && ribbonTabs.pages.includes(tabKey),
-    isShown: tabKey => shownPagesRibbonTabs().includes(tabKey),
-    setShown: (tabKey, on) => {
-      pagesOwnRibbon.setShown(pagesRibbonModel(), tabKey, on, ribbonTabs.pages);
-      if (!keepPagesRibbon(pagesRibbonModel())) setStatus('The ribbon could not be saved on this computer');
-    }
-  }
-};
-function customisePagesRibbon() {
-  pagesOwnRibbon.edit({
+  // The page of Options with the tabs of your own. Cancel there puts back what `remember` kept.
+  editor: tools => pagesOwnRibbon.panel({
+    ...tools,
     builtIns: ribbonTabs.pages,
     nameOf: pagesTabName,
     tabs: () => window.BrightdeskRibbonTree.read({ ...pagesRibbonReader, tabs: () => ribbonTabs.pages.map(tabKey => [tabKey, pagesTabName(tabKey)]) }),
     model: pagesRibbonModel,
     changed: keepPagesRibbon
-  });
-}
+  }),
+  remember: () => {
+    const was = structuredClone(pagesRibbonModel());
+    return () => {
+      if (JSON.stringify(was) !== JSON.stringify(pagesRibbonModel())) keepPagesRibbon(was);
+    };
+  },
+  // Pages keeps its hidden tabs with the tabs of your own.
+  rules: {
+    all: () => pagesOwnRibbon.arranged(pagesRibbonModel(), ribbonTabs.pages).map(tabKey => [tabKey, pagesRibbonCaption(tabKey), pagesOwnRibbon.isOwnKey(tabKey)]),
+    canHide: tabKey => tabKey !== 'home',
+    isShown: tabKey => shownPagesRibbonTabs().includes(tabKey),
+    setShown: (tabKey, on) => {
+      pagesOwnRibbon.setShown(pagesRibbonModel(), tabKey, on);
+      if (!keepPagesRibbon(pagesRibbonModel())) setStatus('The ribbon could not be saved on this computer');
+    }
+  }
+};
 function keepPagesRibbon(model) {
   pagesOwnRibbonModel = model;
   const kept = pagesOwnRibbon.save(localStorage, model);
@@ -560,7 +568,7 @@ function keepPagesRibbon(model) {
 const isPagesDeveloperTabShown = () => shownPagesRibbonTabs().includes('developer');
 function showPagesDeveloperTab(on) {
   const model = pagesRibbonModel();
-  pagesOwnRibbon.setShown(model, 'developer', on, ribbonTabs.pages);
+  pagesOwnRibbon.setShown(model, 'developer', on);
   if (!keepPagesRibbon(model)) setStatus('The ribbon could not be saved on this computer');
 }
 function selectPagesRibbonTab(tabKey, focus = false) {
@@ -2205,7 +2213,7 @@ function renderToolbar() {
       }
       const appearance = group('Appearance');
       [['Light', 'light', 'Use light windows'], ['Dark', 'dark', 'Use dark windows. Document pages stay light'],
-        ['Match my computer', 'system', 'Follow the light or dark setting on this computer']].forEach(([caption, choice, hint]) => {
+        ['Use system setting', 'system', 'Follow the light or dark setting on this computer']].forEach(([caption, choice, hint]) => {
         const themeButton = addButton(appearance, caption, () => setPagesTheme(choice), hint);
         themeButton.setAttribute('aria-pressed', String(state.theme === choice));
       });
@@ -2324,11 +2332,12 @@ function updatePagesRuler() {
 
   const ticks = $('pages-ruler-ticks');
   ticks.replaceChildren();
-  for (const mark of pageLayout.getRulerMarks(settings, 'cm')) {
+  const inInches = pagesAdvancedOptions?.is('units') === 'in';
+  for (const mark of pageLayout.getRulerMarks(settings, inInches ? 'in' : 'cm')) {
     const tick = document.createElement('span');
     tick.className = mark.major ? 'pages-ruler-tick is-major' : 'pages-ruler-tick';
     tick.style.left = `${mark.position / dimensions.width * 100}%`;
-    tick.setAttribute('aria-label', `${mark.value} centimetres`);
+    tick.setAttribute('aria-label', `${mark.value} ${inInches ? 'inches' : 'centimetres'}`);
     if (mark.label) {
       const label = document.createElement('span');
       label.className = 'pages-ruler-label';
@@ -2337,7 +2346,7 @@ function updatePagesRuler() {
     }
     ticks.append(tick);
   }
-  ruler.setAttribute('aria-label', `Horizontal ruler in centimetres for ${settings.size} ${settings.orientation === 'landscape' ? 'Landscape' : 'Portrait'}`);
+  ruler.setAttribute('aria-label', inInches ? 'Document ruler' : `Horizontal ruler in centimetres for ${settings.size} ${settings.orientation === 'landscape' ? 'Landscape' : 'Portrait'}`);
 }
 
 let pagesPaginationTimer = null;
@@ -3681,6 +3690,27 @@ function startPagesFirstLine() {
 ['focus', 'mousedown', 'keydown'].forEach(name => editor.addEventListener(name, startPagesFirstLine));
 editor.addEventListener('blur', () => rememberPagesEditorSelection());
 editor.addEventListener('beforeinput', typePagesTextWithFormat);
+pagesAdvancedOptions = window.BrightdeskPagesAdvancedOptions.create({
+  window,
+  editor,
+  name: { value: pagesReviewer, set: setPagesReviewer },
+  initials: { value: pagesInitials, set: setPagesInitials },
+  turns: {
+    spelling: { isOn: () => editor.spellcheck, set: on => { editor.spellcheck = on; refreshPagesSpelling(); renderToolbar(); } },
+    ruler: { isOn: () => state.showRuler, set: on => { state.showRuler = on; updatePagesRuler(); updatePagesSideRuler(); renderToolbar(); } },
+    marks: { isOn: pagesMarksAreShown, set: on => { editor.classList.toggle('shows-marks', on); renderToolbar(); } }
+  },
+  isPages: () => state.app === 'pages',
+  isTracking: () => pagesTrackingChanges(),
+  printInReverse: on => window.brightdesk.printInReverse(on).catch(error => console.error('The order of printing could not be changed.', error)),
+  paste: () => window.brightdesk.useClipboard('paste').catch(() => setStatus('The clipboard could not be used.')),
+  setStatus,
+  rulers: () => {
+    updatePagesRuler();
+    updatePagesSideRuler();
+  },
+  theme: applyPagesTheme
+});
 editor.addEventListener('compositionstart', startPagesComposition);
 editor.addEventListener('compositionend', finishPagesComposition);
 window.BrightdeskPagesTypingWindow?.start();
@@ -3913,7 +3943,12 @@ productSidebarToggle?.addEventListener('click', () => {
 });
 window.addEventListener('resize', syncSidebarDensity);
 syncSidebarDensity();
-window.setInterval(() => { void flushPageRecovery(); }, 10000);
+let pageRecoverySavedAt = Date.now();
+window.setInterval(() => {
+  if (!pagesAdvancedOptions.isTimeToSave(pageRecoverySavedAt, Date.now())) return;
+  pageRecoverySavedAt = Date.now();
+  void flushPageRecovery();
+}, 10000);
 window.addEventListener('beforeunload', () => stopPagesReadAloud(false));
 window.addEventListener('blur', () => { void flushPageRecovery(); });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') void flushPageRecovery(); });

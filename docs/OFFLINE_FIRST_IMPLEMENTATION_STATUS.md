@@ -4,6 +4,24 @@
 **Scope:** This standalone application only. Brightdesk Suite is separate.  
 **Current overall state:** **Not yet evidenced**.
 
+## Ribbon and toolbar with ticks only, 2 January 2027
+
+Branch `fix/ribbon-ticks`.
+
+- **What it does:** both lists of the page are about ticks. A tick shows a tab, or puts a button in the title bar. Nothing is added, removed or moved by hand, and nothing leaves its group. Nothing here makes a request.
+- **Commands and results (Linux x86_64 container, Node.js 26.15.1, Electron from package-lock):**
+  - `npm test`: 1357 passed, 0 failed.
+  - `BRIGHTDESK_OFFLINE_E2E=1 xvfb-run -a node --test tests/settings-pages.e2e.test.js`: 1 of 1 passed, with the network off. No request was attempted.
+  - `tests/macros.e2e.test.js`, run the same way: 1 of 1 passed.
+  - `tests/pages-own-ribbon.e2e.test.js`, run the same way: 1 of 1 passed.
+- **Windows and macOS:** outstanding until the checks have run there.
+
+## The Options tab in the order of Word, with two lists, Advanced and Macros
+
+- **What it does:** File, Options has the pages of Word in its order. Customise the ribbon and Quick Access Toolbar have two lists with Add, Remove, arrows, Reset and Import/Export. Macros, Advanced and the new switches of General, Display, Proofing, Save and Accessibility change the screen and the keyboard only. Comments can carry initials that somebody wrote. Pages can be printed in reverse order; this was tested up to the finished paper, not with a real printer. The choices are kept on this computer. Import and Export use a file that somebody chooses. Nothing here makes a request.
+- **Not here:** OneDrive, signing in, SharePoint drafts and add-ins from Word need services on the internet, so they are left out.
+- **Tests:** `npm test`, and in a real window with the network off on Linux `tests/settings-pages.e2e.test.js` and `tests/pages-own-ribbon.e2e.test.js`.
+
 ## Ribbon and toolbar, 2 January 2027
 
 Branch `feat/settings`.

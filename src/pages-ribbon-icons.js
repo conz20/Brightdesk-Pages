@@ -219,7 +219,7 @@
     '=Split': { icon: 'splitWindow', layout: 'large' },
     '=Light': { icon: 'light', layout: 'large' },
     '=Dark': { icon: 'dark', layout: 'large' },
-    '=Match my computer': { icon: 'computer', layout: 'large' },
+    '=Use system setting': { icon: 'computer', layout: 'large' },
     '=100%': { glyph: '100%', layout: 'large' },
     '=Show ruler': { icon: 'ruler', layout: 'large' },
     '=Navigation pane': { icon: 'pane', layout: 'large' }

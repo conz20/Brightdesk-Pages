@@ -7,24 +7,16 @@ const test = require("node:test");
 const words = [
   "Customise the ribbon",
   "Ribbon",
-  "Change the tabs and make your own",
   "Commands",
-  "Find a command",
   "Your ribbon",
   "New tab",
   "New group",
   "Rename",
-  "Move up",
-  "Move down",
-  "Hide",
-  "Show",
   "Add",
   "Remove",
   "Name",
   "Close",
   "Cancel",
-  "Reset the ribbon",
-  "{name} (hidden)",
   "You can have up to {count} tabs of your own",
   "A tab can hold up to {count} groups",
   "A group can hold up to {count} commands",
@@ -54,7 +46,7 @@ test("every word of your own ribbon is in every language", () => {
 });
 
 test("the words the ribbon code shows are the words that are translated", () => {
-  const source = ["pages-own-ribbon.js", "pages-file.js"]
+  const source = ["pages-own-ribbon.js", "pages-file.js", "frame/two-lists.js"]
     .map((name) =>
       fs.readFileSync(path.join(__dirname, "..", "src", name), "utf8"),
     )
@@ -62,7 +54,7 @@ test("the words the ribbon code shows are the words that are translated", () => 
   for (const phrase of words.filter(
     (one) =>
       !one.includes("{") &&
-      !["Show", "Add", "Remove", "Name", "Close", "Cancel"].includes(one),
+      !["Add", "Remove", "Name", "Close", "Cancel"].includes(one),
   )) {
     assert.ok(source.includes(phrase), `${phrase} is not used`);
   }

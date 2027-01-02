@@ -117,6 +117,7 @@ function arrangePagesFileArea() {
       ].map(([format, caption, about]) => ({ caption, about, drawing: 'file', pick: () => void exportPagesAs(format) })),
       ribbon: pagesShownRibbon,
       settings: [
+        ...pagesAdvancedOptions.settings(),
         { ...window.BrightdeskPagesTypingWindow.settings(), group: 'Language', drawing: 'typing' },
         {
           title: 'View',
@@ -134,15 +135,14 @@ function arrangePagesFileArea() {
           title: 'Track changes',
           group: 'Document',
           drawing: 'review',
-          items: [{ caption: 'Name on comments and changes', about: pagesReviewer, pick: askPagesReviewer }]
+          items: [{ caption: 'Name on comments and changes', value: pagesReviewer, set: setPagesReviewer }]
         },
         {
           title: 'Ribbon and toolbar',
           group: 'Display',
           drawing: 'ribbon',
           items: [
-            { caption: 'Show the Developer tab', current: isPagesDeveloperTabShown, pick: () => showPagesDeveloperTab(!isPagesDeveloperTabShown()) },
-            { caption: 'Customise the ribbon', about: 'Change the tabs and make your own', pick: () => customisePagesRibbon() }
+            { caption: 'Show the Developer tab', isInList: true, current: isPagesDeveloperTabShown, pick: () => showPagesDeveloperTab(!isPagesDeveloperTabShown()) }
           ]
         }
       ],
@@ -194,7 +194,7 @@ function arrangePagesFileArea() {
       themes: [
         ['light', 'Light'],
         ['dark', 'Dark'],
-        ['system', 'Match my computer']
+        ['system', 'Use system setting']
       ].map(([id, caption]) => ({
         caption,
         current: () => state.theme === id,

@@ -45,7 +45,7 @@ function screenBlock() {
 }
 
 const GRIDLINE_RULE =
-  /html\.pages-window\.pages-dark-mode \.editor :is\(td, th\):not\(\[data-pages-dressed\]\) \{ border-color: (#[0-9a-f]{6}); \}/i;
+  /html\.pages-window:not\(\.pages-white-page\)\.pages-dark-mode \.editor :is\(td, th\):not\(\[data-pages-dressed\]\) \{ border-color: (#[0-9a-f]{6}); \}/i;
 
 function darkGridline() {
   const match = screenBlock().match(GRIDLINE_RULE);

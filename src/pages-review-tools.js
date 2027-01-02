@@ -4,6 +4,7 @@
 
 const pagesReview = window.BrightdeskPagesReview;
 const PAGES_REVIEWER_KEY = 'brightdesk-pages-reviewer';
+const PAGES_INITIALS_KEY = 'brightdesk-pages-initials';
 const PAGES_MARKUP = [
   ['all', 'All markup'],
   ['final', 'No markup'],
@@ -28,6 +29,7 @@ html.pages-window .pages-comment-card.is-current { border-color: var(--pl-accent
 html.pages-window .pages-comment-card.is-done { opacity: .72; }
 html.pages-window .pages-comment-card q { overflow: hidden; color: var(--pl-muted); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
 html.pages-window .pages-comment-card b { font-weight: 600; }
+html.pages-window .pages-comment-initials { display: inline-grid; place-items: center; min-width: 24px; height: 24px; margin-inline-end: 8px; padding: 0 5px; box-sizing: border-box; color: #fff; background: #4550d2; border-radius: 12px; font-size: 11px; font-weight: 600; }
 html.pages-window .pages-comment-reply { padding-left: 10px; border-left: 2px solid var(--pl-line); }
 html.pages-window .pages-comments textarea { box-sizing: border-box; width: 100%; min-height: 58px; padding: 7px 9px; resize: vertical; color: var(--pl-ink); background: var(--pl-field); border: 1px solid var(--pl-line); border-radius: 5px; font: inherit; }
 html.pages-window .pages-comments .pages-comment-answer { min-height: 32px; height: 32px; }
@@ -52,6 +54,18 @@ const pagesReviewer = () => {
   const name = localStorage.getItem(PAGES_REVIEWER_KEY) || '';
   return pagesReview.isName(name) ? name : 'Author';
 };
+// Initials that somebody wrote, or nothing.
+const pagesOwnInitials = () => {
+  const initials = localStorage.getItem(PAGES_INITIALS_KEY) || '';
+  return pagesReview.isInitials(initials) ? initials : '';
+};
+const pagesInitials = () => pagesOwnInitials() || pagesReview.initialsOf(pagesReviewer());
+function setPagesInitials(written) {
+  const initials = String(written).trim().slice(0, 9).trim();
+  // The initials of the name need not be kept: they follow when the name changes.
+  if (pagesReview.isInitials(initials) && initials !== pagesReview.initialsOf(pagesReviewer())) localStorage.setItem(PAGES_INITIALS_KEY, initials);
+  else localStorage.removeItem(PAGES_INITIALS_KEY);
+}
 const pagesIsTracking = () => state.app === 'pages' && activeDoc().trackChanges === true;
 const pagesChanges = () => [...editor.querySelectorAll('ins, del')];
 const pagesHasReviewMarks = () => Boolean(editor.querySelector('ins, del, [data-pages-comment]'));
@@ -540,7 +554,8 @@ const deletePagesComment = ({ spans }) =>
 const saidNow = text => ({
   by: pagesReviewer(),
   at: new Date().toISOString(),
-  text
+  text,
+  ...(pagesOwnInitials() ? { initials: pagesOwnInitials() } : {})
 });
 
 function startPagesComment() {
@@ -616,7 +631,7 @@ function pagesCommentButtons(choices) {
   return row;
 }
 
-function drawPagesWords({ by, at, text }, className = '') {
+function drawPagesWords({ by, at, text, initials }, className = '') {
   const part = makePagesElement('div', { className });
   const when = new Date(at).toLocaleString(state.displayLanguage, {
     day: 'numeric',
@@ -625,7 +640,10 @@ function drawPagesWords({ by, at, text }, className = '') {
     minute: '2-digit'
   });
   const name = makePagesElement('p', {});
-  name.append(makePagesElement('b', { text: by }), makePagesElement('span', { className: 'is-quiet', text: `  ${when}` }));
+  const sign = makePagesElement('span', { className: 'pages-comment-initials', text: initials || pagesReview.initialsOf(by) });
+  sign.dataset.ownWords = '';
+  sign.setAttribute('aria-hidden', 'true');
+  name.append(sign, makePagesElement('b', { text: by }), makePagesElement('span', { className: 'is-quiet', text: `  ${when}` }));
   part.append(name, makePagesElement('p', { text }));
   return part;
 }
@@ -748,6 +766,11 @@ function deletePagesCommentHere() {
   if (!entry) return setStatus('Put the cursor in a commented word first');
   deletePagesComment(entry);
   refreshPagesReview();
+}
+
+function setPagesReviewer(written) {
+  const name = String(written).trim();
+  if (pagesReview.isName(name)) localStorage.setItem(PAGES_REVIEWER_KEY, name);
 }
 
 function askPagesReviewer() {

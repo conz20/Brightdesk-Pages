@@ -828,7 +828,7 @@ function arrangePagesExtras() {
   editor.addEventListener('keydown', usePagesTabKey);
   editor.addEventListener('click', event => {
     const link = event.target.closest?.('a.pages-ref');
-    if (!link || !(event.ctrlKey || event.metaKey)) return;
+    if (!link || !(event.ctrlKey || event.metaKey || (!pagesAdvancedOptions.is('linkKey') && window.getSelection().isCollapsed))) return;
     event.preventDefault();
     editor.querySelector(`[id="${CSS.escape(link.getAttribute('href').slice(1))}"]`)?.scrollIntoView({ block: 'center' });
   });

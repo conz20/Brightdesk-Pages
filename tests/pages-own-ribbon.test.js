@@ -177,7 +177,7 @@ test("saved choices are read back exactly, and anything damaged is left out", ()
     { id: "g2", name: "Kept", commands: [] },
   ]);
   assert.deepEqual(back.order, ["own-t1", "home"]);
-  assert.deepEqual(back.hidden, ["mailings"]);
+  assert.deepEqual(back.hidden, ["mailings", "own-t1"]);
   for (const raw of [
     "not json",
     "[]",

@@ -12,6 +12,11 @@ const profile = process.env.BRIGHTDESK_RIBBON_PROFILE;
 const resultFile = process.env.BRIGHTDESK_RIBBON_RESULT;
 app.setPath("userData", profile);
 app.setAppPath(root);
+// The same language on every computer: Windows and macOS do not listen to LANG.
+app.getPreferredSystemLanguages = () => ['en-AU'];
+app.getSystemLocale = () => 'en-AU';
+app.getLocale = () => 'en-AU';
+app.getLocaleCountryCode = () => 'AU';
 const terms = fs.readFileSync(
   path.join(root, "TERMS_AND_CONDITIONS.txt"),
   "utf8",
@@ -38,14 +43,16 @@ const helpers = `
     }
   };
   const pause = time => new Promise(r => setTimeout(r, time));
-  const box = () => document.querySelector('dialog.pages-own-ribbon-dialog');
-  const tool = words => [...box().querySelectorAll('button')].find(b => b.textContent === words);
+  const box = () => document.querySelector('.bd-two-lists');
+  const tool = words => [...box().querySelectorAll('button')].find(b => (b.getAttribute('aria-label') || b.textContent) === words);
   const list = name => box().querySelector('[role="tree"][aria-label="' + name + '"]');
   const lineOf = part => ({
     key: part.dataset.key,
     name: part.querySelector('.bd-ribbon-name').textContent,
     level: Number(part.getAttribute('aria-level')),
-    hasPicture: Boolean(part.querySelector('.bd-ribbon-picture').firstElementChild)
+    hasPicture: Boolean(part.querySelector('.bd-ribbon-picture').firstElementChild),
+    ticked: part.querySelector(':scope > .bd-ribbon-line > .bd-ribbon-tick')?.checked ?? null,
+    isFixed: part.querySelector(':scope > .bd-ribbon-line > .bd-ribbon-tick')?.disabled ?? null
   });
   const all = name => [...list(name).querySelectorAll('[role="treeitem"]')];
   const pick = (name, test) => {
@@ -59,9 +66,11 @@ const helpers = `
       (await soon('File', () => [...document.querySelectorAll('button')].find(b => b.checkVisibility() && b.textContent.trim() === 'File'))).click();
       await pause(200);
       (await soon('Options', () => document.querySelector('.bd-file-rail button[data-page="options"]'))).click();
-      (await soon('Ribbon', () => [...document.querySelectorAll('.bd-settings-tile')].find(b => b.textContent === 'Ribbon and toolbar'))).click();
-      (await soon('Customise the ribbon', () => [...document.querySelectorAll('.bd-file-row')].find(b => b.textContent.includes('Customise the ribbon')))).click();
-      await soon('The ribbon window', box);
+      (await soon('Ribbon', () => [...document.querySelectorAll('.bd-options-list button')].find(b => b.textContent === 'Customise the ribbon'))).click();
+      await soon('The ribbon page', box);
+      const from = box().querySelector('label.is-left select');
+      from.value = 'All commands';
+      from.dispatchEvent(new Event('change', { bubbles: true }));
       return 1;
     },
     commands() {
@@ -74,15 +83,8 @@ const helpers = `
       all(name).find(part => part.dataset.key === key).querySelector('.bd-ribbon-arrow').click();
       return 1;
     },
-    find(words) {
-      const field = box().querySelector('input[type="search"]');
-      field.value = words;
-      field.dispatchEvent(new Event('input', { bubbles: true }));
-      return 1;
-    },
     choose(caption) {
-      this.find(caption);
-      pick('Commands', line => line.level === 3 && line.name === caption);
+      pick('Commands', line => line.name === caption);
       return 1;
     },
     mark(key) {
@@ -98,11 +100,23 @@ const helpers = `
     tree() {
       return all('Your ribbon').map(lineOf);
     },
+    tick(key) {
+      const box = all('Your ribbon').find(part => part.dataset.key === key).querySelector('.bd-ribbon-tick');
+      if (!box || box.disabled) throw new Error(key + ' has no tick to change');
+      box.click();
+      return 1;
+    },
     said() {
-      return box().querySelector('.pages-own-ribbon-said').textContent;
+      return box().querySelector('.bd-two-lists-said').textContent;
+    },
+    reset() {
+      const list = box().querySelector('select[aria-label="Reset"]');
+      list.selectedIndex = 1;
+      list.dispatchEvent(new Event('change', { bubbles: true }));
+      return 1;
     },
     close() {
-      [...box().querySelectorAll('button')].find(b => b.textContent === 'Close').click();
+      [...document.querySelectorAll('.bd-options-foot button')].find(b => b.textContent === 'OK').click();
       return 1;
     },
     tabs() {
@@ -187,12 +201,9 @@ async function work(window) {
   result.groupOpen = await run("__ribbon.seen('Your ribbon')");
   await run("__ribbon.mark('home/0')");
   result.usualGroup = await run(
-    "[...document.querySelectorAll('.pages-own-ribbon button')].filter(b => !b.disabled).map(b => b.textContent)",
+    "[...document.querySelectorAll('.bd-two-lists button')].filter(b => !b.disabled).map(b => b.getAttribute('aria-label') || b.textContent)",
   );
   await run("__ribbon.arrow('Your ribbon', 'home')");
-  await run("__ribbon.find('page break')");
-  result.found = await run("__ribbon.seen('Commands')");
-  await run("__ribbon.find('')");
   await run("__ribbon.press('New tab')");
   result.newTab = await run("__ribbon.tree()");
   await run("__ribbon.choose('Bold')");
@@ -202,18 +213,28 @@ async function work(window) {
   await run("__ribbon.choose('Page break')");
   await run("__ribbon.press('Add')");
   // Insert is hidden, but its Page break button still works from the tab of your own.
-  await run("__ribbon.mark('insert')");
-  await run("__ribbon.press('Hide')");
-  await run("__ribbon.mark('home')");
-  result.homeHide = await run(
-    "[...document.querySelectorAll('dialog.pages-own-ribbon-dialog button')].find(b => b.textContent === 'Hide').disabled",
-  );
+  result.placesBefore = await run("__ribbon.tree()");
+  await run("__ribbon.tick('insert')");
   result.tree = await run("__ribbon.tree()");
+  // The arrows put a tab of your own in front of Help, and back.
+  await run("__ribbon.mark('own-t1')");
+  await run("__ribbon.press('Move up')");
+  result.movedUp = await run("__ribbon.tabs()");
+  await run("__ribbon.press('Move down')");
+  // The tab of your own has a tick as well.
+  await run("__ribbon.tick('own-t1')");
+  result.withoutOwn = await run("__ribbon.tabs()");
+  await run("__ribbon.tick('own-t1')");
   // A picture of the window, only when one is asked for.
   const shots = process.env.BRIGHTDESK_RIBBON_SHOT;
   const shoot = async (name) => {
-    if (shots) fs.writeFileSync(path.join(shots, name), (await contents.capturePage()).toPNG());
+    if (shots)
+      fs.writeFileSync(
+        path.join(shots, name),
+        (await contents.capturePage()).toPNG(),
+      );
   };
+  await wait(300);
   await shoot("editor.png");
   await run("__ribbon.close()");
   result.tabsAfter = await run("__ribbon.tabs()");
@@ -235,7 +256,7 @@ async function work(window) {
   await key("Escape");
   result.tabsReloaded = await run("__ribbon.tabs()");
   await run("__ribbon.open()");
-  await run("__ribbon.press('Reset the ribbon')");
+  await run("__ribbon.reset()");
   await run("__ribbon.close()");
   result.tabsReset = await run("__ribbon.tabs()");
   result.savedReset = await run("__ribbon.saved()");

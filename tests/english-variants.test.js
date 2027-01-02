@@ -24,6 +24,7 @@ const US = {
   coloured: "colored",
   colours: "colors",
   customise: "customize",
+  customisations: "customizations",
   favour: "favor",
   favourite: "favorite",
   favourites: "favorites",
@@ -42,6 +43,7 @@ const CA = Object.fromEntries(
   [
     "capitalise",
     "customise",
+    "customisations",
     "organisation",
     "organise",
     "organised",
