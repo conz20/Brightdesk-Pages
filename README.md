@@ -560,7 +560,11 @@ On Windows and Linux, Electron's built-in spell checker used to download diction
 
 Wrong words are underlined in red, also in a document that was opened. A right click offers up to five corrections, with Cut, Copy and Paste. Corrections follow Track Changes. There is no "add to dictionary" yet, so a name that Pages does not know stays underlined. `tests/pages-spelling.e2e.test.js` checks this in the real program, with the offline checks.
 
-Pages has no word lists for other languages yet. macOS, and Windows where it has the language, mark those words themselves while somebody types. Linux does not.
+Pages also has word lists for French, German, Spanish, Italian, Russian, Turkish, Dutch, Swedish, Greek, Persian, Hebrew, Romanian, Danish, Czech, Indonesian, Korean, Norwegian, Polish, Brazilian Portuguese, Slovak, Ukrainian and Vietnamese, for Windows and Linux. The checker marks those words while somebody types; words of an opened document are marked when their paragraph is edited. macOS, and Windows where it has the language, check other languages themselves. Linux does not.
+
+The lists for French, Italian, Russian, Dutch, Swedish, Persian and Romanian are also the files Electron publishes. Those for German, Spanish, Turkish, Greek, Hebrew and Danish are made from the makers' own files with Chromium's converter, and so are those for Czech, Indonesian, Korean, Norwegian, Polish, Brazilian Portuguese, Slovak, Ukrainian and Vietnamese, from the packages of Ubuntu 24.04. `src/spelling/more-languages.json` has their SHA-256 and licences, `README-more-languages.txt` has the notes of their makers, and the source files are in Brightdesk-Localization. `src/more-spelling.js` puts a list where the checker looks when its language is chosen.
+
+Arabic, Filipino, Finnish, Hungarian, Malay and Urdu are checked by `src/own-spelling.js` on Windows and Linux, because the built-in checker has no good list for them. It runs Hunspell, the engine LibreOffice and Firefox use, in a thread of its own on this computer. `src/own-spelling/` has the engine, the lists and their licences, and each file's SHA-256 is checked before use. With these, 37 of the 60 languages have spelling.
 
 ### Grammar in the installed program
 

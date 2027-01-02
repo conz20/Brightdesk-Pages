@@ -79,9 +79,9 @@ async function work(window) {
   // The checker marks a word a little after typing stops, so look again until it has, for up to 20 seconds.
   // The menu always has these; a spelling suggestion is any other choice.
   const always = new Set(['Cut', 'Copy', 'Paste', 'Link', 'New comment']);
-  const rightClickWrong = async word => {
+  const rightClickWrong = async (word, times = 40) => {
     let choices;
-    for (let i = 0; i < 40; i += 1) {
+    for (let i = 0; i < times; i += 1) {
       choices = await rightClick(word);
       if (choices.some(choice => !always.has(choice))) return choices;
       await run(`${menu}.hidePopover(); 1`);
@@ -130,7 +130,55 @@ async function work(window) {
   await run(`[...${menu}.querySelectorAll('button')].find(button => button.textContent === 'receive')?.click(); 1`);
   await wait(400);
   result.trackedHtml = await run('serializePagesDocument()');
-  result.french = await run(`window.brightdesk.installLanguagePack('fr-FR').then(() => window.brightdesk.setProofingLanguage('fr-FR'))`);
+  const choose = code => run(`window.brightdesk.installLanguagePack('${code}').then(() => window.brightdesk.setProofingLanguage('${code}')).then(chosen => { setPagesSpellingLanguage(chosen.spelling); return chosen; })`);
+  // A wrong word in every other language that has a list. A Mac uses its own lists, which may not be there.
+  result.more = [];
+  const cases = [
+    ['fr-FR', 'bonjuor', 'bonjour'],
+    ['it-IT', 'scuolla', 'scuola'],
+    ['ru-RU', 'превет', 'привет'],
+    ['nl-NL', 'boeck', 'boek'],
+    ['sv-SE', 'dokumment', 'dokument'],
+    ['fa-IR', 'کتابب', 'کتاب'],
+    ['ro-RO', 'documment', 'document'],
+    ['de-DE', 'schreibben', 'schreiben'],
+    ['es-ES', 'escrivir', 'escribir'],
+    ['tr-TR', 'kitapp', 'kitap'],
+    ['el-GR', 'βιβλλίο', 'βιβλίο'],
+    ['he-IL', 'מחשבבב', 'מחשב'],
+    ['da-DK', 'dokumment', 'dokument'],
+    ['cs-CZ', 'dokumment', 'dokument'],
+    ['id-ID', 'sekolahh', 'sekolah'],
+    ['ko-KR', '학꾜', '학교'],
+    ['nb-NO', 'dokumment', 'dokument'],
+    ['pl-PL', 'dokumment', 'dokument'],
+    ['pt-BR', 'escolla', 'escola'],
+    ['sk-SK', 'dokumment', 'dokument'],
+    ['uk-UA', 'школла', 'школа'],
+    ['vi-VN', 'trườngg', 'trường'],
+    // Checked by src/own-spelling.js, and then the built-in checker again in the same window.
+    ['ar-SA', 'مدرسسة', 'مدرسة'],
+    ['hu-HU', 'dokummentum', 'dokumentum'],
+    ['fil-PH', 'paaralann', 'paaralan'],
+    ['fi-FI', 'asiakirrja', 'asiakirja'],
+    ['ms-MY', 'sekolahh', 'sekolah'],
+    ['ur-PK', 'کتابب', 'کتاب'],
+    ['fr-FR', 'documment', 'document']
+  ];
+  for (const [code, wrong, want] of process.platform === 'darwin' ? [] : cases) {
+    const chosen = await choose(code);
+    // The built-in checker never looks again at a word typed while its list was still loading, so type it afresh then.
+    let choices = [];
+    for (let attempt = 0; attempt < 3 && !choices.includes(want); attempt += 1) {
+      await run(`${menu}?.hidePopover(); setPagesTracking(false); showPagesDocument(clone(defaults.pages)); editor.focus(); 1`);
+      await wait(500);
+      await typeKeys(`OK ${wrong} `); // Not first: Pages gives a first word a capital.
+      choices = await rightClickWrong(wrong, 8);
+    }
+    result.more.push({ code, want, supported: chosen.supported, choices });
+    await run(`${menu}?.hidePopover(); 1`);
+  }
+  result.withoutList = await choose('sw-KE');
   result.asked = asked;
   contents.debugger.detach();
   return result;

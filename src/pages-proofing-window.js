@@ -91,9 +91,11 @@ function replacePagesWords(range, words) {
 
 /* ---------- spelling ---------- */
 // The checker of the computer marks only words that somebody types, and Windows does not tell Pages about them.
-// So Pages checks English itself, also in a document that was opened. Other languages are left to the computer.
+// So Pages checks English itself, also in a document that was opened. Other languages are left to the built-in checker.
 const PAGES_ADDRESS = /@|:\/\/|www\./;
 const PAGES_SPELLED_WORD = /[\p{Script=Latin}\p{M}]+(?:['’][\p{Script=Latin}\p{M}]+)*/gu;
+// A word of any alphabet, for the built-in checker of other languages. Persian joins parts with \u200c.
+const PAGES_ANY_WORD = /[\p{L}\p{M}\u200c]+(?:['’][\p{L}\p{M}\u200c]+)*/gu;
 // The corrections of each wrong word, and null for a word that is right.
 const pagesSpellingKnown = new Map();
 let pagesSpellingLanguage = null;
@@ -102,11 +104,11 @@ let pagesSpellingRun = 0;
 
 // The words of a text that can be checked, and where they start. Addresses, codes such as A4 and words in
 // capitals, such as NASA, are left alone.
-function pagesWordsToCheck(text) {
+function pagesWordsToCheck(text, kind = PAGES_SPELLED_WORD) {
   const plain = text.replace(/\S+/g, part => (PAGES_ADDRESS.test(part) ? ' '.repeat(part.length) : part));
-  return [...plain.matchAll(PAGES_SPELLED_WORD)]
+  return [...plain.matchAll(kind)]
     .map(found => ({ word: found[0], start: found.index, end: found.index + found[0].length }))
-    .filter(({ word, start, end }) => word.length > 1 && word.length < 100 && word !== word.toUpperCase() && !/[\d_]/.test(`${plain[start - 1] || ''}${plain[end] || ''}`));
+    .filter(({ word, start, end }) => word.length > 1 && word.length < 100 && (word !== word.toUpperCase() || word === word.toLowerCase()) && !/[\d_]/.test(`${plain[start - 1] || ''}${plain[end] || ''}`));
 }
 const plainPagesWord = word => word.replaceAll('’', "'");
 
@@ -160,7 +162,7 @@ function findPagesWordAt(x, y, native) {
   const part = words.parts.find(({ node }) => node === spot.offsetNode);
   if (!part) return null;
   const at = part.start + spot.offset;
-  const found = pagesWordsToCheck(words.text).find(({ start, end }) => start <= at && at <= end);
+  const found = pagesWordsToCheck(words.text, pagesSpellingLanguage ? PAGES_SPELLED_WORD : PAGES_ANY_WORD).find(({ start, end }) => start <= at && at <= end);
   if (!found) return null;
   const word = plainPagesWord(found.word);
   const fixes = pagesSpellingLanguage ? pagesSpellingKnown.get(word) : plainPagesWord(native.word) === word && native.fixes;
