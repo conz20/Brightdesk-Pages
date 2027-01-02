@@ -610,6 +610,8 @@ Every pull request that changes code, tests, settings or build files must also u
 
 ## The former Suite
 
+Brightdesk Pages holds only its own screens. Work that an earlier version saved for another product is kept as it was.
+
 Brightdesk Pages is a product of its own. The former Suite's welcome page, product list and product centre have been removed. If saved settings cannot be read, Pages still opens.
 
 ## While the window opens
