@@ -1,5 +1,25 @@
 const { contextBridge, ipcRenderer } = require('electron');
 
+// The built-in checker marks wrong words itself. For the languages of src/own-spelling.js this asks that module.
+// A checker set here stays until the window closes, so afterwards it passes the words on to the built-in one.
+const { ipcRenderer: spellingBridge, webFrame } = require('electron');
+let ownSpelling = null;
+let passesWordsOn = false;
+const followOwnSpelling = () => spellingBridge.on('spelling:own', (_event, language, builtIn) => {
+  ownSpelling = language;
+  if (!language && !passesWordsOn) return;
+  passesWordsOn = true;
+  webFrame.setSpellCheckProvider(language || builtIn, {
+    spellCheck(words, done) {
+      if (ownSpelling) spellingBridge.invoke('spelling:own-check', words).then(done, () => done([]));
+      else done(words.filter(word => webFrame.isWordMisspelled(word)));
+    }
+  });
+});
+// The built-in checker gives no corrections of its own for words that were passed on, so they are asked for.
+const withCorrections = place =>
+  passesWordsOn && !ownSpelling && place.word && !place.fixes.length ? { ...place, fixes: webFrame.getWordSuggestions(place.word).slice(0, 5) } : place;
+
 const launchArgument = process.argv.find(argument => argument.startsWith('--brightdesk-app='));
 const launchAppId = launchArgument ? launchArgument.slice('--brightdesk-app='.length) : null;
 const supportedApps = new Set(['pages', 'sheets', 'slides', 'notes', 'database', 'forms', 'lists', 'planner', 'todo', 'loop']);
@@ -97,7 +117,7 @@ contextBridge.exposeInMainWorld('brightdesk', {
   listDictionaryCatalogue: () => ipcRenderer.invoke('dictionaries:catalog'),
   // The words that are wrong, with corrections, worked out on this computer.
   checkWords: payload => ipcRenderer.invoke('words:spelling', payload),
-  onSpellingMenu: callback => ipcRenderer.on('spelling:menu', (_event, place) => callback(place)),
+  onSpellingMenu: callback => { followOwnSpelling(); ipcRenderer.on('spelling:menu', (_event, place) => callback(withCorrections(place))); },
   checkGrammar: payload => ipcRenderer.invoke('words:grammar', payload),
   findSynonyms: word => ipcRenderer.invoke('words:synonyms', word),
   checkSpelling: (payload) => ipcRenderer.invoke('dictionaries:check', payload),

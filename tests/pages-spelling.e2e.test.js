@@ -22,7 +22,7 @@ test(
     if (process.platform === 'linux' && process.getuid?.() === 0) args.unshift('--no-sandbox');
     const run = spawnSync(require('electron'), args, {
       encoding: 'utf8',
-      timeout: 120000,
+      timeout: 480000,
       env: { ...process.env, BRIGHTDESK_SPELLING_PROFILE: profile, BRIGHTDESK_SPELLING_RESULT: resultFile }
     });
     assert.ok(fs.existsSync(resultFile), `Pages did not finish (exit ${run.status}): ${String(run.stderr).slice(-800)}`);
@@ -39,8 +39,13 @@ test(
     assert.deepEqual(seen.reloaded, ['sentense', 'anuther'], 'marked again after the language was changed');
     assert.ok(seen.tracked.includes('receive'), `suggestions: ${seen.tracked}`);
     assert.match(seen.trackedHtml, /<ins[^>]*>[^<]*receive/, 'the correction is marked as inserted');
-    assert.equal(seen.french.spelling, null, 'Pages has no French word list yet');
-    if (process.platform === 'linux') assert.equal(seen.french.supported, false, 'and says so where the computer has none either');
+    if (process.platform !== 'darwin') assert.equal(seen.more.length, 29);
+    for (const { code, want, supported, choices } of seen.more) {
+      assert.equal(supported, true, code);
+      assert.ok(choices.includes(want), `${code} suggestions: ${choices}`);
+    }
+    assert.equal(seen.withoutList.spelling, null, 'Pages has no Swahili word list yet');
+    if (process.platform === 'linux') assert.equal(seen.withoutList.supported, false, 'and says so where the computer has none either');
     assert.deepEqual(seen.asked, [], 'nothing is asked for on the internet');
   }
 );
