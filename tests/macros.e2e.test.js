@@ -44,6 +44,23 @@ test('a macro is recorded and does the same work again, offline', { skip: !enabl
     assert.equal(error, undefined, error);
     assert.deepEqual(problems, []);
     assert.deepEqual(requests, [], 'nothing leaves this computer');
+    // The Developer tab is hidden until it is turned on, stays after a restart, and goes when it is turned off.
+    assert.equal(steps.tabsAtFirst.includes('Developer'), false);
+    const at = steps.tabsOn.indexOf('Developer');
+    assert.deepEqual([steps.tabsOn[at - 1], steps.tabsOn[at + 1]], ['View', 'Help']);
+    assert.deepEqual(steps.tabsAfterRestart, steps.tabsOn);
+    assert.deepEqual(steps.developerTools.slice(0, 3), [
+      ['Macros', false],
+      ['Record macro', false],
+      ['Pause recording', true]
+    ]);
+    assert.equal(steps.tabsOff.includes('Developer'), false);
+    assert.equal(steps.listWhileHidden, 'Macros', 'Alt+F8 opens the list while the tab is hidden');
+    assert.deepEqual([steps.boxes, steps.listBox, steps.protects], [['tick'], 'List to choose from', true]);
+    assert.deepEqual(steps.paused.steps, [
+      { do: 'write', text: 'in' },
+      { do: 'write', text: 'again' }
+    ]);
     const work = '<p><b>Weekly report</b></p><p>Done by Connor</p><ul><li>The first&nbsp;</li></ul>';
     assert.equal(steps.recorded.html, work);
     assert.doesNotMatch(steps.emptied.html, /Weekly/);

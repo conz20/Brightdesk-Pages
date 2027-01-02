@@ -4,6 +4,28 @@
 **Scope:** This standalone application only. Brightdesk Suite is separate.  
 **Current overall state:** **Not yet evidenced**.
 
+## Ribbon and toolbar, 2 January 2027
+
+Branch `feat/settings`.
+
+- **What it does:** File, Options, Ribbon and toolbar lists everything on the ribbon behind arrows, with the pictures of the ribbon, and changes the small buttons in the title bar. The choices are kept on this computer. Nothing here makes a request.
+- **Commands and results (Linux x86_64 container, Node.js 26.15.1, Electron from package-lock):**
+  - `npm test`: 1356 passed, 0 failed.
+  - `BRIGHTDESK_OFFLINE_E2E=1 xvfb-run -a node --test tests/settings-pages.e2e.test.js`: 1 of 1 passed. In a real window with the network off, the list is compared with the ribbon itself, and a button is added to the title bar, moved, pressed, removed and still there after the window loads again. No request was attempted.
+  - `tests/macros.e2e.test.js`, run the same way: 1 of 1 passed.
+  - `tests/pages-own-ribbon.e2e.test.js`, run the same way: 1 of 1 passed.
+- **Windows and macOS:** outstanding until the checks have run there.
+
+## Settings in one place, 2 January 2027
+
+Branch `feat/settings`, made from `34fe37892969a00ca688c95b0b0da51b19f1b0da`.
+
+- **What it does:** File, Options shows every setting as groups of pages, with a search. Each switch is kept on this computer. Nothing here makes a request.
+- **Commands and results (Linux x86_64 container, Node.js 26.15.1, Electron from package-lock):**
+  - `npm test`: 1374 tests: 1345 passed, 0 failed, 29 skipped.
+  - `BRIGHTDESK_OFFLINE_E2E=1 xvfb-run -a node --test tests/settings-pages.e2e.test.js`: 1 of 1 passed. In a real window with the network off, every page opens, every switch is turned over and back, and search finds a setting. No request was attempted.
+- **Windows and macOS:** outstanding until the checks have run there.
+
 ## Rust native support inventory
 
 A curated Rust workspace already exists at vendor/wordcraft-core, with a local document-engine build script and Rust sidecar/process protocol. The protocol has a strict networkAccess: false capability handshake and local bounded messaging. However, the document-engine sidecar is disabled by default in customer builds, and an explicit opt-in is rejected when app.isPackaged is true. This is an existing development/native proof-of-concept, **not yet a production customer-facing Rust integration**.
@@ -59,6 +81,17 @@ Commit `4682783c7c5db51588449b0d4b3fa98555740320`, Node.js 26.14.0, Rust 1.101.0
 | [Build native document engine (win)](https://github.com/conz20/Brightdesk-Pages/actions/runs/50559958623/job/156009268472) | success | Engine started offline and laid out a document; the product launched and restarted |
 | [Build native document engine (mac)](https://github.com/conz20/Brightdesk-Pages/actions/runs/50559958623/job/156009268467) | success | Engine started offline and laid out a document; the product launched and restarted |
 | [Build linux desktop installer](https://github.com/conz20/Brightdesk-Pages/actions/runs/50559958623/job/156009268464) | success | Engine checked and started from the installer's own package |
+
+## Developer tab and Pause recording, 2 January 2027
+
+Branch `feat/developer-tab`, made from main at `b825dba45196aad1d9e757e3ff9c6b656edd543c`.
+
+- **What it does:** the macro buttons are on a Developer tab that is hidden until somebody turns it on under File, Options, or Customise the ribbon. The choice is kept on this computer. Pause recording leaves out what is done until Resume recording. Nothing here makes a request.
+- **Commands and results (Linux x86_64 container, Node.js 26.15.1, Electron from package-lock):**
+  - `npm test`: 1369 tests: 1341 passed, 0 failed, 28 skipped.
+  - `BRIGHTDESK_OFFLINE_E2E=1 xvfb-run -a node --test tests/macros.e2e.test.js`: 1 of 1 passed. In a real window with the network off, the tab is hidden at first, stays after the window loads again once it is on, and goes when it is turned off. Alt+F8 opens the list while it is hidden. No request was attempted.
+  - `BRIGHTDESK_OFFLINE_E2E=1 xvfb-run -a node --test tests/pages-own-ribbon.e2e.test.js`: 1 of 1 passed.
+- **Windows and macOS:** outstanding until the checks have run there.
 
 ## Macros, 1 January 2027
 

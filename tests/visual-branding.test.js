@@ -8,6 +8,7 @@ test('Brightdesk Pages bundles and displays its own branded application icon',()
  const icon=fs.readFileSync(path.join(root,'src','assets','icons','pages.svg'),'utf8');
  const html=fs.readFileSync(path.join(root,'src','index.html'),'utf8');
  assert.match(icon,/<svg[^>]+role="img"/);
- assert.ok(html.includes('assets/icons/pages.svg'));
+ const shown=fs.readFileSync(path.join(root,'src','app.js'),'utf8');
+ assert.match(shown,/className = 'product-title-icon';\s+icon\.src = 'assets\/icons\/pages\.svg'/);
  assert.ok(html.includes('assets/brand/brightdesk-mark.svg'));
 });

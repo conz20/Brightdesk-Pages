@@ -175,6 +175,7 @@
     { keys: 'Mod+S', does: 'Save', builtIn: true },
     { keys: 'Mod+O', does: 'Open a file', builtIn: true },
     { keys: 'Mod+P', does: 'Print', builtIn: true },
+    { keys: 'Mod+,', does: 'Options', builtIn: true },
     { keys: 'Mod+Z', does: 'Undo', builtIn: true },
     { keys: 'Mod+Y', does: 'Redo', builtIn: true },
     { keys: 'Mod+X', does: 'Cut', builtIn: true },
@@ -213,6 +214,7 @@
     data: 'A',
     review: 'R',
     view: 'W',
+    developer: 'L',
     help: 'Y'
   };
   // On a Mac, Option and a letter types a sign, so tabs have no letters there.
