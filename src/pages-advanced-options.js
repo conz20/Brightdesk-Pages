@@ -24,7 +24,8 @@
     spelling: true,
     ruler: true,
     marks: false,
-    recovery: '10'
+    recovery: '10',
+    linkKey: true
   };
   const CHOICES = {
     insertKey: [
@@ -139,7 +140,7 @@
   const isTimeToSave = ({ choices, last, now }) => now - last >= Number(choices.recovery) * 1000;
 
   // `turns` are switches that the ribbon has as well: { spelling, ruler, marks }, each with isOn() and set(on).
-  function create({ turns, name, window, editor, isPages, isTracking, paste, setStatus, rulers, theme }) {
+  function create({ turns, name, initials, window, editor, isPages, isTracking, paste, setStatus, rulers, theme }) {
     const { document } = window;
     let choices = read(null);
     try {
@@ -248,7 +249,7 @@
       set: value => set(id, value)
     });
     const settings = () => [
-      { page: 'general', title: 'Your name', items: [{ caption: 'Name on comments and changes', ...name }] },
+      { page: 'general', title: 'Your name', items: [{ caption: 'Name on comments and changes', ...name }, { caption: 'Initials', ...initials }] },
       { page: 'display', title: 'View', items: [shared('Show ruler', 'ruler'), shared('Show paragraph marks', 'marks')] },
       { page: 'proofing', title: 'Spelling check', items: [shared('Check spelling while I type', 'spelling')] },
       { page: 'save', title: 'Document', items: [pick('Save a recovery copy', 'recovery')] },
@@ -259,7 +260,8 @@
           tick('Typing replaces selected text', 'replaces'),
           tick('Allow text to be dragged and dropped', 'drags'),
           pick('The Insert key', 'insertKey'),
-          tick('Use overtype', 'overtype')
+          tick('Use overtype', 'overtype'),
+          tick('Hold Ctrl or Command to follow a link', 'linkKey')
         ]
       },
       {

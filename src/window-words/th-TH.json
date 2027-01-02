@@ -1587,5 +1587,7 @@
   "Every 5 minutes": "ทุก 5 นาที",
   "Every 10 minutes": "ทุก 10 นาที",
   "Check spelling while I type": "ตรวจสอบการสะกดขณะที่พิมพ์",
-  "Import": "นำเข้า"
+  "Import": "นำเข้า",
+  "Initials": "อักษรย่อชื่อ",
+  "Hold Ctrl or Command to follow a link": "กด Ctrl หรือ Command ค้างไว้เพื่อไปตามลิงก์"
 }

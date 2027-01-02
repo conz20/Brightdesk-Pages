@@ -3694,6 +3694,7 @@ pagesAdvancedOptions = window.BrightdeskPagesAdvancedOptions.create({
   window,
   editor,
   name: { value: pagesReviewer, set: setPagesReviewer },
+  initials: { value: pagesInitials, set: setPagesInitials },
   turns: {
     spelling: { isOn: () => editor.spellcheck, set: on => { editor.spellcheck = on; refreshPagesSpelling(); renderToolbar(); } },
     ruler: { isOn: () => state.showRuler, set: on => { state.showRuler = on; updatePagesRuler(); updatePagesSideRuler(); renderToolbar(); } },

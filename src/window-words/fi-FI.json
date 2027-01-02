@@ -1587,5 +1587,7 @@
   "Every 5 minutes": "5 minuutin välein",
   "Every 10 minutes": "10 minuutin välein",
   "Check spelling while I type": "Tarkista oikeinkirjoitus kirjoitettaessa",
-  "Import": "Tuo"
+  "Import": "Tuo",
+  "Initials": "Nimikirjaimet",
+  "Hold Ctrl or Command to follow a link": "Seuraa linkkiä pitämällä Ctrl- tai Command-näppäintä painettuna"
 }

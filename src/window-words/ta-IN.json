@@ -1587,5 +1587,7 @@
   "Every 5 minutes": "ஒவ்வொரு 5 நிமிடத்திற்கும்",
   "Every 10 minutes": "ஒவ்வொரு 10 நிமிடத்திற்கும்",
   "Check spelling while I type": "தட்டச்சு செய்யும்போது எழுத்துப்பிழை சரிபார்",
-  "Import": "இறக்குமதி"
+  "Import": "இறக்குமதி",
+  "Initials": "பெயரின் முதலெழுத்துகள்",
+  "Hold Ctrl or Command to follow a link": "இணைப்பைப் பின்தொடர Ctrl அல்லது Command ஐ அழுத்திப் பிடிக்கவும்"
 }

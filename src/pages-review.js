@@ -11,13 +11,23 @@
 
   const MAX_TEXT = 5000;
   const MAX_REPLIES = 100;
+  const MAX_INITIALS = 9;
 
   const isTime = value => typeof value === 'string' && Number.isFinite(Date.parse(value)) && new Date(value).toISOString() === value;
   const isName = value => typeof value === 'string' && value.trim() === value && value.length > 0 && value.length <= 80 && !/\p{Cc}/u.test(value);
   const isWords = value => typeof value === 'string' && value.trim().length > 0 && value.length <= MAX_TEXT;
   const hasOnly = (value, names) =>
     value !== null && typeof value === 'object' && !Array.isArray(value) && Object.keys(value).length === names.length && names.every(name => name in value);
-  const isSaid = value => isName(value.by) && isTime(value.at) && isWords(value.text);
+  const isInitials = value => isName(value) && value.length <= MAX_INITIALS;
+  const isSaid = value =>
+    isName(value.by) && isTime(value.at) && isWords(value.text) && (value.initials === undefined || isInitials(value.initials));
+  // The first letters of the first and the last name.
+  const initialsOf = name => {
+    const parts = name.trim().split(/\s+/);
+    return [...new Set([parts[0], parts.at(-1)])].map(part => ([...part][0] || '').toLocaleUpperCase()).join('');
+  };
+  // Initials are only there when somebody wrote them. Without them a comment is just as it always was.
+  const withInitials = (value, names) => ('initials' in value ? [...names, 'initials'] : names);
 
   // A comment travels with the words it is about, so saving, recovery and undo all keep it.
   function readComment(value) {
@@ -27,18 +37,19 @@
     } catch {
       return null;
     }
+    if (comment === null || typeof comment !== 'object') return null;
     const sound =
-      hasOnly(comment, ['id', 'by', 'at', 'text', 'done', 'replies']) &&
+      hasOnly(comment, withInitials(comment, ['id', 'by', 'at', 'text', 'done', 'replies'])) &&
       typeof comment.id === 'string' &&
       /^[\w-]{1,64}$/.test(comment.id) &&
       typeof comment.done === 'boolean' &&
       isSaid(comment) &&
       Array.isArray(comment.replies) &&
       comment.replies.length <= MAX_REPLIES &&
-      comment.replies.every(reply => hasOnly(reply, ['by', 'at', 'text']) && isSaid(reply));
+      comment.replies.every(reply => reply !== null && typeof reply === 'object' && hasOnly(reply, withInitials(reply, ['by', 'at', 'text'])) && isSaid(reply));
     return sound ? comment : null;
   }
-  const writeComment = ({ id, by, at, text, done, replies }) => JSON.stringify({ id, by, at, text, done, replies });
+  const writeComment = ({ id, by, at, text, done, replies, initials }) => JSON.stringify({ id, by, at, text, done, replies, initials });
 
   function isReviewAttribute(tagName, name, value) {
     if (tagName === 'SPAN') return name === 'data-pages-comment' && readComment(value) !== null;
@@ -136,10 +147,11 @@
       );
     });
     const notes = [];
-    const note = ({ by, at, text }) => {
+    const note = ({ by, at, text, initials }) => {
       notes.push({
         id: notes.length,
         author: by,
+        initials: initials || initialsOf(by),
         date: new Date(at),
         children: text.split('\n').map(line => new docx.Paragraph({ children: [new docx.TextRun(line)] }))
       });
@@ -238,6 +250,8 @@
   return Object.freeze({
     readComment,
     writeComment,
+    isInitials,
+    initialsOf,
     isReviewAttribute,
     isName,
     readRuns,

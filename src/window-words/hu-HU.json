@@ -1587,5 +1587,7 @@
   "Every 5 minutes": "5 percenként",
   "Every 10 minutes": "10 percenként",
   "Check spelling while I type": "Helyesírás ellenőrzése beírás közben",
-  "Import": "Importálás"
+  "Import": "Importálás",
+  "Initials": "Monogram",
+  "Hold Ctrl or Command to follow a link": "Hivatkozás követése a Ctrl vagy a Command billentyű nyomva tartásával"
 }

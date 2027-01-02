@@ -1587,5 +1587,7 @@
   "Every 5 minutes": "5 分ごと",
   "Every 10 minutes": "10 分ごと",
   "Check spelling while I type": "入力中にスペルをチェックする",
-  "Import": "インポート"
+  "Import": "インポート",
+  "Initials": "頭文字",
+  "Hold Ctrl or Command to follow a link": "Ctrl キーまたは Command キーを押しながらリンクを開く"
 }

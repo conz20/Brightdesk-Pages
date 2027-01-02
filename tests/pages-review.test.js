@@ -42,6 +42,24 @@ test('a comment that is damaged, too long or carries something extra is refused'
   assert.equal(review.readComment(JSON.stringify({ ...comment, onclick: 'run()' })), null);
 });
 
+test('a comment can carry the initials of its writer, and one without them is as it was', () => {
+  const signed = { ...comment, initials: 'AK', replies: [{ by: 'Bruno', at, text: 'Yes', initials: 'B' }] };
+  assert.deepEqual(review.readComment(review.writeComment(signed)), signed);
+  assert.equal(review.writeComment(comment).includes('initials'), false);
+  for (const initials of ['', ' A', 'x'.repeat(10), 7, 'A\n']) assert.equal(review.readComment(JSON.stringify({ ...comment, initials })), null, String(initials));
+});
+
+test('initials come from a name when nobody wrote any', () => {
+  for (const [name, initials] of [
+    ['Amara', 'A'],
+    ['amara okafor', 'AO'],
+    ['Ana Maria de la Cruz', 'AC'],
+    ['王小明', '王'],
+    ['Émile Zola', 'ÉZ']
+  ])
+    assert.equal(review.initialsOf(name), initials);
+});
+
 test('only review marks in their own places may stay in a document', () => {
   const written = review.writeComment(comment);
   assert.equal(review.isReviewAttribute('SPAN', 'data-pages-comment', written), true);
@@ -133,6 +151,7 @@ test('a Word file gets real tracked changes and real comments', async () => {
     assert.doesNotMatch(body, /<w:t[^>]*>Friday/);
     assert.equal(body.match(/<w:commentRangeStart /g).length, 1 + comment.replies.length);
     const notes = await zip.file('word/comments.xml').async('string');
+    assert.match(notes, /w:author="Amara"[^>]*w:initials="A"|w:initials="A"[^>]*w:author="Amara"/);
     assert.match(notes, /w:author="Amara"/);
     assert.match(notes, /Is this the right day\?/);
     assert.match(notes, /w:author="Bruno"/);

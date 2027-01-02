@@ -1587,5 +1587,7 @@
   "Every 5 minutes": "كل 5 دقائق",
   "Every 10 minutes": "كل 10 دقائق",
   "Check spelling while I type": "التدقيق الإملائي أثناء الكتابة",
-  "Import": "استيراد"
+  "Import": "استيراد",
+  "Initials": "الأحرف الأولى",
+  "Hold Ctrl or Command to follow a link": "اضغط باستمرار على Ctrl أو Command لمتابعة ارتباط"
 }

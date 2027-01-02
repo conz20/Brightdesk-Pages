@@ -1587,5 +1587,7 @@
   "Every 5 minutes": "Каждые 5 минут",
   "Every 10 minutes": "Каждые 10 минут",
   "Check spelling while I type": "Проверять орфографию при вводе",
-  "Import": "Импорт"
+  "Import": "Импорт",
+  "Initials": "Инициалы",
+  "Hold Ctrl or Command to follow a link": "Удерживать Ctrl или Command для перехода по ссылке"
 }

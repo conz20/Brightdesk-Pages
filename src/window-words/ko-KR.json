@@ -1587,5 +1587,7 @@
   "Every 5 minutes": "5분마다",
   "Every 10 minutes": "10분마다",
   "Check spelling while I type": "입력하는 동안 맞춤법 검사",
-  "Import": "가져오기"
+  "Import": "가져오기",
+  "Initials": "이니셜",
+  "Hold Ctrl or Command to follow a link": "Ctrl 또는 Command 키를 누른 채 링크로 이동"
 }

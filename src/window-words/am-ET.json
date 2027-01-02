@@ -1587,5 +1587,7 @@
   "Every 5 minutes": "በየ5 ደቂቃው",
   "Every 10 minutes": "በየ10 ደቂቃው",
   "Check spelling while I type": "ስተይብ ፊደል አጻጻፍን አረጋግጥ",
-  "Import": "አስመጣ"
+  "Import": "አስመጣ",
+  "Initials": "የስም መጀመሪያ ፊደላት",
+  "Hold Ctrl or Command to follow a link": "አገናኝ ለመከተል Ctrl ወይም Command ተጭነው ይያዙ"
 }
