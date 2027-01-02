@@ -4,6 +4,8 @@
 
   const ICON_PATHS = Object.freeze({
     save: 'M5 4h11l3 3v13H5zM8 4v5h7V4M8 20v-6h8v6',
+    macros: 'M5 3h10l4 4v14H5zM15 3v4h4M10 10.500l5 3.500-5 3.500z',
+    record: 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6',
     comment: 'M4 5h16v11H11l-4 4v-4H4zM12 8v5M9.500 10.500h5',
     comments: 'M3 4h13v9H9l-3 3v-3H3zM19 8h2v9h-3v3l-3-3h-4',
     trackChanges: 'M4 4h10v4M4 4v16h7M7 8h4M7 12h3M20 9l-8 8-1 3 3-1 8-8z',
@@ -75,6 +77,10 @@
     labels: 'M3 4h8v6H3zM13 4h8v6h-8zM3 14h8v6H3zM13 14h8v6h-8zM5 7h4M15 7h4M5 17h4M15 17h4',
     speak: 'M4 10v4h4l5 4V6L8 10zM16 9a4 4 0 0 1 0 6M18.500 6.500a8 8 0 0 1 0 11',
     stop: 'M6 6h12v12H6z',
+    pause: 'M7 5h3v14H7zM14 5h3v14h-3z',
+    formText: 'M3 7h18v10H3zM7 10v4M10 14h6',
+    formTick: 'M4 4h16v16H4zM8 12.500l3 3 5.500-7',
+    formList: 'M3 7h18v10H3zM15 7v10M17 11l1.500 2 1.500-2M6 12h6',
     preview: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6',
     light: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2',
     dark: 'M20 14A8 8 0 1 1 10 4a7 7 0 0 0 10 10z',

@@ -77,19 +77,48 @@ test(
       "Track changes",
       "Table of contents",
     ]) {
-      assert.ok(seen.commands.includes(command), `${command} is not offered`);
+      assert.ok(
+        seen.commands.some((line) => line.level === 3 && line.name === command),
+        `${command} is not offered`,
+      );
     }
     assert.deepEqual(
-      seen.commands,
-      [...seen.commands].sort((a, b) => a.localeCompare(b)),
-      "commands are in order",
+      [...seen.commands, ...seen.tree].filter((line) => !line.hasPicture),
+      [],
+      "every line has a picture",
     );
+    assert.deepEqual(
+      seen.commands.filter((line) => line.level === 1).map((line) => line.key),
+      [...usual.slice(0, -1), "developer", "help"],
+    );
+    const names = (lines) => lines.map((line) => line.name);
 
-    assert.deepEqual(seen.newTab.slice(-2), ["New tab", "New group"]);
+    // Everything is closed at first. The arrows open a tab to its groups and a group to its buttons.
+    assert.equal(seen.closed.length, usual.length + 1);
+    assert.deepEqual(seen.homeOpen.slice(0, 2), ["Home", "Clipboard"]);
+    assert.ok(!seen.homeOpen.includes("Paste"));
+    assert.deepEqual(seen.groupOpen.slice(0, 4), [
+      "Home",
+      "Clipboard",
+      "Paste",
+      "Cut",
+    ]);
+    assert.deepEqual(
+      seen.usualGroup,
+      ["New tab"],
+      "a group of a usual tab stays as it is",
+    );
+    assert.equal(seen.found[0], "Insert");
+    assert.ok(seen.found.includes("Page break"));
+
+    assert.deepEqual(names(seen.newTab).slice(-2), ["New tab", "New group"]);
     assert.equal(seen.again, "Bold is already in this group");
     assert.equal(seen.homeHide, true, "Home cannot be hidden");
-    assert.deepEqual(seen.tree.slice(0, 2), ["Home", "Insert (hidden)"]);
-    assert.deepEqual(seen.tree.slice(-4), [
+    assert.deepEqual(
+      names(seen.tree.filter((line) => line.level === 1)).slice(0, 2),
+      ["Home", "Insert (hidden)"],
+    );
+    assert.deepEqual(names(seen.tree).slice(-4), [
       "New tab",
       "New group",
       "Bold",
