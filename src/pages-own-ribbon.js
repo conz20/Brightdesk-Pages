@@ -34,6 +34,7 @@
     value.length <= LIMITS.caption;
   const empty = (builtIns) => ({
     version: 1,
+    order: [],
     hidden: OPTIONAL.filter((key) => builtIns.includes(key)),
     tabs: [],
   });
@@ -86,6 +87,13 @@
       model.tabs.push({ id: tab.id, name: cleanName(tab.name), groups });
     }
     const known = [...builtIns, ...model.tabs.map(ownKey)];
+    model.order = [
+      ...new Set(
+        (Array.isArray(saved.order) ? saved.order : []).filter((key) =>
+          known.includes(key),
+        ),
+      ),
+    ];
     model.hidden = [
       ...new Set(
         (Array.isArray(saved.hidden) ? saved.hidden : []).filter(
@@ -98,15 +106,22 @@
       if (!builtIns.includes(key)) continue;
       model.hidden = model.hidden.filter((one) => one !== key);
       if (!wanted.includes(key)) model.hidden.push(key);
+      // An order that was saved before this tab was made gets it in its usual place, before Help.
+      const help = model.order.indexOf("help");
+      if (help >= 0 && !model.order.includes(key))
+        model.order.splice(help, 0, key);
     }
     return model;
   }
 
-  // Every tab in its place, which never changes: the usual ones first, then your own.
-  const arranged = (model, builtIns) => [
-    ...builtIns,
-    ...model.tabs.map(ownKey),
-  ];
+  // Every tab in its place: the saved order first, then any tab the order does not name yet.
+  function arranged(model, builtIns) {
+    const all = [...builtIns, ...model.tabs.map(ownKey)];
+    return [
+      ...model.order.filter((key) => all.includes(key)),
+      ...all.filter((key) => !model.order.includes(key)),
+    ];
+  }
   const shown = (model, builtIns) =>
     arranged(model, builtIns).filter((key) => !model.hidden.includes(key));
   const tabOf = (model, key) =>
@@ -122,7 +137,7 @@
   };
 
   // Changes. Each one changes the model and returns nothing, or returns the words that say why it cannot.
-  function addTab(model, name) {
+  function addTab(model, name, builtIns) {
     if (model.tabs.length >= LIMITS.tabs)
       return `You can have up to ${LIMITS.tabs} tabs of your own`;
     const tab = {
@@ -132,6 +147,7 @@
     };
     tab.groups.push({ id: "g1", name: "New group", commands: [] });
     model.tabs.push(tab);
+    model.order = arranged(model, builtIns);
     return ownKey(tab);
   }
   function addGroup(model, key, name) {
@@ -182,8 +198,38 @@
     else {
       model.tabs = model.tabs.filter((one) => one !== tab);
       model.hidden = model.hidden.filter((key) => key !== place.tab);
+      model.order = model.order.filter((key) => key !== place.tab);
     }
     return null;
+  }
+  // Moves a tab, group or command one place up (-1) or down (+1).
+  function move(model, place, step, builtIns) {
+    const swap = (list, index) => {
+      const other = index + step;
+      if (index < 0 || other < 0 || other >= list.length) return false;
+      [list[index], list[other]] = [list[other], list[index]];
+      return true;
+    };
+    if (place.command) {
+      const group = groupOf(model, place.tab, place.group);
+      return Boolean(
+        group && swap(group.commands, group.commands.indexOf(place.command)),
+      );
+    }
+    if (place.group) {
+      const tab = tabOf(model, place.tab);
+      return Boolean(
+        tab &&
+        swap(
+          tab.groups,
+          tab.groups.findIndex((group) => group.id === place.group),
+        ),
+      );
+    }
+    const order = arranged(model, builtIns);
+    const moved = swap(order, order.indexOf(place.tab));
+    if (moved) model.order = order;
+    return moved;
   }
   function setShown(model, key, on) {
     if (key === ALWAYS && !on) return "Home always stays on the ribbon";
@@ -218,84 +264,45 @@
     }
   }
 
-  // The window that changes the ribbon. env gives it what it needs from Pages:
-  //   builtIns, nameOf(key), tabs() -> what frame/ribbon-tree.js reads from every usual tab, model(), changed(model)
-  function edit(env) {
+  // The page that changes the ribbon. env gives it what it needs from Pages:
+  //   builtIns, nameOf(key), tabs() -> what frame/ribbon-tree.js reads from every usual tab, model(), changed(model), make
+  function panel(env) {
     const words = (text) =>
       window.BrightdeskWindowWords
         ? window.BrightdeskWindowWords.say(text)
         : text;
-    const make = (tag, props = {}) =>
-      Object.assign(document.createElement(tag), props);
+    const { make } = env;
     const model = env.model();
-    const { create, drawing, groupLines, matching } =
-      window.BrightdeskRibbonTree;
+    const { create, drawing, groupLines } = window.BrightdeskRibbonTree;
     // What is chosen on the right. `line` is a group or button of a usual tab, which stays as it is.
     let place = { tab: shown(model, env.builtIns)[0] || ALWAYS };
-    const pane = make("div", { className: "pages-own-ribbon" });
-
-    const said = make("p", { className: "pages-own-ribbon-said" });
-    said.setAttribute("role", "status");
-    const tell = (text) => {
-      said.textContent = text || "";
-    };
-
-    // Left: every command the ribbon has, which can be found by its name.
-    const find = make("input", {
-      type: "search",
-      placeholder: "Find a command",
-    });
-    find.setAttribute("aria-label", "Find a command");
     const usual = env.tabs();
-    const pictures = new Map();
-    const catalogue = usual
-      .map(({ id, name, groups }) => {
-        const offered = groups
-          .map((group) => ({
-            ...group,
-            commands: group.commands.filter(
-              ({ kind, caption }) => kind === "button" && isCaption(caption),
-            ),
-          }))
-          .filter((group) => group.commands.length);
-        for (const { caption, picture } of offered.flatMap(
-          (group) => group.commands,
-        ))
-          if (!pictures.has(caption)) pictures.set(caption, picture);
-        return {
-          key: id,
-          name,
-          picture: drawing("tab"),
-          items: groupLines(offered, id),
-        };
-      })
-      .filter((tab) => tab.items.length);
-    const commands = create({
-      label: "Commands",
-      choose: () => update(),
-      press: () => add.click(),
-    });
-    const chosenCommand = () => commands.chosen()?.caption;
-    const drawCommands = () => {
-      const wanted = find.value.trim();
-      commands.draw(matching(catalogue, wanted, words), {
-        allOpen: Boolean(wanted),
-      });
-      update();
-    };
-    find.addEventListener("input", drawCommands);
+    const pictures = new Map(
+      window.BrightdeskTwoLists.commandsOf(usual).map((one) => [
+        one.caption,
+        one.picture,
+      ]),
+    );
+    const which = make("select", {}, [
+      make("option", { text: "Main tabs" }),
+      make("option", { text: "All tabs" }),
+      make("option", { text: "My own tabs" }),
+    ]);
+    which.selectedIndex = 1;
+    which.addEventListener("change", () => drawTree());
+    const isListed = (key) =>
+      which.selectedIndex === 1 || isOwnKey(key) === (which.selectedIndex === 2);
 
     // Right: the ribbon as it will be, with your own tabs, groups and commands under them.
     const tree = create({
       label: "Your ribbon",
       choose: (line) => {
         place = line.place;
-        tell("");
-        update();
+        lists.update();
       },
       tick: (line, on) => {
         place = line.place;
-        tell(setShown(model, place.tab, on));
+        setShown(model, place.tab, on);
         keep();
       },
     });
@@ -316,7 +323,7 @@
     });
     const drawTree = () => {
       tree.draw(
-        arranged(model, env.builtIns).map((key) => {
+        arranged(model, env.builtIns).filter(isListed).map((key) => {
           const tab = tabOf(model, key);
           const tick = {
             isOn: !model.hidden.includes(key),
@@ -361,146 +368,160 @@
         place = { tab: ALWAYS };
         tree.choose(ALWAYS);
       }
-      update();
+      lists.update();
     };
 
-    const button = (text, act) => {
-      const part = make("button", { type: "button", textContent: text });
-      part.addEventListener("click", () => {
-        const problem = act();
-        if (typeof problem === "string") return tell(problem);
-        tell("");
-        keep();
-      });
+    const keep = () => {
+      const isKept = env.changed(model);
+      drawTree();
+      return isKept ? "" : words("The ribbon could not be saved on this computer");
+    };
+    // Each of these gives back the words that say why it cannot be done.
+    const act = (change) => () => {
+      const problem = change();
+      return typeof problem === "string" ? words(problem) : keep();
+    };
+    const button = (text, change, isReady) => {
+      const part = make("button", { type: "button", text });
+      part.addEventListener("click", () => lists.tell(change() || ""));
+      part.isReady = isReady;
       return part;
     };
-    const keep = () => {
-      if (!env.changed(model))
-        tell("The ribbon could not be saved on this computer");
-      drawTree();
-    };
-    const add = button("Add", () => {
-      const command = chosenCommand();
-      const problem = addCommand(model, place.tab, place.group, command);
-      if (problem) return problem;
-      place = { tab: place.tab, group: place.group, command };
-      return null;
-    });
-    const take = button("Remove", () => {
-      const problem = remove(model, place);
-      if (problem) return problem;
-      place = place.command
-        ? { tab: place.tab, group: place.group }
-        : place.group
-          ? { tab: place.tab }
-          : { tab: ALWAYS };
-      return null;
-    });
-    const newTab = button("New tab", () => {
-      const key = addTab(model, words("New tab"));
-      if (!isOwnKey(key)) return key;
-      tabOf(model, key).groups[0].name = cleanName(words("New group"));
-      place = { tab: key, group: "g1" };
-      return null;
-    });
-    const newGroup = button("New group", () => {
-      const id = addGroup(model, place.tab, words("New group"));
-      if (!isId(id)) return id;
-      place = { tab: place.tab, group: id };
-      return null;
-    });
-    const renameButton = make("button", {
-      type: "button",
-      textContent: "Rename",
-    });
-    renameButton.addEventListener("click", () => {
-      const target = place.group
-        ? groupOf(model, place.tab, place.group)
-        : tabOf(model, place.tab);
-      if (!target) return;
-      const field = makePagesField("Name", target.name);
-      field.input.maxLength = LIMITS.name;
-      field.input.dataset.ownWords = "";
-      openPagesDialog({
-        title: "Rename",
-        content: [field.label],
-        action: "Rename",
-        onAction: () => {
-          const problem = rename(model, place, field.input.value);
-          if (problem) return problem;
-          return () => {
-            keep();
-            tree.element.querySelector('[tabindex="0"]')?.focus();
-          };
+    const ownTab = () => Boolean(tabOf(model, place.tab));
+    const newTab = button(
+      "New tab",
+      act(() => {
+        const key = addTab(model, words("New tab"), env.builtIns);
+        if (!isOwnKey(key)) return key;
+        tabOf(model, key).groups[0].name = cleanName(words("New group"));
+        place = { tab: key, group: "g1" };
+        if (which.selectedIndex === 0) which.selectedIndex = 1;
+        return null;
+      }),
+      () => true,
+    );
+    const newGroup = button(
+      "New group",
+      act(() => {
+        const id = addGroup(model, place.tab, words("New group"));
+        if (!isId(id)) return id;
+        place = { tab: place.tab, group: id };
+        return null;
+      }),
+      ownTab,
+    );
+    const renameButton = button(
+      "Rename",
+      () => {
+        const target = place.group
+          ? groupOf(model, place.tab, place.group)
+          : tabOf(model, place.tab);
+        const field = makePagesField("Name", target.name);
+        field.input.maxLength = LIMITS.name;
+        field.input.dataset.ownWords = "";
+        openPagesDialog({
+          title: "Rename",
+          content: [field.label],
+          action: "Rename",
+          onAction: () => {
+            const problem = rename(model, place, field.input.value);
+            if (problem) return problem;
+            return () => {
+              lists.tell(keep());
+              tree.element.querySelector('[tabindex="0"]')?.focus();
+            };
+          },
+        });
+        field.input.select();
+      },
+      () => ownTab() && !place.command,
+    );
+    const own = [newTab, newGroup, renameButton];
+
+    // Tries a move on a copy, so an arrow that can do nothing is turned off.
+    const canMove = (step) =>
+      !place.line && move(structuredClone(model), place, step, env.builtIns);
+    const keys = document.querySelector(".bd-keys-button");
+    const shortcuts = button("Customise", () => env.leave(() => keys.click()));
+    const lists = window.BrightdeskTwoLists.create({
+      make,
+      tabs: usual,
+      right: {
+        label: "Customise the ribbon",
+        element: tree.element,
+        source: which,
+      },
+      can: () => {
+        for (const one of own) one.disabled = !one.isReady();
+        return {
+          add: Boolean(place.group),
+          remove: ownTab(),
+          up: canMove(-1),
+          down: canMove(1),
+        };
+      },
+      add: (command) =>
+        act(() => {
+          const problem = addCommand(model, place.tab, place.group, command);
+          if (!problem) place = { tab: place.tab, group: place.group, command };
+          return problem;
+        })(),
+      remove: act(() => {
+        const problem = remove(model, place);
+        if (problem) return problem;
+        place = place.command
+          ? { tab: place.tab, group: place.group }
+          : place.group
+            ? { tab: place.tab }
+            : { tab: ALWAYS };
+        return null;
+      }),
+      move: (step) =>
+        act(() => {
+          move(model, place, step, env.builtIns);
+          return null;
+        })(),
+      tools: own,
+      under: [
+        make("span", { text: "Keyboard shortcuts" }),
+        shortcuts,
+      ],
+      resets: [
+        [
+          "Reset all customisations",
+          act(() => {
+            Object.assign(model, empty(env.builtIns));
+            place = { tab: ALWAYS };
+            return null;
+          }),
+        ],
+      ],
+      file: {
+        product: "pages",
+        name: "Ribbon",
+        read: () => model,
+        write: (choices) => {
+          if (!Array.isArray(choices.tabs))
+            return "This is not a file with customisations.";
+          const wanted = read(
+            {
+              ...choices,
+              shown: OPTIONAL.filter((key) => !choices.hidden?.includes(key)),
+            },
+            env.builtIns,
+          );
+          Object.assign(model, wanted);
+          place = { tab: ALWAYS };
+          return keep();
         },
-      });
-      field.input.select();
+      },
     });
-    const reset = button("Reset the ribbon", () => {
-      Object.assign(model, empty(env.builtIns));
-      place = { tab: ALWAYS };
-      return null;
-    });
-
-    // Buttons that cannot do anything for what is chosen are turned off, so nothing fails by surprise.
-    function update() {
-      const ownTab = Boolean(tabOf(model, place.tab));
-      add.disabled = !place.group || !chosenCommand();
-      take.disabled = !ownTab;
-      newGroup.disabled = !ownTab;
-      renameButton.disabled = !ownTab || Boolean(place.command);
-      reset.disabled =
-        JSON.stringify(model) === JSON.stringify(empty(env.builtIns));
-    }
-
-    const left = make("div", { className: "pages-own-ribbon-column" });
-    left.append(
-      make("h3", { textContent: "Commands" }),
-      find,
-      commands.element,
-    );
-    const middle = make("div", { className: "pages-own-ribbon-middle" });
-    middle.append(add, take);
-    const right = make("div", { className: "pages-own-ribbon-column" });
-    const tools = make("div", { className: "pages-own-ribbon-tools" });
-    tools.append(newTab, newGroup, renameButton);
-    right.append(
-      make("h3", { textContent: "Your ribbon" }),
-      tree.element,
-      tools,
-    );
-    const foot = make("div", { className: "pages-own-ribbon-foot" });
-    foot.append(said, reset);
-    pane.append(left, middle, right, foot);
-
-    addStyles();
-    drawCommands();
     drawTree();
-    const box = openPagesDialog({
-      title: "Customise the ribbon",
-      content: [pane],
-    });
-    box.classList.add("pages-own-ribbon-dialog");
-    find.focus();
-    return box;
+    return lists.element;
   }
 
   const STYLES = `
-html.pages-window .pages-dialog:has(.pages-own-ribbon) { width: min(880px, calc(100vw - 32px)); max-width: none; }
-.pages-own-ribbon { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 12px 16px; margin: 4px 0 8px; }
-.pages-own-ribbon h3 { margin: 0 0 6px; font-size: 13px; font-weight: 600; }
-.pages-own-ribbon-column { display: grid; grid-template-rows: auto auto 1fr auto; gap: 6px; min-width: 0; }
-.pages-own-ribbon input[type="search"] { box-sizing: border-box; width: 100%; height: 30px; padding: 0 9px; }
-.pages-own-ribbon .bd-ribbon-tree { width: 100%; max-width: none; height: 340px; margin: 0; overflow: auto; }
-html.pages-window .pages-own-ribbon input.bd-ribbon-tick { width: 16px; height: 16px; margin: 0; padding: 0; }
-.pages-own-ribbon-middle { display: flex; flex-direction: column; justify-content: center; gap: 8px; }
-.pages-own-ribbon-tools { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
-html.pages-window .pages-own-ribbon-tools button { min-width: 0; }
-.pages-own-ribbon button:disabled { opacity: 0.45; cursor: default; }
-.pages-own-ribbon-foot { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 30px; }
-.pages-own-ribbon-said { margin: 0; font-size: 13px; }
-.pages-own-ribbon-note { margin: 0; padding: 10px 14px; max-width: 420px; font-size: 13px; opacity: 0.8; }
-@media (max-width: 640px) { .pages-own-ribbon { grid-template-columns: 1fr; } .pages-own-ribbon-middle { flex-direction: row; } }`;
+.pages-own-ribbon-note { margin: 0; padding: 10px 14px; max-width: 420px; font-size: 13px; opacity: 0.8; }`;
 
   function addStyles() {
     if (
@@ -545,10 +566,11 @@ html.pages-window .pages-own-ribbon-tools button { min-width: 0; }
     addCommand,
     rename,
     remove,
+    move,
     setShown,
     load,
     save,
-    edit,
+    panel,
     draw,
   });
 });

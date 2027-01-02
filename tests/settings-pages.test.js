@@ -116,3 +116,25 @@ test('every word of the tab is in every language', () => {
     for (const phrase of words) assert.ok(shown[phrase], `${name} has no words for ${phrase}`);
   }
 });
+
+test('the list on the left has the order of Word, and every page is in it once', () => {
+  const { PAGES, LIST } = require('../src/frame/settings-pages.js');
+  assert.deepEqual(LIST[0].filter(id => ['general', 'display', 'proofing', 'save', 'language', 'accessibility', 'advanced'].includes(id)), [
+    'general',
+    'display',
+    'proofing',
+    'save',
+    'language',
+    'accessibility',
+    'advanced'
+  ]);
+  assert.deepEqual(LIST[1].slice(0, 2), ['ribbon', 'toolbar']);
+  assert.deepEqual(LIST.flat().sort(), PAGES.map(page => page.id).sort());
+});
+
+test('a list of choices holds only its choices, not the tick boxes next to it', () => {
+  const { choicesOf } = require('../src/frame/settings-pages.js');
+  const theme = { caption: 'Dark', isOneOf: true };
+  const tick = { caption: 'Show the small toolbar when text is selected' };
+  assert.deepEqual(choicesOf([theme, tick]), { oneOf: [theme], others: [tick] });
+});

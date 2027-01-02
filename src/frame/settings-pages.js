@@ -18,7 +18,7 @@
   const PAGES = [
     { id: 'general', group: 0, title: 'General options', drawing: 'switches', tone: '#6b7280' },
     { id: 'display', group: 0, title: 'Display', drawing: 'view', tone: '#2f6fde' },
-    { id: 'ribbon', group: 0, title: 'Ribbon', drawing: 'ribbon', tone: '#4b53d6' },
+    { id: 'ribbon', group: 0, title: 'Customise the ribbon', drawing: 'ribbon', tone: '#4b53d6' },
     { id: 'toolbar', group: 0, title: 'Quick Access Toolbar', drawing: 'toolbar', tone: '#7a45c9' },
     { id: 'proofing', group: 0, title: 'Proofing', drawing: 'proofing', tone: '#b42c86' },
     { id: 'typing', group: 0, title: 'While you type', drawing: 'typing', tone: '#c2410c' },
@@ -28,9 +28,16 @@
     { id: 'print', group: 1, title: 'Print', drawing: 'print', tone: '#52606d' },
     { id: 'changes', group: 1, title: 'Track changes', drawing: 'review', tone: '#c0352b' },
     { id: 'shortcuts', group: 2, title: 'Keyboard shortcuts', drawing: 'shortcuts', tone: '#4a5568' },
+    { id: 'macros', group: 2, title: 'Macros', drawing: 'macros', tone: '#a3322a' },
     { id: 'privacy', group: 2, title: 'Privacy', drawing: 'privacy', tone: '#1f6feb' },
     { id: 'updates', group: 2, title: 'Check for updates', drawing: 'updates', tone: '#187a44' },
     { id: 'advanced', group: 2, title: 'Advanced', drawing: 'settings', tone: '#9a5b00' }
+  ];
+  // The list on the left: the order of Word for Windows, with a line between the parts. Show all has the groups above.
+  const LIST = [
+    ['general', 'display', 'proofing', 'typing', 'save', 'print', 'changes', 'language', 'accessibility', 'advanced'],
+    ['ribbon', 'toolbar', 'shortcuts', 'macros'],
+    ['privacy', 'updates']
   ];
   const PLACES = {
     View: 'display',
@@ -42,6 +49,7 @@
   const DRAWINGS = {
     switches: 'M5 3h14v18H5zM10 7h4v10h-4zM10 12h4',
     typing: 'M4 17l3.500-9 3.500 9M5.300 14h4.400M14 7h7M17.500 7v10M15.500 17h4',
+    macros: 'M5 4h14v16H5zM9 9l-2 2.500L9 14M15 9l2 2.500-2 2.500M13 8l-2 7',
     print: 'M7 9V4h10v5M7 17H4V9h16v8h-3M7 14h10v6H7z',
     review: 'M5 4h9l5 5v3M5 4v16h7M14 4v5h5M14 19l6-6 2 2-6 6h-2z',
     shortcuts: 'M3 7h18v11H3zM7 11h.010M12 11h.010M17 11h.010M8 15h8',
@@ -79,8 +87,7 @@ html .bd-options-list button { display: flex; align-items: center; gap: 11px; wi
 html .bd-options-list button:hover { background: var(--fa-tint); }
 html .bd-options-list button[aria-current="page"] { background: var(--fa-tint); box-shadow: inset 3px 0 0 var(--fa-accent); font-weight: 600; }
 html .bd-options-list button[aria-current="page"]:dir(rtl) { box-shadow: inset -3px 0 0 var(--fa-accent); }
-.bd-options-list h2 { margin: 14px 10px 5px; color: var(--fa-quiet); font-size: 12px; font-weight: 600; }
-.bd-options-list h2:first-child { margin-top: 2px; }
+.bd-options-list div + div { margin-top: 9px; padding-top: 9px; border-top: 1px solid var(--fa-rule); }
 .bd-options-picture { display: grid; flex: none; place-items: center; color: #fff; background: var(--tone); border-radius: 24%; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .16); }
 .bd-options-list .bd-options-picture { width: 24px; height: 24px; }
 .bd-options-list .bd-options-picture svg { width: 16px; height: 16px; }
@@ -131,6 +138,8 @@ html .bd-options .bd-options-foot .is-main:hover { background: var(--fa-fill); f
         }, [])
     })).filter(page => page.sections.length);
   }
+  const listed = pages => LIST.map(ids => ids.flatMap(id => pages.filter(page => page.id === id))).filter(part => part.length);
+  const choicesOf = items => ({ oneOf: items.filter(item => item.isOneOf), others: items.filter(item => !item.isOneOf) });
   const grouped = pages => GROUPS.map((name, at) => ({ name, pages: pages.filter(page => page.group === at) })).filter(group => group.pages.length);
   // Where a product's own setting is.
   const placeOf = ({ title, page }) => page || PLACES[title] || 'advanced';
@@ -228,6 +237,7 @@ html .bd-options .bd-options-foot .is-main:hover { background: var(--fa-fill); f
       window.BrightdeskRibbonPage.create(product.ribbon, {
         make,
         redraw: () => fill(true),
+        leave: action => leave(action)(),
         show() {
           show('options');
           go('toolbar');
@@ -239,6 +249,7 @@ html .bd-options .bd-options-foot .is-main:hover { background: var(--fa-fill); f
       const languages = window.BrightdeskDictationLanguages;
       const shortcuts = document.querySelector('.bd-keys-button');
       const bar = window.BrightdeskStatusMenu?.settings?.() || [];
+      const macros = window.BrightdeskMacros;
       return arrange(
         [
           startRule && {
@@ -316,6 +327,13 @@ html .bd-options .bd-options-foot .is-main:hover { background: var(--fa-fill); f
             ]
           },
           ribbonPage && { page: 'ribbon', title: '', list: ribbonPage.ribbon },
+          // The tick of the Developer tab is here as well, as its buttons record and run macros.
+          macros && {
+            page: 'macros',
+            title: '',
+            items: (product.settings || []).flatMap(section => (section.items || []).filter(item => item.isInList)).map(item => ({ ...item, isInList: false }))
+          },
+          macros && { page: 'macros', title: 'Macros', list: () => [macros.list({ leave: action => leave(action)() })] },
           ribbonPage && {
             page: 'toolbar',
             title: '',
@@ -361,11 +379,11 @@ html .bd-options .bd-options-foot .is-main:hover { background: var(--fa-fill); f
       const title = name === pageName ? '' : name;
       // A switch that also has its tick in a list of its page is there once. The search still finds it.
       const shown = wanted ? items : items.filter(item => !item.isInList);
-      const oneOf = shown.filter(item => item.isOneOf);
+      const { oneOf, others } = choicesOf(shown);
       const inside = [
         about && make('p', { text: about }),
-        oneOf.length && choice(items, title),
-        ...shown.filter(item => !item.isOneOf).map(item => (item.current ? tick(item) : more(item))),
+        oneOf.length && choice(oneOf, title),
+        ...others.map(item => (item.current ? tick(item) : more(item))),
         choose && make('div', { className: 'bd-options-choice' }, [choose()]),
         ...(list ? list() : [])
       ].filter(Boolean);
@@ -473,14 +491,17 @@ html .bd-options .bd-options-foot .is-main:hover { background: var(--fa-fill); f
       parts.page.setAttribute('role', 'region');
       parts.list.setAttribute('aria-label', 'Options');
       parts.list.append(
-        ...grouped(pages()).flatMap(({ name, pages: inside }) => [
-          make('h2', { text: name }),
-          ...inside.map(page => {
-            const line = button(page.title, () => go(page.id), { drawing: coloured(page) });
-            line.dataset.page = page.id;
-            return line;
-          })
-        ])
+        ...listed(pages()).map(inside =>
+          make(
+            'div',
+            {},
+            inside.map(page => {
+              const line = button(page.title, () => go(page.id), { drawing: coloured(page) });
+              line.dataset.page = page.id;
+              return line;
+            })
+          )
+        )
       );
       parts.list.addEventListener('keydown', event => {
         const by = { ArrowDown: 1, ArrowUp: -1 }[event.key];
@@ -532,7 +553,10 @@ html .bd-options .bd-options-foot .is-main:hover { background: var(--fa-fill); f
   return Object.freeze({
     GROUPS,
     PAGES,
+    LIST,
     DRAWINGS,
+    listed,
+    choicesOf,
     arrange,
     grouped,
     placeOf,

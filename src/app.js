@@ -531,6 +531,21 @@ const pagesShownRibbon = {
   id: 'pages',
   quick: '#pages-quick-access',
   tabs: () => shownPagesRibbonTabs().map(tabKey => [tabKey, pagesRibbonCaption(tabKey), Boolean(pagesOwnRibbon?.isOwnKey(tabKey))]),
+  // The page of Options with the tabs of your own. Cancel there puts back what `remember` kept.
+  editor: tools => pagesOwnRibbon.panel({
+    ...tools,
+    builtIns: ribbonTabs.pages,
+    nameOf: pagesTabName,
+    tabs: () => window.BrightdeskRibbonTree.read({ ...pagesRibbonReader, tabs: () => ribbonTabs.pages.map(tabKey => [tabKey, pagesTabName(tabKey)]) }),
+    model: pagesRibbonModel,
+    changed: keepPagesRibbon
+  }),
+  remember: () => {
+    const was = structuredClone(pagesRibbonModel());
+    return () => {
+      if (JSON.stringify(was) !== JSON.stringify(pagesRibbonModel())) keepPagesRibbon(was);
+    };
+  },
   // Pages keeps its hidden tabs with the tabs of your own.
   rules: {
     all: () => pagesOwnRibbon.arranged(pagesRibbonModel(), ribbonTabs.pages).map(tabKey => [tabKey, pagesRibbonCaption(tabKey), pagesOwnRibbon.isOwnKey(tabKey)]),
@@ -542,15 +557,6 @@ const pagesShownRibbon = {
     }
   }
 };
-function customisePagesRibbon() {
-  pagesOwnRibbon.edit({
-    builtIns: ribbonTabs.pages,
-    nameOf: pagesTabName,
-    tabs: () => window.BrightdeskRibbonTree.read({ ...pagesRibbonReader, tabs: () => ribbonTabs.pages.map(tabKey => [tabKey, pagesTabName(tabKey)]) }),
-    model: pagesRibbonModel,
-    changed: keepPagesRibbon
-  });
-}
 function keepPagesRibbon(model) {
   pagesOwnRibbonModel = model;
   const kept = pagesOwnRibbon.save(localStorage, model);

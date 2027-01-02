@@ -141,8 +141,7 @@ function arrangePagesFileArea() {
           group: 'Display',
           drawing: 'ribbon',
           items: [
-            { caption: 'Show the Developer tab', isInList: true, current: isPagesDeveloperTabShown, pick: () => showPagesDeveloperTab(!isPagesDeveloperTabShown()) },
-            { caption: 'Customise the ribbon', about: 'Change the tabs and make your own', pick: () => customisePagesRibbon() }
+            { caption: 'Show the Developer tab', isInList: true, current: isPagesDeveloperTabShown, pick: () => showPagesDeveloperTab(!isPagesDeveloperTabShown()) }
           ]
         }
       ],
