@@ -26,7 +26,8 @@ test('only words in a known language are checked', async () => {
   await assert.rejects(checkWords('word', 'en-AU'), /could not be read/);
 });
 
-test('English follows the English of the computer, and other languages have no word list yet', () => {
+test('English follows the English of the computer, also for English words in a Chinese or Japanese text', () => {
+  for (const code of ['ja', 'zh-CN', 'zh-TW']) assert.deepEqual([spellingLanguageFor(code, ['en-US', code]), spellingLanguageFor(code, [code])], ['en-US', 'en-AU'], code);
   assert.equal(spellingLanguageFor('en-AU', ['en-AU']), 'en-AU');
   assert.equal(spellingLanguageFor('en-AU', ['en-US']), 'en-US');
   assert.equal(spellingLanguageFor('en-AU', ['fr-FR', 'en-CA']), 'en-CA');
