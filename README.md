@@ -535,6 +535,8 @@ It runs Pages from source.
 
 `tests/installed-acceptance.test.js` proves the stand-in internet catches customer words in an address, a header or the start of a secure connection, and that the check reads bold, font and size from a saved document. The update check is not yet configured in these builds, so a real update feed failing has not been tested, and the offline-first status stays **In progress**.
 
+The check ends the program at once, like a power cut, and waits until it has really ended. Windows can report an error when a part of the program has just closed by itself; that alone no longer fails the check. `tests/installed-check-clean-up.test.js` proves this, and that a program still running after 15 seconds does fail it.
+
 ## Local dependency folder
 
 The `.gitignore` file keeps the locally installed `node_modules/` folder out of the repository, so dependency installs never show up as untracked changes.
@@ -606,6 +608,10 @@ The installer builds the pinned local RVC CPU host and matching oneDNN THREADPOO
 ## README check
 
 Every pull request that changes code, tests, settings or build files must also update this README (`.github/workflows/readme-freshness.yml`). Dependabot pull requests that only change dependency and workflow files (`package.json`, `package-lock.json`, `Cargo.toml`, `Cargo.lock` and `.github/workflows`) are let through, because Dependabot cannot edit this README; anything else added to them still needs a README update.
+
+## The former Suite
+
+Brightdesk Pages is a product of its own. The former Suite's welcome page, product list and product centre have been removed. If saved settings cannot be read, Pages still opens.
 
 ## While the window opens
 
