@@ -34,6 +34,9 @@ async function work(window) {
   });
   contents.debugger.attach('1.3');
   const send = (method, params) => contents.debugger.sendCommand(method, params);
+  // A test machine with no screen gives no window the focus, so keys would not reach the page.
+  await send('Page.bringToFront');
+  await send('Emulation.setFocusEmulationEnabled', { enabled: true });
   const typeKeys = async text => {
     for (const ch of text) {
       for (const type of ['keyDown', 'keyUp']) await send('Input.dispatchKeyEvent', { type, key: ch, ...(type === 'keyDown' ? { text: ch } : {}) });
@@ -63,6 +66,7 @@ async function work(window) {
       }
       return null;
     })()`);
+    if (!at) throw new Error(`"${word}" is not in the page, which has: ${JSON.stringify(await run('editor.innerText'))}`);
     // A person lets go a moment after pressing. The menu must stay open then.
     await send('Input.dispatchMouseEvent', { type: 'mousePressed', ...at, button: 'right', clickCount: 1 });
     await wait(200);

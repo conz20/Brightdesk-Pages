@@ -92,8 +92,9 @@ html.pages-window .document-bar { display: none; }
 html.pages-window .workspace { background: var(--pl-bar); }
 html.pages-window .pages-ribbon-utility-bar { flex: 0 0 36px; justify-content: flex-start; gap: 0; height: 36px; min-height: 36px; padding: 0 10px; background: var(--pl-bar); border-bottom: 0; }
 html.pages-window .pages-file-button,
-html.pages-window .ribbon-tab { height: 36px; min-height: 36px; margin: 0; padding: 4px 12px 0; color: var(--pl-ink); background: transparent; border: 0; border-bottom: 3px solid transparent; border-radius: 0; font-size: 13.5px; font-weight: 400; box-shadow: none; }
+html.pages-window .ribbon-tab { height: 36px; min-height: 36px; margin: 0; padding: 3px 12px 0; color: var(--pl-ink); background: transparent; border: 0; border-bottom: 3px solid transparent; border-radius: 0; font-size: 13.5px; line-height: 1.1; font-weight: 400; box-shadow: none; }
 html.pages-window .ribbon-tabs { flex: 0 1 auto; min-height: 36px; padding: 0; gap: 0; overflow-x: auto; scrollbar-width: none; background: transparent; border-bottom: 0; }
+@media (max-width: 1099px) { html.pages-window .ribbon-tab { padding-right: 5px; padding-left: 5px; } }
 html.pages-window :is(.pages-file-button, .ribbon-tab):hover { color: var(--pl-ink); background: var(--pl-hover); }
 html.pages-window .ribbon-tab.active { color: var(--pl-accent); border-bottom-color: var(--pl-accent); font-weight: 600; }
 html.pages-window .ribbon-tab.active::after { display: none; }
@@ -295,6 +296,12 @@ html.pages-window:not(.pages-dark-mode) .topbar :is(button, input):focus-visible
 /* Bottom bar: counts, spelling, language and accessibility on the left, views and zoom on the right */
 html.pages-window #pages-status-bar { flex: 0 0 30px; gap: 4px; min-height: 30px; padding: 0 10px; font-size: 12.5px; }
 html.pages-window #pages-status-bar button { color: var(--pl-muted); }
+/* Longer words in other languages: the slider gives way first, then the accessibility words end in an ellipsis. */
+html.pages-window #pages-status-bar > * { flex: none; }
+html.pages-window #pages-status-bar > #pages-status-accessibility { flex: 0 1 auto; min-width: 48px; }
+html.pages-window #pages-status-accessibility-word { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+html.pages-window #pages-status-bar > .pages-status-zoom { flex: 0 50 auto; min-width: 120px; }
+html.pages-window #pages-status-bar .pages-status-zoom input[type="range"] { flex: 0 1 auto; min-width: 30px; }
 html.pages-window #pages-status-bar .icon-accent { stroke: currentColor; }
 html.pages-window #pages-status-spelling[aria-pressed="false"] { opacity: .55; }
 html.pages-window #pages-status-views { display: flex; gap: 3px; margin: 0 8px; }
@@ -378,12 +385,17 @@ html.pages-window .pages-ribbon-fold-mark {
 html.pages-window .pages-ribbon-fold[aria-expanded="true"] { background: var(--pl-tint); border-color: var(--pl-accent); }
 html.pages-window #toolbar .ribbon-group.is-open .is-squeezed { display: flex; }
 
+/* Selected text on the dark page: the shared pale highlight made light text unreadable, so dark mode
+   uses a deep highlight from the Pages accent with white text (about 8 to 1 contrast). */
+html.pages-window.pages-dark-mode ::selection { color: #fff; background: color-mix(in srgb, var(--pl-accent) 38%, #1b1b1f); }
+
 /* A collapsed ribbon opened for a moment by clicking a tab floats over the page, under the tabs. */
 html.pages-window .workspace.pages-ribbon-collapsed.pages-ribbon-peek { position: relative; }
 html.pages-window .workspace.pages-ribbon-collapsed.pages-ribbon-peek #toolbar {
   position: absolute; z-index: 55; right: 0; left: 0;
   border-bottom: 1px solid var(--pages-rule, rgba(0, 0, 0, .12)); box-shadow: 0 8px 18px rgba(0, 0, 0, .18);
 }
+
 /* The small formatting bar over selected text (pages-mini-toolbar.js) */
 html.pages-window .pages-mini-toolbar {
   position: fixed; z-index: 60; display: flex; flex-direction: column; align-items: stretch; gap: 2px; padding: 4px;

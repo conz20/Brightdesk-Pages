@@ -2206,6 +2206,7 @@ function renderToolbar() {
       if (launchAppId === 'pages') addButton(view, label('focusMode'), togglePagesFocusMode);
       else addButton(view, label('focusMode'), () => { state.focusMode = !state.focusMode; $('workspace').classList.toggle('focus-mode', state.focusMode);
     $('workspace').classList.toggle('todo-mode', state.app === 'todo'); });
+      if (launchAppId === 'pages') addPagesMacroTools(toolbar);
     }
   } else if (app === 'sheets') {
     if (tab === 'home') {
@@ -3001,7 +3002,7 @@ async function useSpellingLanguage(code) {
     localStorage.setItem('brightdesk-selected-dictionary', code);
   }
 }
-async function followComputerLanguage({ again = false } = {}) {
+async function followComputerLanguage({ again = false, fonts = true } = {}) {
   if (launchAppId !== 'pages') return;
   const detection = languageDetection();
   if (again) { detection.followComputerAgain(localStorage); localStorage.removeItem(DICTATION_LANGUAGE_KEY); localStorage.removeItem(TYPING_FONT_KEY); state.typingFont = ''; }
@@ -3025,6 +3026,8 @@ async function followComputerLanguage({ again = false } = {}) {
   const textLanguage = changes.spelling || (!chosen.spelling && !result.menu.fallback ? result.menu.code : null);
   if (textLanguage) await useSpellingLanguage(textLanguage);
   if (changes.dictation) localStorage.setItem(DICTATION_LANGUAGE_KEY, changes.dictation);
+  // Before the fonts are listed there is no font to choose yet. The next call finishes the job.
+  if (!fonts) return;
   if (changes.font) changeTypingFont(changes.font, false);
   detection.markDetected(localStorage, result);
 }
@@ -3237,7 +3240,8 @@ async function changeDisplayLanguage(code, byPerson = true) {
   }
   state.displayLanguage = code; localStorage.setItem('brightdesk-display-language', code);
   await refreshLanguageData();
-  render();
+  // On a first start-up this follows the computer's language, possibly while a person is already typing.
+  drawKeepingTypingPlace(render);
 }
 async function changeProofingLanguage(code, byPerson = true) {
   if (!installedPack(code)) return;
@@ -3895,7 +3899,7 @@ window.addEventListener('beforeunload', () => stopPagesReadAloud(false));
 window.addEventListener('blur', () => { void flushPageRecovery(); });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') void flushPageRecovery(); });
 
-loadLocal();startAutosave();arrangePagesWindow();startPagesMiniToolbar();showPagesSaveState({ enabled: pagesAutosave.isEnabled(), unsaved: false, failed: false });window.brightdesk.onFinishClose?.(finishPagesClose);
+loadLocal();startAutosave();startPagesMacros();arrangePagesWindow();startPagesMiniToolbar();showPagesSaveState({ enabled: pagesAutosave.isEnabled(), unsaved: false, failed: false });window.brightdesk.onFinishClose?.(finishPagesClose);
 (async()=>{
   try {
     const version = await window.brightdesk.getVersion();
@@ -3903,13 +3907,19 @@ loadLocal();startAutosave();arrangePagesWindow();startPagesMiniToolbar();showPag
   } catch (error) { console.warn('The desktop version could not be read.', error); }
   try { await refreshLanguageData(); } catch(error) { console.error('Language packs could not be loaded.',error); }
   try { await refreshDictionaries(); } catch(error) { console.error('Spelling dictionaries could not be loaded.',error); }
+  try { await followComputerLanguage({ fonts: false }); } catch (error) { console.warn('The language of this computer could not be used.', error); }
+  // Draw the work before asking for the fonts. Listing them can take many seconds, and until the page is drawn
+  // there is nothing to type in, so words typed early would be lost.
+  drawKeepingTypingPlace(render);
+  try { await refreshRecoveryCandidate(); } catch(error) { console.error('Recovery copies could not be checked.',error); }
+  // A file opened from the computer, such as by double-clicking it, does not wait for the fonts either.
+  if (launchAppId === 'pages') {
+    window.brightdesk.onFileWaiting(openWaitingPagesFile);
+    void openWaitingPagesFile();
+  }
   state.fontFamilies = await readFontFamilies();
   applyTypingFont();
   try { await followComputerLanguage(); } catch (error) { console.warn('The language of this computer could not be used.', error); }
-  try { await refreshRecoveryCandidate(); } catch(error) { console.error('Recovery copies could not be checked.',error); }
-  drawKeepingTypingPlace(render);
-  if (launchAppId === 'pages') {
-    window.brightdesk.onFileWaiting(openWaitingPagesFile);
-    await openWaitingPagesFile();
-  }
+  // The page is already on screen. Drawing it again would close an open font list and forget a font just picked.
+  if (state.view !== 'workspace') render();
 })();
