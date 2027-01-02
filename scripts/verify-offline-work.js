@@ -167,7 +167,13 @@ class Page {
         ),
       15
     );
-    await this.send('Input.insertText', { text });
+    // One key at a time, as a keyboard sends it. Text sent in one go (Input.insertText) never reached the editor of
+    // the installed Pages on a Mac test computer, although key presses did.
+    for (const key of text) {
+      const answer = await this.send('Input.dispatchKeyEvent', { type: 'keyDown', key, text: key });
+      if (answer?.error) throw new Error(`Typing "${key}" failed: ${answer.error.message}`);
+      await this.send('Input.dispatchKeyEvent', { type: 'keyUp', key });
+    }
   }
 
   async press(key, code = key, number = { Enter: 13, Tab: 9, Escape: 27 }[key]) {
@@ -413,8 +419,43 @@ async function main() {
       await until('the product to finish opening', () => page.run("() => document.readyState === 'complete' && Object.keys(localStorage).length > 2"));
       await pause(1500);
       await leaveHome(page);
+      // Record what happens to the editor around the first typing, so a failure can say whether the words never
+      // arrived, were turned away, or arrived and were then replaced.
+      await page.run(`() => {
+        const started = performance.now();
+        const log = (window.__brightdeskTypingLog = []);
+        const note = (what, detail = '') => log.length < 200 && log.push(Math.round(performance.now() - started) + 'ms ' + what + (detail ? ' ' + detail : ''));
+        const editor = () => document.querySelector('[contenteditable="true"],[contenteditable=""]');
+        note('start', 'editor=' + Boolean(editor()) + ' text=' + JSON.stringify((editor()?.innerText || '').slice(0, 60)));
+        document.addEventListener('keydown', event => note('keydown', event.key + ' target=' + (event.target.id || event.target.tagName) + ' prevented=' + event.defaultPrevented), true);
+        document.addEventListener('beforeinput', event => setTimeout(() => note('beforeinput', event.inputType + ' ' + JSON.stringify(event.data) + ' prevented=' + event.defaultPrevented)), true);
+        document.addEventListener('input', event => note('input', event.inputType + ' text=' + JSON.stringify((event.target.innerText || event.target.value || '').slice(0, 60))), true);
+        new MutationObserver(changes => note('editor changed', changes.length + ' change(s), text=' + JSON.stringify((editor()?.innerText || '').slice(0, 60)))).observe(document.body, { subtree: true, childList: true, characterData: true });
+        return true;
+      }`);
       await work.make(page);
-      await until('the new work on screen', () => page.shows(MARKER), 10);
+      // When the typed work never shows, say what was on screen, so a failure on one system can be read.
+      await until('the new work on screen', () => page.shows(MARKER), 10).catch(async error => {
+        const seen = await page.describe().catch(problem => `(could not read the screen: ${problem.message})`);
+        const words = await page.run('() => ({ language: document.documentElement.lang, title: document.title, text: document.body.innerText.slice(0, 600) })').catch(problem => problem.message);
+        const where = await page.run(`() => {
+          const editor = document.querySelector('[contenteditable="true"],[contenteditable=""]');
+          const chosen = getSelection();
+          return { hasFocus: document.hasFocus(), visible: document.visibilityState, editable: editor?.isContentEditable,
+            inEditor: Boolean(chosen?.anchorNode && editor?.contains(chosen.anchorNode)), ranges: chosen?.rangeCount };
+        }`).catch(problem => problem.message);
+        // Try the other ways a person's typing can arrive, and say which reaches the page.
+        const tries = {};
+        for (const ch of 'K1') {
+          await page.send('Input.dispatchKeyEvent', { type: 'keyDown', key: ch, text: ch });
+          await page.send('Input.dispatchKeyEvent', { type: 'keyUp', key: ch });
+        }
+        tries.keys = await page.shows('K1').catch(problem => problem.message);
+        tries.command = await page.run(`() => { document.querySelector('[contenteditable="true"],[contenteditable=""]')?.focus(); return document.execCommand('insertText', false, 'C2'); }`).catch(problem => problem.message);
+        tries.commandShows = await page.shows('C2').catch(problem => problem.message);
+        const history = await page.run(`marker => ({ stored: Object.keys(localStorage).some(key => localStorage[key].includes(marker)), log: window.__brightdeskTypingLog || [] })`, MARKER).catch(problem => problem.message);
+        throw new Error(`${error.message}\nOn screen: ${seen}\nPage: ${JSON.stringify(words)}\nFocus: ${JSON.stringify(where)}\nOther ways: ${JSON.stringify(tries)}\nAround the first typing: ${JSON.stringify(history, null, 1)}`);
+      });
       await until('the new work to be kept on this computer', () => page.stored(MARKER), 10);
       // Chromium writes local storage to disk a few seconds after a change.
       await pause(8000);
