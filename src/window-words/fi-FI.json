@@ -1589,5 +1589,6 @@
   "Check spelling while I type": "Tarkista oikeinkirjoitus kirjoitettaessa",
   "Import": "Tuo",
   "Initials": "Nimikirjaimet",
-  "Hold Ctrl or Command to follow a link": "Seuraa linkkiä pitämällä Ctrl- tai Command-näppäintä painettuna"
+  "Hold Ctrl or Command to follow a link": "Seuraa linkkiä pitämällä Ctrl- tai Command-näppäintä painettuna",
+  "Print pages in reverse order": "Tulosta sivut käänteisessä järjestyksessä"
 }

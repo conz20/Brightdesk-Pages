@@ -1589,5 +1589,6 @@
   "Check spelling while I type": "ตรวจสอบการสะกดขณะที่พิมพ์",
   "Import": "นำเข้า",
   "Initials": "อักษรย่อชื่อ",
-  "Hold Ctrl or Command to follow a link": "กด Ctrl หรือ Command ค้างไว้เพื่อไปตามลิงก์"
+  "Hold Ctrl or Command to follow a link": "กด Ctrl หรือ Command ค้างไว้เพื่อไปตามลิงก์",
+  "Print pages in reverse order": "พิมพ์หน้าแบบย้อนลำดับ"
 }

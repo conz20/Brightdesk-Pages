@@ -62,5 +62,6 @@ test(
     assert.deepEqual(seen.own, ["AO", "AKO"]);
     assert.deepEqual(seen.kept, [null, "AKO"], "only initials that somebody wrote are kept in the document");
     assert.deepEqual([seen.withKey, seen.without, seen.turnedOff], [1, 0, 1]);
+    assert.equal(seen.reverse, true);
   },
 );

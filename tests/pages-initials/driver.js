@@ -100,6 +100,10 @@ const steps = `(async () => {
   (await soon('The switch', () => line('Hold Ctrl or Command to follow a link'))).querySelector('input').click();
   await ok();
   seen.turnedOff = click({});
+  await openOptions('Print');
+  (await soon('The order', () => line('Print pages in reverse order'))).querySelector('input').click();
+  await ok();
+  seen.reverse = JSON.parse(localStorage.getItem('brightdesk-pages-advanced')).reverse;
   return seen;
 })()`;
 

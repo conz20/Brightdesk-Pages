@@ -6,6 +6,8 @@ const { createVoiceManagerHost } = require('@brightdesk/voice/electron/voice-man
 const { registerBackupDictation } = require('@brightdesk/voice/electron/dictation-backup');
 const { buildEmailLink } = require('./pages-document-rules');
 const { createPrintService } = require('./vendor/brightdesk-printing/desktop/print-service');
+const { printPaper } = require('./vendor/brightdesk-printing/desktop/print-paper');
+const { reversePages } = require('./pdf-order');
 const { blockSpellCheckDownloads } = require('./spellcheck-network');
 const { MORE_SPELLING_LANGUAGES, placeSpellingList } = require('./more-spelling');
 const { OWN_SPELLING_LANGUAGES, connectOwnSpelling, correctionsFor, useOwnSpelling } = require('./own-spelling');
@@ -265,8 +267,19 @@ ipcMain.handle('window:clipboard', (event, command) => {
   event.sender[command]();
 });
 let lastPdfPath = null;
+// Whether the last page is printed first, chosen under File, Options. The window says it again each time it opens.
+let printsInReverse = false;
+ipcMain.handle('print:reverse', (event, on) => {
+  if (!senderIsMainFrame(event)) throw new Error('Invalid sender.');
+  printsInReverse = on === true;
+});
 createPrintService({
   shell,
+  sendPaper: (pdf, count, options) => {
+    if (!printsInReverse) return printPaper(pdf, count, options);
+    const turned = reversePages(pdf, options);
+    return printPaper(turned.pdf, turned.count, options);
+  },
   handle: (channel, action) =>
     ipcMain.handle(channel, (event, ...values) => {
       if (!senderIsMainFrame(event)) throw new Error('Invalid sender.');

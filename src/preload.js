@@ -72,6 +72,7 @@ contextBridge.exposeInMainWorld('brightdesk', {
   listPrinters: () => ipcRenderer.invoke('print:printers'),
   printerAbilities: name => ipcRenderer.invoke('print:abilities', name),
   addPrinter: () => ipcRenderer.invoke('print:add-printer'),
+  printInReverse: on => ipcRenderer.invoke('print:reverse', on === true),
   printPreview: choices => ipcRenderer.invoke('print:preview', choices),
   printDocument: (choices, pages, count) => ipcRenderer.invoke('print:send', choices, pages, count),
   printWithSystem: (choices, pages, count) => ipcRenderer.invoke('print:system', choices, pages, count),

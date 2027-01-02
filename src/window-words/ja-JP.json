@@ -1589,5 +1589,6 @@
   "Check spelling while I type": "入力中にスペルをチェックする",
   "Import": "インポート",
   "Initials": "頭文字",
-  "Hold Ctrl or Command to follow a link": "Ctrl キーまたは Command キーを押しながらリンクを開く"
+  "Hold Ctrl or Command to follow a link": "Ctrl キーまたは Command キーを押しながらリンクを開く",
+  "Print pages in reverse order": "ページを逆の順序で印刷する"
 }

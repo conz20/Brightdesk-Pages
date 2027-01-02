@@ -3702,6 +3702,7 @@ pagesAdvancedOptions = window.BrightdeskPagesAdvancedOptions.create({
   },
   isPages: () => state.app === 'pages',
   isTracking: () => pagesTrackingChanges(),
+  printInReverse: on => window.brightdesk.printInReverse(on).catch(error => console.error('The order of printing could not be changed.', error)),
   paste: () => window.brightdesk.useClipboard('paste').catch(() => setStatus('The clipboard could not be used.')),
   setStatus,
   rulers: () => {

@@ -25,7 +25,8 @@
     ruler: true,
     marks: false,
     recovery: '10',
-    linkKey: true
+    linkKey: true,
+    reverse: false
   };
   const CHOICES = {
     insertKey: [
@@ -140,7 +141,7 @@
   const isTimeToSave = ({ choices, last, now }) => now - last >= Number(choices.recovery) * 1000;
 
   // `turns` are switches that the ribbon has as well: { spelling, ruler, marks }, each with isOn() and set(on).
-  function create({ turns, name, initials, window, editor, isPages, isTracking, paste, setStatus, rulers, theme }) {
+  function create({ turns, name, initials, window, editor, isPages, isTracking, printInReverse, paste, setStatus, rulers, theme }) {
     const { document } = window;
     let choices = read(null);
     try {
@@ -158,6 +159,7 @@
       show();
       if (['units', 'sideRuler', 'cropMarks'].includes(id)) rulers();
       if (id === 'whitePage') theme();
+      if (id === 'reverse') printInReverse(choices.reverse);
       try {
         window.localStorage.setItem(KEY, JSON.stringify(choices));
       } catch {
@@ -217,6 +219,7 @@
     }
 
     show();
+    if (choices.reverse) printInReverse(true);
     for (const [id, turn] of Object.entries(turns)) if (turn.isOn() !== choices[id]) turn.set(choices[id]);
     const sheet = new window.CSSStyleSheet();
     sheet.replaceSync(STYLES);
@@ -253,6 +256,7 @@
       { page: 'display', title: 'View', items: [shared('Show ruler', 'ruler'), shared('Show paragraph marks', 'marks')] },
       { page: 'proofing', title: 'Spelling check', items: [shared('Check spelling while I type', 'spelling')] },
       { page: 'save', title: 'Document', items: [pick('Save a recovery copy', 'recovery')] },
+      { page: 'print', title: 'Print', items: [tick('Print pages in reverse order', 'reverse')] },
       {
         page: 'advanced',
         title: 'Editing options',
