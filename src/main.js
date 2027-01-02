@@ -10,6 +10,8 @@ const { blockSpellCheckDownloads } = require('./spellcheck-network');
 const { keepOfficialLanguageCopy } = require('./language-pack-store');
 const { keepSavedWorkOnDisk } = require('./storage-durability');
 const { guardUnsavedClose } = require('./unsaved-close-guard');
+const { recoverStoppedWindow, readWords } = require('./window-recovery');
+const { tellDamagedWork } = require('./damaged-work-message');
 
 blockSpellCheckDownloads(app);
 keepSavedWorkOnDisk(app);
@@ -89,6 +91,8 @@ const TITLE_BAR_HEIGHT = 40;
 const TITLE_BAR_COLOURS = { light: { color: '#4650d0', symbolColor: '#ffffff' }, dark: { color: '#1f1f22', symbolColor: '#f1f1f4' } };
 let closeGuard = null;
 let closeReady = null;
+let unsavedChanges = false;
+let windowLanguage = 'en-AU';
 let quitting = false;
 // Pages draws its own title bar. Each system still supplies its own window buttons.
 function pagesTitleBar() {
@@ -115,10 +119,19 @@ function createWindow() {
       window: mainWindow,
       showMessageBox: options => dialog.showMessageBox(mainWindow, options),
       finish: askPageToFinish,
+      words: () => readWords(path.join(__dirname, 'window-words'), windowLanguage),
       onCancelled: () => { quitting = false; },
       onFinished: () => { if (quitting) app.quit(); }
     });
-    mainWindow.webContents.on('render-process-gone', () => closeGuard.setUnsaved(false));
+    const window = mainWindow;
+    recoverStoppedWindow({
+      window,
+      productName: 'Brightdesk Pages',
+      showMessageBox: options => dialog.showMessageBox(window, options),
+      hadUnsavedChanges: () => unsavedChanges,
+      words: () => readWords(path.join(__dirname, 'window-words'), windowLanguage)
+    });
+    window.webContents.on('render-process-gone', () => { unsavedChanges = false; closeGuard.setUnsaved(false); });
   }
   mainWindow.loadFile(path.join(__dirname, 'index.html'));
   mainWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
@@ -240,9 +253,24 @@ ipcMain.handle('terms:decline', event => {
   app.quit();
   return { ok: true };
 });
-ipcMain.handle('window:unsaved', (event, unsaved) => {
+ipcMain.handle('window:unsaved', (event, unsaved, failed) => {
   if (!senderIsMainFrame(event)) throw new Error('Invalid sender.');
-  closeGuard?.setUnsaved(unsaved === true);
+  unsavedChanges = unsaved === true;
+  closeGuard?.setUnsaved(unsavedChanges, failed);
+});
+ipcMain.handle('window:language', (event, code) => {
+  if (!senderIsMainFrame(event)) throw new Error('Invalid sender.');
+  windowLanguage = code;
+});
+ipcMain.handle('work:damaged', (event, texts, language) => {
+  if (!senderIsMainFrame(event)) throw new Error('Invalid sender.');
+  return tellDamagedWork({
+    texts,
+    productName: 'Brightdesk Pages',
+    showMessageBox: options => dialog.showMessageBox(mainWindow, options),
+    showSaveDialog: options => dialog.showSaveDialog(mainWindow, options),
+    words: readWords(path.join(__dirname, 'window-words'), language)
+  });
 });
 ipcMain.handle('window:close-ready', (event, ready) => {
   if (!senderIsMainFrame(event)) throw new Error('Invalid sender.');
