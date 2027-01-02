@@ -12,6 +12,8 @@ const os = require('node:os');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 
+// Only Pages has Advanced, and not every product has macros.
+const has = (...names) => fs.existsSync(path.join(__dirname, '..', 'src', ...names));
 const enabled = process.env.BRIGHTDESK_OFFLINE_E2E === '1';
 
 test(
@@ -48,10 +50,10 @@ test(
         'Keyboard shortcuts',
         'Check for updates',
         'Customise the ribbon',
-        'Advanced',
-        'Macros',
         'Quick Access Toolbar',
-        'Privacy'
+        'Privacy',
+        ...(has('pages-advanced-options.js') ? ['Advanced'] : []),
+        ...(has('frame', 'macros.js') ? ['Macros'] : [])
       ])
         assert.ok(seen.list.includes(name), `${name} is missing from ${seen.list.join(', ')}`);
       assert.deepEqual(

@@ -181,7 +181,11 @@
       if (toolbar.isBelow) {
         quick.before(home);
         row.append(quick);
-        document.getElementById('toolbar').after(row);
+        // Some products have the ribbon in one row with File and Share. The toolbar goes below that whole row.
+        let ribbonRow = document.getElementById('toolbar');
+        while (/^flex row/.test(`${getComputedStyle(ribbonRow.parentElement).display} ${getComputedStyle(ribbonRow.parentElement).flexDirection}`))
+          ribbonRow = ribbonRow.parentElement;
+        ribbonRow.after(row);
       } else {
         home.replaceWith(quick);
         row.remove();
