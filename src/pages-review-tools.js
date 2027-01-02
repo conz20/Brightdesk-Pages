@@ -750,6 +750,11 @@ function deletePagesCommentHere() {
   refreshPagesReview();
 }
 
+function setPagesReviewer(written) {
+  const name = String(written).trim();
+  if (pagesReview.isName(name)) localStorage.setItem(PAGES_REVIEWER_KEY, name);
+}
+
 function askPagesReviewer() {
   const { label, input } = makePagesField('Your name', pagesReviewer());
   input.maxLength = 80;

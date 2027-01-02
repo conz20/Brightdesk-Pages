@@ -117,6 +117,7 @@ function arrangePagesFileArea() {
       ].map(([format, caption, about]) => ({ caption, about, drawing: 'file', pick: () => void exportPagesAs(format) })),
       ribbon: pagesShownRibbon,
       settings: [
+        ...pagesAdvancedOptions.settings(),
         { ...window.BrightdeskPagesTypingWindow.settings(), group: 'Language', drawing: 'typing' },
         {
           title: 'View',
@@ -134,7 +135,7 @@ function arrangePagesFileArea() {
           title: 'Track changes',
           group: 'Document',
           drawing: 'review',
-          items: [{ caption: 'Name on comments and changes', about: pagesReviewer, pick: askPagesReviewer }]
+          items: [{ caption: 'Name on comments and changes', value: pagesReviewer, set: setPagesReviewer }]
         },
         {
           title: 'Ribbon and toolbar',

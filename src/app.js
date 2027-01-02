@@ -150,6 +150,8 @@ async function fingerprintPagesDocxLayoutState(doc) {
 function activeDoc() { return state.docs[state.app]; }
 function setStatus(message) { $('save-status').textContent = message; if (launchAppId === 'pages') returnToPagesSaveState(); }
 let pagesDarkPage = null;
+// The Advanced page of Options. It needs the editor, so it is made when the window is ready.
+let pagesAdvancedOptions = null;
 function applyPagesTheme() {
   state.theme = pagesTheme.normalizeTheme(state.theme);
   const dark = state.app === 'pages' && (state.view === 'workspace' || launchAppId === 'pages')
@@ -157,7 +159,7 @@ function applyPagesTheme() {
   document.documentElement.classList.toggle('pages-dark-mode', dark);
   // The page itself turns dark too, like Word. Only the screen changes, never the saved document.
   pagesDarkPage ||= window.BrightdeskPagesDarkPage?.createDarkPage({ editors: () => [...document.querySelectorAll('#editor, .pages-split-view > .editor')] });
-  pagesDarkPage?.setActive(dark);
+  pagesDarkPage?.setActive(dark && !pagesAdvancedOptions?.is('whitePage'));
   if (launchAppId === 'pages') void window.brightdesk.setTitleBarDark?.(dark)?.catch(error => console.warn('The window buttons could not be recoloured.', error));
 }
 function setPagesTheme(choice) {
@@ -2331,11 +2333,12 @@ function updatePagesRuler() {
 
   const ticks = $('pages-ruler-ticks');
   ticks.replaceChildren();
-  for (const mark of pageLayout.getRulerMarks(settings, 'cm')) {
+  const inInches = pagesAdvancedOptions?.is('units') === 'in';
+  for (const mark of pageLayout.getRulerMarks(settings, inInches ? 'in' : 'cm')) {
     const tick = document.createElement('span');
     tick.className = mark.major ? 'pages-ruler-tick is-major' : 'pages-ruler-tick';
     tick.style.left = `${mark.position / dimensions.width * 100}%`;
-    tick.setAttribute('aria-label', `${mark.value} centimetres`);
+    tick.setAttribute('aria-label', `${mark.value} ${inInches ? 'inches' : 'centimetres'}`);
     if (mark.label) {
       const label = document.createElement('span');
       label.className = 'pages-ruler-label';
@@ -2344,7 +2347,7 @@ function updatePagesRuler() {
     }
     ticks.append(tick);
   }
-  ruler.setAttribute('aria-label', `Horizontal ruler in centimetres for ${settings.size} ${settings.orientation === 'landscape' ? 'Landscape' : 'Portrait'}`);
+  ruler.setAttribute('aria-label', `Horizontal ruler in ${inInches ? 'inches' : 'centimetres'} for ${settings.size} ${settings.orientation === 'landscape' ? 'Landscape' : 'Portrait'}`);
 }
 
 let pagesPaginationTimer = null;
@@ -3792,6 +3795,19 @@ function startPagesFirstLine() {
 ['focus', 'mousedown', 'keydown'].forEach(name => editor.addEventListener(name, startPagesFirstLine));
 editor.addEventListener('blur', () => rememberPagesEditorSelection());
 editor.addEventListener('beforeinput', typePagesTextWithFormat);
+pagesAdvancedOptions = window.BrightdeskPagesAdvancedOptions.create({
+  window,
+  editor,
+  isPages: () => state.app === 'pages',
+  isTracking: () => pagesTrackingChanges(),
+  paste: () => window.brightdesk.useClipboard('paste').catch(() => setStatus('The clipboard could not be used.')),
+  setStatus,
+  rulers: () => {
+    updatePagesRuler();
+    updatePagesSideRuler();
+  },
+  theme: applyPagesTheme
+});
 editor.addEventListener('compositionstart', startPagesComposition);
 editor.addEventListener('compositionend', finishPagesComposition);
 window.BrightdeskPagesTypingWindow?.start();

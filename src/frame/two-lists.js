@@ -3,61 +3,19 @@
 // The ribbon and the toolbar of the Options tab both use it (frame/ribbon-page.js). The same file is in every product.
 ((root, factory) => {
   const api = factory();
-  if (typeof module === "object" && module.exports) module.exports = api;
+  if (typeof module === 'object' && module.exports) module.exports = api;
   else root.BrightdeskTwoLists = api;
-})(typeof window === "undefined" ? globalThis : window, () => {
-  "use strict";
+})(typeof window === 'undefined' ? globalThis : window, () => {
+  'use strict';
 
   const POPULAR = [
-    ...[
-      "Save",
-      "Undo",
-      "Redo",
-      "Cut",
-      "Copy",
-      "Paste",
-      "Format painter",
-      "Bold",
-      "Italic",
-      "Underline",
-      "Larger text",
-      "Smaller text",
-    ],
-    ...[
-      "Text colour",
-      "Highlight colour",
-      "Fill colour",
-      "Borders",
-      "Line spacing",
-      "Find",
-      "Replace",
-      "Select all",
-      "Table",
-      "Pictures",
-      "Shapes",
-    ],
-    ...[
-      "Link",
-      "Symbol",
-      "Page break",
-      "Footnote",
-      "New comment",
-      "AutoSum",
-      "Chart",
-      "New slide",
-      "New page",
-      "New task",
-      "New form",
-      "New record",
-    ],
-    ...["Read aloud", "Dictate"],
+    ...['Save', 'Undo', 'Redo', 'Cut', 'Copy', 'Paste', 'Format painter', 'Bold', 'Italic', 'Underline', 'Larger text', 'Smaller text'],
+    ...['Text colour', 'Highlight colour', 'Fill colour', 'Borders', 'Line spacing', 'Find', 'Replace', 'Select all', 'Table', 'Pictures', 'Shapes'],
+    ...['Link', 'Symbol', 'Page break', 'Footnote', 'New comment', 'AutoSum', 'Chart', 'New slide', 'New page', 'New task', 'New form', 'New record'],
+    ...['Read aloud', 'Dictate']
   ];
-  const KIND = "brightdesk-customisations";
-  const isCaption = (value) =>
-    typeof value === "string" &&
-    value.trim() === value &&
-    value.length > 0 &&
-    value.length <= 80;
+  const KIND = 'brightdesk-customisations';
+  const isCaption = value => typeof value === 'string' && value.trim() === value && value.length > 0 && value.length <= 80;
   const STYLES = `
 .bd-two-lists { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto; gap: 6px 14px; margin: 4px 0 0; }
 .bd-two-lists > label { display: grid; gap: 5px; min-width: 0; font-weight: 600; }
@@ -87,144 +45,102 @@ html .bd-options .bd-two-lists-said { grid-column: 1 / -1; min-height: 19px; mar
   }
   // The commands of every tab once, or only the ones that many people use.
   function commandsOf(tabs, extra = []) {
-    const found = new Map(extra.map((one) => [one.caption, one]));
+    const found = new Map(extra.map(one => [one.caption, one]));
     for (const tab of tabs)
       for (const group of tab.groups)
-        for (const one of group.commands)
-          if (
-            one.kind === "button" &&
-            isCaption(one.caption) &&
-            !found.has(one.caption)
-          )
-            found.set(one.caption, one);
+        for (const one of group.commands) if (one.kind === 'button' && isCaption(one.caption) && !found.has(one.caption)) found.set(one.caption, one);
     return [...found.values()];
   }
-  const popular = (commands) =>
-    POPULAR.flatMap((caption) =>
-      commands.filter((one) => one.caption === caption),
-    );
+  const popular = commands => POPULAR.flatMap(caption => commands.filter(one => one.caption === caption));
 
   // What an exported file holds, or null when it is something else.
   function readFile(text) {
     try {
       const found = JSON.parse(text);
-      return found?.kind === KIND &&
-        found.version === 1 &&
-        found.choices &&
-        typeof found.choices === "object"
-        ? found.choices
-        : null;
+      return found?.kind === KIND && found.version === 1 && found.choices && typeof found.choices === 'object' ? found.choices : null;
     } catch {
       return null;
     }
   }
-  const writeFile = (product, choices) =>
-    JSON.stringify({ kind: KIND, version: 1, product, choices }, null, 2);
+  const writeFile = (product, choices) => JSON.stringify({ kind: KIND, version: 1, product, choices }, null, 2);
 
   let styled = false;
   // `tabs` is what frame/ribbon-tree.js read. `extra` are commands that are on no tab, such as Save.
   // `right` is { label, element, sources, source }. `can` says what may be done now with what is chosen.
-  function create({
-    make,
-    tabs,
-    extra,
-    right,
-    can,
-    add,
-    remove,
-    move,
-    tools = [],
-    under = [],
-    resets,
-    file,
-  }) {
+  function create({ make, tabs, extra, right, can, add, remove, move, tools = [], under = [], resets, file }) {
     if (!styled) {
       const sheet = new CSSStyleSheet();
       sheet.replaceSync(STYLES);
       document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
       styled = true;
     }
-    const {
-      create: createTree,
-      tabLine,
-      groupLines,
-    } = window.BrightdeskRibbonTree;
-    const say = (words) => window.BrightdeskWindowWords?.say(words) ?? words;
+    const { create: createTree, tabLine, groupLines } = window.BrightdeskRibbonTree;
+    const say = words => window.BrightdeskWindowWords?.say(words) ?? words;
     const commands = commandsOf(tabs, extra);
     const often = popular(commands);
     const button = (text, action, label) => {
-      const made = make("button", { type: "button", text });
+      const made = make('button', { type: 'button', text });
       if (label) {
-        made.setAttribute("aria-label", label);
+        made.setAttribute('aria-label', label);
         made.title = label;
       }
-      made.addEventListener("click", () => {
-        tell("");
-        tell(action() || "");
+      made.addEventListener('click', () => {
+        tell('');
+        tell(action() || '');
       });
       return made;
     };
     const arrow = (path, label, step) => {
-      const made = button("", () => move(step), label);
-      const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-      svg.setAttribute("viewBox", "0 0 24 24");
-      svg.setAttribute("aria-hidden", "true");
-      const line = document.createElementNS(
-        "http://www.w3.org/2000/svg",
-        "path",
-      );
-      line.setAttribute("d", path);
+      const made = button('', () => move(step), label);
+      const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      svg.setAttribute('viewBox', '0 0 24 24');
+      svg.setAttribute('aria-hidden', 'true');
+      const line = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      line.setAttribute('d', path);
       svg.append(line);
       made.append(svg);
       return made;
     };
-    const said = make("p", { className: "bd-two-lists-said" });
-    said.setAttribute("role", "status");
-    const tell = (words) => {
+    const said = make('p', { className: 'bd-two-lists-said' });
+    said.setAttribute('role', 'status');
+    const tell = words => {
       said.textContent = words;
     };
     // A button with a small list under it, such as Reset.
     const menu = (title, choices) => {
-      const list = make("select", { className: "is-menu" }, [
-        make("option", { text: title }),
-        ...choices.map(([caption]) => make("option", { text: caption })),
+      const list = make('select', { className: 'is-menu' }, [
+        make('option', { text: title }),
+        ...choices.map(([caption]) => make('option', { text: caption }))
       ]);
-      list.setAttribute("aria-label", title);
-      list.addEventListener("change", () => {
+      list.setAttribute('aria-label', title);
+      list.addEventListener('change', () => {
         const pick = choices[list.selectedIndex - 1]?.[1];
         list.selectedIndex = 0;
-        tell("");
-        tell(pick?.() || "");
+        tell('');
+        tell(pick?.() || '');
       });
       return list;
     };
 
     /* ---------- the left list ---------- */
     const SOURCES = [
-      ...(often.length > 3 ? [["Popular commands", often]] : []),
-      [
-        "All commands",
-        [...commands].sort((a, b) =>
-          say(a.caption).localeCompare(say(b.caption)),
-        ),
-      ],
+      ...(often.length > 3 ? [['Popular commands', often]] : []),
+      ['All commands', [...commands].sort((a, b) => say(a.caption).localeCompare(say(b.caption)))]
     ];
-    const from = make("select", {}, [
-      ...SOURCES.map(([name]) => make("option", { text: name })),
-      ...(tabs.length > 1
-        ? tabs.map((tab) => make("option", { text: tab.name }))
-        : []),
+    const from = make('select', {}, [
+      ...SOURCES.map(([name]) => make('option', { text: name })),
+      ...(tabs.length > 1 ? tabs.map(tab => make('option', { text: tab.name })) : [])
     ]);
     const list = createTree({
-      label: "Commands",
+      label: 'Commands',
       choose: () => update(),
-      press: () => addButton.click(),
+      press: () => addButton.click()
     });
     const lineOf = ({ caption, picture }) => ({
       key: `all/${caption}`,
       name: caption,
       caption,
-      picture,
+      picture
     });
     function drawCommands() {
       const source = SOURCES[from.selectedIndex];
@@ -232,24 +148,22 @@ html .bd-options .bd-two-lists-said { grid-column: 1 / -1; min-height: 19px; mar
       else {
         const tab = tabs[from.selectedIndex - SOURCES.length];
         const groups = tab.groups
-          .map((group) => ({
+          .map(group => ({
             ...group,
-            commands: group.commands.filter(
-              (one) => one.kind === "button" && isCaption(one.caption),
-            ),
+            commands: group.commands.filter(one => one.kind === 'button' && isCaption(one.caption))
           }))
-          .filter((group) => group.commands.length);
+          .filter(group => group.commands.length);
         list.draw(groupLines(groups, tab.id), { allOpen: true });
       }
       update();
     }
-    from.addEventListener("change", drawCommands);
+    from.addEventListener('change', drawCommands);
 
     const chosen = () => list.chosen()?.caption;
-    const addButton = button("Add »", () => add(chosen()), "Add");
-    const removeButton = button("« Remove", remove, "Remove");
-    const up = arrow("M6 15l6-6 6 6", "Move up", -1);
-    const down = arrow("M6 9l6 6 6-6", "Move down", 1);
+    const addButton = button('Add »', () => add(chosen()), 'Add');
+    const removeButton = button('« Remove', remove, 'Remove');
+    const up = arrow('M6 15l6-6 6 6', 'Move up', -1);
+    const down = arrow('M6 9l6 6 6-6', 'Move down', 1);
     function update() {
       const may = can(chosen());
       addButton.disabled = !chosen() || !may.add;
@@ -260,64 +174,51 @@ html .bd-options .bd-two-lists-said { grid-column: 1 / -1; min-height: 19px; mar
 
     /* ---------- keeping the choices in a file ---------- */
     function takeOut() {
-      const link = make("a", {
+      const link = make('a', {
         href: URL.createObjectURL(
           new Blob([writeFile(file.product, file.read())], {
-            type: "application/json",
-          }),
+            type: 'application/json'
+          })
         ),
-        download: `${file.name}.json`,
+        download: `${file.name}.json`
       });
       link.click();
       setTimeout(() => URL.revokeObjectURL(link.href), 10000);
     }
     function takeIn() {
-      const picker = make("input", {
-        type: "file",
-        accept: ".json,application/json",
+      const picker = make('input', {
+        type: 'file',
+        accept: '.json,application/json'
       });
-      picker.addEventListener("change", async () => {
+      picker.addEventListener('change', async () => {
         const choices = readFile(await picker.files[0].text());
-        tell(
-          choices
-            ? file.write(choices) || ""
-            : "This is not a file with customisations.",
-        );
+        tell(choices ? file.write(choices) || '' : 'This is not a file with customisations.');
         update();
       });
       picker.click();
     }
 
-    const element = make("div", { className: "bd-two-lists" }, [
-      make("label", { className: "is-left" }, [
-        make("span", { text: "Choose commands from" }),
-        from,
-      ]),
-      make("label", { className: "is-right" }, [
-        make("span", { text: right.label }),
-        right.source,
-      ]),
+    const element = make('div', { className: 'bd-two-lists' }, [
+      make('label', { className: 'is-left' }, [make('span', { text: 'Choose commands from' }), from]),
+      make('label', { className: 'is-right' }, [make('span', { text: right.label }), right.source]),
       list.element,
-      make("div", { className: "bd-two-lists-middle" }, [
-        addButton,
-        removeButton,
-      ]),
+      make('div', { className: 'bd-two-lists-middle' }, [addButton, removeButton]),
       right.element,
-      make("div", { className: "bd-two-lists-order" }, [up, down]),
-      make("div", { className: "bd-two-lists-tools is-left" }, under),
-      make("div", { className: "bd-two-lists-tools is-right" }, [
+      make('div', { className: 'bd-two-lists-order' }, [up, down]),
+      make('div', { className: 'bd-two-lists-tools is-left' }, under),
+      make('div', { className: 'bd-two-lists-tools is-right' }, [
         ...tools,
-        resets && menu("Reset", resets),
+        resets && menu('Reset', resets),
         file &&
-          menu("Import/Export", [
-            ["Import customisations", takeIn],
-            ["Export customisations", takeOut],
-          ]),
+          menu('Import/Export', [
+            ['Import customisations', takeIn],
+            ['Export customisations', takeOut]
+          ])
       ]),
-      said,
+      said
     ]);
-    list.element.classList.add("is-left");
-    right.element.classList.add("is-right");
+    list.element.classList.add('is-left');
+    right.element.classList.add('is-right');
     drawCommands();
     return Object.freeze({ element, update, tell });
   }
@@ -329,6 +230,6 @@ html .bd-options .bd-two-lists-said { grid-column: 1 / -1; min-height: 19px; mar
     popular,
     readFile,
     writeFile,
-    create,
+    create
   });
 });

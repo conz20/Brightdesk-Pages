@@ -119,15 +119,10 @@ test('every word of the tab is in every language', () => {
 
 test('the list on the left has the order of Word, and every page is in it once', () => {
   const { PAGES, LIST } = require('../src/frame/settings-pages.js');
-  assert.deepEqual(LIST[0].filter(id => ['general', 'display', 'proofing', 'save', 'language', 'accessibility', 'advanced'].includes(id)), [
-    'general',
-    'display',
-    'proofing',
-    'save',
-    'language',
-    'accessibility',
-    'advanced'
-  ]);
+  assert.deepEqual(
+    LIST[0].filter(id => ['general', 'display', 'proofing', 'save', 'language', 'accessibility', 'advanced'].includes(id)),
+    ['general', 'display', 'proofing', 'save', 'language', 'accessibility', 'advanced']
+  );
   assert.deepEqual(LIST[1].slice(0, 2), ['ribbon', 'toolbar']);
   assert.deepEqual(LIST.flat().sort(), PAGES.map(page => page.id).sort());
 });

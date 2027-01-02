@@ -104,6 +104,9 @@ html .bd-options-tick input[type="checkbox"] { flex: none; width: 17px; height: 
 .bd-options-choice { padding: 3px 12px; }
 html .bd-options select { box-sizing: border-box; min-width: 240px; max-width: 100%; height: 34px; padding: 0 9px; color: var(--fa-ink); background: var(--fa-field); border: 1px solid var(--fa-rule); border-radius: 6px; }
 .bd-options option { color: #1f1f24; background: #fff; }
+.bd-options-named { display: grid; grid-template-columns: minmax(150px, 260px) minmax(0, 300px); align-items: center; gap: 4px 14px; min-height: 38px; margin: 0; padding: 0 12px; }
+html .bd-options .bd-options-named :is(select, input) { width: 100%; min-width: 0; }
+html .bd-options input[type="text"] { box-sizing: border-box; height: 34px; padding: 0 10px; color: var(--fa-ink); background: var(--fa-field); border: 1px solid var(--fa-rule); border-radius: 6px; }
 .bd-options-more { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin: 6px 12px; }
 .bd-options-more small { color: var(--fa-quiet); font-size: 12.5px; }
 html .bd-options :is(.bd-options-more, .bd-options-foot) button { min-width: 92px; min-height: 32px; padding: 5px 15px; background: var(--fa-field); border: 1px solid var(--fa-rule); }
@@ -163,7 +166,9 @@ html .bd-options .bd-options-foot .is-main:hover { background: var(--fa-fill); f
   // Remembers how everything is now. What it gives back puts all of it back, and touches nothing that is still the same.
   function remember(items) {
     const were = items.filter(item => item.current).map(item => ({ item, was: Boolean(item.current()) }));
+    const values = items.filter(item => item.value).map(item => ({ item, was: item.value() }));
     return () => {
+      for (const { item, was } of values) if (item.value() !== was) item.set(was);
       for (const { item, was } of were) if (Boolean(item.current()) !== was && (was || !item.isOneOf)) item.pick();
     };
   }
@@ -367,6 +372,22 @@ html .bd-options .bd-options-foot .is-main:hover { background: var(--fa-fill); f
       list.addEventListener('change', () => items[list.selectedIndex].pick());
       return make('div', { className: 'bd-options-choice' }, [list]);
     }
+    // A name with a list or a field behind it. What the product keeps is what is shown.
+    function named(item) {
+      const field = item.options
+        ? make(
+            'select',
+            {},
+            item.options.map(([value, text]) => make('option', { value, text, selected: value === item.value() }))
+          )
+        : make('input', { type: 'text', value: item.value(), maxLength: 80 });
+      if (!item.options) field.dataset.ownWords = '';
+      field.addEventListener('change', () => {
+        item.set(field.value);
+        field.value = item.value();
+      });
+      return make('label', { className: 'bd-options-named' }, [make('span', { text: item.caption }), field]);
+    }
     const more = item =>
       make('div', { className: 'bd-options-more' }, [
         button(item.caption, item.stays ? item.pick : leave(item.pick)),
@@ -383,7 +404,7 @@ html .bd-options .bd-options-foot .is-main:hover { background: var(--fa-fill); f
       const inside = [
         about && make('p', { text: about }),
         oneOf.length && choice(oneOf, title),
-        ...others.map(item => (item.current ? tick(item) : more(item))),
+        ...others.map(item => (item.value ? named(item) : item.current ? tick(item) : more(item))),
         choose && make('div', { className: 'bd-options-choice' }, [choose()]),
         ...(list ? list() : [])
       ].filter(Boolean);
