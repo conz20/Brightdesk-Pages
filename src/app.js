@@ -2207,6 +2207,7 @@ function renderToolbar() {
       if (launchAppId === 'pages') addButton(view, label('focusMode'), togglePagesFocusMode);
       else addButton(view, label('focusMode'), () => { state.focusMode = !state.focusMode; $('workspace').classList.toggle('focus-mode', state.focusMode);
     $('workspace').classList.toggle('todo-mode', state.app === 'todo'); });
+      if (launchAppId === 'pages') addPagesMacroTools(toolbar);
     }
   } else if (app === 'sheets') {
     if (tab === 'home') {
@@ -3329,7 +3330,8 @@ async function changeDisplayLanguage(code, byPerson = true) {
   }
   state.displayLanguage = code; localStorage.setItem('brightdesk-display-language', code);
   await refreshLanguageData();
-  render();
+  // On a first start-up this follows the computer's language, possibly while a person is already typing.
+  drawKeepingTypingPlace(render);
 }
 async function changeProofingLanguage(code, byPerson = true) {
   if (!installedPack(code)) return;
@@ -4004,7 +4006,7 @@ window.addEventListener('beforeunload', () => stopPagesReadAloud(false));
 window.addEventListener('blur', () => { void flushPageRecovery(); });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') void flushPageRecovery(); });
 
-loadLocal();startAutosave();arrangePagesWindow();startPagesMiniToolbar();showPagesSaveState({ enabled: pagesAutosave.isEnabled(), unsaved: false, failed: false });window.brightdesk.onFinishClose?.(finishPagesClose);$('platform').textContent=`Brightdesk desktop · ${window.brightdesk.platform}`;
+loadLocal();startAutosave();startPagesMacros();arrangePagesWindow();startPagesMiniToolbar();showPagesSaveState({ enabled: pagesAutosave.isEnabled(), unsaved: false, failed: false });window.brightdesk.onFinishClose?.(finishPagesClose);$('platform').textContent=`Brightdesk desktop · ${window.brightdesk.platform}`;
 (async()=>{
   try {
     const version = await window.brightdesk.getVersion();
@@ -4016,14 +4018,15 @@ loadLocal();startAutosave();arrangePagesWindow();startPagesMiniToolbar();showPag
   // Draw the work before asking for the fonts. Listing them can take many seconds, and until the page is drawn
   // there is nothing to type in, so words typed early would be lost.
   drawKeepingTypingPlace(render);
+  try { await refreshRecoveryCandidate(); } catch(error) { console.error('Recovery copies could not be checked.',error); }
+  // A file opened from the computer, such as by double-clicking it, does not wait for the fonts either.
+  if (launchAppId === 'pages') {
+    window.brightdesk.onFileWaiting(openWaitingPagesFile);
+    void openWaitingPagesFile();
+  }
   state.fontFamilies = await readFontFamilies();
   applyTypingFont();
   try { await followComputerLanguage(); } catch (error) { console.warn('The language of this computer could not be used.', error); }
-  try { await refreshRecoveryCandidate(); } catch(error) { console.error('Recovery copies could not be checked.',error); }
   // The page is already on screen. Drawing it again would close an open font list and forget a font just picked.
   if (state.view !== 'workspace') render();
-  if (launchAppId === 'pages') {
-    window.brightdesk.onFileWaiting(openWaitingPagesFile);
-    await openWaitingPagesFile();
-  }
 })();

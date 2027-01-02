@@ -60,6 +60,17 @@ Commit `4682783c7c5db51588449b0d4b3fa98555740320`, Node.js 26.14.0, Rust 1.101.0
 | [Build native document engine (mac)](https://github.com/conz20/Brightdesk-Pages/actions/runs/50559958623/job/156009268467) | success | Engine started offline and laid out a document; the product launched and restarted |
 | [Build linux desktop installer](https://github.com/conz20/Brightdesk-Pages/actions/runs/50559958623/job/156009268464) | success | Engine checked and started from the installer's own package |
 
+## Macros, 1 January 2027
+
+Branch `feat/macros`, made from main at `151bcafd333aaab903ad0bc1dc1110b3ff6952a4`.
+
+- **What it does:** records what somebody does in Brightdesk Pages and does it again. The list is kept in this product's own storage on this computer. No request is made to record, keep or run a macro, and none is read from a file.
+- **Commands and results (Linux x86_64 container, Node.js 26.15.1, Electron from package-lock):**
+  - `node --test tests/macros.test.js`: all 8 passed.
+  - `BRIGHTDESK_OFFLINE_E2E=1 xvfb-run -a node --test tests/macros.e2e.test.js`: 1 of 1 passed. A real window with the network off records a macro with real typing and clicks and runs it again. No request was attempted.
+  - `npm test`, with main at `43bac22` merged in: 1343 tests: 1321 passed, 0 failed, 22 skipped.
+- **Windows and macOS:** outstanding until the checks have run there.
+
 ## Installed product evidence, 20 December 2026
 
 `node scripts/verify-installer.js <win|mac|linux> <installer folder>` installs the finished installer, makes work through the product's own window with the internet cut off, ends the program without warning, opens it again, loses and regains the connection, installs again over the top, checks the work is still there, and uninstalls. Node.js 26.14.0, Electron 45.8.0.
@@ -123,3 +134,12 @@ Branch `fix/typing-after-start-redraw-2027-01-01`.
 - **Test:** `tests/pages-slow-start.e2e.test.js` holds the list of fonts back and types meanwhile. Both checks fail without the change and pass with it (Linux x86_64 container, Node.js 26.15.1). `npm test`: 1229 tests, 1207 passed, 0 failed, 22 skipped. `npm run test:offline`: 18 of 18 passed.
 - **Windows:** the first version of this change failed the offline check on GitHub ("dsEarly wor"), because a US English computer changes its menu language since the English variants were added. Setting the language before drawing cures it on Linux; the Windows check has to run again.
 - **macOS:** the installed check passed on Apple silicon with the first version of this change (commit fc084fb, run 52994883368). It is outstanding for the version joined with #467.
+
+## Opening a double-clicked file before the fonts are listed, 1 January 2027
+
+Branch `fix/open-file-before-fonts-2027-01-01`.
+
+- **What went wrong:** a file opened from the computer was opened only after the list of fonts had arrived. Section 4 of the contract says that opening must not wait for a font, and listing them can take many seconds.
+- **What changed:** the file is opened as soon as the window has been drawn. The fonts are read meanwhile.
+- **Test:** `tests/pages-slow-start.e2e.test.js` starts the product with a real file and holds the list of fonts back. It fails without the change and passes with it (Linux x86_64 container, Node.js 26.15.1).
+- **Windows and macOS:** outstanding until the offline checks have run there with this change.

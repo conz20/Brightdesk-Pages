@@ -69,6 +69,17 @@ async function work(window) {
   const words = () => run("editor.innerText.trim()");
 
   await until(() => fontListsWaiting > 0, "Asking for the fonts");
+  if (waitingFile) {
+    // A file opened from the computer is shown while the list of fonts is still held back.
+    const isOpen = () => run(`JSON.stringify(state.docs.pages).includes("Waiting words")`);
+    const end = Date.now() + 15000;
+    while (!(await isOpen()) && Date.now() < end) await wait(100);
+    const openedBeforeFonts = await isOpen();
+    letFontsGo();
+    await until(() => run("state.fontFamilies.length > 0"), "Reading the fonts");
+    await wait(1500);
+    return { openedBeforeFonts, stillOpen: await isOpen() };
+  }
   await wait(1500);
   // The window opens on Home. Esc goes straight to the work.
   const home = `[...document.querySelectorAll('[data-page="home"][aria-current="page"]')].some(item => item.getClientRects().length > 0)`;
@@ -100,6 +111,10 @@ async function work(window) {
   contents.debugger.detach();
   return result;
 }
+
+// Windows and Linux start the program with the name of a file that was double-clicked.
+const waitingFile = process.env.BRIGHTDESK_SLOW_START_FILE;
+if (waitingFile) process.argv.push(waitingFile);
 
 let started = false;
 app.on("browser-window-created", (_event, window) => {
