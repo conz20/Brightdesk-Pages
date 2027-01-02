@@ -2,6 +2,7 @@
 
 const { validateWordprocessingModel } = require('./docx-wordprocessing-model');
 const { paragraphFontStyle } = require('./word-fonts');
+const { createParagraphLooks } = require('./word-spacing');
 
 function unsupported(reason) {
   return { supported: false, reason, bindings: [], edits: [] };
@@ -71,10 +72,12 @@ function validateSimpleSourceModel(value) {
   return { source, runs };
 }
 
-// The words may carry the font the file already gives them. Any other font is a change this mapping cannot save.
-function isSimpleProjectionParagraph(item, source, paragraph) {
+// The words may carry the font the file already gives them, and the paragraph its spacing. Any other look is a
+// change this mapping cannot save.
+function isSimpleProjectionParagraph(item, source, paragraph, look) {
   return Boolean(item && typeof item === 'object' &&
     (!item.fontStyle || item.fontStyle === paragraphFontStyle(source, paragraph)) &&
+    (item.paragraphStyle === undefined || item.paragraphStyle === look) &&
     typeof item.tagName === 'string' &&
     ['p', 'h1', 'h2', 'h3'].includes(item.tagName.toLowerCase()) &&
     typeof item.text === 'string' &&
@@ -88,12 +91,13 @@ function createDocxSourceParagraphBindings(model, projection) {
     return unsupported('The editor paragraph structure no longer matches the original Word document.');
   }
 
+  const lookOf = createParagraphLooks(validated.source);
   const bindings = [];
   for (let index = 0; index < projection.length; index++) {
     const item = projection[index];
     const paragraph = validated.source.body.blocks[index];
     const expectedTag = expectedParagraphTag(paragraph);
-    if (!expectedTag || !isSimpleProjectionParagraph(item, validated.source, paragraph) || item.tagName.toLowerCase() !== expectedTag ||
+    if (!expectedTag || !isSimpleProjectionParagraph(item, validated.source, paragraph, lookOf(index)) || item.tagName.toLowerCase() !== expectedTag ||
         item.text !== validated.runs[index].text) {
       return unsupported('The editor projection does not exactly match the original simple Word paragraphs.');
     }
@@ -113,12 +117,13 @@ function buildDocxTextEditsFromProjection(model, projection) {
     return unsupported('The editor paragraph count changed; safe DOCX text editing is unavailable.');
   }
 
+  const lookOf = createParagraphLooks(validated.source);
   const edits = [];
   for (let index = 0; index < projection.length; index++) {
     const item = projection[index];
     const paragraph = validated.source.body.blocks[index];
     const expectedTag = expectedParagraphTag(paragraph, validated.source.styles);
-    if (!expectedTag || !isSimpleProjectionParagraph(item, validated.source, paragraph) ||
+    if (!expectedTag || !isSimpleProjectionParagraph(item, validated.source, paragraph, lookOf(index)) ||
         item.sourceParagraphIndex !== index ||
         item.tagName.toLowerCase() !== expectedTag) {
       return unsupported('The editor paragraphs were added, removed, reordered, reformatted or structurally changed.');

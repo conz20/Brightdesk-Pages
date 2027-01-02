@@ -7,6 +7,7 @@ const os = require("node:os");
 const path = require("node:path");
 const JSZip = require("jszip");
 const { openOfficeFile, exportOfficeFile } = require("../src/file-service");
+const { withoutSpacing } = require("./without-spacing");
 const {
   wordprocessingModelToHtml,
 } = require("../src/docx-wordprocessing-html");
@@ -80,7 +81,7 @@ async function open(body, { defaults = SCRIPT_DEFAULTS, minor = "" } = {}) {
         model = source;
       },
     });
-    return { html: result.html, model };
+    return { html: withoutSpacing(result.html), model };
   });
 }
 
@@ -174,7 +175,7 @@ test("the fonts of each script come back after saving to Word and opening again"
     );
     const zip = await JSZip.loadAsync(fs.readFileSync(file));
     return {
-      html: (await openOfficeFile(file)).html,
+      html: withoutSpacing((await openOfficeFile(file)).html),
       xml: await zip.file("word/document.xml").async("string"),
     };
   });

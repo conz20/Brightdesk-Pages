@@ -15,7 +15,8 @@ function refreshPagesLooks() {
   const rules = pagesLooks.styleSheet({
     borders: used('data-pages-border'),
     shades: used('data-pages-shade'),
-    pictures: used('data-pages-picture')
+    pictures: used('data-pages-picture'),
+    rooms: used('data-pages-room')
   });
   if (rules === pagesLookRules) return;
   pagesLookRules = rules;

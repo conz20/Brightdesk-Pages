@@ -331,4 +331,4 @@ function createRunFontStyle(model) {
   };
 }
 
-module.exports = { createWordFontCarrier, createRunFontStyle, paragraphFontStyle, cellParts, tableBandSizes, scriptRuns };
+module.exports = { createFontResolver, inAttribute, wordFontStyle, createWordFontCarrier, createRunFontStyle, paragraphFontStyle, cellParts, tableBandSizes, scriptRuns };

@@ -276,7 +276,7 @@ function paragraphIsEditable(paragraph, wordNamespace) {
     return false;
   }
   return paragraph.children.every(child =>
-    child.namespaceUri === wordNamespace && ['pPr', 'r', 'proofErr', 'bookmarkStart', 'bookmarkEnd'].includes(child.localName)
+    child.namespaceUri === wordNamespace && ['pPr', 'r', 'proofErr', 'bookmarkStart', 'bookmarkEnd', 'commentRangeStart', 'commentRangeEnd'].includes(child.localName)
   );
 }
 

@@ -3,6 +3,7 @@
 
 const docx = require('docx');
 const { createWordWriter } = require('./pages-review');
+const { spacingForWord } = require('./word-spacing');
 const { normalizeRunning, pieces, PLACES } = require('./pages-running');
 const { paper } = require('./pages-formats');
 const labels = require('./pages-labels');
@@ -161,7 +162,7 @@ async function writeWord({ rich, page, title = '', running, extras }) {
       tabStops: block.tabs ? tabsOf(block) : undefined,
       alignment: ALIGN[block.align] ? docx.AlignmentType[ALIGN[block.align]] : undefined,
       indent: block.type === 'quote' ? { left: 720, right: 720 } : block.indent ? { left: block.indent * 15 } : undefined,
-      spacing: block.tight ? { before: 0, after: 0 } : undefined,
+      spacing: block.tight ? { before: 0, after: 0 } : spacingForWord(block.spacing, block.runs?.find(run => run.font)?.font),
       numbering: numbered
         ? {
             reference: Object.hasOwn(LEVELS, block.scheme || '') ? block.scheme : block.list,
@@ -198,6 +199,7 @@ async function writeWord({ rich, page, title = '', running, extras }) {
     const wide = Math.max(1, ...block.rows.map(row => row.length));
     const shares = block.columns?.length === wide ? block.columns : Array(wide).fill(100 / wide);
     const widths = shares.map(share => Math.floor((room * share) / 100));
+    const [top, right, bottom, left] = block.room ? block.room.map(side => Math.round(side * 15)) : [80, 110, 80, 110];
     const none = { style: docx.BorderStyle.NONE, size: 0, color: 'auto' };
     const edge = line => (line ? { style: docx.BorderStyle.SINGLE, size: line.width * 6, color: line.colour } : none);
     const makeCell = (row, column) => {
@@ -211,13 +213,13 @@ async function writeWord({ rich, page, title = '', running, extras }) {
         part.runs.forEach(run => Object.assign(run, look?.bold ? { bold: true } : {}, ink && !run.color ? { color: ink } : {}))
       );
       // The space around the words comes from the box, as on the page.
-      if (inside.length === 1 && inside[0].type === 'p') inside[0].tight = true;
+      if (!block.room && inside.length === 1 && inside[0].type === 'p') inside[0].tight = true;
       const fill = shade || look?.fill;
       return [
         new docx.TableCell({
           columnSpan: across > 1 ? across : undefined,
           rowSpan: down > 1 ? down : undefined,
-          margins: { top: 80, bottom: 80, left: 110, right: 110 },
+          margins: { top, bottom, left, right },
           width: { size: widths.slice(column, column + across).reduce((sum, width) => sum + width, 0), type: docx.WidthType.DXA },
           shading: fill ? { type: docx.ShadingType.CLEAR, color: 'auto', fill } : undefined,
           borders: look ? { top: edge(look.borders.t), bottom: edge(look.borders.b), left: edge(look.borders.l), right: edge(look.borders.r) } : undefined,

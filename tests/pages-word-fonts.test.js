@@ -8,6 +8,7 @@ const path = require("node:path");
 const vm = require("node:vm");
 const JSZip = require("jszip");
 const { exportOfficeFile, openOfficeFile } = require("../src/file-service");
+const { withoutSpacing } = require("./without-spacing");
 const { createWordFontCarrier } = require("../src/word-fonts");
 const {
   wordprocessingModelToHtml,
@@ -29,7 +30,8 @@ async function roundTrip(rich, change) {
       );
       fs.writeFileSync(file, await zip.generateAsync({ type: "nodebuffer" }));
     }
-    return await openOfficeFile(file);
+    const opened = await openOfficeFile(file);
+    return { ...opened, html: withoutSpacing(opened.html) };
   } finally {
     fs.rmSync(folder, { recursive: true, force: true });
   }

@@ -119,11 +119,24 @@ window.BrightdeskPagesRichText = (() => {
     const own = /^pages-own-([a-z0-9]+)$/.exec(element.className)?.[1];
     return look ? { look } : own ? { own } : ['pages-doc-no-spacing', 'pages-index-letter', 'pages-index-entry', 'pages-index-below', 'pages-figure-entry'].includes(element.className) ? { tight: true } : {};
   }
+  // The line height and the gaps that the paragraph itself has. Only Word files take them.
+  function spacingOf({ style }) {
+    const gap = value => (/px$/.test(value || '') ? parseFloat(value) : undefined);
+    const before = gap(style?.marginTop);
+    const after = gap(style?.marginBottom);
+    const spacing = {
+      ...(before === undefined ? {} : { before }),
+      ...(after === undefined ? {} : { after }),
+      ...(style?.lineHeight ? { line: style.lineHeight } : {})
+    };
+    return Object.keys(spacing).length ? { spacing } : {};
+  }
   // A place that something points at, and where the Tab key stops.
   function marksOf(element) {
     const tabs = element.getAttribute?.('data-pages-tabs');
     const indent = element.className === 'pages-index-below' ? 24 : Math.min(1200, Math.round(parseFloat(element.style?.marginLeft) || 0));
     return {
+      ...spacingOf(element),
       ...(/^pages-(heading|caption)-/.test(element.id) ? { anchor: element.id } : {}),
       ...(tabs ? { tabs } : {}),
       ...(element.getAttribute?.('data-pages-border') ? { border: element.getAttribute('data-pages-border') } : {}),
@@ -221,6 +234,7 @@ window.BrightdeskPagesRichText = (() => {
           }
         : {}),
       ...(attribute('data-pages-columns') ? { columns: pagesLooks.readColumns(attribute('data-pages-columns')) } : {}),
+      ...(pagesLooks.readRoom(attribute('data-pages-room')) ? { room: pagesLooks.readRoom(attribute('data-pages-room')) } : {}),
       ...(table.tHead ? { heads: rows.filter(row => row.parentElement.tagName === 'THEAD').length } : {}),
       spans,
       rows: spans.map((line, row) =>
@@ -249,7 +263,7 @@ window.BrightdeskPagesRichText = (() => {
       blocks.push(
         line(
           inside.filter(node => !node.matches?.('ul, ol')),
-          { list: kind, level, ...label }
+          { list: kind, level, ...label, ...spacingOf(item) }
         )
       );
       inside.filter(node => node.matches?.('ul, ol')).forEach(node => readList(node, blocks, level + 1, scheme, path()));

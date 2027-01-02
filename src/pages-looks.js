@@ -418,6 +418,12 @@
     return widths.map(width => Math.max(1, Math.round((width / sum) * 1000) / 10)).join(' ');
   };
 
+  // The room around the words in the boxes of a table from a Word file: top, right, bottom and left, in pixels.
+  function readRoom(written) {
+    const sides = /^\d{1,3}(?:\.\d)?(?: \d{1,3}(?:\.\d)?){3}$/.test(written || '') ? written.split(' ').map(Number) : [];
+    return sides.length === 4 && sides.every(side => side <= 200) ? sides : null;
+  }
+
   /* ---------- what may stay in the text ---------- */
   const LINED = ['P', 'H1', 'H2', 'H3', 'BLOCKQUOTE'];
   const CHECKS = {
@@ -429,6 +435,7 @@
     'data-pages-hue': (tag, value) => tag === 'TABLE' && Object.hasOwn(HUES, value),
     'data-pages-parts': (tag, value) => tag === 'TABLE' && Boolean(value) && readParts(value) !== null,
     'data-pages-columns': (tag, value) => tag === 'TABLE' && readColumns(value) !== null,
+    'data-pages-room': (tag, value) => tag === 'TABLE' && readRoom(value) !== null,
     'data-pages-formula': (tag, value) => tag === 'SPAN' && FORMULA.test(value),
     'data-pages-number': (tag, value) => tag === 'SPAN' && Object.hasOwn(NUMBERS, value),
     'data-pages-effect': (tag, value) => tag === 'SPAN' && ['shadow', 'glow', 'outline'].includes(value)
@@ -436,7 +443,7 @@
   const isLookAttribute = (tag, name, value) => Object.hasOwn(CHECKS, name) && CHECKS[name](tag, value);
 
   // The rules for every border, colour and picture look that the document uses.
-  function styleSheet({ borders = [], shades = [], pictures = [] }) {
+  function styleSheet({ borders = [], shades = [], pictures = [], rooms = [] }) {
     const rules = [];
     for (const written of borders) {
       const border = readBorder(written);
@@ -455,6 +462,12 @@
     for (const written of pictures) {
       const look = readPicture(written);
       if (look) rules.push(`.editor [data-pages-picture="${written}"]{filter:${pictureFilter(look)}}`);
+    }
+    for (const written of rooms) {
+      const room = readRoom(written);
+      // Pages measures a copy of the table whose rows are not in a group.
+      const boxes = ['', ' > *'].map(group => `.editor table[data-pages-room="${written}"]${group} > tr > :is(td,th)`);
+      if (room) rules.push(`${boxes.join(',')}{padding:${room.map(side => `${side}px`).join(' ')}}`);
     }
     return rules.join('\n');
   }
@@ -487,6 +500,7 @@
     sortOrder,
     readColumns,
     writeColumns,
+    readRoom,
     isLookAttribute,
     isDark,
     styleSheet

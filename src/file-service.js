@@ -5,8 +5,13 @@ const { TextDecoder } = require('node:util');
 const appCatalog = require('./app-catalog');
 const { writeWord } = require('./pages-word-writer');
 const { createWordFontCarrier } = require('./word-fonts');
+const { createWordComments } = require('./word-comments');
+const { createWordPictures } = require('./word-pictures');
+const { createWordPages, pageFromWord } = require('./word-page');
+const { createWordSpacing } = require('./word-spacing');
+const { createWordTables } = require('./word-tables');
 const { notesFromWord, notesForWeb, runningFromWord } = require('./pages-running');
-const { inspectDocxPackage } = require('./docx-package-inspection');
+const { inspectDocxPackage, WARNING_MESSAGES } = require('./docx-package-inspection');
 const { inspectDocxOpcPackage } = require('./docx-opc-inventory');
 const { assertSafeDocxRelationships } = require('./docx-relationship-safety');
 const { readWordprocessingDocument, validateWordprocessingModel } = require('./docx-wordprocessing-model');
@@ -21,6 +26,8 @@ const MAX_PROJECT_BYTES = 50 * 1024 * 1024;
 const MAX_WORDCRAFT_DOCX_EXPORT_BYTES = 50 * 1024 * 1024;
 const MAX_WORDCRAFT_DOCX_CHUNK_BYTES = 256 * 1024;
 const MAX_DOCUMENT_TEXT_BYTES = 10 * 1024 * 1024;
+// The converter leaves underlining out unless asked. Pages has three heading levels, so deeper ones become the third.
+const WORD_LOOKS = ['u => u', ...[4, 5, 6].map(level => `p[style-name='heading ${level}'] => h3:fresh`)];
 const MAX_DOCX_UNCOMPRESSED_BYTES = 200 * 1024 * 1024;
 const MAX_SHEET_CELLS = 250_000;
 const MAX_SLIDES = 2_000;
@@ -369,6 +376,7 @@ async function openOfficeFile(filePath, options = {}) {
     });
     const importWarnings = inspection.warnings.map(item => item.message).filter(Boolean);
     let html = null;
+    let pictures = [];
     let conversionMessages = [];
 
     // Mammoth's converter expects the conventional /word/document.xml path and
@@ -379,8 +387,41 @@ async function openOfficeFile(filePath, options = {}) {
       try {
         const mammoth = require('mammoth');
         const fonts = createWordFontCarrier(docxSourceModel);
-        const result = await mammoth.convertToHtml({ buffer }, { includeEmbeddedStyleMap: false, ...fonts.options });
-        html = fonts.finish(notesFromWord(result.value), MAX_DOCUMENT_TEXT_BYTES);
+        const wordPages = createWordPages(docxSourceModel);
+        const wordSpacing = createWordSpacing(docxSourceModel);
+        const wordTables = createWordTables(docxSourceModel);
+        const documentXml = await zip.file('word/document.xml').async('string');
+        const wordPictures = createWordPictures(documentXml);
+        const wordComments = await createWordComments(async name => (await zip.file(name)?.async('string')) ?? null, documentXml);
+        let source = buffer;
+        if (wordComments) {
+          const marked = await JSZip.loadAsync(buffer);
+          marked.file('word/document.xml', wordComments.documentXml);
+          source = await marked.generateAsync({ type: 'nodebuffer', compression: 'STORE' });
+        }
+        const result = await mammoth.convertToHtml(
+          { buffer: source },
+          {
+            includeEmbeddedStyleMap: false,
+            ...fonts.options,
+            styleMap: [...fonts.options.styleMap, ...WORD_LOOKS, ...wordPages.styleMap],
+            convertImage: mammoth.images.imgElement(wordPictures.convert),
+            transformDocument: document => {
+              const styled = fonts.options.transformDocument(document);
+              wordPictures.match(styled);
+              return wordPages.transformDocument(wordSpacing.transformDocument(wordTables.transformDocument(styled)));
+            }
+          }
+        );
+        html = wordPages.finish(fonts.finish(notesFromWord(result.value), MAX_DOCUMENT_TEXT_BYTES));
+        html = wordTables.finish(wordSpacing.finish(html, MAX_DOCUMENT_TEXT_BYTES));
+        if (wordComments) {
+          const commented = wordComments.finish(html, MAX_DOCUMENT_TEXT_BYTES);
+          html = commented.html;
+          const notShown = importWarnings.indexOf(WARNING_MESSAGES.comments);
+          if (commented.complete && notShown >= 0) importWarnings.splice(notShown, 1);
+        }
+        pictures = wordPictures.large;
         if (result.messages.some(item => /^Unrecognised (?:paragraph|run|table) style/.test(item.message)))
           conversionMessages = ['Some Word styles look different in Pages.'];
       } catch (error) {
@@ -433,6 +474,7 @@ async function openOfficeFile(filePath, options = {}) {
     } catch {
       importWarnings.push('The header and footer of this Word file could not be read.');
     }
+    const page = pageFromWord(docxSourceModel);
     let docxSourceId;
     if (typeof options.retainDocxPackage === 'function') {
       try {
@@ -458,6 +500,8 @@ async function openOfficeFile(filePath, options = {}) {
       html,
       importWarnings: importWarnings.slice(0, 20),
       docxLossReport: inspection.lossReport,
+      ...(pictures.length ? { pictures } : {}),
+      ...(page ? { page } : {}),
       ...(running ? { running } : {}),
       ...(facts ? { extras: facts } : {}),
       ...(docxSourceId ? { docxSourceId } : {})

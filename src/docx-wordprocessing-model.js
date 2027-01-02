@@ -286,7 +286,7 @@ function parseParagraphProperties(pPr) {
   const flags = [
     ['keepNext', 'keepWithNext'], ['keepLines', 'keepLinesTogether'],
     ['pageBreakBefore', 'pageBreakBefore'], ['widowControl', 'widowControl'],
-    ['suppressAutoHyphens', 'suppressAutoHyphenation']
+    ['suppressAutoHyphens', 'suppressAutoHyphenation'], ['contextualSpacing', 'contextualSpacing']
   ];
   for (const [source, target] of flags) {
     const node = firstChild(pPr, source);
@@ -469,6 +469,18 @@ function parseParagraph(p, counters) {
   };
 }
 
+// The room around the words in every box of a table. Newer files name the sides start and end.
+function parseCellMargins(tblPr) {
+  const room = firstChild(tblPr, 'tblCellMar');
+  const margins = {};
+  for (const [name, side] of [['top', 'top'], ['start', 'left'], ['left', 'left'], ['bottom', 'bottom'], ['end', 'right'], ['right', 'right']]) {
+    const node = firstChild(room, name);
+    const width = node && ['dxa', undefined].includes(attribute(node, 'type') ?? undefined) ? numericAttribute(node, 'w') : null;
+    if (Number.isFinite(width) && width >= 0) margins[side] = width;
+  }
+  return Object.keys(margins).length ? { cellMargins: margins } : {};
+}
+
 function parseTableProperties(tblPr) {
   if (!tblPr) return {};
   const output = {};
@@ -490,7 +502,7 @@ function parseTableProperties(tblPr) {
       noHBand: on('noHBand', 0x200), noVBand: on('noVBand', 0x400)
     };
   }
-  return output;
+  return Object.assign(output, parseCellMargins(tblPr));
 }
 
 function parseCellProperties(tcPr) {
@@ -648,7 +660,7 @@ function parseStyleDefinitions(xml) {
       paragraphProperties: parseParagraphProperties(firstChild(style, 'pPr')),
       runProperties: parseRunProperties(firstChild(style, 'rPr')),
       // What a table style sets for its header row, total row and other special parts.
-      ...(attribute(style, 'type') === 'table' ? { parts: tableStyleParts(style), ...tableStyleBands(style) } : {})
+      ...(attribute(style, 'type') === 'table' ? { parts: tableStyleParts(style), ...tableStyleBands(style), ...parseCellMargins(firstChild(style, 'tblPr')) } : {})
     };
   });
 }
@@ -682,6 +694,8 @@ function parseTextDefaults(stylesXml, themeXml) {
   if (stylesXml) {
     const root = assertRootNamespace(parseXml(stylesXml, 'styles'), 'styles', WORDPROCESSING_NAMESPACES, 'styles');
     defaults.runProperties = parseRunProperties(firstChild(firstChild(firstChild(root, 'docDefaults'), 'rPrDefault'), 'rPr'));
+    const { spacing } = parseParagraphProperties(firstChild(firstChild(firstChild(root, 'docDefaults'), 'pPrDefault'), 'pPr'));
+    if (spacing) defaults.paragraphProperties = { spacing };
   }
   if (themeXml) {
     const scheme = firstChild(firstChild(firstChild(parseXml(themeXml, 'theme'), 'theme'), 'themeElements'), 'fontScheme');
