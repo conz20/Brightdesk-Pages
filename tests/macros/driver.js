@@ -147,7 +147,7 @@ async function drive(window) {
     await click('button', 'Open File backstage');
     await click('.bd-file-rail button[data-page="options"]');
     await picture('settings');
-    await click('.bd-options-list button', 'Ribbon');
+    await click('.bd-options-list button', 'Customise the ribbon');
     await click('.bd-ribbon-tree > li[data-key="developer"] .bd-ribbon-tick');
     await picture(`options-${now}`);
     await click('.bd-options-foot button', 'OK');
