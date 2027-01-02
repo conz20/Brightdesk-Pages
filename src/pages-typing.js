@@ -20,6 +20,7 @@ window.BrightdeskPagesTypingWindow = (() => {
     console.warn('The typing choices could not be read, so all of them are on.', error);
   }
   let busy = false;
+  let held = false;
   let last = null;
 
   // The line the caret is in, and the words before the caret.
@@ -68,6 +69,26 @@ window.BrightdeskPagesTypingWindow = (() => {
   }
   const ready = () => !busy && state.app === 'pages' && !pagesIsTracking();
 
+  function putRight() {
+    if (!ready()) return;
+    const place = writing();
+    const fix = place && window.BrightdeskPagesTyping.correct(place.before, on);
+    if (fix) put(place, fix);
+  }
+  // A letter that a macro writes. The browser takes no second change while it is still making the first,
+  // so the correction waits until the letter is in.
+  function write(letter) {
+    held = true;
+    let isIn;
+    try {
+      isIn = document.execCommand('insertText', false, letter);
+    } finally {
+      held = false;
+    }
+    putRight();
+    return isIn;
+  }
+
   function start() {
     editor.addEventListener('input', event => {
       // Undo leaves the old word chosen, and the next key would wipe it. The caret goes back to where the writer was.
@@ -78,10 +99,8 @@ window.BrightdeskPagesTypingWindow = (() => {
         last = null;
         return;
       }
-      if (!ready() || event.isComposing || event.inputType !== 'insertText' || event.data?.length !== 1) return;
-      const place = writing();
-      const fix = place && window.BrightdeskPagesTyping.correct(place.before, on);
-      if (fix) put(place, fix);
+      if (held || event.isComposing || event.inputType !== 'insertText' || event.data?.length !== 1) return;
+      putRight();
     });
     // Enter finishes a word too. The word is put right first, then the new line starts as usual.
     editor.addEventListener('keydown', event => {
@@ -103,5 +122,5 @@ window.BrightdeskPagesTypingWindow = (() => {
       }
     }))
   });
-  return Object.freeze({ start, settings });
+  return Object.freeze({ start, settings, write });
 })();
