@@ -1,7 +1,7 @@
 // Macros in Brightdesk Pages: what the shared macro window has to know about writing in a document.
 // Loaded after the shortcuts and before app.js, whose helpers it uses once the window has started.
-/* global state, editor, ribbonTabs, renderToolbar, selectPagesRibbonTab, openPagesDialog, setStatus, putPagesCaretBack, rememberPagesEditorSelection, selectAllPagesText, ribbonGroup, pagesTool */
-/* exported startPagesMacros, addPagesMacroTools */
+/* global pagesParts, openPagesNewField, openPagesGuard, pagesGuardMode, state, editor, ribbonTabs, renderToolbar, selectPagesRibbonTab, openPagesDialog, setStatus, putPagesCaretBack, rememberPagesEditorSelection, selectAllPagesText, ribbonGroup, pagesTool */
+/* exported startPagesMacros, addPagesMacroTools, addPagesFormTools */
 
 function startPagesMacros() {
   // Everything that watches typing (Track Changes, a font waiting at the cursor, corrections) sees these letters as typed ones.
@@ -70,6 +70,21 @@ function startPagesMacros() {
         rememberPagesEditorSelection();
       }
     }
+  });
+}
+
+// The boxes to fill in, each with a button of its own, and what keeps the rest of a form from being changed.
+const PAGES_FORM_ICONS = { text: 'formText', tick: 'formTick', list: 'formList', date: 'calendar' };
+function addPagesFormTools(toolbar) {
+  const place = ribbonGroup(toolbar, 'Box to fill in');
+  Object.entries(pagesParts.FIELDS).forEach(([kind, caption]) => pagesTool(place, { icon: PAGES_FORM_ICONS[kind], caption, size: 'large', action: () => openPagesNewField(kind) }));
+  pagesTool(ribbonGroup(toolbar, 'Protect'), {
+    icon: 'lock',
+    caption: 'Protection',
+    hint: 'Choose what may be changed in this document',
+    size: 'large',
+    pressed: Boolean(pagesGuardMode()),
+    action: openPagesGuard
   });
 }
 

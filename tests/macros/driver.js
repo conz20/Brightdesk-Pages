@@ -146,6 +146,8 @@ async function drive(window) {
   const switchDeveloperTab = async now => {
     await click('button', 'Open File backstage');
     await click('.bd-file-rail button[data-page="options"]');
+    await picture('settings');
+    await click('.bd-settings-tile', 'Ribbon and toolbar');
     await click('.bd-file-row', `Show the Developer tab${now}`);
     await picture(`options-${now}`);
     await click('.bd-file-rail .is-back');
@@ -238,6 +240,17 @@ async function drive(window) {
   await type('again');
   await stop();
   result.steps.paused = (await read()).macros.at(-1);
+
+  // 5. The boxes to fill in and Protection are on the Developer tab.
+  await tab('Developer');
+  await tool('Tick box');
+  await wait(300);
+  result.steps.boxes = await page(`[...editor.querySelectorAll('.pages-field')].map(box => box.dataset.pagesField)`);
+  await tool('List to choose from');
+  result.steps.listBox = await page(`document.querySelector('dialog[open] h2')?.textContent`);
+  await page(`document.querySelector('dialog[open]').close()`);
+  await tool('Protection');
+  result.steps.protects = await page(`Boolean(document.querySelector('dialog[open]')?.textContent.includes('Only the boxes to fill in'))`);
 
   // The tab can be turned off again. Alt+F8 still opens the list.
   await page(`document.querySelector('dialog[open]')?.close()`);
