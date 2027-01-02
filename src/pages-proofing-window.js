@@ -32,6 +32,10 @@ const pagesGrammarKnown = new Map();
 const pagesGrammarIgnored = new Set();
 const pagesGrammarLocale = () => [state.proofingLanguage, navigator.language].find(code => /^en/i.test(code || '')) || 'en-AU';
 const pagesGrammarIsOn = () => localStorage.getItem(PAGES_GRAMMAR_KEY) !== 'off';
+function setPagesGrammarOn(on) {
+  localStorage.setItem(PAGES_GRAMMAR_KEY, on ? 'on' : 'off');
+  refreshPagesGrammar(0);
+}
 const pagesGrammarKey = problem => `${problem.message}|${problem.text.toLowerCase()}`;
 
 /* ---------- the words of each paragraph ---------- */
@@ -280,8 +284,7 @@ function drawPagesGrammar(found) {
     checked: pagesGrammarIsOn()
   });
   box.addEventListener('change', () => {
-    localStorage.setItem(PAGES_GRAMMAR_KEY, box.checked ? 'on' : 'off');
-    refreshPagesGrammar(0);
+    setPagesGrammarOn(box.checked);
   });
   always.prepend(box);
   const said = makePagesElement('p', {

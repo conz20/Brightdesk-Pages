@@ -255,3 +255,26 @@ test("the window loads the ribbon code before app.js", () => {
   assert.ok(own > 0, "pages-own-ribbon.js is not loaded");
   assert.ok(own < page.indexOf('<script src="app.js"></script>'));
 });
+
+test("the Developer tab is hidden until somebody shows it, and then stays", () => {
+  const tabs = [...usual.slice(0, -1), "developer", "help"];
+  const shelf = new Map();
+  const storage = {
+    getItem: (key) => shelf.get(key) ?? null,
+    setItem: (key, value) => void shelf.set(key, value),
+  };
+  // Nothing saved, and choices that were saved before there was a Developer tab.
+  assert.deepEqual(ribbon.shown(ribbon.load(storage, tabs), tabs), usual);
+  const old = { version: 1, order: ["insert", "home", "view", "help"], hidden: ["design"], tabs: [] };
+  const model = ribbon.read(JSON.stringify(old), tabs);
+  assert.equal(ribbon.shown(model, tabs).includes("developer"), false);
+  assert.equal(ribbon.setShown(model, "developer", true, tabs), null);
+  ribbon.save(storage, model);
+  assert.equal(JSON.parse(shelf.get(ribbon.STORE)).shown[0], "developer");
+  const again = ribbon.load(storage, tabs);
+  assert.deepEqual(ribbon.shown(again, tabs).slice(0, 5), ["insert", "home", "view", "developer", "help"]);
+  assert.deepEqual(again.hidden, ["design"]);
+  assert.equal(ribbon.setShown(again, "developer", false, tabs), null);
+  ribbon.save(storage, again);
+  assert.equal(ribbon.shown(ribbon.load(storage, tabs), tabs).includes("developer"), false);
+});
