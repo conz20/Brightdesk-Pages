@@ -32,6 +32,12 @@ async function work(window) {
       throw new Error(`${error.message} Script: ${code.slice(0, 160)}`);
     });
   contents.debugger.attach("1.3");
+  // A test machine with no screen gives no window the focus, so keys would not reach the page.
+  // A person's window has the focus, so the test gives it the focus too.
+  await contents.debugger.sendCommand("Page.bringToFront");
+  await contents.debugger.sendCommand("Emulation.setFocusEmulationEnabled", {
+    enabled: true,
+  });
   const typeKeys = async (text) => {
     for (const key of text) {
       await contents.debugger.sendCommand("Input.dispatchKeyEvent", {
@@ -113,6 +119,14 @@ async function work(window) {
   await run("drawKeepingTypingPlace(render); 1");
   await typeKeys("re");
   result.midWord = await words();
+
+  // On a first start-up Pages changes to the language of the computer, which can come while a person is typing.
+  await typeKeys(" and th");
+  result.otherLanguage = await run(
+    `(async () => { const pack = state.languageCatalog.find(item => item.code !== state.displayLanguage && installedPack(item.code)); if (!pack) return ''; await changeDisplayLanguage(pack.code, false); return pack.code; })()`,
+  );
+  await typeKeys("en");
+  result.languageMidWord = await words();
   contents.debugger.detach();
   return result;
 }

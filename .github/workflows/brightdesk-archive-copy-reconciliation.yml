@@ -17,6 +17,7 @@ on:
         default: rehearsal
         options:
           - rehearsal
+          - rehearsal-older-copy
           - reconciliation
           - drill
   # Owner pushes to this work branch run a real-package verification only.
@@ -29,10 +30,11 @@ permissions:
   contents: read
 
 concurrency:
-  # GitHub keeps one waiting run per queue. Branch checks only read, so they get
-  # their own queue and can never cancel a backup that is waiting its turn.
+  # Every run waits its turn; none replaces a backup that is already waiting.
+  # Branch checks only read, so they get their own queue.
   group: ${{ github.ref == 'refs/heads/main' && 'brightdesk-archive-self-recovery' || 'brightdesk-archive-recovery-branch-check' }}
   cancel-in-progress: false
+  queue: max
 
 jobs:
   reconcile:
@@ -138,25 +140,34 @@ jobs:
           } >> "$GITHUB_ENV"
 
       # A rehearsal uses one made-up item: back it up, remove only that item from
-      # primary, then let the normal recovery bring it back.
+      # primary, then let the normal recovery bring it back. The older-copy
+      # rehearsal also makes a newer backup without the item, so recovery has to
+      # search back to an earlier recovery point to find it.
       - name: Rehearsal - add a made-up item to primary Archives
-        if: env.READ_ONLY == 'false' && inputs.mode == 'rehearsal'
+        if: env.READ_ONLY == 'false' && startsWith(inputs.mode, 'rehearsal')
         run: bash scripts/brightdesk-archive/rehearse-recovery.sh prepare
         env:
           ARCHIVE_SSH_URL: git@github.com:conz20/Brightdesk-Archives.git
 
       - name: Rehearsal - make a normal verified backup that includes it
-        if: env.READ_ONLY == 'false' && inputs.mode == 'rehearsal'
+        if: env.READ_ONLY == 'false' && startsWith(inputs.mode, 'rehearsal')
         run: bash scripts/brightdesk-archive/backup-archive-repository.sh
         env:
           ARCHIVE_READ_TOKEN: ${{ steps.archive-read-token.outputs.token }}
           RECOVERY_WRITE_TOKEN: ${{ steps.recovery-copy-token.outputs.token }}
 
       - name: Rehearsal - remove only the made-up item from primary
-        if: env.READ_ONLY == 'false' && inputs.mode == 'rehearsal'
+        if: env.READ_ONLY == 'false' && startsWith(inputs.mode, 'rehearsal')
         run: bash scripts/brightdesk-archive/rehearse-recovery.sh remove
         env:
           ARCHIVE_SSH_URL: git@github.com:conz20/Brightdesk-Archives.git
+
+      - name: Rehearsal - make a newer backup without it
+        if: env.READ_ONLY == 'false' && inputs.mode == 'rehearsal-older-copy'
+        run: bash scripts/brightdesk-archive/backup-archive-repository.sh
+        env:
+          ARCHIVE_READ_TOKEN: ${{ steps.archive-read-token.outputs.token }}
+          RECOVERY_WRITE_TOKEN: ${{ steps.recovery-copy-token.outputs.token }}
 
       - name: Verify actual recovery package or reconcile missing primary material
         shell: bash
@@ -170,7 +181,8 @@ jobs:
         run: bash scripts/brightdesk-archive/reconcile-archive-copy.sh
 
       - name: Rehearsal - confirm the item came back from the emergency copy
-        if: env.READ_ONLY == 'false' && inputs.mode == 'rehearsal'
+        if: env.READ_ONLY == 'false' && startsWith(inputs.mode, 'rehearsal')
         run: bash scripts/brightdesk-archive/rehearse-recovery.sh confirm
         env:
+          REHEARSAL_OLDER_COPY: ${{ inputs.mode == 'rehearsal-older-copy' }}
           ARCHIVE_SSH_URL: git@github.com:conz20/Brightdesk-Archives.git
