@@ -115,7 +115,37 @@ function arrangePagesFileArea() {
         ['md', 'Markdown', 'Plain words with simple marks for headings, lists, links and tables.'],
         ['txt', 'Plain text', 'Only the words.']
       ].map(([format, caption, about]) => ({ caption, about, drawing: 'file', pick: () => void exportPagesAs(format) })),
-      settings: [window.BrightdeskPagesTypingWindow.settings()],
+      ribbon: pagesShownRibbon,
+      settings: [
+        { ...window.BrightdeskPagesTypingWindow.settings(), group: 'Language', drawing: 'typing' },
+        {
+          title: 'View',
+          group: 'Display',
+          drawing: 'view',
+          items: [{ caption: 'Navigation pane', current: pagesNavigationIsOpen, pick: () => setPagesNavigationOpen(!pagesNavigationIsOpen()) }]
+        },
+        {
+          title: 'Grammar',
+          group: 'Language',
+          drawing: 'proofing',
+          items: [{ caption: 'Underline while I type', current: pagesGrammarIsOn, pick: () => setPagesGrammarOn(!pagesGrammarIsOn()) }]
+        },
+        {
+          title: 'Track changes',
+          group: 'Document',
+          drawing: 'review',
+          items: [{ caption: 'Name on comments and changes', about: pagesReviewer, pick: askPagesReviewer }]
+        },
+        {
+          title: 'Ribbon and toolbar',
+          group: 'Display',
+          drawing: 'ribbon',
+          items: [
+            { caption: 'Show the Developer tab', current: isPagesDeveloperTabShown, pick: () => showPagesDeveloperTab(!isPagesDeveloperTabShown()) },
+            { caption: 'Customise the ribbon', about: 'Change the tabs and make your own', pick: () => customisePagesRibbon() }
+          ]
+        }
+      ],
       facts: () => {
         const words = readPagesFinalText(() => editor.innerText).match(/\S+/g) || [];
         return [
@@ -170,7 +200,9 @@ function arrangePagesFileArea() {
         current: () => state.theme === id,
         pick: () => setPagesTheme(id)
       })),
-      behind: () => [$('workspace')]
+      behind: () => [$('workspace')],
+      // Like Word: the cursor is in the document, so typing can start straight away.
+      toWork: () => editor.focus()
     }
   );
 }

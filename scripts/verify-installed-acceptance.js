@@ -108,8 +108,72 @@ function restoreSaveWindows(electron) {
   return true;
 }
 
+// Answers the system's Open and Save windows inside the program's main process, as a person would, with the files this
+// check chose. It runs there through Node's inspector (--inspect), so nothing in Brightdesk Pages is changed for the
+// test. Each chosen file answers one window, in order; any other window is cancelled. Every window asked for is noted,
+// so the check sees which windows Pages really opened.
+function answerSystemWindows(electron, chosen) {
+  const { dialog } = electron;
+  const store = (globalThis.brightdeskTestWindows ||= { own: { save: dialog.showSaveDialog, open: dialog.showOpenDialog } });
+  store.asked = [];
+  const queue = { save: [...(chosen?.save || [])], open: [...(chosen?.open || [])] };
+  const reply = kind => async (...given) => {
+    const options = given.length > 1 ? given[given.length - 1] || {} : given[0] || {};
+    const file = queue[kind].shift() || null;
+    store.asked.push({
+      kind,
+      title: String(options.title || ''),
+      defaultPath: String(options.defaultPath || ''),
+      extensions: (options.filters || []).flatMap(filter => filter.extensions || []),
+      answered: file
+    });
+    if (!file) return kind === 'save' ? { canceled: true } : { canceled: true, filePaths: [] };
+    return kind === 'save' ? { canceled: false, filePath: file } : { canceled: false, filePaths: [file] };
+  };
+  dialog.showSaveDialog = reply('save');
+  dialog.showOpenDialog = reply('open');
+  return true;
+}
+
+// Puts the program's own Open and Save windows back.
+function restoreSystemWindows(electron) {
+  const store = globalThis.brightdeskTestWindows;
+  if (!store) return false;
+  electron.dialog.showSaveDialog = store.own.save;
+  electron.dialog.showOpenDialog = store.own.open;
+  return true;
+}
+
 // Runs one of the helpers above in the program's main process, with Electron as the main process sees it.
 const inMain = action => `value => (${action})(process.mainModule.require('electron'), value)`;
+
+// The order of the windows asked for, as "save:file, open:file".
+const windowOrder = asked => asked.map(item => `${item.kind}:${item.answered && path.basename(item.answered)}`).join(', ');
+
+// File > the page of the left rail, as a person clicks it. Pages' File button is #pages-file-button.
+async function openFilePage(page, id) {
+  await page.click('#pages-file-button');
+  await until(`the File ${id} page`, () =>
+    page.run(`id => {
+      const rail = document.querySelector('.bd-file-area:not([hidden]) .bd-file-rail button[data-page="' + id + '"]');
+      if (!rail) return false;
+      rail.click();
+      return rail.getAttribute('aria-current') === 'page';
+    }`, id)
+  );
+}
+
+// Clicks a visible button whose words contain the text, inside the given part of the window.
+const pressContaining = (page, within, words) =>
+  until(`a button with "${words}"`, () =>
+    page.run(`(within, words) => {
+      const button = [...document.querySelectorAll(within + ' button')].find(item => item.getClientRects().length && !item.disabled && item.textContent.includes(words));
+      if (!button) return false;
+      button.click();
+      return true;
+    }`, within, words)
+  );
+
 
 // Accepts the Terms when the program asks for them (Linux packages do on first launch) and opens the work window.
 // The main process is opened for inspection too, so the check can answer the system's Save window there.
@@ -595,6 +659,186 @@ async function main() {
         main.close();
       }
     });
+
+    await cases.check('OF-004 OpenDocument file and the Open window', "Save the document as OpenDocument text through File > Export and the system's Save window, then open the Word file from \"OF-004 export file\" again through File > Open > This computer and the system's Open window", async () => {
+      let main;
+      try {
+        main = await Page.open(page.mainPort, /./, 'node');
+      } catch (error) {
+        return { notRun: `The program's main process could not be reached with --inspect (${error.message}), so the system's Save and Open windows could not be answered.` };
+      }
+      const word = path.join(work, `Exported ${M}`, `Letter ${M}.docx`);
+      const folder = path.join(work, `Saved ${M}`);
+      fs.mkdirSync(folder, { recursive: true });
+      const odt = path.join(folder, `Copy ${M}.odt`);
+      const asked = internet.asked.length;
+      const windows = [];
+      try {
+        if (!fs.existsSync(word)) throw new Error(`The Word file from "OF-004 export file" is not there (${path.basename(word)}), so there is nothing to open.`);
+        // OpenDocument text, written by Pages through File > Export and the Save window. Pages opens no OpenDocument
+        // files, so the check unpacks the package and reads its words itself.
+        await main.run(inMain(answerSystemWindows), { save: [odt] });
+        await openFilePage(page, 'export');
+        await pressContaining(page, '.bd-file-area:not([hidden]) .bd-file-export', 'OpenDocument text');
+        await until('the Save button', () => page.run(`() => {
+          const go = document.querySelector('.bd-file-area:not([hidden]) .bd-file-export .bd-print-go');
+          if (!go) return false;
+          go.click();
+          return true;
+        }`), 10);
+        await until("the system's Save window", async () => (await main.run('() => globalThis.brightdeskTestWindows.asked.length')) > 0, 20);
+        windows.push(...(await main.run('() => globalThis.brightdeskTestWindows.asked')));
+        const open = await until('the saved .odt file to be complete', async () => {
+          try {
+            const zip = await require('jszip').loadAsync(fs.readFileSync(odt));
+            const kind = await zip.file('mimetype')?.async('string');
+            const content = await zip.file('content.xml')?.async('string');
+            return kind === 'application/vnd.oasis.opendocument.text' && content?.includes(words.imported) && { kind };
+          } catch {
+            return false;
+          }
+        }, 30);
+        const left = fs.readdirSync(folder).filter(name => name !== path.basename(odt));
+        if (left.length) throw new Error(`Saving left other files behind: ${left.join(', ')}`);
+        // The Word file opened again through File > Open > This computer and the Open window.
+        await main.run(inMain(answerSystemWindows), { open: [word] });
+        await page.run("() => { document.getElementById('editor').innerHTML = '<p>Before opening</p>'; document.getElementById('editor').dispatchEvent(new Event('input', { bubbles: true })); }");
+        await openFilePage(page, 'open');
+        await pressContaining(page, '.bd-file-area:not([hidden])', 'This computer');
+        await until('the Word file to open', () => onScreen(page, words.imported), 30);
+        windows.push(...(await main.run('() => globalThis.brightdeskTestWindows.asked')));
+        const found = await find(page, `${M}-docx`);
+        if (!found) throw new Error('Find did not locate the words of the opened Word file.');
+        if (windowOrder(windows) !== `save:${path.basename(odt)}, open:${path.basename(word)}`) throw new Error(`Pages asked for other windows than expected: ${windowOrder(windows)}`);
+        if (!windows[0].extensions.includes('odt') || !windows[1].extensions.includes('docx')) throw new Error(`The windows offered other file types: ${JSON.stringify(windows)}`);
+        if (internet.asked.length !== asked) throw new Error(`Saving or opening asked the internet for: ${JSON.stringify(internet.asked.slice(asked))}`);
+        return `in the installed program, File > Export > OpenDocument text > Save opened the system's Save window (file types: ${windows[0].extensions.join(', ')}); answered with "${path.basename(odt)}" in a folder of its own, Pages wrote a complete OpenDocument package (${open.kind}, ${fs.statSync(odt).size} bytes) whose content holds the document's words, and left no other file. File > Open > This computer opened the system's Open window (file types include ${windows[1].extensions.slice(0, 5).join(', ')}…); answered with "${path.basename(word)}", Pages showed its words and Find reported ${found} match(es), with nothing asked of the internet. The windows were answered inside the program's main process, reached with --inspect, because an unattended test cannot click them.`;
+      } finally {
+        await main.run(inMain(restoreSystemWindows)).catch(() => {});
+        main.close();
+      }
+    });
+
+    await cases.check('OF-004 text formats', "Save the document as Rich Text, LaTeX, Markdown and plain text through File > Export and the system's Save window, and read each file back from disk", async () => {
+      let main;
+      try {
+        main = await Page.open(page.mainPort, /./, 'node');
+      } catch (error) {
+        return { notRun: `The program's main process could not be reached with --inspect (${error.message}), so the system's Save window could not be answered.` };
+      }
+      const folder = path.join(work, `Formats ${M}`);
+      fs.mkdirSync(folder, { recursive: true });
+      const formats = [['Rich Text', 'rtf', text => text.startsWith('{\\rtf')], ['LaTeX document', 'tex', text => text.includes('\\begin{document}')], ['Markdown', 'md', () => true], ['Plain text', 'txt', () => true]];
+      const asked = internet.asked.length;
+      const written = [];
+      try {
+        // The document opened from the Word file is on screen; its words go into every file.
+        await until('the Word file on screen', () => onScreen(page, words.imported), 15);
+        for (const [choice, extension, looksRight] of formats) {
+          const file = path.join(folder, `Copy ${M}.${extension}`);
+          await main.run(inMain(answerSystemWindows), { save: [file] });
+          await openFilePage(page, 'export');
+          await pressContaining(page, '.bd-file-area:not([hidden]) .bd-file-export', choice);
+          await until('the Save button', () => page.run(`() => {
+            const go = document.querySelector('.bd-file-area:not([hidden]) .bd-file-export .bd-print-go');
+            if (!go) return false;
+            go.click();
+            return true;
+          }`), 10);
+          const windows = await until(`the system's Save window for "${choice}"`, async () => {
+            const list = await main.run('() => globalThis.brightdeskTestWindows.asked');
+            return list.length && list;
+          }, 20);
+          if (windows.length !== 1 || windows[0].kind !== 'save' || !windows[0].extensions.includes(extension)) throw new Error(`For "${choice}" Pages asked for these windows: ${JSON.stringify(windows)}`);
+          const text = await until(`the ${extension} file with the document's words`, () => fs.existsSync(file) && fs.readFileSync(file, 'utf8').includes(words.imported) && fs.readFileSync(file, 'utf8'), 30);
+          if (!looksRight(text)) throw new Error(`The ${extension} file does not look like ${choice}: ${text.slice(0, 120)}`);
+          written.push(`${choice} "${path.basename(file)}" ${Buffer.byteLength(text)} bytes`);
+        }
+        const left = fs.readdirSync(folder).filter(name => !formats.some(([, extension]) => name === `Copy ${M}.${extension}`));
+        if (left.length) throw new Error(`Saving left other files behind: ${left.join(', ')}`);
+        if (internet.asked.length !== asked) throw new Error(`Saving asked the internet for: ${JSON.stringify(internet.asked.slice(asked))}`);
+        return `in the installed program, File > Export > each format > Save opened the system's Save window with that format's file type; answered with a file in a folder of its own, Pages wrote ${written.join('; ')}, each holding the document's words and starting the way its format does, left no other file and asked nothing of the internet. The windows were answered inside the program's main process, reached with --inspect, because an unattended test cannot click them.`;
+      } finally {
+        await main.run(inMain(restoreSystemWindows)).catch(() => {});
+        main.close();
+      }
+    });
+
+    await cases.check('OF-004 PDF', "Save the document as a PDF with the Save as PDF command and the system's Save window, and check the file on disk", async () => {
+      let main;
+      try {
+        main = await Page.open(page.mainPort, /./, 'node');
+      } catch (error) {
+        return { notRun: `The program's main process could not be reached with --inspect (${error.message}), so the system's Save window could not be answered.` };
+      }
+      const folder = path.join(work, `PDF ${M}`);
+      fs.mkdirSync(folder, { recursive: true });
+      const file = path.join(folder, `Copy ${M}.pdf`);
+      const asked = internet.asked.length;
+      try {
+        await main.run(inMain(answerSystemWindows), { save: [file] });
+        // Save as PDF is the command the ribbon's Save as PDF button runs.
+        await page.run('() => { exportPdf(); return true; }');
+        const windows = await until("the system's Save window", async () => {
+          const list = await main.run('() => globalThis.brightdeskTestWindows.asked');
+          return list.length && list;
+        }, 20);
+        const bytes = await until('the PDF to be complete', () => {
+          if (!fs.existsSync(file)) return false;
+          const read = fs.readFileSync(file);
+          return read.length > 1000 && read.subarray(0, 5).toString('latin1') === '%PDF-' && read.subarray(-1024).toString('latin1').includes('%%EOF') && read;
+        }, 60);
+        await until('Pages to say the PDF was exported', () => page.run("() => document.body.textContent.includes('PDF exported')"), 15);
+        if (windows.length !== 1 || windows[0].kind !== 'save' || !windows[0].extensions.includes('pdf')) throw new Error(`Pages asked for these windows: ${JSON.stringify(windows)}`);
+        const left = fs.readdirSync(folder).filter(name => name !== path.basename(file));
+        if (left.length) throw new Error(`Saving left other files behind: ${left.join(', ')}`);
+        if (internet.asked.length !== asked) throw new Error(`Saving asked the internet for: ${JSON.stringify(internet.asked.slice(asked))}`);
+        return `in the installed program, Save as PDF opened the system's Save window (file types: ${windows[0].extensions.join(', ')}); answered with "${path.basename(file)}" in a folder of its own, Pages wrote a complete PDF of ${bytes.length} bytes (starts with %PDF-, ends with %%EOF), said "PDF exported", left no other file and asked nothing of the internet. The window was answered inside the program's main process, reached with --inspect, because an unattended test cannot click it.`;
+      } finally {
+        await main.run(inMain(restoreSystemWindows)).catch(() => {});
+        main.close();
+      }
+    });
+
+    await cases.check('OF-004 project file', "Save the document as a Brightdesk project through the system's Save window, and read the project file back with Pages' own reader", async () => {
+      let main;
+      try {
+        main = await Page.open(page.mainPort, /./, 'node');
+      } catch (error) {
+        return { notRun: `The program's main process could not be reached with --inspect (${error.message}), so the system's Save window could not be answered.` };
+      }
+      const { openOfficeFile } = require('../src/file-service');
+      const folder = path.join(work, `Project ${M}`);
+      fs.mkdirSync(folder, { recursive: true });
+      const file = path.join(folder, `Copy ${M}.bdesk`);
+      const asked = internet.asked.length;
+      try {
+        await main.run(inMain(answerSystemWindows), { save: [file] });
+        // Save project is the command Pages' File page and keyboard shortcut run.
+        await page.run('() => { saveProject(); return true; }');
+        const windows = await until("the system's Save window", async () => {
+          const list = await main.run('() => globalThis.brightdeskTestWindows.asked');
+          return list.length && list;
+        }, 20);
+        const back = await until('the project file to be complete', async () => {
+          try {
+            const opened = await openOfficeFile(file, {});
+            return opened && JSON.stringify(opened).includes(words.imported) && opened;
+          } catch {
+            return false;
+          }
+        }, 30);
+        await until('Pages to say the project was saved', () => page.run("() => document.body.textContent.includes('Project saved')"), 15);
+        if (windows.length !== 1 || windows[0].kind !== 'save' || !windows[0].extensions.includes('bdesk')) throw new Error(`Pages asked for these windows: ${JSON.stringify(windows)}`);
+        const left = fs.readdirSync(folder).filter(name => name !== path.basename(file));
+        if (left.length) throw new Error(`Saving left other files behind: ${left.join(', ')}`);
+        if (internet.asked.length !== asked) throw new Error(`Saving asked the internet for: ${JSON.stringify(internet.asked.slice(asked))}`);
+        return `in the installed program, Save project opened the system's Save window (file types: ${windows[0].extensions.join(', ')}); answered with "${path.basename(file)}" in a folder of its own, Pages wrote a project file of ${fs.statSync(file).size} bytes that Pages' own reader opened with the document's words (${back.kind || 'project'}), said "Project saved", left no other file and asked nothing of the internet. The window was answered inside the program's main process, reached with --inspect, because an unattended test cannot click it.`;
+      } finally {
+        await main.run(inMain(restoreSystemWindows)).catch(() => {});
+        main.close();
+      }
+    });
     page.close();
     await cutPower(child);
 
@@ -633,7 +877,6 @@ async function main() {
     });
 
     report.notRun = [
-      { id: 'OF-004 other export formats', reason: 'Only the Word file was written through the system Save window here ("OF-004 export file"); OpenDocument, Rich Text, LaTeX, Markdown, plain text, PDF and Brightdesk project files were not.' },
       { id: 'OF-007 language-resource download', reason: 'Brightdesk Pages offers no online language-resource download; its language packs, grammar rules and thesaurus are bundled.' },
       { id: 'OF-011 dictation with a microphone', reason: 'The test computers have no microphone; only generated sound was given to the bundled speech model, so speech recognition itself was not verified.' },
       { id: 'OF-012 interrupted migration', reason: 'The earlier storage format is read in memory and written by the next save; there is no separate migration write to interrupt.' }
@@ -661,7 +904,7 @@ async function main() {
   console.log(`No offline acceptance case failed on ${label} (${report.platform}).${open.length ? ` Not passed and recorded as such: ${open.join(', ')}.` : ''}`);
 }
 
-module.exports = { findWords, documentFacts, openProduct, answerSaveWindows, restoreSaveWindows };
+module.exports = { findWords, documentFacts, openProduct, answerSaveWindows, restoreSaveWindows, answerSystemWindows, restoreSystemWindows };
 
 if (require.main === module)
   main().then(

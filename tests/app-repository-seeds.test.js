@@ -49,7 +49,7 @@ test('app repository seed exports a locked single-app package with suite source 
       assert.ok(fs.statSync(path.join(destination, 'assets', 'brightdesk-app.svg')).size > 0);
       assert.ok(fs.statSync(path.join(destination, 'assets', 'social-preview.svg')).size > 0);
       assert.ok(readme.includes('assets/social-preview.svg'));
-      assert.match(workflow, /node-version: 26\.14\.0/);
+      assert.match(workflow, /node-version: 26\.15\.1/);
       assert.match(workflow, /npm run dist:app:\$\{\{ matrix\.platform \}\}/);
       assert.match(workflow, /npm run verify:app:\$\{\{ matrix\.platform \}\}/);
       assert.match(workflow, /actions\/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7\.0\.1/);

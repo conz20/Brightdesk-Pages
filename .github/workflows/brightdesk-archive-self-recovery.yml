@@ -11,8 +11,11 @@ permissions:
   contents: read
 
 concurrency:
+  # Wait in line. Without this, a new run replaces the one already waiting,
+  # so a slow day could drop the daily mirror.
   group: brightdesk-archive-self-recovery
   cancel-in-progress: false
+  queue: max
 
 jobs:
   backup:

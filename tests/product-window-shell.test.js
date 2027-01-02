@@ -12,7 +12,7 @@ const appCss = fs.readFileSync(path.join(root, 'styles.css'), 'utf8');
 
 test('individual product launch opens its focused workspace', () => {
   assert.match(app, /if \(launchAppId\) document\.documentElement\.classList\.add\('is-product-window'\)/);
-  assert.match(app, /Boolean\(launchAppId\)/);
+  assert.match(app, /if \(launchAppId\) \{ state\.app = launchAppId; state\.view = 'workspace'; \}/);
   assert.match(app, /PRODUCT WORKSPACE/);
 });
 

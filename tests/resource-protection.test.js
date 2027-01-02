@@ -58,14 +58,14 @@ test('Windows installer displays the Brightdesk licence and offers a normal setu
 
 test('desktop installer workflow verifies native products and keeps release publishing opt-in', () => {
   const workflow = read('.github/workflows/desktop-installers.yml');
-  assert.ok(workflow.includes('node-version: 26.14.0'));
+  assert.ok(workflow.includes('node-version: 26.15.1'));
   assert.ok(workflow.includes('run: npm ci --no-audit --no-fund'));
   assert.ok(workflow.includes('run: npm test'));
   assert.ok(workflow.includes('run: npm run release:preflight'), 'the legal files and release settings are checked on every run');
   assert.ok(workflow.includes('npm run dist:desktop:'));
   assert.ok(workflow.includes('npm run verify:desktop:'));
   assert.ok(workflow.includes("github.event_name == 'workflow_dispatch'"));
-  assert.ok(workflow.includes("github.event_name == 'pull_request'"));
+  assert.ok(workflow.includes("github.event_name == 'schedule'"), 'the installers are built every day');
   assert.ok(workflow.includes("inputs.build_installers == true"));
   assert.ok(workflow.includes("if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.actor == github.repository_owner && inputs.build_installers == true && inputs.publish_release == true"));
   assert.ok(workflow.includes('concurrency:'));

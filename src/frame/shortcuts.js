@@ -175,6 +175,7 @@
     { keys: 'Mod+S', does: 'Save', builtIn: true },
     { keys: 'Mod+O', does: 'Open a file', builtIn: true },
     { keys: 'Mod+P', does: 'Print', builtIn: true },
+    { keys: 'Mod+,', does: 'Options', builtIn: true },
     { keys: 'Mod+Z', does: 'Undo', builtIn: true },
     { keys: 'Mod+Y', does: 'Redo', builtIn: true },
     { keys: 'Mod+X', does: 'Cut', builtIn: true },
@@ -213,6 +214,7 @@
     data: 'A',
     review: 'R',
     view: 'W',
+    developer: 'L',
     help: 'Y'
   };
   // On a Mac, Option and a letter types a sign, so tabs have no letters there.
@@ -320,7 +322,8 @@ html.bd-keys-dark .bd-keys-none { color: #b9b9c3; }
         [...new Set(tabNames().map(nameOf).filter(Boolean))],
         listed.flatMap(entry => keysOf(entry))
       );
-    const buttonsNow = () => [...document.querySelectorAll('#toolbar button, .bd-press button')];
+    // A button on a tab of the person's own presses one of these, so it is never one of them.
+    const buttonsNow = () => [...document.querySelectorAll('#toolbar button, .bd-press button')].filter(button => !button.classList.contains('bd-own-command'));
     const find = caption => buttonsNow().find(button => captionOf(button) === caption);
 
     // Presses the button with this name, opening its ribbon tab first when it is on another one.
@@ -573,7 +576,10 @@ html.bd-keys-dark .bd-keys-none { color: #b9b9c3; }
             .find(button => nameOf(button) === entry.tab)
             ?.click();
         else if (entry.press) press(entry.press);
-        else void entry.run(event);
+        else {
+          window.BrightdeskMacros?.ran(entry.does);
+          void entry.run(event);
+        }
       },
       true
     );
@@ -622,18 +628,21 @@ html.bd-keys-dark .bd-keys-none { color: #b9b9c3; }
   }
 
   // The window is ready when its Share button has been drawn.
+  // The shortcuts of this window, once they have started.
+  let running = null;
+  const pressButton = caption => running?.press(caption);
   function begin(choices) {
     const ready = () => document.querySelector('.bd-share, #pages-share') && document.getElementById('toolbar')?.childElementCount;
     document.addEventListener('DOMContentLoaded', () => {
-      if (ready()) return void start(choices);
+      if (ready()) return void (running = start(choices));
       const watch = new MutationObserver(() => {
         if (!ready()) return;
         watch.disconnect();
-        start(choices);
+        running = start(choices);
       });
       watch.observe(document.body, { childList: true, subtree: true });
     });
   }
 
-  return Object.freeze({ begin, COMMON, tabKeys, parse, matches, label, clashes, start, canonical, keysFrom, readOwnKeys, usedBy, canChange, canPress, idOf });
+  return Object.freeze({ begin, COMMON, tabKeys, parse, matches, label, clashes, start, canonical, keysFrom, readOwnKeys, usedBy, canChange, canPress, idOf, pressButton, captionOf });
 });

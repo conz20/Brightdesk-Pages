@@ -36,8 +36,8 @@ const installableCatalog = catalog.filter(item => item.availability === 'availab
 const state = {
   app: launchAppId || 'pages', view: 'workspace', docs: structuredClone(defaults),
   todoView: 'my-day', todoQuery: '',
-  selectedCell: { row: 0, col: 0 }, update: null, ribbonTab: 'home', ribbonCollapsed: false, fileBackstageOpen: false,
-  installedApps: [], setupComplete: false, firstRunSelection: new Set(installableCatalog.map(item => item.id)),
+  selectedCell: { row: 0, col: 0 }, update: null, ribbonTab: 'home', ribbonCollapsed: false, ribbonPeek: false, fileBackstageOpen: false,
+  installedApps: [], setupComplete: false,
   slideTheme: 'lavender', focusMode: false, showRuler: true, theme: 'light', editorZoom: 100, sheetZoom: 100,
   languageCatalog: [], installedLanguagePacks: [], spellCheckerLanguages: [], usesNativeMacSpellChecker: false,
   displayLanguage: 'en-AU', proofingLanguage: 'en-AU',
@@ -346,14 +346,13 @@ function loadLocal() {
       if (!launchAppId) saveAppSetup();
     }
     if (launchAppId) { state.app = launchAppId; state.view = 'workspace'; }
-    else if (!state.setupComplete) state.view = 'manager';
     else if (!installedApp(state.app)) state.app = state.installedApps[0] || 'pages';
     state.theme = pagesTheme.normalizeTheme(localStorage.getItem('brightdesk-pages-theme'));
     state.ribbonCollapsed = localStorage.getItem('brightdesk-pages-ribbon-collapsed') === 'true';
     firstLanguageChoice = !localStorage.getItem('brightdesk-display-language');
     state.displayLanguage = localStorage.getItem('brightdesk-display-language') || 'en-AU';
     state.proofingLanguage = localStorage.getItem('brightdesk-proofing-language') || state.displayLanguage;
-  } catch (error) { console.warn('Local project or app settings could not be read.', error); state.view = 'manager'; }
+  } catch (error) { console.warn('Local project or app settings could not be read.', error); state.installedApps = [launchAppId]; state.setupComplete = true; state.app = launchAppId; state.view = 'workspace'; }
 }
 function saveAppSetup() {
   commonJsonStorage.writeJsonValue(localStorage, 'brightdesk-app-setup-v1', { installedApps: state.installedApps, setupComplete: state.setupComplete });
@@ -490,7 +489,7 @@ const ribbonTabs = {
 };
 if (launchAppId === 'pages') {
   ribbonTabs.pages.splice(ribbonTabs.pages.indexOf('review'), 0, 'mailings');
-  ribbonTabs.pages.push('help');
+  ribbonTabs.pages.push('developer', 'help');
 }
 function ribbonGroup(toolbar, label) {
   const group = document.createElement('div'); group.className = 'ribbon-group';
@@ -498,11 +497,78 @@ function ribbonGroup(toolbar, label) {
   const caption = document.createElement('span'); caption.className = 'ribbon-group-label'; caption.textContent = label;
   group.append(commands, caption); toolbar.append(group); return commands;
 }
-function selectPagesRibbonTab(tabKey, focus = false) {
-  const availableTabs = ribbonTabs[state.app] || ['home'];
-  if (!availableTabs.includes(tabKey)) return;
-  state.ribbonTab = tabKey;
+// The person's own ribbon: the usual tabs they keep, in their order, and tabs of their own.
+const pagesOwnRibbon = launchAppId === 'pages' ? window.BrightdeskPagesOwnRibbon : null;
+let pagesOwnRibbonModel = null;
+function pagesRibbonModel() {
+  if (!pagesOwnRibbonModel) pagesOwnRibbonModel = pagesOwnRibbon.load(localStorage, ribbonTabs.pages);
+  return pagesOwnRibbonModel;
+}
+function shownPagesRibbonTabs() {
+  if (!pagesOwnRibbon || state.app !== 'pages') return ribbonTabs[state.app] || ['home'];
+  return pagesOwnRibbon.shown(pagesRibbonModel(), ribbonTabs.pages);
+}
+// A hidden tab can still be opened for a moment, so a shortcut or a button of your own can press its buttons.
+function canOpenPagesRibbonTab(tabKey) {
+  return (ribbonTabs[state.app] || ['home']).includes(tabKey) || shownPagesRibbonTabs().includes(tabKey);
+}
+const pagesTabName = tabKey => (tabKey === 'developer' ? 'Developer' : t(`ribbon.${tabKey}`));
+function pagesRibbonCaption(tabKey) {
+  return pagesOwnRibbon?.tabOf(pagesRibbonModel(), tabKey)?.name ?? pagesTabName(tabKey);
+}
+// Opens a tab for a moment, so that what is on it can be read.
+const pagesRibbonReader = {
+  currentTab: () => state.ribbonTab,
+  openTab: tabKey => {
+    state.ribbonTab = tabKey;
+    renderToolbar();
+  }
+};
+// The ribbon as it is now, with the tabs of your own.
+const pagesShownRibbon = {
+  ...pagesRibbonReader,
+  id: 'pages',
+  quick: '#pages-quick-access',
+  tabs: () => shownPagesRibbonTabs().map(tabKey => [tabKey, pagesRibbonCaption(tabKey), Boolean(pagesOwnRibbon?.isOwnKey(tabKey))]),
+  // Pages keeps its hidden tabs with the tabs of your own.
+  rules: {
+    all: () => pagesOwnRibbon.arranged(pagesRibbonModel(), ribbonTabs.pages).map(tabKey => [tabKey, pagesRibbonCaption(tabKey), pagesOwnRibbon.isOwnKey(tabKey)]),
+    canHide: tabKey => tabKey !== 'home' && ribbonTabs.pages.includes(tabKey),
+    isShown: tabKey => shownPagesRibbonTabs().includes(tabKey),
+    setShown: (tabKey, on) => {
+      pagesOwnRibbon.setShown(pagesRibbonModel(), tabKey, on, ribbonTabs.pages);
+      if (!keepPagesRibbon(pagesRibbonModel())) setStatus('The ribbon could not be saved on this computer');
+    }
+  }
+};
+function customisePagesRibbon() {
+  pagesOwnRibbon.edit({
+    builtIns: ribbonTabs.pages,
+    nameOf: pagesTabName,
+    tabs: () => window.BrightdeskRibbonTree.read({ ...pagesRibbonReader, tabs: () => ribbonTabs.pages.map(tabKey => [tabKey, pagesTabName(tabKey)]) }),
+    model: pagesRibbonModel,
+    changed: keepPagesRibbon
+  });
+}
+function keepPagesRibbon(model) {
+  pagesOwnRibbonModel = model;
+  const kept = pagesOwnRibbon.save(localStorage, model);
+  if (!shownPagesRibbonTabs().includes(state.ribbonTab)) state.ribbonTab = 'home';
   renderToolbar();
+  return kept;
+}
+const isPagesDeveloperTabShown = () => shownPagesRibbonTabs().includes('developer');
+function showPagesDeveloperTab(on) {
+  const model = pagesRibbonModel();
+  pagesOwnRibbon.setShown(model, 'developer', on, ribbonTabs.pages);
+  if (!keepPagesRibbon(model)) setStatus('The ribbon could not be saved on this computer');
+}
+function selectPagesRibbonTab(tabKey, focus = false) {
+  if (!canOpenPagesRibbonTab(tabKey)) return;
+  state.ribbonTab = tabKey;
+  state.ribbonPeek = pagesRibbonControls.nextPeek(state.ribbonCollapsed, state.ribbonPeek, 'tab');
+  renderToolbar();
+  applyPagesRibbonCollapsed();
   if (focus) document.querySelector(`#ribbon-tabs [data-ribbon-tab="${tabKey}"]`)?.focus();
 }
 function applyPagesRibbonCollapsed() {
@@ -510,9 +576,14 @@ function applyPagesRibbonCollapsed() {
   const toolbar = $('toolbar');
   const toggle = $('pages-ribbon-toggle');
   if (!workspace || !toolbar || !toggle) return;
-  const presentation = pagesRibbonControls.getPresentationState(state.app, state.ribbonCollapsed);
+  const presentation = pagesRibbonControls.getPresentationState(state.app, state.ribbonCollapsed, state.ribbonPeek);
   workspace.classList.toggle('pages-ribbon-collapsed', presentation.collapsed);
+  workspace.classList.toggle('pages-ribbon-peek', presentation.peeking);
   if (state.app === 'pages') toolbar.hidden = presentation.toolbarHidden;
+  // The opened ribbon floats just under the tabs, never over them.
+  toolbar.style.top = presentation.peeking
+    ? `${$('ribbon-tabs').getBoundingClientRect().bottom - workspace.getBoundingClientRect().top}px`
+    : '';
   toggle.setAttribute('aria-expanded', String(presentation.expanded));
   toggle.textContent = presentation.expanded ? 'Collapse ribbon' : 'Expand ribbon';
   toggle.title = toggle.textContent;
@@ -523,6 +594,7 @@ function applyPagesRibbonCollapsed() {
 }
 function togglePagesRibbon() {
   state.ribbonCollapsed = !state.ribbonCollapsed;
+  state.ribbonPeek = false;
   try {
     localStorage.setItem('brightdesk-pages-ribbon-collapsed', String(state.ribbonCollapsed));
   } catch (error) {
@@ -535,16 +607,18 @@ function renderRibbonTabs() {
   const toolbar = $('toolbar');
   toolbar.setAttribute('role', 'tabpanel');
   toolbar.setAttribute('aria-label', 'Ribbon commands');
-  const availableTabs = ribbonTabs[state.app] || ['home'];
-  if (!availableTabs.includes(state.ribbonTab)) state.ribbonTab = availableTabs[0] || 'home';
+  const availableTabs = shownPagesRibbonTabs();
+  if (!canOpenPagesRibbonTab(state.ribbonTab)) state.ribbonTab = availableTabs[0] || 'home';
   availableTabs.forEach(tabKey => {
-    const tab = t(`ribbon.${tabKey}`);
+    const tab = pagesRibbonCaption(tabKey);
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'ribbon-tab';
     button.id = `ribbon-tab-${state.app}-${tabKey}`;
     button.textContent = tab;
     button.dataset.ribbonTab = tabKey;
+    // A name the person wrote is shown as they wrote it, in every language.
+    if (pagesOwnRibbon?.isOwnKey(tabKey)) button.dataset.ownWords = '';
     button.tabIndex = state.ribbonTab === tabKey ? 0 : -1;
     button.setAttribute('role', 'tab');
     button.setAttribute('aria-controls', 'toolbar');
@@ -1094,6 +1168,21 @@ function addPagesWatermarkControl(toolbar) {
 
 let pagesSavedEditorRange = null;
 
+// The small formatting bar over text selected with the mouse, in the Pages window only.
+let pagesMiniToolbar = null;
+function startPagesMiniToolbar() {
+  if (launchAppId !== 'pages' || !window.BrightdeskPagesMiniToolbar) return;
+  pagesMiniToolbar = window.BrightdeskPagesMiniToolbar.start({
+    editor,
+    word: key => t(`common.${key}`),
+    say: text => window.BrightdeskWindowWords?.say(text) ?? text,
+    // The bar never covers the ribbon: it goes below the selection when there is no room above.
+    ceiling: () => Math.max(0, ...['ribbon-tabs', 'toolbar'].map(id => {
+      const box = $(id)?.getBoundingClientRect();
+      return box && box.height ? box.bottom : 0;
+    }))
+  });
+}
 function rememberPagesEditorSelection(clearIfInvalid = false) {
   const selection = window.getSelection();
   if (!selection?.rangeCount || !selection.anchorNode || !selection.focusNode) {
@@ -2014,7 +2103,36 @@ function renderToolbar() {
   };
   const app = state.app, tab = state.ribbonTab;
   if (app === 'pages') {
-    if (tab === 'home' && launchAppId === 'pages') addPagesHomeRibbon(toolbar);
+    if (pagesOwnRibbon?.isOwnKey(tab)) {
+      pagesOwnRibbon.draw(pagesRibbonModel(), tab, {
+        group: name => {
+          const commands = ribbonGroup(toolbar, name);
+          commands.parentElement.querySelector('.ribbon-group-label').dataset.ownWords = '';
+          return commands;
+        },
+        button: (place, caption) => {
+          const button = addButton(place, caption, () => window.BrightdeskShortcuts.pressButton(caption));
+          button.classList.add('bd-own-command');
+          // Every command on your own tab shows its picture and its name, so the tab reads the same all the way along.
+          const entry = findToolIcon(caption);
+          if (entry && entry.layout !== 'large') {
+            button.classList.remove(`tool-${entry.layout}`);
+            button.removeAttribute('aria-label');
+            pagesRibbonIcons.decorateTool(button, caption, { ...entry, layout: 'large' });
+          }
+        },
+        note: words => {
+          const note = document.createElement('p');
+          note.className = 'pages-own-ribbon-note';
+          note.textContent = words;
+          ribbonGroup(toolbar, '').append(note);
+        }
+      });
+    } else if (tab === 'home' && launchAppId === 'pages') addPagesHomeRibbon(toolbar);
+    else if (tab === 'developer') {
+      addPagesMacroTools(toolbar);
+      addPagesFormTools(toolbar);
+    }
     else if (tab === 'help') addPagesHelpRibbon(toolbar);
     else if (tab === 'mailings') addPagesMailingsRibbon(toolbar);
     else if (launchAppId === 'pages' && tab === 'insert') addPagesInsertRibbon(toolbar);
@@ -2820,82 +2938,6 @@ function renderGenericWorkspace() {
   editor.oninput = () => { doc.html = editor.innerHTML; persist(); };
 }
 
-function renderAppManager() {
-  const grid = $('app-manager-grid'); grid.innerHTML = '';
-  $('manager-title').textContent = state.setupComplete ? t('manager.manageTitle') : t('manager.chooseTitle');
-  $('manager-description').textContent = state.setupComplete
-    ? t('manager.manageDesc')
-    : t('manager.chooseDesc');
-  $('manager-note').textContent = t('manager.note');
-  $('finish-app-setup').textContent = state.setupComplete ? t('manager.done') : t('manager.installSelected');
-  catalog.forEach(item => {
-    const canInstall = item.availability === 'available';
-    const selected = state.firstRunSelection.has(item.id);
-    const isInstalled = installedApp(item.id);
-    const card = document.createElement('article'); card.className = 'app-card';
-    const preview = document.createElement('img'); preview.className = 'app-preview'; preview.src = `assets/apps/${item.id}.svg`; preview.alt = `${item.name} example screen`;
-    preview.addEventListener('error', () => {
-      const fallback = window.BrightdeskPlaceholder && window.BrightdeskPlaceholder.createPlaceholder({
-        kind: 'image', size: 'compact', decorative: true, className: 'app-preview'
-      });
-      if (fallback) preview.replaceWith(fallback);
-    }, { once: true });
-    const header = document.createElement('div'); header.className = 'app-card-header';
-    let icon;
-    if (item.id === 'pages') {
-      icon = document.createElement('img');
-      icon.className = 'app-icon-image app-card-app-icon';
-      icon.src = 'assets/icons/pages.svg';
-      icon.alt = `${item.name} icon`;
-      icon.width = 48; icon.height = 48;
-    } else {
-      icon = document.createElement('span');
-      icon.className = `app-icon ${item.className}`;
-      icon.textContent = item.icon;
-    }
-    const heading = document.createElement('div'); heading.className = 'app-card-heading';
-    const name = document.createElement('b'); name.textContent = item.name;
-    const subtitle = document.createElement('small'); subtitle.textContent = item.subtitle;
-    heading.append(name, subtitle); header.append(icon, heading);
-    const description = document.createElement('p'); description.textContent = item.description;
-    const footer = document.createElement('div'); footer.className = 'app-card-footer';
-    const version = document.createElement('span'); version.className = 'module-version'; version.textContent = `Module ${item.moduleVersion}`;
-    footer.append(version);
-    if (!canInstall) {
-      const comingSoon = document.createElement('span'); comingSoon.className = 'app-state'; comingSoon.textContent = 'In development'; footer.append(comingSoon);
-    } else if (!state.setupComplete) {
-      const label = document.createElement('label'); label.className = 'app-select-label';
-      const check = document.createElement('input'); check.type = 'checkbox'; check.checked = selected; check.addEventListener('change', () => {
-        if (check.checked) state.firstRunSelection.add(item.id); else state.firstRunSelection.delete(item.id);
-        renderAppManager();
-      });
-      label.append(check, document.createTextNode(` ${t('manager.includeApp')}`)); footer.append(label);
-    } else {
-      const action = document.createElement('button'); action.className = isInstalled ? 'secondary small-action' : 'primary small-action';
-      action.textContent = isInstalled ? t('manager.remove') : t('manager.install');
-      action.addEventListener('click', () => toggleAppInstall(item.id)); footer.append(action);
-      const stateTag = document.createElement('span'); stateTag.className = isInstalled ? 'app-state installed' : 'app-state'; stateTag.textContent = isInstalled ? t('manager.inWorkspace') : t('manager.notInstalled');
-      footer.append(stateTag);
-    }
-
-    card.append(preview, header, description, footer); grid.append(card);
-  });
-}
-function toggleAppInstall(id) {
-  if (!installableCatalog.some(item => item.id === id) || launchAppId) return;
-  if (installedApp(id)) {
-    if (state.installedApps.length === 1) { alert('Keep at least one Brightdesk product available in your workspace.'); return; }
-    state.installedApps = state.installedApps.filter(appId => appId !== id);
-    if (state.app === id) { state.app = state.installedApps[0]; state.ribbonTab = 'home'; }
-  } else { state.installedApps.push(id); }
-  saveAppSetup(); render();
-}
-function completeAppSetup() {
-  const selected = [...state.firstRunSelection].filter(id => installableCatalog.some(item => item.id === id));
-  if (!selected.length) { alert('Choose at least one Brightdesk product.'); return; }
-  state.installedApps = selected; state.setupComplete = true; state.app = selected[0]; state.view = 'workspace';
-  saveAppSetup(); render();
-}
 
 function installedPack(code) { return state.installedLanguagePacks.find(pack => pack.code === code) || null; }
 function proofingPack() { return installedPack(state.proofingLanguage) || installedPack(state.displayLanguage) || installedPack('en-AU'); }
@@ -2904,17 +2946,6 @@ function updateDocumentLanguage() {
   editor.lang = lang; $('notes-editor').lang = lang;
   sheetWrap.querySelectorAll('input').forEach(input => { input.lang = lang; });
   slideWrap.querySelectorAll('textarea').forEach(input => { input.lang = lang; });
-}
-function syncAppNavigation() {
-  const host = $('dynamic-app-nav'); if (!host) return;
-  host.innerHTML = '';
-  catalog.filter(item => !['pages','sheets','slides','notes'].includes(item.id) && installedApp(item.id)).forEach(item => {
-    const button=document.createElement('button'); button.className='nav'; button.dataset.app=item.id;
-    const icon=document.createElement('span'); icon.className=`app-icon ${item.className}`; icon.textContent=item.icon;
-    const label=document.createElement('span'); const name=document.createElement('b'); name.textContent=item.name; const sub=document.createElement('small'); sub.textContent=item.subtitle;
-    label.append(name,sub); button.append(icon,label);
-    button.addEventListener('click',()=>setApp(item.id)); host.append(button);
-  });
 }
 
 function showDisplayLanguage() {
@@ -2990,7 +3021,7 @@ async function useSpellingLanguage(code) {
     localStorage.setItem('brightdesk-selected-dictionary', code);
   }
 }
-async function followComputerLanguage({ again = false } = {}) {
+async function followComputerLanguage({ again = false, fonts = true } = {}) {
   if (launchAppId !== 'pages') return;
   const detection = languageDetection();
   if (again) { detection.followComputerAgain(localStorage); localStorage.removeItem(DICTATION_LANGUAGE_KEY); localStorage.removeItem(TYPING_FONT_KEY); state.typingFont = ''; }
@@ -3014,6 +3045,8 @@ async function followComputerLanguage({ again = false } = {}) {
   const textLanguage = changes.spelling || (!chosen.spelling && !result.menu.fallback ? result.menu.code : null);
   if (textLanguage) await useSpellingLanguage(textLanguage);
   if (changes.dictation) localStorage.setItem(DICTATION_LANGUAGE_KEY, changes.dictation);
+  // Before the fonts are listed there is no font to choose yet. The next call finishes the job.
+  if (!fonts) return;
   if (changes.font) changeTypingFont(changes.font, false);
   detection.markDetected(localStorage, result);
 }
@@ -3226,7 +3259,8 @@ async function changeDisplayLanguage(code, byPerson = true) {
   }
   state.displayLanguage = code; localStorage.setItem('brightdesk-display-language', code);
   await refreshLanguageData();
-  render();
+  // On a first start-up this follows the computer's language, possibly while a person is already typing.
+  drawKeepingTypingPlace(render);
 }
 async function changeProofingLanguage(code, byPerson = true) {
   if (!installedPack(code)) return;
@@ -3246,19 +3280,27 @@ async function changeProofingLanguage(code, byPerson = true) {
   } catch (error) { $('proofing-status').textContent = error.message; }
 }
 
+// Draws the window again without moving the cursor, for a person who is already typing while Pages is still starting.
+function drawKeepingTypingPlace(draw) {
+  const selection = window.getSelection();
+  if (document.activeElement !== editor || !editor.contains(selection.focusNode)) return draw();
+  const place = [selection.focusOffset];
+  for (let node = selection.focusNode; node !== editor; node = node.parentNode) place.unshift([...node.parentNode.childNodes].indexOf(node));
+  draw();
+  const offset = place.pop();
+  let node = editor;
+  for (const at of place) node = node.childNodes[Math.min(at, node.childNodes.length - 1)] || node;
+  editor.focus();
+  selection.collapse(node, Math.min(offset, node.nodeType === Node.TEXT_NODE ? node.length : node.childNodes.length));
+}
 function render() {
   applyPagesTheme();
   window.BrightdeskI18n.localizeStaticElements();
-  document.querySelectorAll('.nav[data-app]').forEach(btn => {
-    const appId = btn.dataset.app;
-    const name = btn.querySelector('b'); if (name) name.textContent = t(`apps.${appId}`);
-  });
-  const manager = state.view === 'manager';
   const languages = state.view === 'languages';
   document.documentElement.classList.toggle('pages-window-editing', state.view === 'workspace');
-  $('app-manager').hidden = !manager; $('language-manager').hidden = !languages;
-  $('workspace').hidden = manager || languages; $('welcome').hidden = manager || languages || Boolean(launchAppId) || ['todo','lists','forms','planner','database','loop'].includes(state.app);
-  $('app-title').textContent = manager ? t('sidebar.getApps') : (languages ? t('language.title') : (catalog.find(item => item.id === state.app)?.name || state.app));
+  $('language-manager').hidden = !languages;
+  $('workspace').hidden = languages;
+  $('app-title').textContent = languages ? t('language.title') : (catalog.find(item => item.id === state.app)?.name || state.app);
 
   if (launchAppId) {
     const eyebrow = document.querySelector('.topbar .eyebrow');
@@ -3273,14 +3315,11 @@ function render() {
       title.prepend(icon);
     }
   }
-  $('top-actions').hidden = manager || languages;
-  if (manager) {
-    $('save-status').textContent = t('manager.manageTitle'); renderAppManager();
-  } else if (languages) {
+  $('top-actions').hidden = languages;
+  if (languages) {
     $('save-status').textContent = t('language.title'); renderLanguageManager();
   } else {
     const configKey = state.app;
-    const coreWelcome = ['pages','sheets','slides','notes'].includes(configKey); $('welcome-title').textContent = coreWelcome ? t(`welcome.${configKey}Heading`) : (genericConfigs[configKey]?.heading || configKey); $('welcome-desc').textContent = coreWelcome ? t(`welcome.${configKey}Desc`) : (genericConfigs[configKey]?.desc || '');
     editor.setAttribute('data-placeholder', t('common.startTyping'));
     const doc = activeDoc();
     $('doc-title').value = shownPagesTitle(doc.title || defaults[state.app].title);
@@ -3318,12 +3357,6 @@ function render() {
     $('workspace').classList.toggle('focus-mode', state.focusMode);
   }
   renderRecoveryBanner();
-  syncAppNavigation();
-  document.querySelectorAll('.nav[data-app]').forEach(btn => {
-    const visible = launchAppId ? btn.dataset.app === launchAppId : installedApp(btn.dataset.app); btn.hidden = !visible; btn.classList.toggle('active', !manager && !languages && btn.dataset.app === state.app);
-  });
-  $('manage-apps').hidden = Boolean(launchAppId);
-  $('manage-apps').classList.toggle('active', manager);
   $('manage-languages').classList.toggle('active', languages);
 }
 function projectDocxSourceNodes(nodes) {
@@ -3611,8 +3644,6 @@ async function executePagesFileAction(action) {
 }
 function setApp(app){if((launchAppId && app !== launchAppId) || !(configs[app] || genericConfigs[app]) || !installedApp(app))return;if(state.app==='pages'&&app!=='pages')stopPagesReadAloud(false);state.fileBackstageOpen=false;pagesFileReturnFocus=null;state.app=app;state.view='workspace';state.ribbonTab='home';render();persist();}
 
-document.querySelectorAll('.nav[data-app]').forEach(btn=>btn.addEventListener('click',()=>setApp(btn.dataset.app)));
-$('manage-apps').addEventListener('click',()=>{if (launchAppId) return; state.view='manager';render();});
 $('manage-languages').addEventListener('click',openLanguageManager);
 $('manage-voice-conversion').addEventListener('click', async () => {
   const button = $('manage-voice-conversion');
@@ -3635,8 +3666,7 @@ $('follow-computer-language').addEventListener('click',async()=>{
 $('dictionary-search').addEventListener('input',renderAvailableDictionaryCatalogue);
 $('proofing-dictionary').addEventListener('change',event=>{state.selectedDictionary=event.target.value;localStorage.setItem('brightdesk-selected-dictionary',state.selectedDictionary);renderToolbar();});
 $('check-current-document').addEventListener('click',checkCurrentDocumentSpelling);
-$('back-to-apps').addEventListener('click',()=>{state.view=state.setupComplete?'workspace':'manager';render();});
-$('finish-app-setup').addEventListener('click',()=>{if(state.setupComplete){state.view='workspace';render();}else completeAppSetup();});
+$('back-to-apps').addEventListener('click',()=>{state.view='workspace';render();});
 $('doc-title').addEventListener('change',()=>{activeDoc().title=storedPagesTitle($('doc-title').value);persist();});
 // A page keeps its header and footer in a shadow root, and the caret cannot sit in such a page while it is empty.
 // So an empty document gets its first line as soon as someone goes to write in it.
@@ -3782,6 +3812,23 @@ document.querySelectorAll('[data-pages-file-action]').forEach(button => {
   button.addEventListener('click', () => { void executePagesFileAction(button.dataset.pagesFileAction); });
 });
 $('pages-ribbon-toggle').addEventListener('click', togglePagesRibbon);
+// A ribbon opened for a moment closes after a command (not a button that opens a menu), a click outside it, or Escape.
+function closePagesRibbonPeek(happening) {
+  if (!state.ribbonPeek) return;
+  state.ribbonPeek = pagesRibbonControls.nextPeek(state.ribbonCollapsed, state.ribbonPeek, happening);
+  applyPagesRibbonCollapsed();
+}
+$('toolbar').addEventListener('click', event => {
+  const button = event.target.closest('button');
+  if (button && !button.disabled && !button.hasAttribute('aria-haspopup') && !button.hasAttribute('aria-expanded')) closePagesRibbonPeek('command');
+});
+document.addEventListener('pointerdown', event => {
+  if (!state.ribbonPeek || event.target.closest('#ribbon-tabs, #toolbar, #pages-ribbon-toggle')) return;
+  closePagesRibbonPeek('outside');
+}, true);
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape') closePagesRibbonPeek('escape');
+});
 $('pages-zoom-out').addEventListener('click', () => changeEditorZoom(-10));
 $('pages-zoom-reset').addEventListener('click', () => { state.editorZoom = 100; applyEditorZoom(); });
 $('pages-zoom-in').addEventListener('click', () => changeEditorZoom(10));
@@ -3871,7 +3918,7 @@ window.addEventListener('beforeunload', () => stopPagesReadAloud(false));
 window.addEventListener('blur', () => { void flushPageRecovery(); });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') void flushPageRecovery(); });
 
-loadLocal();startAutosave();arrangePagesWindow();showPagesSaveState({ enabled: pagesAutosave.isEnabled(), unsaved: false, failed: false });window.brightdesk.onFinishClose?.(finishPagesClose);$('platform').textContent=`Brightdesk desktop · ${window.brightdesk.platform}`;
+loadLocal();startAutosave();startPagesMacros();arrangePagesWindow();startPagesMiniToolbar();showPagesSaveState({ enabled: pagesAutosave.isEnabled(), unsaved: false, failed: false });window.brightdesk.onFinishClose?.(finishPagesClose);
 (async()=>{
   try {
     const version = await window.brightdesk.getVersion();
@@ -3879,13 +3926,19 @@ loadLocal();startAutosave();arrangePagesWindow();showPagesSaveState({ enabled: p
   } catch (error) { console.warn('The desktop version could not be read.', error); }
   try { await refreshLanguageData(); } catch(error) { console.error('Language packs could not be loaded.',error); }
   try { await refreshDictionaries(); } catch(error) { console.error('Spelling dictionaries could not be loaded.',error); }
+  try { await followComputerLanguage({ fonts: false }); } catch (error) { console.warn('The language of this computer could not be used.', error); }
+  // Draw the work before asking for the fonts. Listing them can take many seconds, and until the page is drawn
+  // there is nothing to type in, so words typed early would be lost.
+  drawKeepingTypingPlace(render);
+  try { await refreshRecoveryCandidate(); } catch(error) { console.error('Recovery copies could not be checked.',error); }
+  // A file opened from the computer, such as by double-clicking it, does not wait for the fonts either.
+  if (launchAppId === 'pages') {
+    window.brightdesk.onFileWaiting(openWaitingPagesFile);
+    void openWaitingPagesFile();
+  }
   state.fontFamilies = await readFontFamilies();
   applyTypingFont();
   try { await followComputerLanguage(); } catch (error) { console.warn('The language of this computer could not be used.', error); }
-  try { await refreshRecoveryCandidate(); } catch(error) { console.error('Recovery copies could not be checked.',error); }
-  render();
-  if (launchAppId === 'pages') {
-    window.brightdesk.onFileWaiting(openWaitingPagesFile);
-    await openWaitingPagesFile();
-  }
+  // The page is already on screen. Drawing it again would close an open font list and forget a font just picked.
+  if (state.view !== 'workspace') render();
 })();

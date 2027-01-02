@@ -228,7 +228,29 @@ async function leaveHome(page) {
 const WORK = {
   'brightdesk-pages': {
     make: async page => {
-      await page.type('[contenteditable="true"],[contenteditable=""]', MARKER);
+      // Pages is a rich-text editor. Put the caret at the end of its real editor
+      // before inserting text; a broad contenteditable selector can focus an
+      // unrelated editor surface on macOS and leave the document unchanged.
+      const ready = await page.run(`() => {
+        const editor = document.getElementById('editor');
+        if (!editor || !editor.getClientRects().length) return false;
+        editor.focus();
+        const range = document.createRange();
+        range.selectNodeContents(editor);
+        range.collapse(false);
+        const selection = window.getSelection();
+        selection.removeAllRanges();
+        selection.addRange(range);
+        return document.activeElement === editor;
+      }`);
+      if (!ready) throw new Error('The Pages document editor could not receive keyboard input.');
+      // On macOS a test machine can start the program behind other windows, and Chromium then
+      // drops committed text. Bring the window forward and let the page keep keyboard focus.
+      await page.send('Page.bringToFront');
+      await page.send('Emulation.setFocusEmulationEnabled', { enabled: true });
+      await page.send('Input.insertText', { text: MARKER });
+      await until('Pages to show the newly typed document text', () =>
+        page.run(`text => document.getElementById('editor')?.innerText.includes(text)`, MARKER), 10);
     }
   },
   'brightdesk-decks': {
@@ -326,15 +348,27 @@ function start(program, profile, debugPort, proxyPort, more = []) {
 }
 
 // Ends the product at once, like a power cut, so nothing gets a last chance to save.
-async function cutPower(child) {
+// Windows can report an error when a part of the program has just closed by itself. What counts is that the program ended.
+async function cutPower(child, { platform = process.platform, run = execFileSync, patience = 15000 } = {}) {
   if (child.exitCode !== null || child.signalCode !== null) return;
-  const ended = new Promise(resolve => child.once('exit', resolve));
-  if (process.platform === 'win32')
-    execFileSync('taskkill', ['/PID', String(child.pid), '/T', '/F'], {
-      stdio: 'ignore'
-    });
-  else process.kill(-child.pid, 'SIGKILL');
-  await ended;
+  let timer;
+  const ended = new Promise(resolve => child.once('exit', () => resolve(true)));
+  const tooLong = new Promise(resolve => {
+    timer = setTimeout(resolve, patience, false);
+  });
+  let problem;
+  try {
+    if (platform === 'win32')
+      run('taskkill', ['/PID', String(child.pid), '/T', '/F'], {
+        stdio: 'ignore'
+      });
+    else process.kill(-child.pid, 'SIGKILL');
+  } catch (error) {
+    problem = error;
+  }
+  const isOver = await Promise.race([ended, tooLong]);
+  clearTimeout(timer);
+  if (!isOver) throw problem || new Error('The program did not end when it was told to.');
   await pause(500);
 }
 
