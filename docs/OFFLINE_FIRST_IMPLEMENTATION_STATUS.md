@@ -16,6 +16,12 @@ Branch `fix/ribbon-ticks`.
   - `tests/pages-own-ribbon.e2e.test.js`, run the same way: 1 of 1 passed.
 - **Windows and macOS:** outstanding until the checks have run there.
 
+## The Options tab in the order of Word, with two lists, Advanced and Macros
+
+- **What it does:** File, Options has the pages of Word in its order. Customise the ribbon and Quick Access Toolbar have two lists with Add, Remove, arrows, Reset and Import/Export. Macros, Advanced and the new switches of General, Display, Proofing, Save and Accessibility change the screen and the keyboard only. The choices are kept on this computer. Import and Export use a file that somebody chooses. Nothing here makes a request.
+- **Not here:** OneDrive, signing in, SharePoint drafts and add-ins from Word need services on the internet, so they are left out.
+- **Tests:** `npm test`, and in a real window with the network off on Linux `tests/settings-pages.e2e.test.js` and `tests/pages-own-ribbon.e2e.test.js`.
+
 ## Ribbon and toolbar, 2 January 2027
 
 Branch `feat/settings`.
