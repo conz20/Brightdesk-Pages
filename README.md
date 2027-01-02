@@ -578,6 +578,8 @@ Linux builds are named `…-x86_64.AppImage` and `…-amd64.deb`. The installer 
 
 If the Pages window stops working, `src/window-recovery.js` says so and offers **Restart** and **Close**. Before this, the window stayed blank without a word. Restart opens the window again with the saved work. Changes that had not been saved, with AutoSave off, may be lost, and the message says so. After three stops within two minutes, it also says what else to try. The message is in the language chosen for the menus, and in English if those words cannot be read. Nothing is sent anywhere.
 
+Brightdesk Pages remembers that it has opened saved work. If it later opens and finds none, it writes nothing, looks once more, then says so in the chosen language and offers to restart. Choosing to open without the work first keeps a copy of what is on the disk, in a folder beside it whose name starts with `Local Storage kept`.
+
 `tests/window-recovery.e2e.test.js` stops the real window by force and looks for the saved work afterwards. It runs with the offline acceptance tests.
 
 When a save fails, closing the window says so and keeps it open until the work is saved or the person chooses otherwise. The question is in the language chosen for the menus.

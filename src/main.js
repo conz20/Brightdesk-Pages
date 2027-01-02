@@ -12,6 +12,7 @@ const { keepSavedWorkOnDisk } = require('./storage-durability');
 const { guardUnsavedClose } = require('./unsaved-close-guard');
 const { recoverStoppedWindow, readWords } = require('./window-recovery');
 const { tellDamagedWork } = require('./damaged-work-message');
+const { createWorkMemory } = require('./missing-work-message');
 
 blockSpellCheckDownloads(app);
 keepSavedWorkOnDisk(app);
@@ -271,6 +272,32 @@ ipcMain.handle('work:damaged', (event, texts, language) => {
     showSaveDialog: options => dialog.showSaveDialog(mainWindow, options),
     words: readWords(path.join(__dirname, 'window-words'), language)
   });
+});
+let workMemory = null;
+const savedWork = () =>
+  (workMemory ??= createWorkMemory({
+    folder: app.getPath('userData'),
+    productName: 'Brightdesk Pages',
+    showMessageBox: options => dialog.showMessageBox(mainWindow, options),
+    words: code => readWords(path.join(__dirname, 'window-words'), code),
+    reload: () => mainWindow?.webContents.reload(),
+    restart: () => {
+      // An AppImage has to be started from its own file, not from the folder it is opened in.
+      app.relaunch(process.env.APPIMAGE ? { execPath: process.env.APPIMAGE } : {});
+      app.exit(0);
+    },
+    close: () => mainWindow?.close()
+  }));
+ipcMain.handle('work:found', (event, language) => {
+  if (!senderIsMainFrame(event)) throw new Error('Invalid sender.');
+  return savedWork().found(language);
+});
+ipcMain.handle('work:missing', event => {
+  if (!senderIsMainFrame(event)) throw new Error('Invalid sender.');
+  return savedWork().missing();
+});
+ipcMain.on('work:expected', event => {
+  event.returnValue = senderIsMainFrame(event) && savedWork().expected();
 });
 ipcMain.handle('window:close-ready', (event, ready) => {
   if (!senderIsMainFrame(event)) throw new Error('Invalid sender.');
