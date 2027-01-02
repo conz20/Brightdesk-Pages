@@ -200,7 +200,7 @@ async function drive(window) {
     for (let turn = 0; turn < 2; turn += 1) {
       await openOptions();
       await go('Quick Access Toolbar');
-      await click('.bd-options-tick', 'Show Quick Access Toolbar below the ribbon');
+      await click('.bd-options-tick', 'Show below the ribbon');
       await click('.bd-options-foot button', 'OK');
       await wait(300);
       if (!turn) await picture('toolbar-below');

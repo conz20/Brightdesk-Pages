@@ -215,8 +215,8 @@ html .bd-options .bd-two-lists-order button { width: 32px; } }`;
         resets && menu('Reset', resets),
         file &&
           menu('Import/Export', [
-            ['Import customisations', takeIn],
-            ['Export customisations', takeOut]
+            ['Import', takeIn],
+            ['Export', takeOut]
           ])
       ]),
       said

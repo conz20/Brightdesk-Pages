@@ -250,7 +250,7 @@
         make,
         tabs,
         extra: FIXED.map(caption => ({ caption, kind: 'button', picture: pictureFor(caption, pictures) })),
-        right: { label: 'Customise Quick Access Toolbar', element: right.element, source: where },
+        right: { label: 'Quick Access Toolbar', element: right.element, source: where },
         can: caption => ({
           add: !toolbar.items.includes(caption) && toolbar.items.length < MOST,
           remove: place() >= 0,
@@ -264,8 +264,8 @@
           change(items, items[Math.min(at, items.length - 1)]);
         },
         move: step => change(window.BrightdeskTwoLists.moved(toolbar.items, place(), step), chosen()),
-        under: [make('label', { className: 'bd-options-tick' }, [below, make('span', { text: 'Show Quick Access Toolbar below the ribbon' })])],
-        resets: [['Reset only Quick Access Toolbar', () => change(readToolbar(null).items)]],
+        under: [make('label', { className: 'bd-options-tick' }, [below, make('span', { text: 'Show below the ribbon' })])],
+        resets: [['Quick Access Toolbar', () => change(readToolbar(null).items)]],
         file: {
           product: ribbon.id,
           name: 'Quick Access Toolbar',

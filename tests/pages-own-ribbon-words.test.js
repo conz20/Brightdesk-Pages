@@ -46,7 +46,7 @@ test("every word of your own ribbon is in every language", () => {
 });
 
 test("the words the ribbon code shows are the words that are translated", () => {
-  const source = ["pages-own-ribbon.js", "pages-file.js"]
+  const source = ["pages-own-ribbon.js", "pages-file.js", "frame/two-lists.js"]
     .map((name) =>
       fs.readFileSync(path.join(__dirname, "..", "src", name), "utf8"),
     )

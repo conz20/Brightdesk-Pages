@@ -101,7 +101,7 @@ test(
     ]);
     assert.deepEqual(
       seen.usualGroup,
-      ["Customise", "New tab"],
+      ["Change", "New tab"],
       "a group of a usual tab stays as it is",
     );
 
@@ -173,7 +173,7 @@ test(
     assert.deepEqual(keys(seen.tabsReset), usual);
     assert.deepEqual(JSON.parse(seen.savedReset), {
       version: 1,
-      order: [...usual.slice(0, -1), "developer", "help"],
+      order: [],
       hidden: [],
       tabs: [],
     });

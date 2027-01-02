@@ -2347,7 +2347,7 @@ function updatePagesRuler() {
     }
     ticks.append(tick);
   }
-  ruler.setAttribute('aria-label', `Horizontal ruler in ${inInches ? 'inches' : 'centimetres'} for ${settings.size} ${settings.orientation === 'landscape' ? 'Landscape' : 'Portrait'}`);
+  ruler.setAttribute('aria-label', inInches ? 'Document ruler' : `Horizontal ruler in centimetres for ${settings.size} ${settings.orientation === 'landscape' ? 'Landscape' : 'Portrait'}`);
 }
 
 let pagesPaginationTimer = null;

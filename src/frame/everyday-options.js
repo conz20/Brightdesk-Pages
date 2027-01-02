@@ -174,7 +174,7 @@ html.bd-no-motion :is(*, *::before, *::after) { scroll-behavior: auto !important
       },
       {
         page: 'accessibility',
-        title: 'Sound',
+        title: 'Display',
         items: [
           {
             caption: 'Play a sound when a button is pressed',
@@ -185,7 +185,7 @@ html.bd-no-motion :is(*, *::before, *::after) { scroll-behavior: auto !important
       },
       window.BrightdeskDocumentShelf && {
         page: 'save',
-        title: 'Recent documents',
+        title: 'Recent',
         items: [
           {
             caption: 'Recent documents shown',

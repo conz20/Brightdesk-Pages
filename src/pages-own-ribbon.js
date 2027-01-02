@@ -442,7 +442,7 @@
     const canMove = (step) =>
       !place.line && move(structuredClone(model), place, step, env.builtIns);
     const keys = document.querySelector(".bd-keys-button");
-    const shortcuts = button("Customise", () => env.leave(() => keys.click()));
+    const shortcuts = button("Change", () => env.leave(() => keys.click()));
     const lists = window.BrightdeskTwoLists.create({
       make,
       tabs: usual,
@@ -488,7 +488,7 @@
       ],
       resets: [
         [
-          "Reset all customisations",
+          "Reset the ribbon",
           act(() => {
             Object.assign(model, empty(env.builtIns));
             place = { tab: ALWAYS };

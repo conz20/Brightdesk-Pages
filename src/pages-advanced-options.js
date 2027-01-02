@@ -28,9 +28,9 @@
   };
   const CHOICES = {
     insertKey: [
-      ['nothing', 'Does nothing'],
-      ['overtype', 'Turns overtype on and off'],
-      ['paste', 'Pastes']
+      ['nothing', 'None'],
+      ['overtype', 'Use overtype'],
+      ['paste', 'Paste']
     ],
     paste: [
       ['keep', 'Keep source formatting'],
@@ -250,7 +250,7 @@
     const settings = () => [
       { page: 'general', title: 'Your name', items: [{ caption: 'Name on comments and changes', ...name }] },
       { page: 'display', title: 'View', items: [shared('Show ruler', 'ruler'), shared('Show paragraph marks', 'marks')] },
-      { page: 'proofing', title: 'Spelling', items: [shared('Check spelling while I type', 'spelling')] },
+      { page: 'proofing', title: 'Spelling check', items: [shared('Check spelling while I type', 'spelling')] },
       { page: 'save', title: 'Document', items: [pick('Save a recovery copy', 'recovery')] },
       {
         page: 'advanced',

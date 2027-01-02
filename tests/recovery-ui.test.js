@@ -36,7 +36,7 @@ test('Pages provides explicit recover and discard actions for local recovery cop
 
 test('Pages writes changed recovery snapshots every ten seconds and when leaving the window', () => {
   const app = read('app.js');
-  assert.match(app, /window\.setInterval\(\(\) => \{ void flushPageRecovery\(\); \}, 10000\)/);
+  assert.match(app, /window\.setInterval\(\(\) => \{\n  if \(!pagesAdvancedOptions\.isTimeToSave\(pageRecoverySavedAt, Date\.now\(\)\)\) return;\n[^}]*void flushPageRecovery\(\);\n\}, 10000\)/);
   assert.match(app, /window\.addEventListener\('blur', \(\) => \{ void flushPageRecovery\(\); \}\)/);
   assert.match(app, /document\.visibilityState === 'hidden'\) void flushPageRecovery\(\)/);
 });
