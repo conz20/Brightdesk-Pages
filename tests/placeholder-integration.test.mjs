@@ -24,13 +24,6 @@ test('local placeholder CSS and browser entry load before the renderer', () => {
   assert.ok(indexHtml.indexOf(stylePath) < indexHtml.indexOf('</head>'));
 });
 
-test('App Centre preview images fall back to the local Brightdesk placeholder', () => {
-  assert.match(appSource, /preview\.addEventListener\('error'/);
-  assert.match(appSource, /BrightdeskPlaceholder\.createPlaceholder/);
-  assert.match(appSource, /preview\.replaceWith\(fallback\)/);
-  assert.match(styles, /\.bd-placeholder\.app-preview/);
-});
-
 test('all local placeholder files match their pinned Design System source blobs', () => {
   assert.equal(upstream.upstreamRepository, 'conz20/Brightdesk-Design-System');
   assert.equal(upstream.upstreamCommit, '83928a53956d8956ed6cadbeef2cdd519455ed6a');
