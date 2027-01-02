@@ -1469,6 +1469,7 @@
   "Free fonts for {name} are in the font list, for example {name2}. A font is downloaded only when you choose it.": "En la lista de fuentes hay fuentes gratuitas para {name}, por ejemplo {name2}. Una fuente solo se descarga cuando la eliges.",
   "Customise the ribbon": "Personalizar la cinta",
   "Ribbon": "Cinta",
+  "Ribbon and toolbar": "Cinta y barra de herramientas",
   "Change the tabs and make your own": "Cambia las pestañas y crea las tuyas",
   "Commands": "Comandos",
   "Find a command": "Buscar un comando",

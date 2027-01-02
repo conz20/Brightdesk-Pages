@@ -115,6 +115,7 @@ function arrangePagesFileArea() {
         ['md', 'Markdown', 'Plain words with simple marks for headings, lists, links and tables.'],
         ['txt', 'Plain text', 'Only the words.']
       ].map(([format, caption, about]) => ({ caption, about, drawing: 'file', pick: () => void exportPagesAs(format) })),
+      ribbon: pagesShownRibbon,
       settings: [
         { ...window.BrightdeskPagesTypingWindow.settings(), group: 'Language', drawing: 'typing' },
         {
@@ -136,7 +137,7 @@ function arrangePagesFileArea() {
           items: [{ caption: 'Name on comments and changes', about: pagesReviewer, pick: askPagesReviewer }]
         },
         {
-          title: 'Ribbon',
+          title: 'Ribbon and toolbar',
           group: 'Display',
           drawing: 'ribbon',
           items: [

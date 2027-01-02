@@ -1469,6 +1469,7 @@
   "Free fonts for {name} are in the font list, for example {name2}. A font is downloaded only when you choose it.": "Бесплатные шрифты для языка «{name}» есть в списке шрифтов, например {name2}. Шрифт скачивается только тогда, когда вы его выбираете.",
   "Customise the ribbon": "Настроить ленту",
   "Ribbon": "Лента",
+  "Ribbon and toolbar": "Лента и панель инструментов",
   "Change the tabs and make your own": "Измените вкладки и создайте свои",
   "Commands": "Команды",
   "Find a command": "Найти команду",

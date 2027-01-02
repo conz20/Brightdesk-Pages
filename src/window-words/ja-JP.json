@@ -1469,6 +1469,7 @@
   "Free fonts for {name} are in the font list, for example {name2}. A font is downloaded only when you choose it.": "{name} 用の無料フォントはフォント一覧にあります（例: {name2}）。フォントは選んだときだけダウンロードされます。",
   "Customise the ribbon": "リボンのユーザー設定",
   "Ribbon": "リボン",
+  "Ribbon and toolbar": "リボンとツールバー",
   "Change the tabs and make your own": "タブを変更して独自のタブを作成",
   "Commands": "コマンド",
   "Find a command": "コマンドを検索",

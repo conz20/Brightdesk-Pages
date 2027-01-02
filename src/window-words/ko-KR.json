@@ -1469,6 +1469,7 @@
   "Free fonts for {name} are in the font list, for example {name2}. A font is downloaded only when you choose it.": "{name}용 무료 글꼴은 글꼴 목록에 있습니다(예: {name2}). 글꼴은 선택할 때만 다운로드됩니다.",
   "Customise the ribbon": "리본 사용자 지정",
   "Ribbon": "리본",
+  "Ribbon and toolbar": "리본 및 도구 모음",
   "Change the tabs and make your own": "탭을 바꾸고 나만의 탭 만들기",
   "Commands": "명령",
   "Find a command": "명령 찾기",

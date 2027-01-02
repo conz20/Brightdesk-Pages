@@ -265,7 +265,7 @@
   }
 
   // The window that changes the ribbon. env gives it what it needs from Pages:
-  //   builtIns, nameOf(key), commands() -> [{ caption, tab }], model(), changed(model), say(words)
+  //   builtIns, nameOf(key), tabs() -> what frame/ribbon-tree.js reads from every usual tab, model(), changed(model)
   function edit(env) {
     const words = (text) =>
       window.BrightdeskWindowWords
@@ -274,6 +274,8 @@
     const make = (tag, props = {}) =>
       Object.assign(document.createElement(tag), props);
     const model = env.model();
+    const { create, drawing, groupLines, matching } = window.BrightdeskRibbonTree;
+    // What is chosen on the right. `line` is a group or button of a usual tab, which stays as it is.
     let place = { tab: shown(model, env.builtIns)[0] || ALWAYS };
     const pane = make("div", { className: "pages-own-ribbon" });
 
@@ -289,91 +291,113 @@
       placeholder: "Find a command",
     });
     find.setAttribute("aria-label", "Find a command");
-    const commands = make("select", {
-      size: 14,
-      className: "pages-own-ribbon-list",
+    const usual = env.tabs();
+    const pictures = new Map();
+    const catalogue = usual
+      .map(({ id, name, groups }) => {
+        const offered = groups
+          .map((group) => ({
+            ...group,
+            commands: group.commands.filter(
+              ({ kind, caption }) => kind === "button" && isCaption(caption),
+            ),
+          }))
+          .filter((group) => group.commands.length);
+        for (const { caption, picture } of offered.flatMap(
+          (group) => group.commands,
+        ))
+          if (!pictures.has(caption)) pictures.set(caption, picture);
+        return {
+          key: id,
+          name,
+          picture: drawing("tab"),
+          items: groupLines(offered, id),
+        };
+      })
+      .filter((tab) => tab.items.length);
+    const commands = create({
+      label: "Commands",
+      choose: () => update(),
+      press: () => add.click(),
     });
-    commands.setAttribute("aria-label", "Commands");
-    const catalogue = env.commands();
+    const chosenCommand = () => commands.chosen()?.caption;
     const drawCommands = () => {
-      const wanted = find.value.trim().toLowerCase();
-      const chosen = commands.value;
-      commands.replaceChildren(
-        ...catalogue
-          .filter(
-            ({ caption }) =>
-              !wanted ||
-              caption.toLowerCase().includes(wanted) ||
-              words(caption).toLowerCase().includes(wanted),
-          )
-          .map(({ caption }) =>
-            make("option", { value: caption, textContent: caption }),
-          ),
-      );
-      commands.value = chosen;
-      if (commands.selectedIndex < 0 && commands.options.length)
-        commands.selectedIndex = 0;
+      const wanted = find.value.trim();
+      commands.draw(matching(catalogue, wanted, words), {
+        allOpen: Boolean(wanted),
+      });
       update();
     };
     find.addEventListener("input", drawCommands);
 
     // Right: the ribbon as it will be, with your own tabs, groups and commands under them.
-    const tree = make("select", {
-      size: 14,
-      className: "pages-own-ribbon-list",
+    const tree = create({
+      label: "Your ribbon",
+      choose: (line) => {
+        place = line.place;
+        tell("");
+        update();
+      },
     });
-    tree.setAttribute("aria-label", "Your ribbon");
-    const same = (a, b) =>
-      a.tab === b.tab && a.group === b.group && a.command === b.command;
+    const keyOf = ({ line, tab, group, command }) =>
+      line || [tab, group, command].filter(Boolean).join("/");
+    const fixed = (lines, tab) =>
+      lines.map((line) => ({
+        ...line,
+        place: { tab, line: line.key },
+        ...(line.items ? { items: fixed(line.items, tab) } : {}),
+      }));
+    const ownLine = (at, name, picture, items) => ({
+      key: keyOf(at),
+      name,
+      picture,
+      place: at,
+      ...(items ? { items, isOwn: true } : {}),
+    });
     const drawTree = () => {
-      const lines = [];
-      for (const key of arranged(model, env.builtIns)) {
-        const tab = tabOf(model, key);
-        const hidden = model.hidden.includes(key);
-        const line = make("option", {
-          textContent: tab
-            ? tab.name
-            : hidden
-              ? `${env.nameOf(key)} (hidden)`
-              : env.nameOf(key),
-        });
-        line.value = JSON.stringify({ tab: key });
-        line.className = tab ? "is-own" : hidden ? "is-hidden" : "";
-        if (tab) line.dataset.ownWords = "";
-        lines.push(line);
-        for (const group of tab?.groups || []) {
-          const row = make("option", {
-            textContent: group.name,
-            className: "is-group",
-          });
-          row.value = JSON.stringify({ tab: key, group: group.id });
-          row.dataset.ownWords = "";
-          lines.push(row);
-          for (const caption of group.commands) {
-            const command = make("option", {
-              textContent: caption,
-              className: "is-command",
-            });
-            command.value = JSON.stringify({
-              tab: key,
-              group: group.id,
-              command: caption,
-            });
-            lines.push(command);
-          }
-        }
+      tree.draw(
+        arranged(model, env.builtIns).map((key) => {
+          const tab = tabOf(model, key);
+          if (tab)
+            return ownLine(
+              { tab: key },
+              tab.name,
+              drawing("tab"),
+              tab.groups.map((group) =>
+                ownLine(
+                  { tab: key, group: group.id },
+                  group.name,
+                  drawing("group"),
+                  group.commands.map((command) =>
+                    ownLine(
+                      { tab: key, group: group.id, command },
+                      command,
+                      pictures.get(command) || drawing("button"),
+                    ),
+                  ),
+                ),
+              ),
+            );
+          const isHidden = model.hidden.includes(key);
+          const name = env.nameOf(key);
+          const groups = usual.find((one) => one.id === key)?.groups || [];
+          return {
+            key,
+            name: isHidden ? `${name} (hidden)` : name,
+            isHidden,
+            picture: drawing("tab"),
+            place: { tab: key },
+            items: fixed(groupLines(groups, key), key),
+          };
+        }),
+      );
+      tree.choose(keyOf(place));
+      if (!tree.chosen()) {
+        place = { tab: ALWAYS };
+        tree.choose(ALWAYS);
       }
-      tree.replaceChildren(...lines);
-      const at = lines.findIndex((line) => same(JSON.parse(line.value), place));
-      tree.selectedIndex = at < 0 ? 0 : at;
-      place = JSON.parse(tree.value || JSON.stringify({ tab: ALWAYS }));
       update();
     };
-    tree.addEventListener("change", () => {
-      place = JSON.parse(tree.value);
-      tell("");
-      update();
-    });
 
     const button = (text, act) => {
       const part = make("button", { type: "button", textContent: text });
@@ -391,9 +415,10 @@
       drawTree();
     };
     const add = button("Add", () => {
-      const problem = addCommand(model, place.tab, place.group, commands.value);
+      const command = chosenCommand();
+      const problem = addCommand(model, place.tab, place.group, command);
       if (problem) return problem;
-      place = { tab: place.tab, group: place.group, command: commands.value };
+      place = { tab: place.tab, group: place.group, command };
       return null;
     });
     const take = button("Remove", () => {
@@ -440,7 +465,7 @@
           if (problem) return problem;
           return () => {
             keep();
-            tree.focus();
+            tree.element.querySelector('[tabindex="0"]')?.focus();
           };
         },
       });
@@ -469,8 +494,9 @@
     // Buttons that cannot do anything for what is chosen are turned off, so nothing fails by surprise.
     function update() {
       const ownTab = Boolean(tabOf(model, place.tab));
-      const builtIn = env.builtIns.includes(place.tab) && !place.group;
-      add.disabled = !place.group || !commands.value;
+      const builtIn = env.builtIns.includes(place.tab) && !place.line;
+      add.disabled = !place.group || !chosenCommand();
+      up.disabled = down.disabled = Boolean(place.line);
       take.disabled = !ownTab;
       newGroup.disabled = !ownTab;
       renameButton.disabled = !ownTab || Boolean(place.command);
@@ -482,18 +508,16 @@
     }
 
     const left = make("div", { className: "pages-own-ribbon-column" });
-    left.append(make("h3", { textContent: "Commands" }), find, commands);
+    left.append(make("h3", { textContent: "Commands" }), find, commands.element);
     const middle = make("div", { className: "pages-own-ribbon-middle" });
     middle.append(add, take);
     const right = make("div", { className: "pages-own-ribbon-column" });
     const tools = make("div", { className: "pages-own-ribbon-tools" });
     tools.append(newTab, newGroup, renameButton, up, down, showHide);
-    right.append(make("h3", { textContent: "Your ribbon" }), tree, tools);
+    right.append(make("h3", { textContent: "Your ribbon" }), tree.element, tools);
     const foot = make("div", { className: "pages-own-ribbon-foot" });
     foot.append(said, reset);
     pane.append(left, middle, right, foot);
-    commands.addEventListener("change", update);
-    commands.addEventListener("dblclick", () => add.click());
 
     addStyles();
     drawCommands();
@@ -513,12 +537,7 @@ html.pages-window .pages-dialog:has(.pages-own-ribbon) { width: min(880px, calc(
 .pages-own-ribbon h3 { margin: 0 0 6px; font-size: 13px; font-weight: 600; }
 .pages-own-ribbon-column { display: grid; grid-template-rows: auto auto 1fr auto; gap: 6px; min-width: 0; }
 .pages-own-ribbon input[type="search"] { box-sizing: border-box; width: 100%; height: 30px; padding: 0 9px; }
-.pages-own-ribbon-list { box-sizing: border-box; width: 100%; min-height: 300px; padding: 4px 0; font: inherit; }
-.pages-own-ribbon-list option { padding: 3px 10px; }
-.pages-own-ribbon-list option.is-own { font-weight: 600; }
-.pages-own-ribbon-list option.is-hidden { opacity: 0.6; font-style: italic; }
-.pages-own-ribbon-list option.is-group { padding-inline-start: 26px; }
-.pages-own-ribbon-list option.is-command { padding-inline-start: 44px; }
+.pages-own-ribbon .bd-ribbon-tree { width: 100%; max-width: none; height: 340px; margin: 0; overflow: auto; }
 .pages-own-ribbon-middle { display: flex; flex-direction: column; justify-content: center; gap: 8px; }
 .pages-own-ribbon-tools { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
 html.pages-window .pages-own-ribbon-tools button { min-width: 0; }

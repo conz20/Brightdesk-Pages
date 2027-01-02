@@ -1469,6 +1469,7 @@
   "Free fonts for {name} are in the font list, for example {name2}. A font is downloaded only when you choose it.": "มีแบบอักษรฟรีสำหรับ{name}ในรายการแบบอักษร เช่น {name2} แบบอักษรจะดาวน์โหลดเมื่อคุณเลือกเท่านั้น",
   "Customise the ribbon": "กำหนดริบบอนเอง",
   "Ribbon": "ริบบอน",
+  "Ribbon and toolbar": "ริบบอนและแถบเครื่องมือ",
   "Change the tabs and make your own": "เปลี่ยนแท็บและสร้างแท็บของคุณเอง",
   "Commands": "คำสั่ง",
   "Find a command": "ค้นหาคำสั่ง",

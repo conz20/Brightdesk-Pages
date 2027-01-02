@@ -517,28 +517,36 @@ const pagesTabName = tabKey => (tabKey === 'developer' ? 'Developer' : t(`ribbon
 function pagesRibbonCaption(tabKey) {
   return pagesOwnRibbon?.tabOf(pagesRibbonModel(), tabKey)?.name ?? pagesTabName(tabKey);
 }
-// Every command on the usual tabs, by the English name a button is found by in every language.
-function pagesRibbonCommands() {
-  const before = state.ribbonTab;
-  const found = new Map();
-  for (const tabKey of ribbonTabs.pages) {
+// Opens a tab for a moment, so that what is on it can be read.
+const pagesRibbonReader = {
+  currentTab: () => state.ribbonTab,
+  openTab: tabKey => {
     state.ribbonTab = tabKey;
     renderToolbar();
-    for (const button of $('toolbar').querySelectorAll('button')) {
-      if (button.classList.contains('bd-own-command') || button.closest('.pages-style-gallery-items, [role="listbox"]')) continue;
-      const caption = window.BrightdeskShortcuts.captionOf(button);
-      if (caption && caption.length > 1 && caption.length <= 60 && /\p{L}/u.test(caption) && !found.has(caption)) found.set(caption, tabKey);
+  }
+};
+// The ribbon as it is now, with the tabs of your own.
+const pagesShownRibbon = {
+  ...pagesRibbonReader,
+  id: 'pages',
+  quick: '#pages-quick-access',
+  tabs: () => shownPagesRibbonTabs().map(tabKey => [tabKey, pagesRibbonCaption(tabKey), Boolean(pagesOwnRibbon?.isOwnKey(tabKey))]),
+  // Pages keeps its hidden tabs with the tabs of your own.
+  rules: {
+    all: () => pagesOwnRibbon.arranged(pagesRibbonModel(), ribbonTabs.pages).map(tabKey => [tabKey, pagesRibbonCaption(tabKey), pagesOwnRibbon.isOwnKey(tabKey)]),
+    canHide: tabKey => tabKey !== 'home' && ribbonTabs.pages.includes(tabKey),
+    isShown: tabKey => shownPagesRibbonTabs().includes(tabKey),
+    setShown: (tabKey, on) => {
+      pagesOwnRibbon.setShown(pagesRibbonModel(), tabKey, on, ribbonTabs.pages);
+      if (!keepPagesRibbon(pagesRibbonModel())) setStatus('The ribbon could not be saved on this computer');
     }
   }
-  state.ribbonTab = before;
-  renderToolbar();
-  return [...found].map(([caption, tab]) => ({ caption, tab })).sort((a, b) => a.caption.localeCompare(b.caption));
-}
+};
 function customisePagesRibbon() {
   pagesOwnRibbon.edit({
     builtIns: ribbonTabs.pages,
     nameOf: pagesTabName,
-    commands: pagesRibbonCommands,
+    tabs: () => window.BrightdeskRibbonTree.read({ ...pagesRibbonReader, tabs: () => ribbonTabs.pages.map(tabKey => [tabKey, pagesTabName(tabKey)]) }),
     model: pagesRibbonModel,
     changed: keepPagesRibbon
   });

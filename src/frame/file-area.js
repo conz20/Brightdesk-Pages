@@ -226,7 +226,11 @@ html:is(.bd-dark, .pages-dark-mode) .bd-file-area { --fa-rail: #2b2b30; --fa-des
       const items = product.compatibility();
       const note = items.length ? `${items.length} ${items.length === 1 ? 'thing' : 'things'} to know about` : 'No issues found';
       const button = row('check', 'Check compatibility', note, () => {
-        const list = make('ul', { className: 'bd-file-issues' }, items.map(text => make('li', { text })));
+        const list = make(
+          'ul',
+          { className: 'bd-file-issues' },
+          items.map(text => make('li', { text }))
+        );
         list.tabIndex = -1;
         button.replaceWith(items.length ? list : make('p', { text: 'No issues found.' }));
         if (items.length) list.focus();
@@ -235,7 +239,14 @@ html:is(.bd-dark, .pages-dark-mode) .bd-file-area { --fa-rail: #2b2b30; --fa-des
     };
 
     const pages = {
-      home: () => page(product.name, product.create && newTiles(), gallery?.few(() => show('new'), undefined, starts), product.recent && make('h2', { text: 'Recent' }), product.recent && recentRows()),
+      home: () =>
+        page(
+          product.name,
+          product.create && newTiles(),
+          gallery?.few(() => show('new'), undefined, starts),
+          product.recent && make('h2', { text: 'Recent' }),
+          product.recent && recentRows()
+        ),
       new: () => page('New', newTiles(), gallery?.full(starts)),
       open: () =>
         page(
@@ -310,6 +321,7 @@ html:is(.bd-dark, .pages-dark-mode) .bd-file-area { --fa-rail: #2b2b30; --fa-des
       row,
       rows,
       close: () => close(),
+      open: id => open(id),
       show: (id, keepsPlace) => show(id, keepsPlace),
       startRule: entries.some(([id]) => id === 'home') ? window.BrightdeskStartOnHome : null
     });
@@ -403,7 +415,7 @@ html:is(.bd-dark, .pages-dark-mode) .bd-file-area { --fa-rail: #2b2b30; --fa-des
         }
         if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey || document.querySelector('dialog[open]')) return;
         const key = event.key.toLowerCase();
-        const wanted = key === 'p' ? 'print' : key === 'o' && product.open ? 'open' : null;
+        const wanted = key === 'p' ? 'print' : key === ',' ? 'options' : key === 'o' && product.open ? 'open' : null;
         if (!wanted) return;
         event.preventDefault();
         event.stopPropagation();
@@ -501,6 +513,7 @@ html:is(.bd-dark, .pages-dark-mode) .bd-file-area { --fa-rail: #2b2b30; --fa-des
       email: tools.email,
       themes: tools.themes,
       settings: product.settings,
+      ribbon: product.ribbon,
       updates: click('updates-button'),
       languages: click('manage-languages'),
       behind: tools.behind,

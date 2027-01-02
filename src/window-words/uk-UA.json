@@ -1469,6 +1469,7 @@
   "Free fonts for {name} are in the font list, for example {name2}. A font is downloaded only when you choose it.": "Безкоштовні шрифти для мови «{name}» є у списку шрифтів, наприклад {name2}. Шрифт завантажується лише тоді, коли ви його вибираєте.",
   "Customise the ribbon": "Налаштувати стрічку",
   "Ribbon": "Стрічка",
+  "Ribbon and toolbar": "Стрічка та панель інструментів",
   "Change the tabs and make your own": "Змініть вкладки та створіть власні",
   "Commands": "Команди",
   "Find a command": "Знайти команду",

@@ -1469,6 +1469,7 @@
   "Free fonts for {name} are in the font list, for example {name2}. A font is downloaded only when you choose it.": "Ilmaisia fontteja kielelle {name} on fonttiluettelossa, esimerkiksi {name2}. Fontti ladataan vain, kun valitset sen.",
   "Customise the ribbon": "Mukauta valintanauhaa",
   "Ribbon": "Valintanauha",
+  "Ribbon and toolbar": "Valintanauha ja työkalurivi",
   "Change the tabs and make your own": "Muuta välilehtiä ja tee omia",
   "Commands": "Komennot",
   "Find a command": "Etsi komento",

@@ -1469,6 +1469,7 @@
   "Free fonts for {name} are in the font list, for example {name2}. A font is downloaded only when you choose it.": "字体列表中有适用于{name}的免费字体，例如 {name2}。只有在你选择字体时才会下载。",
   "Customise the ribbon": "自定义功能区",
   "Ribbon": "功能区",
+  "Ribbon and toolbar": "功能区和工具栏",
   "Change the tabs and make your own": "更改选项卡并创建自己的选项卡",
   "Commands": "命令",
   "Find a command": "查找命令",

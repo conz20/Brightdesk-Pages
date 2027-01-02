@@ -1469,6 +1469,7 @@
   "Free fonts for {name} are in the font list, for example {name2}. A font is downloaded only when you choose it.": "ለ{name} ነፃ ፊደላት በፊደል ዝርዝሩ ውስጥ አሉ፤ ለምሳሌ {name2}። ፊደል የሚወርደው ሲመርጡት ብቻ ነው።",
   "Customise the ribbon": "ሪባኑን አብጅ",
   "Ribbon": "ሪባን",
+  "Ribbon and toolbar": "ሪባን እና የመሣሪያ አሞሌ",
   "Change the tabs and make your own": "ትሮቹን ይቀይሩ እና የራስዎን ይፍጠሩ",
   "Commands": "ትዕዛዞች",
   "Find a command": "ትዕዛዝ ፈልግ",
